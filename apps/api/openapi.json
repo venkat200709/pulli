@@ -531,6 +531,70 @@
         ],
         "title": "Benchmark"
       },
+      "Bucket": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,39}$",
+            "title": "Name"
+          },
+          "purpose": {
+            "type": "string",
+            "maxLength": 120,
+            "title": "Purpose"
+          },
+          "type": {
+            "type": "string",
+            "const": "aws_s3_bucket",
+            "title": "Type",
+            "default": "aws_s3_bucket"
+          },
+          "keeps_versions": {
+            "type": "boolean",
+            "title": "Keeps Versions",
+            "default": false
+          },
+          "expires_after_days": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 36500.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires After Days"
+          },
+          "own_key": {
+            "type": "boolean",
+            "title": "Own Key",
+            "default": false
+          },
+          "read_by": {
+            "items": {
+              "type": "string",
+              "pattern": "^\\d{12}$"
+            },
+            "type": "array",
+            "title": "Read By",
+            "default": []
+          },
+          "receives_access_logs": {
+            "type": "boolean",
+            "title": "Receives Access Logs",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "purpose"
+        ],
+        "title": "Bucket"
+      },
       "Check": {
         "properties": {
           "tool": {
@@ -645,6 +709,22 @@
           "findings": {
             "type": "string",
             "title": "Findings"
+          },
+          "keys_from_outside": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Keys From Outside",
+            "default": []
+          },
+          "buckets_from_outside": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Buckets From Outside",
+            "default": []
           }
         },
         "additionalProperties": false,
@@ -854,6 +934,48 @@
           "id"
         ],
         "title": "Created"
+      },
+      "Database": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,39}$",
+            "title": "Name"
+          },
+          "purpose": {
+            "type": "string",
+            "maxLength": 120,
+            "title": "Purpose"
+          },
+          "type": {
+            "type": "string",
+            "const": "aws_db_instance",
+            "title": "Type",
+            "default": "aws_db_instance"
+          },
+          "engine": {
+            "type": "string",
+            "enum": [
+              "postgres",
+              "mysql",
+              "mariadb"
+            ],
+            "title": "Engine",
+            "default": "postgres"
+          },
+          "own_key": {
+            "type": "boolean",
+            "title": "Own Key",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "purpose"
+        ],
+        "title": "Database"
       },
       "Dot": {
         "properties": {
@@ -1126,6 +1248,65 @@
         ],
         "title": "Evidence"
       },
+      "Folder": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,39}$",
+            "title": "Name"
+          },
+          "purpose": {
+            "type": "string",
+            "maxLength": 120,
+            "title": "Purpose"
+          },
+          "type": {
+            "type": "string",
+            "const": "aws_efs_file_system",
+            "title": "Type",
+            "default": "aws_efs_file_system"
+          },
+          "own_key": {
+            "type": "boolean",
+            "title": "Own Key",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "purpose"
+        ],
+        "title": "Folder"
+      },
+      "Group": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,39}$",
+            "title": "Name"
+          },
+          "purpose": {
+            "type": "string",
+            "maxLength": 120,
+            "title": "Purpose"
+          },
+          "type": {
+            "type": "string",
+            "const": "aws_iam_group",
+            "title": "Type",
+            "default": "aws_iam_group"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "purpose"
+        ],
+        "title": "Group"
+      },
       "Health": {
         "properties": {
           "database": {
@@ -1287,10 +1468,56 @@
           },
           "resources": {
             "items": {
-              "$ref": "#/components/schemas/Required"
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/Bucket"
+                },
+                {
+                  "$ref": "#/components/schemas/Trail"
+                },
+                {
+                  "$ref": "#/components/schemas/Database"
+                },
+                {
+                  "$ref": "#/components/schemas/Folder"
+                },
+                {
+                  "$ref": "#/components/schemas/Server"
+                },
+                {
+                  "$ref": "#/components/schemas/Network"
+                },
+                {
+                  "$ref": "#/components/schemas/Key"
+                },
+                {
+                  "$ref": "#/components/schemas/Role"
+                },
+                {
+                  "$ref": "#/components/schemas/Group"
+                },
+                {
+                  "$ref": "#/components/schemas/PasswordPolicy"
+                }
+              ],
+              "discriminator": {
+                "propertyName": "type",
+                "mapping": {
+                  "aws_cloudtrail": "#/components/schemas/Trail",
+                  "aws_db_instance": "#/components/schemas/Database",
+                  "aws_efs_file_system": "#/components/schemas/Folder",
+                  "aws_iam_account_password_policy": "#/components/schemas/PasswordPolicy",
+                  "aws_iam_group": "#/components/schemas/Group",
+                  "aws_iam_role": "#/components/schemas/Role",
+                  "aws_instance": "#/components/schemas/Server",
+                  "aws_kms_key": "#/components/schemas/Key",
+                  "aws_s3_bucket": "#/components/schemas/Bucket",
+                  "aws_vpc": "#/components/schemas/Network"
+                }
+              }
             },
             "type": "array",
-            "maxItems": 5,
+            "maxItems": 8,
             "minItems": 1,
             "title": "Resources"
           },
@@ -1314,6 +1541,24 @@
             },
             "type": "array",
             "title": "Assumptions",
+            "default": []
+          },
+          "left_out": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 8,
+            "title": "Left Out",
+            "default": []
+          },
+          "named_buckets": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 16,
+            "title": "Named Buckets",
             "default": []
           }
         },
@@ -1375,6 +1620,33 @@
           "losses"
         ],
         "title": "Judged"
+      },
+      "Key": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,39}$",
+            "title": "Name"
+          },
+          "purpose": {
+            "type": "string",
+            "maxLength": 120,
+            "title": "Purpose"
+          },
+          "type": {
+            "type": "string",
+            "const": "aws_kms_key",
+            "title": "Type",
+            "default": "aws_kms_key"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "purpose"
+        ],
+        "title": "Key"
       },
       "LibraryControl": {
         "properties": {
@@ -1575,6 +1847,33 @@
         ],
         "title": "ModelUse"
       },
+      "Network": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,39}$",
+            "title": "Name"
+          },
+          "purpose": {
+            "type": "string",
+            "maxLength": 120,
+            "title": "Purpose"
+          },
+          "type": {
+            "type": "string",
+            "const": "aws_vpc",
+            "title": "Type",
+            "default": "aws_vpc"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "purpose"
+        ],
+        "title": "Network"
+      },
       "NewRun": {
         "properties": {
           "request": {
@@ -1622,6 +1921,33 @@
           "message"
         ],
         "title": "Outside"
+      },
+      "PasswordPolicy": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,39}$",
+            "title": "Name"
+          },
+          "purpose": {
+            "type": "string",
+            "maxLength": 120,
+            "title": "Purpose"
+          },
+          "type": {
+            "type": "string",
+            "const": "aws_iam_account_password_policy",
+            "title": "Type",
+            "default": "aws_iam_account_password_policy"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "purpose"
+        ],
+        "title": "PasswordPolicy"
       },
       "Problem": {
         "properties": {
@@ -1812,51 +2138,6 @@
         ],
         "title": "Refusal"
       },
-      "Required": {
-        "properties": {
-          "type": {
-            "type": "string",
-            "const": "aws_s3_bucket",
-            "title": "Type",
-            "default": "aws_s3_bucket"
-          },
-          "name": {
-            "type": "string",
-            "pattern": "^[a-z][a-z0-9_]{0,39}$",
-            "title": "Name"
-          },
-          "purpose": {
-            "type": "string",
-            "maxLength": 120,
-            "title": "Purpose"
-          },
-          "keeps_versions": {
-            "type": "boolean",
-            "title": "Keeps Versions",
-            "default": false
-          },
-          "expires_after_days": {
-            "anyOf": [
-              {
-                "type": "integer",
-                "maximum": 36500.0,
-                "minimum": 1.0
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Expires After Days"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "name",
-          "purpose"
-        ],
-        "title": "Required"
-      },
       "Revision": {
         "properties": {
           "intent": {
@@ -1868,6 +2149,33 @@
           "intent"
         ],
         "title": "Revision"
+      },
+      "Role": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,39}$",
+            "title": "Name"
+          },
+          "purpose": {
+            "type": "string",
+            "maxLength": 120,
+            "title": "Purpose"
+          },
+          "type": {
+            "type": "string",
+            "const": "aws_iam_role",
+            "title": "Type",
+            "default": "aws_iam_role"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "purpose"
+        ],
+        "title": "Role"
       },
       "RoundSettled": {
         "properties": {
@@ -2006,6 +2314,38 @@
         ],
         "title": "Sensitivity"
       },
+      "Server": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,39}$",
+            "title": "Name"
+          },
+          "purpose": {
+            "type": "string",
+            "maxLength": 120,
+            "title": "Purpose"
+          },
+          "type": {
+            "type": "string",
+            "const": "aws_instance",
+            "title": "Type",
+            "default": "aws_instance"
+          },
+          "open_to_internet": {
+            "type": "boolean",
+            "title": "Open To Internet",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "purpose"
+        ],
+        "title": "Server"
+      },
       "StageFinished": {
         "properties": {
           "type": {
@@ -2110,6 +2450,51 @@
           "seconds"
         ],
         "title": "ToolFinished"
+      },
+      "Trail": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,39}$",
+            "title": "Name"
+          },
+          "purpose": {
+            "type": "string",
+            "maxLength": 120,
+            "title": "Purpose"
+          },
+          "type": {
+            "type": "string",
+            "const": "aws_cloudtrail",
+            "title": "Type",
+            "default": "aws_cloudtrail"
+          },
+          "keeps_versions": {
+            "type": "boolean",
+            "title": "Keeps Versions",
+            "default": false
+          },
+          "expires_after_days": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 36500.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires After Days"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "purpose"
+        ],
+        "title": "Trail"
       },
       "Unchecked": {
         "properties": {

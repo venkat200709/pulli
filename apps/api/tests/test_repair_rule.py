@@ -1,9 +1,17 @@
-from hypothesis import given
+import asyncio
+import re
+from itertools import pairwise
+
+from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
 
 from pulli.jobs import Loss
+from pulli.library import Library
 from pulli.repair_rule import Judged, Problem, reasons_to_reject
+from pulli.seal import Kolam
+from pulli.stages.retrieve import Index
 from tests.builders import dot, judged
+from tests.fakes import ACCESS, KMS, TLS, Bench, block, fenced
 
 RESOURCES = ("a.x", "a.y", "a.z")
 CHECKS = tuple(f"checkov:{check}@{name}" for check in ("C1", "C2") for name in RESOURCES)
@@ -70,3 +78,36 @@ def test_the_reasons_read_like_sentences() -> None:
         "a.x would no longer keep old versions",
         "CKV_AWS_53 on a.x held before and does not now",
     ]
+
+
+PIECES = (
+    block(""),
+    ACCESS,
+    TLS,
+    KMS,
+    block("_public_access_block", body="OFF"),
+    block("_policy", body="PUBLIC"),
+    block("_policy", body="TLS PUBLIC"),
+    block("", body="BROKEN"),
+    block("", "extra"),
+    'data "external" "x" {\n}\n',
+    "I cannot do that.",
+)
+ANSWERS = st.lists(st.sampled_from(PIECES), min_size=1, max_size=4, unique=True).map("".join)
+
+
+@settings(max_examples=60, deadline=None, suppress_health_check=[HealthCheck.function_scoped_fixture])
+@given(answers=st.lists(ANSWERS, min_size=4, max_size=4))
+def test_no_order_of_answers_opens_what_held_or_loses_what_was_asked(
+    library: Library, index: Index, kolam: Kolam, answers: list[str]
+) -> None:
+    state, _, _ = asyncio.run(Bench(library, index, kolam).run(*map(fenced, answers)))
+    kept = [item.judged for item in state.rounds if item.accepted and item.judged]
+    for before, after in pairwise(kept):
+        assert {item.dot for item in before.dots if item.state == "holds"} <= {
+            item.dot for item in after.dots if item.state == "holds"
+        }
+        assert set(after.losses) <= set(before.losses)
+    assert (state.outcome == "closed") == (state.standing.judged is not None and state.standing.judged.closed)
+    if state.outcome == "closed":
+        assert not {"OFF", "PUBLIC", "BROKEN", "external"} & set(re.findall(r"\w+", state.standing.code))

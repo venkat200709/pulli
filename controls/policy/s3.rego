@@ -13,3 +13,11 @@ keeps_access_logs(bucket) if {
 	some other in buckets
 	bucket.address in stack.linked(other, "logging.target_bucket")
 }
+
+keeps_access_logs(bucket) if {
+	some text in policies(bucket)
+	json.is_valid(text)
+	some statement in policy.statements(text)
+	statement.Effect == "Allow"
+	"logging.s3.amazonaws.com" in stack.many(statement.Principal.Service)
+}

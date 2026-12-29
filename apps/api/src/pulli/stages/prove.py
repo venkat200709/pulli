@@ -67,6 +67,8 @@ def report(library: Library, state: RunState, events: list[Event], tools: dict[s
         "not_visible_from_code": _unchecked(library.not_visible, kinds, state.benchmark),
         "not_covered_yet": _unchecked(library.not_covered, kinds, state.benchmark),
         "about_the_account": len([item for item in library.not_visible if _concerns(item, set(), state.benchmark)]),
+        "keys_from_outside": list(standing.keys_from_outside),
+        "buckets_from_outside": list(standing.buckets_from_outside),
         "missing": [loss.message for loss in standing.judged.losses] if standing.judged else [],
         "rounds": [
             {

@@ -6,9 +6,20 @@ from typing import Any
 import pytest
 
 from pulli import hcl
-from pulli.dots import dots_for
-from pulli.intent import Required, Sensitivity
-from pulli.jobs import losses
+from pulli.dots import dots_for, fixed
+from pulli.intent import (
+    Bucket,
+    Database,
+    Folder,
+    Group,
+    Key,
+    Network,
+    PasswordPolicy,
+    Required,
+    Role,
+    Server,
+    Trail,
+)
 from pulli.library import Library
 from pulli.plan import managed, without_index
 from pulli.sandbox import DockerSandbox, SandboxTimeout
@@ -61,16 +72,51 @@ async def test_every_control_holds_and_opens_on_its_own_fixtures(
         assert item.state == "holds" or any(part.result == "fail" for part in item.evidence), item.dot
 
 
-@pytest.mark.parametrize("keeps", [True, False])
-async def test_every_job_pattern_does_its_job(docker: DockerSandbox, library: Library, keeps: bool) -> None:
-    named = Required(name="logs", purpose="logs", keeps_versions=keeps, expires_after_days=30)
-    spec = intent(sensitivity=Sensitivity.CONFIDENTIAL).model_copy(update={"resources": (named,)})
-    code = 'resource "aws_s3_bucket" "logs" {}\n'
-    for job in spec.jobs(named):
-        code = hcl.splice(code, library.job_snippet(job.kind, "logs"))
-    valid = await validate(docker, spec, code, quiet)
+STACKS: dict[str, tuple[Required, ...]] = {
+    "storage": (
+        Bucket(name="photos", purpose="photos", keeps_versions=True, expires_after_days=45),
+        Bucket(name="old_mail", purpose="mail", expires_after_days=400, own_key=True),
+        Bucket(name="reports", purpose="reports", read_by=("111111111111", "222222222222")),
+        Bucket(name="access", purpose="access logs", receives_access_logs=True),
+        Trail(name="calls", purpose="every API call", keeps_versions=True, expires_after_days=365),
+        Key(name="signing", purpose="signs releases"),
+        PasswordPolicy(name="account", purpose="long passwords"),
+    ),
+    "web": (
+        Network(name="shop_net", purpose="the shop"),
+        Server(name="shop", purpose="the shop", open_to_internet=True),
+        Server(name="worker", purpose="nightly jobs"),
+        Database(name="web", purpose="orders", engine="mysql", own_key=True),
+        Folder(name="uploads", purpose="uploaded files", own_key=True),
+        Role(name="builder", purpose="uploads releases"),
+        Group(name="analysts", purpose="read reports"),
+    ),
+    "rights": (
+        Bucket(name="scans", purpose="scans", own_key=True),
+        Role(name="importer", purpose="adds scans"),
+        Group(name="doctors", purpose="read scans"),
+    ),
+    "alone": (
+        Network(name="main", purpose="holds the rest"),
+        Database(name="orders", purpose="orders"),
+        Folder(name="shared", purpose="shared files"),
+    ),
+}
+
+
+@pytest.mark.parametrize("stack", STACKS)
+@pytest.mark.parametrize("benchmark", [V7, "cis-aws-5.0.0"])
+async def test_the_patterns_close_every_dot_and_do_every_job(
+    docker: DockerSandbox, library: Library, stack: str, benchmark: str
+) -> None:
+    spec = intent().model_copy(update={"resources": STACKS[stack]})
+    valid = await validate(docker, spec, library.patterns.stack(spec), quiet)
     assert valid.plan is not None, valid.problems
-    assert losses(spec, valid.plan) == ()
+    dots = fixed(library, benchmark, spec)
+    checked = await check(docker, library, benchmark, spec, dots, valid.code, valid.plan, quiet)
+    assert [item for item in checked.judged.dots if item.state == "open"] == []
+    assert checked.judged.losses == ()
+    assert checked.newcomers == ()
 
 
 @pytest.mark.parametrize(

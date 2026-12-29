@@ -20,6 +20,10 @@ def managed(plan: Plan) -> list[Resource]:
     return [item for item in _walk(plan["planned_values"]["root_module"]) if item["mode"] == "managed"]
 
 
+def values_of(plan: Plan, address: str) -> dict[str, Any]:
+    return next((item["values"] for item in managed(plan) if item["address"] == address), {})
+
+
 def linked(plan: Plan, address: str, path: str) -> list[str]:
     return plan["links"].get(address, {}).get(path, [])
 

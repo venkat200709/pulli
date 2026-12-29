@@ -3,7 +3,7 @@ from typing import Any
 from links import links
 
 from pulli.dots import DotResult, Evidence
-from pulli.intent import IntentSpec, Required, Sensitivity
+from pulli.intent import Bucket, IntentSpec, Sensitivity
 from pulli.jobs import Loss
 from pulli.repair_rule import Judged
 
@@ -22,7 +22,7 @@ resource "aws_s3_bucket_public_access_block" "logs" {
 
 
 def intent(*names: str, sensitivity: Sensitivity = Sensitivity.INTERNAL, **jobs: Any) -> IntentSpec:
-    resources = tuple(Required(name=name, purpose=name, **jobs) for name in names or ("logs",))
+    resources = tuple(Bucket(name=name, purpose=name, **jobs) for name in names or ("logs",))
     return IntentSpec(title="app-logs", resources=resources, sensitivity=sensitivity, region="us-east-1")
 
 

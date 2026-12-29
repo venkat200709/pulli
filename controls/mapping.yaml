@@ -51,7 +51,7 @@ controls:
     reviewed_by:
 
   - slug: s3-no-public-principal
-    title: Name who may use it
+    title: Keep outsiders out
     summary: No statement in the bucket policy allows everyone, unless a condition limits it to a known account, organisation or network. Add an Allow statement only when the request names who needs access.
     when_open: The bucket policy lets anyone in.
     numbers: {cis-aws-7.1.0: "2.21"}
@@ -78,7 +78,7 @@ controls:
     reviewed_by:
 
   - slug: kms-no-public-principal
-    title: Name who may use the key
+    title: Keep outsiders away from the key
     summary: No statement in the key policy allows everyone, unless a condition limits it to a known account, organisation or network. A key without a policy of its own is already limited to this account.
     when_open: The key policy lets anyone use the key.
     numbers: {cis-aws-7.1.0: "2.21"}
@@ -569,7 +569,7 @@ not_visible:
 
 not_covered:
   - slug: other-public-policies
-    title: Name who may use queues, topics, functions and secrets
+    title: Keep outsiders away from queues, topics, functions and secrets
     why: Pulli reads the policies of buckets and keys. It does not read the policies of other services yet.
     numbers: {cis-aws-7.1.0: "2.21"}
     applies_to: [aws_sqs_queue, aws_sns_topic, aws_lambda_function, aws_secretsmanager_secret]

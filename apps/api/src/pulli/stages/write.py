@@ -6,18 +6,22 @@ from pulli.intent import IntentSpec, Required
 from pulli.jobs import Loss
 from pulli.library import Library
 from pulli.models.base import Model, Prompt
+from pulli.patterns import Pattern
 from pulli.plan import without_index
-from pulli.prompting import ask, code_in, prompt, quoted
+from pulli.prompting import CodeStream, ask, code_in, prompt, quoted, total
 from pulli.repair_rule import Problem
 from pulli.state import Round, RunState
 
-CUT_OFF = Problem(stage="model", summary="The answer was cut off before the code ended")
-NO_CODE = Problem(stage="model", summary="The answer held no Terraform")
+NO_CODE = Problem(stage="model", summary="The answer held no complete Terraform block")
 Show = Callable[[str], Awaitable[None]]
 
 
 def _fenced(code: str) -> str:
     return f"```hcl\n{code.strip()}\n```"
+
+
+def _as_data(code: str) -> str:
+    return _fenced(hcl.without_comments(code).replace("```", ""))
 
 
 def _records(library: Library, slugs: Iterable[str], benchmark: str, name: str) -> list[str]:
@@ -32,35 +36,39 @@ def _records(library: Library, slugs: Iterable[str], benchmark: str, name: str) 
     return found
 
 
-def _described(intent: IntentSpec, resource: Required) -> str:
-    jobs = "; ".join(str(job) for job in intent.jobs(resource))
-    return f"- {resource.address}: {quoted(resource.purpose)}." + (f" It must {jobs}." if jobs else "")
+def _described(intent: IntentSpec, part: Required) -> str:
+    jobs = "; ".join(str(duty.job) for duty in intent.duties(part))
+    return f"- {part.address}: {quoted(part.purpose)}." + (f" It must {jobs}." if jobs else "")
 
 
-def _job_patterns(library: Library, intent: IntentSpec, lost: tuple[Loss, ...] | None = None) -> list[str]:
-    needed = {(loss.resource, loss.job) for loss in lost or ()}
-    found: dict[str, str] = {}
-    for resource in intent.resources:
-        for job in intent.jobs(resource):
-            if lost is not None and not needed & {(resource.address, job.kind), (resource.address, "exists")}:
-                continue
-            pattern = library.job_snippet(job.kind, resource.name)
-            days = getattr(job, "days", None)
-            pattern = pattern.replace("days = 30", f"days = {days}") if days else pattern
-            found.setdefault(job.kind, f"### To {job}\n{_fenced(pattern)}")
-    return list(found.values())
+def _wanted(intent: IntentSpec) -> str:
+    return "\n".join(_described(intent, part) for part in intent.resources)
 
 
-def generation_prompt(library: Library, state: RunState) -> Prompt:
+def _shown(patterns: Iterable[Pattern]) -> list[str]:
+    return [f"### {item.title}\n{_fenced(item.text)}" for item in patterns if item.text]
+
+
+def _numbers(library: Library, state: RunState, kinds: set[str]) -> str:
+    controls = [library.controls[item.control] for item in state.records]
+    return ", ".join(dict.fromkeys(item.numbers[state.benchmark] for item in controls if kinds & set(item.applies_to)))
+
+
+def generation_prompt(library: Library, state: RunState, part: Required) -> Prompt:
     intent = state.intent
     assert intent is not None
-    name = intent.resources[0].name
+    own = library.patterns.addresses(intent, part)
+    met = _numbers(library, state, {address.split(".")[0] for address in own})
+    example = library.patterns.example(intent, part)
+    found = hcl.blocks(example)
+    listed = "\n".join(f"{number}. {block.address}" for number, block in enumerate(found, 1))
     parts = [
         f"<request>\n{quoted(state.request)}\n</request>",
-        "Required resources:\n" + "\n".join(_described(intent, item) for item in intent.resources),
-        "Controls to meet, each with a pattern to follow:",
-        *_records(library, (item.control for item in state.records), state.benchmark, name),
-        *_job_patterns(library, intent),
+        f"The whole stack:\n{_wanted(intent)}",
+        f"The part to write now:\n{_described(intent, part)}",
+        f"A tested file for this part:\n{_fenced(example)}",
+        *([f"It already meets CIS {met}. Add nothing for that."] if met else []),
+        f"Return the whole file for this request. It has {len(found)} blocks:\n{listed}",
     ]
     return prompt("generate", "\n\n".join(parts))
 
@@ -85,14 +93,8 @@ def _to_fix(state: RunState, standing: Round) -> dict[str, list[str]]:
     return problems
 
 
-def _unclosed(code: str) -> bool:
-    return any(not item.closed for item in hcl.blocks(code))
-
-
 def _broken_blocks(standing: Round) -> list[hcl.Block]:
     code = standing.code or ""
-    if _unclosed(code):
-        return []
     named = {
         (item.block or "").replace('"', "").removeprefix("resource ").replace(" ", ".") for item in standing.problems
     }
@@ -118,6 +120,23 @@ def _near(standing: Round, resource: str) -> list[hcl.Block]:
     return near + [block for block in hcl.blocks(standing.code) if block.address in failing - known]
 
 
+def _patterns(library: Library, intent: IntentSpec) -> list[Pattern]:
+    return [item for part in intent.resources for item in library.patterns.of(intent, part)]
+
+
+def _absent(library: Library, intent: IntentSpec, code: str, wanted: Iterable[str] | None = None) -> list[Pattern]:
+    present = {block.address for block in hcl.blocks(code)}
+    named = None if wanted is None else set(wanted)
+    found: list[Pattern] = []
+    for item in _patterns(library, intent):
+        known = [block for block in hcl.blocks(item.text) if block.address not in present]
+        missing = [block for block in known if named is None or block.address in named]
+        if missing:
+            text = "\n\n".join(block.text for block in missing)
+            found.append(Pattern(title=item.title, text=text))
+    return found
+
+
 def _invalid_parts(library: Library, state: RunState, to_fix: dict[str, list[str]]) -> list[str]:
     intent, standing = state.intent, state.standing
     assert intent is not None and standing.code is not None
@@ -125,23 +144,33 @@ def _invalid_parts(library: Library, state: RunState, to_fix: dict[str, list[str
     problems = "Problems:\n" + "\n".join(f"- {text}" for texts in to_fix.values() for text in texts)
     every = "Return every block shown here, corrected. A block that you leave out is removed."
     if not broken:
-        required = "Required resources:\n" + "\n".join(_described(intent, item) for item in intent.resources)
-        return [_fenced(standing.code), problems, required, every]
-    name = intent.resources[0].name
-    patterns = [
-        *_records(library, (item.control for item in state.records), state.benchmark, name),
-        *_job_patterns(library, intent),
+        return [_as_data(standing.code), problems, f"Required resources:\n{_wanted(intent)}", every]
+    addresses = {block.address for block in broken}
+    useful = [
+        Pattern(title=item.title, text="\n\n".join(block.text for block in found))
+        for item in _patterns(library, intent)
+        if (found := [block for block in hcl.blocks(item.text) if block.address in addresses])
     ]
-    kinds = dict.fromkeys(block.address.split(".")[0] for block in broken if block.kind == "resource")
-    fitting = ([text for text in patterns if f'resource "{kind}"' in text] for kind in kinds)
-    useful = dict.fromkeys(min(texts, key=len) for texts in fitting if texts)
+    absent = _absent(library, intent, standing.code)
     return [
-        _fenced("\n\n".join(block.text for block in broken)),
+        _as_data("\n\n".join(block.text for block in broken)),
         problems,
-        *(["Patterns that are known to work:", *useful] if useful else []),
+        *(["Patterns that are known to work:", *_shown(useful)] if useful else []),
+        *(["These blocks are missing from the stack. Add them:", *_shown(absent)] if absent else []),
         every,
         "The other blocks of this stack are valid and stay as they are. Do not repeat them.",
     ]
+
+
+def _duties_lost(library: Library, intent: IntentSpec, lost: tuple[Loss, ...]) -> list[str]:
+    needed = {(loss.resource, loss.job) for loss in lost}
+    titles = {
+        f"To {duty.job}"
+        for part in intent.resources
+        for duty in intent.duties(part)
+        if (duty.address, duty.job.kind) in needed
+    }
+    return _shown(item for item in _patterns(library, intent) if item.title in titles)
 
 
 def repair_prompt(library: Library, state: RunState) -> Prompt:
@@ -157,11 +186,13 @@ def repair_prompt(library: Library, state: RunState) -> Prompt:
         for resource, texts in to_fix.items():
             name = resource.split(".")[-1]
             near = "\n\n".join(block.text for block in _near(standing, resource))
-            parts.append(f"## {resource}\n{_fenced(near)}" if near else f"## {resource}")
+            parts.append(f"## {resource}\n{_as_data(near)}" if near else f"## {resource}")
             parts.append("Problems:\n" + "\n".join(f"- {text}" for text in texts))
-            slugs = [slug for dot, slug in open_dots.items() if dot.endswith(f"@{resource}")]
-            parts += _records(library, slugs, state.benchmark, name)
-        parts += _job_patterns(library, intent, standing.judged.losses)
+            if near:
+                slugs = [slug for dot, slug in open_dots.items() if dot.endswith(f"@{resource}")]
+                parts += _records(library, slugs, state.benchmark, name)
+        parts += _shown(_absent(library, intent, standing.code, to_fix))
+        parts += _duties_lost(library, intent, standing.judged.losses)
     rejected = [reason.message for item in state.rounds if item.accepted is False for reason in item.reasons]
     if rejected:
         parts.append("Earlier repairs were rejected for these reasons:\n" + "\n".join(f"- {text}" for text in rejected))
@@ -173,16 +204,61 @@ def tidy(code: str) -> str:
     return hcl.without(code, ours) if ours else code
 
 
+def _usable(answer: str) -> str:
+    unwanted: list[hcl.Block] = []
+    seen: set[tuple[str, str]] = set()
+    for block in hcl.blocks(answer):
+        if not block.closed or (block.address, block.text) in seen:
+            unwanted.append(block)
+        seen.add((block.address, block.text))
+    return hcl.without(answer, unwanted)
+
+
+async def _asked(model: Model, given: Prompt, show: Show) -> tuple[str, ModelUse]:
+    stream = CodeStream()
+
+    async def pass_on(text: str) -> None:
+        await show(stream.take(text))
+
+    finished, use = await ask(model, given, pass_on)
+    return _usable(code_in(finished.text)), use
+
+
+async def _first_draft(model: Model, library: Library, state: RunState, show: Show) -> tuple[str, ModelUse]:
+    intent = state.intent
+    assert intent is not None
+    owners: dict[str, str] = {}
+    for part in intent.resources:
+        for address in library.patterns.addresses(intent, part):
+            owners.setdefault(address, part.address)
+    code, used = "", []
+    for part in intent.resources:
+        if code:
+            await show("\n\n")
+        if intent.was_added(part):
+            answer = "\n\n".join(item.text for item in library.patterns.of(intent, part))
+            await show(answer)
+        else:
+            answer, use = await _asked(model, generation_prompt(library, state, part), show)
+            used.append(use)
+        present = {block.address for block in hcl.blocks(code)}
+        theirs = [
+            block
+            for block in hcl.blocks(answer)
+            if block.address in present or owners.get(block.address, part.address) != part.address
+        ]
+        code = "\n\n".join(filter(None, [code.strip(), hcl.without(answer, theirs).strip()]))
+    return code + "\n", total(used)
+
+
 async def write(
     model: Model, library: Library, state: RunState, show: Show
 ) -> tuple[str, ModelUse, tuple[Problem, ...]]:
-    first = not state.rounds or state.last.number == 0
-    given = generation_prompt(library, state) if first else repair_prompt(library, state)
-    finished, use = await ask(model, given, show)
-    answer = code_in(finished.text)
-    problems = (CUT_OFF,) if finished.cut_off else () if hcl.blocks(answer) else (NO_CODE,)
-    if first:
-        return answer, use, problems
+    if not state.rounds or state.last.number == 0:
+        code, use = await _first_draft(model, library, state, show)
+        return code, use, () if hcl.blocks(code) else (NO_CODE,)
+    answer, use = await _asked(model, repair_prompt(library, state), show)
+    problems = () if hcl.blocks(answer) else (NO_CODE,)
     standing = state.standing
     assert standing.code is not None
     if standing.judged is not None:

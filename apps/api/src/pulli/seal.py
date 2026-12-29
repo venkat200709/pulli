@@ -1,4 +1,5 @@
 import json
+import weakref
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
@@ -15,6 +16,7 @@ class Kolam:
             (home / name).read_text().replace("export function", "function") for name in ("kolam.js", "seed.js")
         )
         self._engine = MiniRacer()
+        weakref.finalize(self, self._engine.close)
         self._engine.eval(source)
         self.draw = lru_cache(256)(self._draw)
 

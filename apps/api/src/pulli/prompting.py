@@ -1,7 +1,7 @@
 import hashlib
 import json
 import re
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Sequence
 from importlib.resources import files
 from typing import Any
 
@@ -43,6 +43,16 @@ class CodeStream:
         fresh = visible[self._sent :]
         self._sent = max(self._sent, len(visible))
         return fresh
+
+
+def total(used: Sequence[ModelUse]) -> ModelUse:
+    return used[0].model_copy(
+        update={
+            "prompt_tokens": sum(item.prompt_tokens for item in used),
+            "output_tokens": sum(item.output_tokens for item in used),
+            "seconds": round(sum(item.seconds for item in used), 2),
+        }
+    )
 
 
 async def ask(

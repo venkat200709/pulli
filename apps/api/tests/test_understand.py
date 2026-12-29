@@ -4,19 +4,21 @@ import pytest
 
 from pulli.events import IntentAsked, IntentOutside, IntentRead
 from pulli.stages.understand import Reading, answered, interpret, region_in
+from tests.fakes import BUCKET, READING
 
 
 def read(request: str, **changes: Any) -> IntentRead | IntentAsked | IntentOutside:
-    bucket = {"name": "logs", "purpose": "app logs", "keeps_old_versions": None, "deletes_after_days": None}
-    given = {
-        "stack_name": "app logs",
-        "buckets": [{**bucket, **changes.pop("bucket", {})}],
-        "readers": "only_us",
-        "sensitivity": "internal",
-        "other_services": [],
-        **changes,
-    }
+    given = {**READING, "buckets": [{**BUCKET, **changes.pop("bucket", {})}], **changes}
     return interpret(request, Reading.model_validate(given), "us-east-1")
+
+
+def thing(kind: str, name: str, purpose: str = "", online: bool = False) -> dict[str, Any]:
+    return {"kind": kind, "name": name, "purpose": purpose or name, "open_to_internet": online}
+
+
+def parts(request: str, *things: dict[str, Any], **changes: Any) -> dict[str, Any]:
+    found = spec(request, others=list(things), **{"buckets": [], **changes})
+    return {item.address: item for item in found.resources}
 
 
 def spec(request: str, **changes: Any) -> Any:
@@ -77,14 +79,196 @@ def test_the_region_comes_from_the_words(request_text: str, region: str | None) 
     assert region_in(request_text) == region
 
 
-def test_more_than_storage_gets_a_plain_message() -> None:
-    found = read("A bucket, a web server and a Postgres database", other_services=["web server", "database"])
+def test_what_pulli_does_not_build_gets_a_plain_message() -> None:
+    found = read("A bucket, a Lambda function and an SQS queue", others=[thing("something_else", "lambda queue")])
     assert isinstance(found, IntentOutside)
-    assert found.outside.message.startswith("This also needs a database and a server.")
+    assert found.outside.message.startswith("This also needs a function and a queue.")
 
 
-def test_a_service_nobody_mentioned_does_not_stop_the_run() -> None:
-    assert isinstance(read("A bucket for app logs", other_services=["database", "IAM access"]), IntentRead)
+@pytest.mark.parametrize(
+    ("request_text", "given", "needs"),
+    [
+        ("A DynamoDB table for carts", thing("database", "carts"), ("a DynamoDB table",)),
+        ("An Aurora database for carts", thing("database", "carts"), ("an Aurora cluster",)),
+        ("A Kubernetes cluster for the shop", thing("server", "shop", "kubernetes cluster"), ("containers",)),
+    ],
+)
+def test_a_thing_under_the_wrong_name_is_still_outside(
+    request_text: str, given: dict[str, Any], needs: tuple[str, ...]
+) -> None:
+    found = read(request_text, buckets=[], others=[given])
+    assert isinstance(found, IntentOutside)
+    assert found.outside.needs == needs
+
+
+def test_a_thing_nobody_mentioned_is_dropped() -> None:
+    found = spec("A bucket for app logs", others=[thing("database", "orders"), thing("something_else", "queue")])
+    assert [item.address for item in found.resources] == ["aws_s3_bucket.logs"]
+
+
+def test_a_web_server_and_its_database_share_an_added_network() -> None:
+    request = "A public web server and a MySQL database for orders"
+    given = (thing("server", "web", "public shop", online=True), thing("database", "orders", "MySQL for orders"))
+    found = spec(request, buckets=[], others=list(given))
+    assert [item.address for item in found.resources] == ["aws_vpc.main", "aws_instance.web", "aws_db_instance.orders"]
+    assert {item.field for item in found.assumptions} >= {"main"}
+    jobs = {duty.address: [] for part in found.resources for duty in found.duties(part)}
+    for duty in (duty for part in found.resources for duty in found.duties(part)):
+        jobs[duty.address].append(str(duty.job))
+    assert jobs == {
+        "aws_instance.web": ["answer HTTPS from the internet"],
+        "aws_db_instance.orders": [
+            "run mysql",
+            "accept connections on port 3306 from aws_instance.web and not from the internet",
+        ],
+    }
+
+
+def test_a_server_opens_only_when_the_words_say_so_too() -> None:
+    found = parts("A server for nightly jobs", thing("server", "jobs", online=True))
+    assert found["aws_instance.jobs"].open_to_internet is False
+
+
+def test_a_named_network_is_used_and_not_doubled() -> None:
+    found = parts("A VPC with a server in it", thing("server", "app"), thing("network", "office"))
+    assert list(found) == ["aws_vpc.office", "aws_instance.app"]
+
+
+def test_the_bucket_for_an_audit_trail_becomes_part_of_the_trail() -> None:
+    bucket = {**BUCKET, "name": "audit_logs", "purpose": "API call records", "deletes_after_days": 365}
+    found = parts("Record all API calls and keep them for a year", thing("audit_trail", "audit"), buckets=[bucket])
+    assert list(found) == ["aws_cloudtrail.audit"]
+    assert found["aws_cloudtrail.audit"].expires_after_days == 365
+
+
+@pytest.mark.parametrize(
+    ("words", "days"),
+    [("for a year", 365), ("for 90 days", 90), ("for six months", 180), ("a 2-week history", 14), ("for ever", None)],
+)
+def test_a_trail_without_a_bucket_still_knows_how_long_to_keep_its_records(words: str, days: int | None) -> None:
+    found = parts(f"Record all API calls and keep them {words}", thing("audit_trail", "audit"))
+    assert found["aws_cloudtrail.audit"].expires_after_days == days
+
+
+def test_a_name_that_belongs_to_the_account_is_not_taken_twice() -> None:
+    bucket = {**BUCKET, "name": "account"}
+    rules = thing("password_policy", "rules")
+    assert [item.name for item in parts("Files and password rules", rules, buckets=[bucket]).values()] == [
+        "account_2",
+        "account",
+    ]
+
+
+def test_what_pulli_does_not_build_is_named_and_not_dropped_in_silence() -> None:
+    server = thing("server", "web")
+    extra = [thing("something_else", "waf"), thing("something_else", "backup_vault")]
+    found = spec("A public web server behind a WAF", buckets=[], others=[server, *extra])
+    assert [item.name for item in found.resources] == ["main", "web"]
+    assert found.left_out == ("waf",)
+
+
+def test_a_part_that_the_words_do_not_support_is_named_as_left_out() -> None:
+    things = [thing("server", "app"), thing("audit_trail", "app-journal"), thing("database", "orders")]
+    found = spec("A server for our app with a journal", buckets=[], others=things)
+    assert [item.name for item in found.resources] == ["main", "app"]
+    assert found.left_out == ("app journal",)
+
+
+def test_a_setting_of_a_part_is_not_called_left_out() -> None:
+    bucket = {**BUCKET, "name": "press_photos", "purpose": "press photos"}
+    encryption = thing("encryption_key", "press_photos_encryption")
+    found = spec("A bucket for press photos, encrypted with AES256", buckets=[bucket], others=[encryption])
+    assert found.left_out == ()
+
+
+def test_a_server_without_rights_on_the_bucket_is_said_so() -> None:
+    found = spec("A server that stores uploads in a private bucket", others=[thing("server", "app")])
+    assert found.left_out == ("rights of the server on the bucket",)
+
+
+def test_a_server_with_open_ssh_stays_closed_and_the_page_says_why() -> None:
+    found = spec("A Linux server with SSH open for remote work", buckets=[], others=[thing("server", "work")])
+    reasons = {item.field: item.because for item in found.assumptions}
+    assert "SSH" in reasons["work.open_to_internet"]
+
+
+def test_servers_that_share_a_folder_get_one() -> None:
+    things = [thing("server", "app"), thing("shared_folder", "shared-folder")]
+    found = spec("Two private app servers that share a folder", buckets=[], others=things)
+    assert [item.name for item in found.resources] == ["main", "app", "shared_folder"]
+
+
+def test_the_names_of_buckets_in_a_request_are_kept() -> None:
+    def named(request: str) -> tuple[str, ...]:
+        return spec(f"A group for analysts. {request}", others=[thing("group", "analysts")]).named_buckets
+
+    assert "sales-reports" in named("They read the bucket sales-reports")
+    assert {"archive", "old-sales"} <= set(named("They read the archive bucket and old-sales"))
+    assert "photos" in named('They read the bucket called "photos"')
+
+
+@pytest.mark.parametrize(
+    ("request_text", "built"),
+    [
+        ("A group for analysts that may only read the bucket sales-reports", ["analysts"]),
+        ("A group for analysts that may read our old sales bucket", ["analysts"]),
+        ("A bucket for sales reports, and a group for analysts that may read the bucket", ["logs", "analysts"]),
+        ("Storage for sales reports, and a group for analysts that may read it", ["logs", "analysts"]),
+    ],
+)
+def test_a_bucket_that_already_exists_is_not_built_again(request_text: str, built: list[str]) -> None:
+    found = spec(request_text, others=[thing("group", "analysts")])
+    assert [item.name for item in found.resources] == built
+
+
+def test_a_group_that_reads_a_bucket_is_not_asked_for_an_account_number() -> None:
+    request = "Storage for sales reports, and a group for analysts that may read it"
+    found = spec(request, others=[thing("group", "analysts")], readers="named_others")
+    assert "exposure" not in {item.field for item in found.assumptions}
+
+
+def test_a_key_for_a_bucket_is_that_buckets_own_key() -> None:
+    given = {"buckets": [BUCKET]}
+    own = parts("A bucket for logs encrypted with our own KMS key", thing("encryption_key", "logs_key"), **given)
+    assert list(own) == ["aws_s3_bucket.logs"]
+    assert own["aws_s3_bucket.logs"].own_key is True
+    apart = parts("A bucket for logs, and a KMS key to sign releases", thing("encryption_key", "signing"), **given)
+    assert list(apart) == ["aws_s3_bucket.logs", "aws_kms_key.signing"]
+
+
+def test_a_named_account_becomes_a_reader_only_when_the_request_holds_its_number() -> None:
+    bucket = {"read_by_accounts": ["111122223333", "999999999999", "partner"]}
+    found = spec("Logs that account 111122223333 can read", bucket=bucket, readers="named_others")
+    assert found.resources[0].read_by == ("111122223333",)
+    assert "exposure" not in {item.field for item in found.assumptions}
+
+
+def test_readers_without_an_account_number_stay_outside_and_the_page_says_so() -> None:
+    found = spec("Logs that our partner can read", readers="named_others")
+    said = next(item.because for item in found.assumptions if item.field == "exposure")
+    assert "12-digit" in said
+
+
+def test_a_bucket_for_access_logs_cannot_have_its_own_key() -> None:
+    found = spec("A bucket for S3 access logs of confidential files", bucket={"purpose": "S3 access logs"})
+    assert [duty.job.kind for duty in found.duties(found.resources[0])] == ["stays_private", "receives_access_logs"]
+
+
+def test_names_are_unique_across_kinds() -> None:
+    found = parts("A server and a database", thing("server", "shop"), thing("database", "shop"))
+    assert [item.name for item in found.values()] == ["main", "shop", "shop_2"]
+
+
+def test_nothing_is_dropped_in_silence_when_a_request_is_too_large() -> None:
+    found = read("Nine buckets", buckets=[{**BUCKET, "name": f"b{number}"} for number in range(9)])
+    assert isinstance(found, IntentOutside)
+    assert "more than 8 things" in found.outside.message
+
+
+def test_the_password_policy_belongs_to_the_account() -> None:
+    assert list(parts("Strong passwords for everyone", thing("password_policy", "strong"))) == [
+        "aws_iam_account_password_policy.account"
+    ]
 
 
 def test_an_empty_reading_asks_for_a_description() -> None:
@@ -101,6 +285,6 @@ def test_public_files_raise_the_one_question_that_changes_the_design() -> None:
 
 
 def test_names_are_made_safe_and_unique() -> None:
-    bucket = {"name": "2024 App-Logs!", "purpose": "x", "keeps_old_versions": None, "deletes_after_days": None}
+    bucket = {**BUCKET, "name": "2024 App-Logs!"}
     found = spec("two buckets", buckets=[bucket, bucket])
     assert [item.name for item in found.resources] == ["app_logs", "app_logs_2"]

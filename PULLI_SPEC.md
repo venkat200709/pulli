@@ -215,9 +215,9 @@ Your training data may be out of date. Check current documentation before using 
 
 ## 9. Architecture
 
-- **Web:** Next.js App Router, React, strict TypeScript, Tailwind with the tokens above as CSS variables, Motion, Base UI for unstyled accessible controls, CodeMirror 6, React Flow with ELK layout, TanStack Query.
+- **Web:** Next.js App Router, React, strict TypeScript, Tailwind with the tokens above as CSS variables, Motion, Base UI for unstyled accessible controls, CodeMirror 6, React Flow with ELK layout, TanStack Query. Motion and TanStack Query join in phase 3, when a screen needs them (`docs/decisions/0006-studio.md`).
 - **API:** FastAPI, Pydantic, async SQLAlchemy, Postgres. Procrastinate runs jobs and schedules on Postgres, so no Redis.
-- **AI:** LangGraph for the pipeline and its repair loop, ChromaDB and sentence-transformers for retrieval. One model interface with two adapters: Ollama, and any OpenAI-compatible host. Models are configuration. Start with `qwen2.5-coder:7b`, then compare it with a newer small model that fits the laptop and one hosted model. Let the benchmark choose the default.
+- **AI:** LangGraph for the pipeline and its repair loop, ChromaDB for retrieval, with the sentence-transformers model `all-MiniLM-L6-v2` on ONNX Runtime (`docs/decisions/0004-pipeline.md`). One model interface with two adapters: Ollama, and any OpenAI-compatible host. Models are configuration. Start with `qwen2.5-coder:7b`, then compare it with a newer small model that fits the laptop and one hosted model. Let the benchmark choose the default.
 - **Checks:** Terraform, Checkov, OPA/Conftest.
 - **Delivery:** Docker Compose for one-command local start, GitHub Actions, OpenTelemetry.
 

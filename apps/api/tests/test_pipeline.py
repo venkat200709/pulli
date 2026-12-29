@@ -2,16 +2,18 @@ import io
 import json
 import zipfile
 from itertools import pairwise
+from typing import Any
 
 import pytest
 
 from pulli import events as ev
 from pulli.library import Library
 from pulli.models.base import ModelUnavailable
+from pulli.sandbox import Mode, OnStep
 from pulli.seal import Kolam
 from pulli.stages.retrieve import Index
 from pulli.state import fold
-from tests.fakes import ACCESS, CLOSED, KMS, READING, TLS, Bench, FailingJournal, FakeModel, block, fenced
+from tests.fakes import ACCESS, CLOSED, KMS, READING, TLS, Bench, FailingJournal, FakeModel, FakeSandbox, block, fenced
 
 BARE = block("")
 
@@ -86,9 +88,72 @@ async def test_a_broken_block_is_repaired_with_a_pattern_and_without_the_rest(be
     assert (state.outcome, state.current) == ("closed", 1)
 
 
-async def test_refused_code_never_reaches_the_tools(bench: Bench) -> None:
-    from tests.fakes import FakeSandbox
+def part(address: str, body: str = "") -> str:
+    kind, name = address.split(".")
+    return f'resource "{kind}" "{name}" {{\n  {body}\n}}\n'
 
+
+SHOP = {
+    **READING,
+    "buckets": [],
+    "others": [
+        {"kind": "server", "name": "web", "purpose": "the shop", "open_to_internet": True},
+        {"kind": "database", "name": "orders", "purpose": "orders", "open_to_internet": False},
+    ],
+}
+SHOP_REQUEST = "A public web server and a Postgres database for orders"
+
+
+async def test_each_part_is_written_by_itself_and_only_once(bench: Bench) -> None:
+    server = part("aws_instance.web", "MINE") + part("aws_security_group.web") + part("aws_vpc.main", "NOT_YOURS")
+    database = part("aws_db_instance.orders") + part("aws_security_group.web", "NOT_YOURS")
+    answers = [fenced(server), fenced(database), *[fenced(server)] * 3]
+    state, _, model = await bench.run(*answers, request=SHOP_REQUEST, reading=SHOP)
+    code = state.rounds[0].code
+    assert [code.count(f'"{kind}"') for kind in ("aws_vpc", "aws_instance", "aws_db_instance")] == [1, 1, 1]
+    assert "MINE" in code and "NOT_YOURS" not in code
+    asked = [item.user.split("The part to write now:")[1] for item in model.prompts[1:3]]
+    assert "aws_vpc_security_group_ingress_rule" in asked[0] and "0.0.0.0/0" in asked[0]
+    assert "referenced_security_group_id = aws_security_group.web.id" in asked[1]
+    assert "It has 8 blocks" in asked[0] and "8. aws_instance.web" in asked[0]
+    met = asked[1].split("It already meets CIS ")[1].split(". Add")[0].split(", ")
+    assert "3.2.1" in met and "4.7" not in met
+
+
+async def test_a_network_nobody_asked_for_comes_from_the_tested_example(bench: Bench) -> None:
+    state, _, model = await bench.run(*[fenced(part("aws_instance.web"))] * 5, request=SHOP_REQUEST, reading=SHOP)
+    assert "aws_flow_log" in state.rounds[0].code
+    assert not any("The part to write now:\n- aws_vpc" in item.user for item in model.prompts)
+    network = {"kind": "network", "name": "shop", "purpose": "the shop", "open_to_internet": False}
+    asked_for = {**SHOP, "others": [network]}
+    _, _, model = await bench.run(
+        *[fenced(part("aws_vpc.shop"))] * 4, request="A private network for the shop", reading=asked_for
+    )
+    assert "The part to write now:\n- aws_vpc.shop" in model.prompts[1].user
+
+
+async def test_a_block_that_was_cut_off_is_left_out_and_its_checks_stay_open(bench: Bench) -> None:
+    cut = "```hcl\n" + BARE + TLS + KMS + 'resource "aws_s3_bucket_public_access_block" "logs" {\n  block'
+    state, _, model = await bench.run(cut, fenced(ACCESS))
+    assert "block_public_acls       = true" in model.prompts[-1].user
+    assert [len(item.judged.open_dots) for item in state.rounds] == [1, 0]
+    assert state.outcome == "closed"
+
+
+async def test_a_fault_in_our_tools_is_not_blamed_on_the_code(bench: Bench) -> None:
+    class Faulty(FakeSandbox):
+        async def run(self, mode: Mode, given: dict[str, Any], on_step: OnStep) -> dict[str, Any]:
+            return {"ok": False, "failed_stage": "resolve", "error": "no test state", "problems": []}
+
+    state, journal, _ = await bench.run(fenced(CLOSED), sandbox=Faulty())
+    assert state.failed.message == "Pulli could not plan this code, at resolve: no test state"
+    assert state.failed.next_step.startswith("The fault is in Pulli")
+    assert state.rounds[0].problems == ()
+    again = await bench.pipeline(FakeModel(), journal).run()
+    assert again.outcome == "closed"
+
+
+async def test_refused_code_never_reaches_the_tools(bench: Bench) -> None:
     sandbox, hostile = FakeSandbox(), 'data "external" "x" {\n}\n'
     state, _, _ = await bench.run(*[fenced(CLOSED + hostile)] * 4, sandbox=sandbox)
     assert sandbox.calls == []
@@ -117,7 +182,7 @@ async def test_three_rounds_is_the_limit(bench: Bench) -> None:
 
 async def test_an_answer_without_code_uses_up_a_round(bench: Bench) -> None:
     state, _, _ = await bench.run(fenced(BARE), "I cannot do that.", fenced(ACCESS + TLS + KMS))
-    assert reasons(state)[1] == ["The answer was not usable: The answer held no Terraform"]
+    assert reasons(state)[1] == ["The answer was not usable: The answer held no complete Terraform block"]
     assert state.outcome == "closed"
 
 

@@ -187,7 +187,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def invalid(_: Request, error: RequestValidationError) -> JSONResponse:
         first = error.errors()[0]
         if first["loc"][-1] == "request":
-            return refused(422, "The request needs 8 to 1,000 characters", "Describe the files and who uses them.")
+            return refused(422, "The request needs 8 to 1,000 characters", "Describe what you need and who uses it.")
         where = ".".join(str(part) for part in first["loc"][1:])
         return refused(422, f"{where}: {first['msg']}", "Correct it and send it again.")
 

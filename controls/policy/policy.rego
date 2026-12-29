@@ -36,9 +36,15 @@ limited(statement) if {
 	some key, value in tests
 	lower(key) in limits
 	every item in stack.many(value) {
-		not startswith(item, "*")
+		narrow(item)
 	}
 }
+
+narrow(value) if not regex.match(`[*?]|\$\{`, value)
+
+narrow(value) if regex.match(`^arn:[^:*]+:[^:*]+:[^:]*:[0-9]{12}:`, value)
+
+narrow(value) if regex.match(`^(o-[a-z0-9]{10,32}|vpce?-[0-9a-f]+)`, value)
 
 lets_anyone_in(text) if not json.is_valid(text)
 

@@ -137,6 +137,8 @@ class CodeChecked(Frozen):
     newcomer_results: tuple[DotResult, ...]
     advice: tuple[Advice, ...]
     findings: str
+    keys_from_outside: tuple[str, ...] = ()
+    buckets_from_outside: tuple[str, ...] = ()
 
 
 class RoundSettled(Frozen):

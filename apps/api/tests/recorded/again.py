@@ -19,7 +19,10 @@ REQUESTS = (
     "A bucket for customer invoices that keeps old versions and that nobody outside the account can read",
     "Storage in Mumbai for patient scans, and a second bucket for the reports written about them",
     "Keep our scanned contracts in Frankfurt. Old versions must stay, and nothing is ever deleted",
-    "A private bucket for app logs, a web server, and a Postgres database for orders",
+    "A private bucket for press photos, encrypted with AES256",
+    "A public web server and a Postgres database for orders",
+    "Record every API call in this account and keep the records for a year",
+    "A private bucket for app logs, and a Lambda function that reads them",
     "hello, how are you?",
 )
 

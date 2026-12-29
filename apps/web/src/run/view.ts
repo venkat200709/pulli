@@ -13,6 +13,8 @@ import type {
 
 type Of<T extends Payload["type"]> = Extract<Payload, { type: T }>;
 
+export type Borrowed = { kind: "key" | "bucket"; name: string };
+
 export type Round = {
   number: number;
   base: number;
@@ -22,6 +24,7 @@ export type Round = {
   judged: Judged | null;
   joining: DotResult[];
   advice: Advice[];
+  borrowed: Borrowed[];
   accepted: boolean | null;
   reasons: string[];
   joined: string | null;
@@ -84,6 +87,7 @@ function begin(view: RunView, number: number): RunView {
     judged: null,
     joining: [],
     advice: [],
+    borrowed: [],
     accepted: null,
     reasons: [],
     joined: null,
@@ -141,8 +145,16 @@ function apply(view: RunView, payload: Payload, at: string): RunView {
     case "code.validated":
       return inRound(view, payload.round, () => ({ code: payload.code, problems: payload.problems }));
     case "code.checked": {
-      const { judged, advice, newcomer_results } = payload;
-      return inRound(view, payload.round, () => ({ judged, advice, joining: newcomer_results }));
+      const { judged, advice, newcomer_results, keys_from_outside, buckets_from_outside } = payload;
+      return inRound(view, payload.round, () => ({
+        judged,
+        advice,
+        joining: newcomer_results,
+        borrowed: [
+          ...(keys_from_outside ?? []).map((name) => ({ kind: "key" as const, name })),
+          ...(buckets_from_outside ?? []).map((name) => ({ kind: "bucket" as const, name })),
+        ],
+      }));
     }
     case "round.settled":
       return settle(view, payload);

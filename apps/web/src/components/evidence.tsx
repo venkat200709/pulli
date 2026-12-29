@@ -1,27 +1,20 @@
 "use client";
 
-import { type ReactNode, useState } from "react";
+import { useState } from "react";
 import type { Advice, Library } from "@/api/client";
-import type { Shown } from "@/run/view";
+import type { Borrowed, Shown } from "@/run/view";
+import { Section } from "./section";
 import { StateMark, stateWord } from "./state-mark";
 
-const resultWord = { pass: "passes", fail: "fails", skip: "was skipped", missing: "gave no result" } as const;
+const borrowedWords = {
+  key: {
+    title: "The key of",
+    text: "It is not part of this stack, so nobody checked who may use it.",
+  },
+  bucket: { title: "The bucket", text: "It is not part of this stack. Check that its name is right." },
+};
 
-export function Section({ title, count, children }: { title: string; count: number; children: ReactNode }) {
-  return (
-    <details className="group border-t border-rule">
-      <summary className="flex list-none items-baseline justify-between py-3 text-small text-muted">
-        <span>
-          {title}, {count}
-        </span>
-        <span aria-hidden="true" className="transition-transform duration-150 group-open:rotate-45">
-          +
-        </span>
-      </summary>
-      <ul className="pb-4">{children}</ul>
-    </details>
-  );
-}
+const resultWord = { pass: "passes", fail: "fails", skip: "was skipped", missing: "gave no result" } as const;
 
 type RowProps = {
   dot: Shown;
@@ -115,6 +108,7 @@ function Unchecked({ items, benchmark, hidden }: { items: Unproven[]; benchmark:
 type Props = {
   dots: Shown[];
   advice: Advice[];
+  borrowed: Borrowed[];
   library: Library;
   benchmark: string;
   chosen: string | null;
@@ -122,7 +116,7 @@ type Props = {
   onLine: (line: number) => void;
 };
 
-export function Evidence({ dots, advice, library, benchmark, chosen, onChoose, onLine }: Props) {
+export function Evidence({ dots, advice, borrowed, library, benchmark, chosen, onChoose, onLine }: Props) {
   const [all, setAll] = useState(false);
   const order = { open: 0, unproven: 1, holds: 2 };
   const sorted = [...dots].sort((one, other) => order[one.state] - order[other.state]);
@@ -158,7 +152,18 @@ export function Evidence({ dots, advice, library, benchmark, chosen, onChoose, o
           Show {sorted.length - listed.length} more
         </button>
       )}
-      <Section title={stateWord.hidden} count={hidden.length + account.length}>
+      <Section title={stateWord.hidden} count={hidden.length + account.length + borrowed.length}>
+        {borrowed.map(({ kind, name }) => (
+          <li key={name} className="flex gap-x-3 py-2 text-small">
+            <span className="pt-0.5">
+              <StateMark state="hidden" />
+            </span>
+            <span>
+              {borrowedWords[kind].title} <span className="code text-[13px]">{name}</span>
+              <span className="block text-muted">{borrowedWords[kind].text}</span>
+            </span>
+          </li>
+        ))}
         <Unchecked hidden items={hidden} benchmark={benchmark} />
         <li className="py-2 text-small text-muted">
           These concern the whole AWS account, so no stack can prove them.

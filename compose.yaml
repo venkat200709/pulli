@@ -1,0 +1,141 @@
+name: pulli
+
+x-quiet: &quiet
+  restart: unless-stopped
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  logging:
+    options: { max-size: 10m, max-file: "3" }
+
+x-app: &app
+  <<: *quiet
+  image: pulli/app:local
+  build:
+    context: .
+    dockerfile: apps/api/Dockerfile
+    target: app
+  tmpfs: [/tmp]
+  env_file: [{ path: .env, required: false }]
+  environment: &settings
+    PULLI_DATABASE_URL: postgresql+psycopg://pulli:pulli@db:5432/pulli
+    PULLI_OLLAMA_URL: ${PULLI_OLLAMA_URL:-http://ollama:11434}
+    PULLI_RUNNER_SOCKET: /run/pulli/runner.sock
+    OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+
+services:
+  web:
+    <<: *quiet
+    image: pulli/web:local
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    tmpfs: [/tmp]
+    environment:
+      PULLI_API_URL: http://api:8000
+    ports: ["127.0.0.1:${PULLI_PORT:-3000}:3000"]
+    depends_on:
+      api: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/icon.svg').then(r=>process.exit(r.ok?0:1))"]
+      interval: 5s
+      retries: 12
+    mem_limit: 512m
+
+  api:
+    <<: *app
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    networks: [default, data]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/api/live')"]
+      interval: 5s
+      retries: 24
+    mem_limit: 512m
+
+  worker:
+    <<: *app
+    command: ["python", "-m", "pulli.worker"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      runner: { condition: service_healthy }
+    networks: [default, data]
+    volumes: ["runner:/run/pulli:ro"]
+    mem_limit: 1g
+
+  runner:
+    <<: *quiet
+    image: pulli/runner:local
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+      target: runner
+    network_mode: none
+    tmpfs: [/tmp]
+    depends_on:
+      sandbox: { condition: service_completed_successfully }
+    volumes:
+      - runner:/run/pulli
+      - /var/run/docker.sock:/var/run/docker.sock
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; socket.socket(socket.AF_UNIX).connect('/run/pulli/runner.sock')"]
+      interval: 5s
+      retries: 12
+    mem_limit: 256m
+
+  sandbox:
+    image: pulli/sandbox:local
+    build: infra/sandbox
+    entrypoint: ["true"]
+    network_mode: none
+
+  migrate:
+    <<: *app
+    command: ["python", "-m", "pulli.migrate"]
+    restart: "no"
+    depends_on:
+      db: { condition: service_healthy }
+    networks: [data]
+
+  db:
+    image: postgres:18-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
+    restart: unless-stopped
+    environment: { POSTGRES_USER: pulli, POSTGRES_PASSWORD: pulli, POSTGRES_DB: pulli }
+    networks: [data]
+    volumes: ["db:/var/lib/postgresql"]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "pulli"]
+      interval: 2s
+      retries: 30
+    mem_limit: 512m
+
+  ollama:
+    image: ollama/ollama:0.40.26@sha256:668c3d617fb5909328accbb74eb435e2fde5573a6b8227636c6d90fa0abf52b5
+    restart: unless-stopped
+    deploy: { replicas: "${PULLI_LOCAL_MODEL:-1}" }
+    volumes: ["models:/root/.ollama"]
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 5s
+      retries: 24
+
+  model:
+    image: ollama/ollama:0.40.26@sha256:668c3d617fb5909328accbb74eb435e2fde5573a6b8227636c6d90fa0abf52b5
+    deploy: { replicas: "${PULLI_LOCAL_MODEL:-1}" }
+    entrypoint: ["ollama", "pull", "${PULLI_MODEL:-qwen2.5-coder:7b}"]
+    environment: { OLLAMA_HOST: "http://ollama:11434" }
+    depends_on:
+      ollama: { condition: service_healthy }
+
+  jaeger:
+    image: jaegertracing/all-in-one:1.76.0@sha256:ab6f1a1f0fb49ea08bcd19f6b84f6081d0d44b364b6de148e1798eb5816bacac
+    profiles: [trace]
+    ports: ["127.0.0.1:16686:16686"]
+
+networks:
+  data: { internal: true }
+
+volumes:
+  db:
+  models:
+  runner:

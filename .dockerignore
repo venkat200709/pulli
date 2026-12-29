@@ -1,0 +1,16 @@
+**
+!apps/api/pyproject.toml
+!apps/api/uv.lock
+!apps/api/src
+!apps/web
+!packages
+!controls
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+**/node_modules
+**/.next
+**/__pycache__
+**/test-results
+apps/web/e2e
+**/.env*

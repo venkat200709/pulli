@@ -33,7 +33,7 @@ def links(plan, kind, attribute):
 def evidence_for(check, address, plan, findings):
     targets = [address]
     if "through" in check:
-        targets = links(plan, check["on"], check["through"])[address]
+        targets = links(plan, check["resource"], check["through"])[address]
     return [
         item for item in findings
         if item["tool"] == check["tool"] and item["check"] == check["id"] and item["resource"] in targets

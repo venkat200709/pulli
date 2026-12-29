@@ -11,12 +11,13 @@ COPY requirements.txt /tmp/requirements.txt
 RUN --mount=type=secret,id=ca,target=/run/ca.crt \
     if [ -s /run/ca.crt ]; then export PIP_CERT=/run/ca.crt; fi; \
     pip install --no-cache-dir --require-hashes --only-binary :all: -r /tmp/requirements.txt \
-    && useradd --uid 10001 --no-create-home --shell /usr/sbin/nologin sandbox
+    && useradd --uid 10001 --no-create-home --shell /usr/sbin/nologin sandbox \
+    && install -d -o 10001 -g 10001 /state
 COPY --from=fetch /out/bin/terraform /usr/local/bin/terraform
 COPY --from=fetch /out/providers /opt/terraform/providers
 COPY --from=conftest /usr/local/bin/conftest /usr/local/bin/conftest
 COPY terraformrc /etc/terraformrc
-COPY stages.py /opt/pulli/stages.py
+COPY lookups.py stages.py /opt/pulli/
 ENV TF_CLI_CONFIG_FILE=/etc/terraformrc \
     TF_IN_AUTOMATION=1 \
     TF_INPUT=0 \

@@ -1,4 +1,5 @@
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -7,10 +8,13 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+from lookups import serve
+
 SOURCE = Path("/in")
 POLICY = Path("/policy")
 WORK = Path("/work/stack")
 STATE = Path("/state/terraform.tfstate")
+EMULATOR = "https://127.0.0.1:9297"
 
 OFFLINE = """
 provider "aws" {
@@ -26,19 +30,14 @@ provider "aws" {
 
 EMULATED = """
 provider "aws" {
-  region                   = "us-east-1"
-  shared_credentials_files = ["/connection/9297/emulator_credentials"]
-  custom_ca_bundle         = "/connection/9297/ca.pem"
-  s3_use_path_style        = true
-
-  endpoints {
-    s3        = "https://127.0.0.1:9297"
-    s3control = "https://127.0.0.1:9297"
-    sts       = "https://127.0.0.1:9297"
-  }
-
-  skip_metadata_api_check  = true
-  skip_region_validation   = true
+  region                      = "us-east-1"
+  shared_credentials_files    = ["/connection/9297/emulator_credentials"]
+  custom_ca_bundle            = "/connection/9297/ca.pem"
+  s3_use_path_style           = true
+  skip_credentials_validation = true
+  skip_metadata_api_check     = true
+  skip_region_validation      = true
+  skip_requesting_account_id  = true
 }
 """
 
@@ -102,7 +101,8 @@ def overrides(plan):
         if item["mode"] != "managed" or address in seen:
             continue
         seen.add(address)
-        name = item["values"].get("bucket") or item["values"].get("name") or f"{item['name']}-offline"
+        planned = item.get("values", {})
+        name = planned.get("bucket") or planned.get("name") or f"{item['name']}-offline"
         values = {"id": name}
         if item["type"] in ARN:
             values["arn"] = ARN[item["type"]].format(name=name)
@@ -128,7 +128,7 @@ def resolve(plan, log):
                 values[key] = known[address][key]
 
     for item in resources(plan["planned_values"]["root_module"]):
-        fill(item["address"], item["values"])
+        fill(item["address"], item.setdefault("values", {}))
     for item in plan["resource_changes"]:
         if item["change"].get("after") is not None:
             fill(item["address"], item["change"]["after"])
@@ -202,6 +202,7 @@ def init(log):
 
 
 def check(log):
+    os.environ["AWS_ENDPOINT_URL"] = serve()
     prepare(OFFLINE)
     formatted = log.run("fmt", ["terraform", "fmt", "-check", "-recursive", str(SOURCE)], ok=(0, 3)).returncode == 0
     init(log)
@@ -212,13 +213,34 @@ def check(log):
 
 
 def deploy(log):
+    os.environ["AWS_ENDPOINT_URL"] = EMULATOR
     prepare(EMULATED)
     init(log)
     log.run("apply", ["terraform", "apply", "-auto-approve", "-no-color", f"-state={STATE}"])
     return {}
 
 
+def expose(log):
+    import boto3
+
+    os.environ["AWS_SHARED_CREDENTIALS_FILE"] = "/connection/9297/emulator_credentials"
+    s3 = boto3.client("s3", region_name="us-east-1", endpoint_url=EMULATOR, verify="/connection/9297/ca.pem")
+    state = json.loads(STATE.read_text())
+    buckets = [
+        instance["attributes"]["bucket"]
+        for item in state["resources"] if item["type"] == "aws_s3_bucket"
+        for instance in item["instances"]
+    ]
+    opened = dict.fromkeys(
+        ("BlockPublicAcls", "IgnorePublicAcls", "BlockPublicPolicy", "RestrictPublicBuckets"), False
+    )
+    for bucket in buckets:
+        s3.put_public_access_block(Bucket=bucket, PublicAccessBlockConfiguration=opened)
+    return {"buckets": buckets}
+
+
 def watch(log):
+    os.environ["AWS_ENDPOINT_URL"] = EMULATOR
     prepare(EMULATED)
     init(log)
     done = log.run(
@@ -238,12 +260,25 @@ def watch(log):
     return {"changed": done.returncode == 2, "drift": drift, "plan": plan}
 
 
+def as_deployed(plan):
+    root = plan["prior_state"]["values"]["root_module"]
+    changes = [
+        {
+            **{key: item[key] for key in ("address", "mode", "type", "name", "provider_name")},
+            "change": {"actions": ["no-op"], "before": item["values"], "after": item["values"], "after_unknown": {}},
+        }
+        for item in resources(root)
+    ]
+    return {**plan, "planned_values": {"root_module": root}, "resource_changes": changes}
+
+
 def recheck(log):
     result = watch(log)
-    return {**result, "findings": scan(log, result["plan"])}
+    plan = as_deployed(result["plan"])
+    return {**result, "plan": plan, "findings": scan(log, plan)}
 
 
-STAGES = {"check": check, "deploy": deploy, "watch": watch, "recheck": recheck}
+STAGES = {"check": check, "deploy": deploy, "expose": expose, "watch": watch, "recheck": recheck}
 
 
 def main(mode):

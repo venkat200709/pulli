@@ -39,6 +39,39 @@
       "seconds_to_first_token": 0.52,
       "seconds": 16.2,
       "tokens_per_second": 5.48
+    },
+    {
+      "name": "orders-database",
+      "prompt": "A Postgres database for orders in a private network.",
+      "code_blocks": 1,
+      "stopped": "stop",
+      "prompt_tokens": 71,
+      "output_tokens": 375,
+      "seconds_to_first_token": 0.39,
+      "seconds": 71.2,
+      "tokens_per_second": 5.3
+    },
+    {
+      "name": "web-server",
+      "prompt": "A web server reachable over HTTPS, with SSH only from the office network 203.0.113.0/24.",
+      "code_blocks": 1,
+      "stopped": "stop",
+      "prompt_tokens": 90,
+      "output_tokens": 280,
+      "seconds_to_first_token": 1.12,
+      "seconds": 52.3,
+      "tokens_per_second": 5.47
+    },
+    {
+      "name": "audit-trail",
+      "prompt": "A record of every API call in the account, stored in an encrypted bucket.",
+      "code_blocks": 1,
+      "stopped": "stop",
+      "prompt_tokens": 76,
+      "output_tokens": 284,
+      "seconds_to_first_token": 0.51,
+      "seconds": 55.0,
+      "tokens_per_second": 5.21
     }
   ]
 }

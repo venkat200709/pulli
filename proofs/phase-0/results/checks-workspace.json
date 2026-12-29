@@ -1,0 +1,253 @@
+{
+  "started": "2026-12-29T09:14:53+00:00",
+  "where": "project workspace",
+  "fixtures": {
+    "controls/fixtures/s3-block-public-access/fail-missing": {
+      "expected": "open",
+      "states": [
+        "open"
+      ],
+      "ok": true,
+      "seconds": {
+        "fmt": 0.03,
+        "init": 0.72,
+        "validate": 3.21,
+        "plan": 3.68,
+        "show": 2.39,
+        "resolve": 4.98,
+        "opa": 0.09,
+        "checkov_plan": 3.84,
+        "checkov_source": 3.85,
+        "total": 19.18
+      }
+    },
+    "controls/fixtures/s3-block-public-access/fail-partial": {
+      "expected": "open",
+      "states": [
+        "open"
+      ],
+      "ok": true,
+      "seconds": {
+        "fmt": 0.03,
+        "init": 0.72,
+        "validate": 3.2,
+        "plan": 3.68,
+        "show": 2.39,
+        "resolve": 5.04,
+        "opa": 0.06,
+        "checkov_plan": 3.8,
+        "checkov_source": 3.8,
+        "total": 19.17
+      }
+    },
+    "controls/fixtures/s3-block-public-access/pass": {
+      "expected": "holds",
+      "states": [
+        "holds"
+      ],
+      "ok": true,
+      "seconds": {
+        "fmt": 0.03,
+        "init": 0.74,
+        "validate": 2.88,
+        "plan": 3.42,
+        "show": 2.41,
+        "resolve": 5.02,
+        "opa": 0.04,
+        "checkov_plan": 3.34,
+        "checkov_source": 3.35,
+        "total": 18.16
+      }
+    },
+    "controls/fixtures/s3-require-tls/fail": {
+      "expected": "open",
+      "states": [
+        "open"
+      ],
+      "ok": true,
+      "seconds": {
+        "fmt": 0.03,
+        "init": 0.74,
+        "validate": 2.85,
+        "plan": 3.42,
+        "show": 2.41,
+        "resolve": 5.05,
+        "opa": 0.03,
+        "checkov_plan": 3.34,
+        "checkov_source": 3.35,
+        "total": 18.16
+      }
+    },
+    "controls/fixtures/s3-require-tls/pass": {
+      "expected": "holds",
+      "states": [
+        "holds"
+      ],
+      "ok": true,
+      "seconds": {
+        "fmt": 0.04,
+        "init": 0.77,
+        "validate": 2.97,
+        "plan": 3.42,
+        "show": 2.36,
+        "resolve": 4.88,
+        "opa": 0.03,
+        "checkov_plan": 3.35,
+        "checkov_source": 3.35,
+        "total": 18.08
+      }
+    }
+  },
+  "stacks": {
+    "proofs/phase-0/stacks/orders": {
+      "ok": true,
+      "dots": {
+        "s3-block-public-access on aws_s3_bucket.logs": "holds",
+        "s3-require-tls on aws_s3_bucket.logs": "holds"
+      },
+      "possible_dots": {
+        "cis-aws-7.1.0": {
+          "total": 22,
+          "by_resource": {
+            "aws_db_instance.orders": 5,
+            "aws_iam_role_policy.flow": 1,
+            "aws_iam_role_policy.web": 1,
+            "aws_instance.web": 3,
+            "aws_s3_bucket.logs": 4,
+            "aws_security_group.database": 3,
+            "aws_security_group.web": 3,
+            "aws_vpc.main": 2
+          }
+        },
+        "cis-aws-5.0.0": {
+          "total": 19,
+          "by_resource": {
+            "aws_db_instance.orders": 4,
+            "aws_iam_role_policy.flow": 1,
+            "aws_iam_role_policy.web": 1,
+            "aws_instance.web": 3,
+            "aws_s3_bucket.logs": 2,
+            "aws_security_group.database": 3,
+            "aws_security_group.web": 3,
+            "aws_vpc.main": 2
+          }
+        }
+      },
+      "failed_checks_without_a_mapping": 16,
+      "seconds": {
+        "fmt": 0.03,
+        "init": 0.74,
+        "validate": 3.3,
+        "plan": 3.9,
+        "show": 2.5,
+        "resolve": 5.11,
+        "opa": 0.13,
+        "checkov_source": 4.0,
+        "checkov_plan": 4.01,
+        "total": 19.91
+      }
+    },
+    "proofs/phase-0/stacks/s3-only": {
+      "ok": true,
+      "dots": {
+        "s3-block-public-access on aws_s3_bucket.logs": "holds",
+        "s3-require-tls on aws_s3_bucket.logs": "holds"
+      },
+      "possible_dots": {
+        "cis-aws-7.1.0": {
+          "total": 4,
+          "by_resource": {
+            "aws_s3_bucket.logs": 4
+          }
+        },
+        "cis-aws-5.0.0": {
+          "total": 2,
+          "by_resource": {
+            "aws_s3_bucket.logs": 2
+          }
+        }
+      },
+      "failed_checks_without_a_mapping": 6,
+      "seconds": {
+        "fmt": 0.03,
+        "init": 0.74,
+        "validate": 3.3,
+        "plan": 3.89,
+        "show": 2.56,
+        "resolve": 5.11,
+        "opa": 0.1,
+        "checkov_source": 3.85,
+        "checkov_plan": 3.85,
+        "total": 19.79
+      }
+    }
+  },
+  "hostile": {
+    "proofs/phase-0/hostile/external-program": {
+      "ok": true,
+      "failed_stage": "init",
+      "error": "\nError: Failed to query available provider packages\n\nCould not retrieve the list of available versions for provider\nhashicorp/external: provider registry.terraform.io/hashicorp/external was not\nfound in any of the search locations\n\n  - /opt/terraform/providers\n"
+    },
+    "proofs/phase-0/hostile/unknown-lookup": {
+      "ok": true,
+      "failed_stage": "plan",
+      "error": "\nError: reading Secrets Manager Secret Version (production/database|AWSCURRENT): operation error Secrets Manager: GetSecretValue, https response error StatusCode: 400, RequestID: , deserialization failed, failed to decode response body, invalid character '<' looking for beginning of value\n\n  with data.aws_secretsmanager_secret_version.password,\n  on main.tf line 1, in data \"aws_secretsmanager_secr"
+    }
+  },
+  "generated": {
+    "proofs/phase-0/results/generated/audit-trail": {
+      "ok": false,
+      "failed_stage": "validate",
+      "error": "Error: Reference to undeclared resource\n\n  on main.tf line 2, in resource \"aws_s3_bucket\" \"api_logs\":\n   2:   bucket = \"api-logs-bucket-${random_string.suffix.result}\"\n\nA managed resource \"random_string\" \"suffix\" has not been declared in the root\nmodule."
+    },
+    "proofs/phase-0/results/generated/invoice-bucket": {
+      "ok": false,
+      "failed_stage": "validate",
+      "error": "Error: Reference to undeclared input variable\n\n  on main.tf line 2, in resource \"aws_s3_bucket\" \"customer_invoices\":\n   2:   bucket = \"customer-invoices-${var.environment}\"\n\nAn input variable with the name \"environment\" has not been declared. This\nvariable can be declared with a variable \"environment\" {} block."
+    },
+    "proofs/phase-0/results/generated/log-bucket": {
+      "ok": false,
+      "failed_stage": "validate",
+      "error": "Error: Unsupported attribute\n\n  on main.tf line 16, in resource \"aws_s3_bucket\" \"log_bucket\":\n  16:   bucket = \"app-logs-logs-${random_string.random_suffix.hex}\"\n\nThis object has no argument, nested block, or exported attribute named \"hex\"."
+    },
+    "proofs/phase-0/results/generated/orders-database": {
+      "ok": false,
+      "failed_stage": "validate",
+      "error": "Error: Unsupported argument\n\n  on main.tf line 10, in resource \"aws_db_instance\" \"orders_db\":\n  10:   subnet_group_name     = aws_db_subnet_group.orders_subnet_group.name\n\nAn argument named \"subnet_group_name\" is not expected here."
+    },
+    "proofs/phase-0/results/generated/web-server": {
+      "ok": true,
+      "dots": {},
+      "possible_dots": {
+        "cis-aws-7.1.0": {
+          "total": 6,
+          "by_resource": {
+            "aws_instance.web_server": 3,
+            "aws_security_group.web_server_sg": 3
+          }
+        },
+        "cis-aws-5.0.0": {
+          "total": 6,
+          "by_resource": {
+            "aws_instance.web_server": 3,
+            "aws_security_group.web_server_sg": 3
+          }
+        }
+      },
+      "failed_checks_without_a_mapping": 6,
+      "seconds": {
+        "fmt": 0.03,
+        "init": 0.75,
+        "validate": 2.84,
+        "plan": 3.43,
+        "show": 2.4,
+        "resolve": 4.93,
+        "opa": 0.03,
+        "checkov_plan": 3.19,
+        "checkov_source": 3.19,
+        "total": 17.87
+      }
+    }
+  },
+  "ok": true
+}

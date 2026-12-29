@@ -48,6 +48,18 @@ def generate(prompt):
                 return text, first, time.monotonic() - started, event
 
 
+def prompt_speed():
+    words = " ".join(f"control {number} says block public access" for number in range(260))
+    body = {
+        "model": MODEL, "prompt": words, "truncate": False, "stream": False,
+        "options": {**OPTIONS, "num_predict": 1},
+    }
+    with call("/api/generate", body) as response:
+        event = json.load(response)
+    rate = event["prompt_eval_count"] / event["prompt_eval_duration"] * 1e9
+    return {"prompt_tokens": event["prompt_eval_count"], "tokens_per_second": round(rate, 1)}
+
+
 def refuses_long_prompts():
     body = {
         "model": MODEL, "prompt": "bucket " * (OPTIONS["num_ctx"] + 500), "truncate": False,
@@ -70,7 +82,7 @@ def main(out):
         "started": datetime.now(UTC).isoformat(timespec="seconds"),
         "where": sys.argv[2], "machine": platform.platform(), "ollama": version,
         "model": MODEL, "digest": digest, "options": OPTIONS, "system": SYSTEM,
-        "long_prompt": refuses_long_prompts(), "runs": [],
+        "long_prompt": refuses_long_prompts(), "prompt_speed": prompt_speed(), "runs": [],
     }
     for name, prompt in PROMPTS.items():
         text, first, total, event = generate(prompt)

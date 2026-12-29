@@ -183,11 +183,21 @@ export function dotsIn(view: RunView, round: Round | undefined): Shown[] {
   });
 }
 
-export function headline(dots: Shown[]): string {
+export type Loss = Judged["losses"][number];
+
+export function missingIn(view: RunView, round: Round | undefined): Loss[] {
+  return judgedFor(view, round)?.losses ?? [];
+}
+
+const parts = (count: number) => (count === 1 ? "1 part" : `${count} parts`);
+
+export function headline(dots: Shown[], missing: Loss[]): string {
   const total = dots.length;
   const count = (state: State) => dots.filter((dot) => dot.state === state).length;
   if (!total) return "No checks yet";
   if (count("unproven") === total) return `${total} checks to pass`;
+  if (!count("open") && missing.length)
+    return `The checks hold, but ${parts(missing.length)} of your request ${missing.length === 1 ? "is" : "are"} missing`;
   if (!count("open")) return `All ${total} checks hold`;
   return `${count("open")} of ${total} checks ${count("open") === 1 ? "is" : "are"} open`;
 }
@@ -202,7 +212,8 @@ export function roundNote(round: Round): string {
   if (round.problems.length) return "did not validate";
   if (!round.judged) return "";
   const open = round.judged.dots.filter((dot) => dot.state === "open").length;
-  return open ? `${open} open` : "all hold";
+  if (open) return `${open} open`;
+  return round.judged.losses.length ? `${parts(round.judged.losses.length)} missing` : "all hold";
 }
 
 export function closedBy(view: RunView, round: Round): Set<string> {

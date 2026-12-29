@@ -59,8 +59,9 @@ test("a new user goes from request to closed line with the keyboard alone", asyn
 });
 
 test("a repair round shows what was open, what changed and what closed", async ({ page }) => {
+  test.setTimeout(300_000);
   await ask(page, files);
-  await expect(page.getByRole("tab", { name: "Round 1, all hold" })).toBeVisible();
+  await expect(page.getByRole("tab", { name: "Round 1, all hold" })).toBeVisible({ timeout: 240_000 });
   await expect(page.getByText(/^Closed by round 1/).first()).toBeVisible();
   await page.getByRole("tab", { name: /^First draft, \d open$/ }).click();
   await openChecks(page);

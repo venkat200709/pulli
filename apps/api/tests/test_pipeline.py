@@ -48,9 +48,29 @@ async def test_a_repair_that_breaks_a_check_is_rejected_and_the_old_code_stays(b
     assert state.outcome == "closed"
 
 
+async def test_a_key_that_anyone_may_use_opens_the_line_and_is_shown_to_the_model(bench: Bench) -> None:
+    key = 'resource "aws_kms_key" "logs" {{\n  {}\n}}\n'
+    state, _, model = await bench.run(fenced(CLOSED + key.format("PUBLIC")), fenced(key.format("")))
+    [opened] = [item for item in state.rounds[0].judged.dots if item.state == "open"]
+    [failed] = [item for item in opened.evidence if item.result == "fail"]
+    assert (failed.resource, failed.line) == ("aws_kms_key.logs", CLOSED.count("\n") + 1)
+    assert "PUBLIC" in model.prompts[-1].user
+    assert (state.outcome, state.current) == ("closed", 1)
+
+
 async def test_an_invalid_draft_is_repaired_with_the_error(bench: Bench) -> None:
     state, _, model = await bench.run(fenced(block("", body="BROKEN")), fenced(CLOSED))
     assert "Unsupported argument (line 2). BROKEN" in model.prompts[-1].user
+    assert (state.outcome, state.current) == ("closed", 1)
+
+
+async def test_a_broken_block_is_repaired_with_a_pattern_and_without_the_rest(bench: Bench) -> None:
+    access = block("_public_access_block", body="BROKEN")
+    state, _, model = await bench.run(fenced(BARE + access + TLS + KMS), fenced(ACCESS))
+    asked = model.prompts[-1].user
+    assert "BROKEN" in asked and "TLS" not in asked
+    assert "restrict_public_buckets = true" in asked
+    assert "Required resources" not in asked and "sse_algorithm" not in asked
     assert (state.outcome, state.current) == ("closed", 1)
 
 

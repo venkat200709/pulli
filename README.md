@@ -1,2 +1,45 @@
-# pulli
-Turns plain-English requests into AWS Terraform, checks it against CIS Benchmarks, and repairs what fails. Built with code LLMs, RAG, Checkov and OPA.
+# Pulli
+
+Pulli turns a request in plain English into Terraform for AWS, checks it against the CIS AWS Foundations Benchmark, repairs what fails, and shows the proof for every check. In Tamil, a *pulli* is a dot. A kolam is a line drawn around dots, and it is only finished when the line closes. Here every check is a dot, and the line closes when all of them hold.
+
+It builds S3 storage so far, with four controls. It says so when a request needs more than that.
+
+## Start it
+
+You need Docker with Compose, 16 GB of memory and about 20 GB of free disk space. On Windows and macOS, install Docker Desktop.
+
+```
+git clone https://github.com/venkat200709/pulli.git
+cd pulli
+docker compose up --build
+```
+
+Then open <http://localhost:3000>. The first start builds the images and downloads a language model of 4.7 GB. The page says when it is ready.
+
+No account, key or AWS access is needed, and Pulli never connects to AWS. To use another model or port, copy `.env.example` to `.env`.
+
+`docker compose down` stops it and keeps your runs.
+
+## How a request becomes a closed line
+
+1. **Understand.** The model turns the request into a short list of facts. You can change each of them.
+2. **Find the controls** that apply. They are fixed before any code is written.
+3. **Write** the Terraform.
+4. **Screen** it for anything that could run code or read secrets.
+5. **Validate** it with Terraform in a throwaway container without a network.
+6. **Check** it with Checkov and with our own OPA policies, there as well.
+7. **Repair** what is open, at most three times. A repair that opens a closed check, or drops something you asked for, is rejected.
+8. **Prove** it: the code, the evidence for every check, and checksums, in one file.
+
+The model writes code. It never decides whether a check holds.
+
+## Work on it
+
+| What | Command |
+|---|---|
+| Start with recorded model answers, in seconds | `docker compose -f compose.yaml -f compose.recorded.yaml up --build` |
+| API and pipeline tests, in `apps/api` | `uv run pytest -m "not sandbox"`, and `uv run pytest -m sandbox` |
+| Web checks and tests, in `apps/web` | `pnpm check`, `pnpm test` |
+| Browser journeys, in `apps/web`, with the recorded start | `pnpm journey` |
+
+The [spec](PULLI_SPEC.md), the [decisions](docs/decisions) and the [status](docs/STATUS.md) say what is planned, why things are as they are, and what works today.

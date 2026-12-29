@@ -1108,6 +1108,17 @@
               }
             ],
             "title": "Line"
+          },
+          "says": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Says"
           }
         },
         "additionalProperties": false,

@@ -60,7 +60,7 @@ class FakeSandbox:
                 "summary": "Unsupported argument",
                 "detail": "BROKEN",
                 "file": "main.tf",
-                "line": 2,
+                "line": code.count("\n", 0, code.find("BROKEN")) + 1,
                 "block": None,
             }
             return {"ok": False, "failed_stage": "validate", "error": "", "problems": [problem]}
@@ -85,6 +85,11 @@ class FakeSandbox:
                 policy = texts.get(f"aws_s3_bucket_policy.{name}", "")
                 opa.append(finding("pulli.s3_require_tls", address, _result("TLS" in policy), "opa"))
                 opa.append(finding("pulli.s3_no_public_principal", address, _result("PUBLIC" not in policy), "opa"))
+                key = f"aws_kms_key.{name}"
+                shared = finding(
+                    "pulli.s3_key_no_public_principal", address, _result("PUBLIC" not in texts.get(key, ""))
+                )
+                opa.append({**shared, "tool": "opa", **({"where": key} if shared["result"] == "fail" else {})})
             if kind == "aws_s3_bucket_public_access_block":
                 checks = ("CKV_AWS_53", "CKV_AWS_54", "CKV_AWS_55", "CKV_AWS_56")
                 on_plan += [finding(check, address, _result("OFF" not in texts[address])) for check in checks]

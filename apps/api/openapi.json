@@ -1073,6 +1073,13 @@
             },
             "type": "array",
             "title": "Exposed"
+          },
+          "ajar": {
+            "items": {
+              "$ref": "#/components/schemas/Way"
+            },
+            "type": "array",
+            "title": "Ajar"
           }
         },
         "additionalProperties": false,
@@ -1080,7 +1087,8 @@
         "required": [
           "places",
           "ways",
-          "exposed"
+          "exposed",
+          "ajar"
         ],
         "title": "Atlas"
       },

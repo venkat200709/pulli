@@ -87,6 +87,7 @@ REMOTE = r"ssh|rdp|remote (?:desktop|work|access|login)"
 REMOTE_CLOSED = "CIS lets nobody on the internet reach SSH or remote desktop, so the server stays closed."
 VERSIONS = r"version|history|undo|previous|restor|recover|roll ?back|overwrit"
 KEPT = r"(?:never|nothing|not|don't|no)\b[^.,;]*\b(?:delet|expir|remov)|forever\b|indefinitely\b|permanently\b"
+KEPT_PRIVATE = r"private\s+(?:[\w-]+\s+){0,2}(?:buckets?|storage|files?)\b"
 PRIVATE_MATTERS = (
     "invoices?|payments?|payroll|salar(?:y|ies)|tax|bank|financ|medical|patients?|health|passports?|identity|"
     "personal|legal|contracts?|confidential|sensitive"
@@ -443,7 +444,8 @@ def interpret(request: str, reading: Reading, default_region: str) -> IntentRead
         left_out=_left_out(request, reading.others, resources),
         named_buckets=_named_buckets(request),
     )
-    if reading.readers == "everyone" and any(isinstance(part, Bucket) for part in resources):
+    kept_private = _says(request, KEPT_PRIVATE)
+    if reading.readers == "everyone" and not kept_private and any(isinstance(part, Bucket) for part in resources):
         return IntentAsked(question=EXPOSURE, draft=intent)
     return IntentRead(intent=intent)
 

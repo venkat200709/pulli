@@ -1,7 +1,7 @@
 export type Source = { name: string; text: string };
 
 const MAIN = "main.tf";
-const MARKER = /^# file: ([\w.-]+)[ \t]*$/m;
+const MARKER = /^# file: ([A-Za-z0-9_][A-Za-z0-9_.-]{0,79}\.tf)[ \t]*$/m;
 
 export function filesIn(code: string, settings = ""): Source[] {
   const pieces = code.split(MARKER);

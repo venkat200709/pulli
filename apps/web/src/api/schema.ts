@@ -352,6 +352,8 @@ export interface components {
             ways: components["schemas"]["Way"][];
             /** Exposed */
             exposed: string[][];
+            /** Ajar */
+            ajar: components["schemas"]["Way"][];
         };
         /** Baseline */
         Baseline: {

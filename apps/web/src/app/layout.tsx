@@ -9,7 +9,7 @@ const anek = localFont({
   variable: "--font-anek",
   weight: "100 800",
   declarations: [{ prop: "font-stretch", value: "75% 125%" }],
-  adjustFontFallback: "Arial",
+  adjustFontFallback: false,
 });
 
 const martian = localFont({

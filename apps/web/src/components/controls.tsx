@@ -11,7 +11,7 @@ import { StateMark } from "./state-mark";
 
 const groups = { checked: "Checked", hidden: "Not visible from code", waiting: "Not covered yet" };
 type Group = keyof typeof groups;
-export type Version = string;
+type Version = string;
 
 const tools: Record<string, string> = {
   checkov: "Checkov",

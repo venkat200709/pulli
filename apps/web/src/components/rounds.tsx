@@ -35,7 +35,7 @@ type Props = {
   children: ReactNode;
 };
 
-export const textOf = (round: Round | undefined) => round?.code ?? round?.text ?? "";
+const textOf = (round: Round | undefined) => round?.code ?? round?.text ?? "";
 
 export function viewsOf(rounds: Round[], round: Round | undefined): Shows[] {
   if (!round?.code) return ["code"];

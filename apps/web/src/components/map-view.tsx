@@ -143,6 +143,7 @@ function drawing(atlas: Atlas, places: Map<string, ElkNode>, chosen: string | nu
     const { x = 0, y = 0, width = 0, height = 0 } = places.get(id) ?? {};
     return { position: { x, y }, width, height, style: { width, height } };
   };
+  const domAttributes = { "aria-hidden": true };
   const cards = atlas.places.map((place): Card | Area => {
     const lit = chosen === place.address || place.parts?.includes(chosen ?? "") === true;
     const area = (places.get(place.address)?.children?.length ?? 0) > 0;
@@ -172,6 +173,7 @@ function drawing(atlas: Atlas, places: Map<string, ElkNode>, chosen: string | nu
       label: way.says,
       type: "smoothstep",
       zIndex: 2,
+      domAttributes,
       markerEnd: { type: MarkerType.ArrowClosed, color: colour },
       style: {
         stroke: colour,
@@ -186,7 +188,10 @@ function drawing(atlas: Atlas, places: Map<string, ElkNode>, chosen: string | nu
   const nodes = places.has(INTERNET) ? [internet, ...cards] : cards;
   nodes.sort((one, other) => Number(other.type === "network") - Number(one.type === "network"));
   const [from, to] = down ? [Position.Bottom, Position.Top] : [Position.Right, Position.Left];
-  return { nodes: nodes.map((node) => ({ ...node, sourcePosition: from, targetPosition: to })), edges };
+  return {
+    nodes: nodes.map((node) => ({ ...node, domAttributes, sourcePosition: from, targetPosition: to })),
+    edges,
+  };
 }
 
 const told = (address: string) => (address === INTERNET ? "The internet" : nameOf(address));
@@ -195,7 +200,7 @@ function Routes({ atlas }: { atlas: Atlas }) {
   const says = (from: string, to: string) =>
     atlas.ways.find((way) => way.source === from && way.target === to)?.says;
   if (!atlas.exposed.length)
-    return <p className="font-semibold">There is no way from the internet to stored data.</p>;
+    return <p className="font-semibold">No way leads from the internet to stored data</p>;
   return (
     <>
       <p className="font-semibold">
@@ -217,6 +222,15 @@ function Routes({ atlas }: { atlas: Atlas }) {
       </ol>
     </>
   );
+}
+
+function Ajar({ atlas }: { atlas: Atlas }) {
+  return atlas.ajar.map((way) => (
+    <p key={way.target} className="mt-3 max-w-prose text-small">
+      The firewall of {nameOf(way.target)} lets the whole internet in on {way.says}. Nothing leads there now,
+      but that firewall would stop nobody.
+    </p>
+  ));
 }
 
 function Everything({ atlas }: { atlas: Atlas }) {
@@ -263,10 +277,10 @@ function Drawn({ home, round, chosen, onChoose }: Props) {
     <>
       <div className="px-5 pt-5 sm:px-8 wide:px-14">
         <Routes atlas={atlas} />
+        <Ajar atlas={atlas} />
       </div>
       <Everything atlas={atlas} />
       <div
-        aria-hidden="true"
         className="w-full"
         style={{ height: `clamp(320px, ${Math.round((height / width) * 100)}cqw, 72vh)` }}
       >

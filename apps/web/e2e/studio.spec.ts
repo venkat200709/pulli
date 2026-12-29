@@ -103,6 +103,8 @@ test("a web server and its database become one stack, and the page says who can 
   page,
 }) => {
   await ask(page, shop);
+  if (test.info().project.name === "phone")
+    await page.getByRole("button", { name: "Show all 3 parts" }).click();
   await expect(page.getByRole("button", { name: "Reached from the internet, port 443" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Reached from web" })).toBeVisible();
   await expect(page.getByRole("button", { name: /^For connects the rest/ })).toBeVisible();
@@ -170,7 +172,7 @@ test("two rounds can be compared, and the map shows what the stack holds", async
   await expect(page.locator(".cm-changedLine")).toContainText("aws:kms");
   await accessible(page);
   await page.getByRole("button", { name: "Map" }).click();
-  await expect(page.getByText("There is no way from the internet to stored data.")).toBeVisible();
+  await expect(page.getByText("No way leads from the internet to stored data")).toBeVisible();
   await expect(page.getByRole("list", { name: "Everything on the map" })).toContainText(
     "press_photos, bucket, 4 checks hold",
   );
@@ -202,7 +204,7 @@ test("somebody checks their own code, sees the way in, and has the rest closed",
   await page.getByRole("button", { name: /^Close the last \d+$/ }).click();
   await expect(page.getByRole("tab", { name: /^Round \d, all hold$/ })).toBeVisible({ timeout: 300_000 });
   await page.getByRole("button", { name: "Map" }).click();
-  await expect(page.getByText("There is no way from the internet to stored data.")).toBeVisible();
+  await expect(page.getByText("No way leads from the internet to stored data")).toBeVisible();
 });
 
 test("code that could run programs is refused with its line, and can be changed", async ({ page }) => {
@@ -276,7 +278,7 @@ test("the controls say what is checked, what code cannot show and what is missin
   await page.goto("/controls");
   await expect(page.getByText(/^\d+ controls$/)).toBeVisible();
   await accessible(page);
-  await page.getByRole("searchbox").fill("CKV2_AWS_6");
+  await page.getByRole("searchbox").fill("S3.8");
   await expect(page.getByText(/^1 of \d+ controls$/)).toBeVisible();
   await page.getByText("Block public access", { exact: true }).click();
   await expect(page.getByText("No person has reviewed it yet")).toBeVisible();

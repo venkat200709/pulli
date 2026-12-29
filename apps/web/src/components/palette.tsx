@@ -4,7 +4,7 @@ import { Autocomplete } from "@base-ui/react/autocomplete";
 import { Dialog } from "@base-ui/react/dialog";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
-import { useDeferredValue, useState } from "react";
+import { startTransition, useDeferredValue, useState } from "react";
 import { type RunList, read } from "@/api/client";
 import { type Command, useOffered } from "./commands";
 import { Queries } from "./queries";
@@ -18,10 +18,11 @@ function Search({ onClose }: { onClose: () => void }) {
   const theme = useTheme();
   const offered = useOffered();
   const [words, setWords] = useState("");
-  const asked = useDeferredValue(words.trim());
+  const asked = words.trim();
+  const sent = useDeferredValue(asked);
   const runs = useQuery({
-    queryKey: ["runs", "palette", asked],
-    queryFn: () => read<RunList>(`runs?${new URLSearchParams({ words: asked, limit: "6" })}`),
+    queryKey: ["runs", "palette", sent],
+    queryFn: () => read<RunList>(`runs?${new URLSearchParams({ words: sent, limit: "6" })}`),
     placeholderData: (before) => before,
   });
 
@@ -40,14 +41,14 @@ function Search({ onClose }: { onClose: () => void }) {
     },
   ];
   const wanted = asked.toLowerCase().split(/\s+/);
+  groups.push({
+    label: asked ? "Runs that match" : "Latest runs",
+    items: (runs.data?.runs ?? []).map((run) => go(`${run.request} (${run.id})`, `/runs/${run.id}`)),
+  });
   const named = groups.map(({ label, items }) => ({
     label,
     items: items.filter(({ name }) => wanted.every((word) => name.toLowerCase().includes(word))),
   }));
-  named.push({
-    label: asked ? "Runs that match" : "Latest runs",
-    items: (runs.data?.runs ?? []).map((run) => go(`${run.request} (${run.id})`, `/runs/${run.id}`)),
-  });
   if (asked) {
     const search = new URLSearchParams({ words: asked });
     named.push({
@@ -60,7 +61,7 @@ function Search({ onClose }: { onClose: () => void }) {
   }
   const pick = (command: Command) => {
     onClose();
-    command.run();
+    startTransition(command.run);
   };
   return (
     <Autocomplete.Root

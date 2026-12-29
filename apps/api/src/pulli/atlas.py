@@ -46,6 +46,7 @@ class Atlas(Frozen):
     places: tuple[Place, ...]
     ways: tuple[Way, ...]
     exposed: tuple[tuple[str, ...], ...]
+    ajar: tuple[Way, ...]
 
 
 def _kind(address: str) -> str:
@@ -96,7 +97,7 @@ def _mounts(plan: Plan, address: str) -> list[str]:
 
 def _ports(ports: Iterable[str]) -> str:
     listed = list(dict.fromkeys(ports))
-    return f"port {' and '.join(listed)}" if listed else "every port"
+    return "every port" if "any" in listed else f"port {' and '.join(listed)}"
 
 
 def _from_internet(plan: Plan, item: Resource, open_dots: set[str]) -> Iterator[Way]:
@@ -105,6 +106,14 @@ def _from_internet(plan: Plan, item: Resource, open_dots: set[str]) -> Iterator[
         yield Way(source=INTERNET, target=address, kind="rights", says="anyone, by its policy")
     if item["type"] in {"aws_instance", "aws_db_instance"} and (doors := reach.public_doors(plan, address)):
         yield Way(source=INTERNET, target=address, kind="reach", says=_ports(door.ports for door in doors))
+
+
+def _ajar(plan: Plan, places: list[Resource]) -> Iterator[Way]:
+    for item in places:
+        if item["type"] in {"aws_instance", "aws_db_instance"}:
+            address = item["address"]
+            if doors := reach.doors_nobody_reaches(plan, address):
+                yield Way(source=INTERNET, target=address, kind="reach", says=_ports(door.ports for door in doors))
 
 
 def _from_server(plan: Plan, server: str, item: Resource) -> Iterator[Way]:
@@ -195,4 +204,5 @@ def atlas(plan: Plan, dots: Iterable[DotResult]) -> Atlas:
         ),
         ways=ways,
         exposed=_exposed(ways, {item["address"] for item in places if item["type"] in STORES}),
+        ajar=tuple(_ajar(plan, places)),
     )

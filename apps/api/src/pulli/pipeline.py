@@ -1,3 +1,4 @@
+import asyncio
 import json
 import time
 from collections.abc import AsyncGenerator
@@ -132,7 +133,7 @@ class Pipeline:
         async with self._stage("screen", item.number):
             problems = tuple(
                 Problem(stage="screen", summary=refusal.message, line=refusal.line, block=refusal.block)
-                for refusal in screen(item.code)
+                for refusal in await asyncio.to_thread(screen, item.code)
             )
             await self._add(ev.CodeScreened(round=item.number, problems=problems))
 

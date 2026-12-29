@@ -6,7 +6,7 @@ import hcl2
 from lark.exceptions import LarkError
 
 from pulli import hcl
-from pulli.masking import CREDENTIAL, MASK, SECRET_DEFAULT, SECRETS
+from pulli.masking import MASK, NAMED, SECRET_DEFAULT, SECRETS
 from pulli.shapes import Frozen
 
 ALLOWED_BLOCKS = {"resource", "data", "locals", "variable", "output", "terraform", "provider"}
@@ -84,7 +84,7 @@ def _in_block(block: hcl.Block) -> Iterator[Refusal]:
         yield refuse("data_source", f"The {kind} data source can run programs or reach the internet.")
     elif block.kind in {"resource", "data"} and (refused := _type_refused(kind)):
         yield refuse(*refused)
-    if block.kind == "variable" and re.search(CREDENTIAL, kind, re.IGNORECASE):
+    if block.kind == "variable" and re.search(NAMED, kind, re.IGNORECASE):
         for found in SECRET_DEFAULT.finditer(block.text):
             if MASK in found[0]:
                 continue
@@ -104,17 +104,18 @@ def _in_block(block: hcl.Block) -> Iterator[Refusal]:
 
 
 def _nested(block: hcl.Block, name: str) -> int | None:
-    found = re.search(
-        rf"^[ \t]*(?:dynamic[ \t]+)?\"?{name}\"?(?:[ \t]+\"?[\w-]*\"?)?[ \t]*\{{", block.text, re.MULTILINE
-    )
+    opening = rf"^[ \t]*+(?:dynamic[ \t]++)?\"?{name}(?![\w-])\"?[ \t]*+(?:\"[^\"\n]*\"|[\w-]++)?[ \t]*+\{{"
+    found = re.search(opening, block.text, re.MULTILINE)
     return block.line + block.text.count("\n", 0, found.start()) if found else None
 
 
-def _hidden_blocks(code: str) -> list[str]:
+def _unreadable(code: str) -> list[str]:
     try:
         tree: dict[str, Any] = hcl2.loads(code)
     except LarkError:
         return []
+    except RecursionError:
+        return ["The brackets are nested too deeply to read."]
     seen: set[tuple[str, ...]] = {(block.kind, *block.labels[:1]) for block in hcl.blocks(code)}
     parsed: set[tuple[str, ...]] = set()
     for kind, items in tree.items():
@@ -127,15 +128,12 @@ def _hidden_blocks(code: str) -> list[str]:
             labelled = kind in {"resource", "data", "ephemeral", "module", "provider"}
             parsed.add((kind, labels[0]) if labelled and labels else (kind,))
     seen |= {(block.kind,) for block in hcl.blocks(code)}
-    return sorted(" ".join(name) for name in parsed - seen)
+    return [f"The block {' '.join(name)[:80]} is written in a way that hides it." for name in sorted(parsed - seen)]
 
 
 def _found(code: str) -> list[Refusal]:
     refusals = [*_in_text(code), *(item for block in hcl.blocks(code) for item in _in_block(block))]
-    return refusals + [
-        Refusal(rule="unreadable", message=f"The block {name[:80]} is written in a way that hides it.", line=1)
-        for name in _hidden_blocks(code)
-    ]
+    return refusals + [Refusal(rule="unreadable", message=message, line=1) for message in _unreadable(code)]
 
 
 def screen(code: str) -> tuple[Refusal, ...]:

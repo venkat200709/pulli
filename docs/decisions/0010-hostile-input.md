@@ -24,6 +24,7 @@ The code, the request and the model's answer are all treated as written by an at
 | A submitted secret, key or password | Masked before anything is stored, and refused with its line | `test_intake.py` |
 | Characters that nobody can see, or that turn the direction of the text | Refused with their line | `test_intake.py` |
 | A file name that leaves the folder, or a line in the code that looks like a file name | Refused, or treated as code | `test_intake.py` |
+| Text made to waste time: one endless word, thousands of open brackets, spaces without end | Every pattern reads it once from start to end. Nesting deeper than 40 texts inside texts is refused | `test_hostile_text.py`, `test_screen.py` |
 | Too many files, too much text, two files with one name, a stack with hundreds of dots | Refused before a run starts, or before it is checked | `test_intake.py`, `test_api.py` |
 | A state backend or provider that points at a real account | Set aside while checking. A second provider is refused | `test_intake.py`, `test_screen.py` |
 

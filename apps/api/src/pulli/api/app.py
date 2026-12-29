@@ -1,5 +1,6 @@
 import asyncio
 import logging
+import re
 import time
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
@@ -25,6 +26,7 @@ from pulli.store import OutOfDate
 from pulli.telemetry import open_trace, start, within_run
 
 log = logging.getLogger("pulli.api")
+SHARED = re.compile(r"^(/api/shared/)[^/]+")
 
 Request_ = Annotated[str, StringConstraints(strip_whitespace=True, min_length=8, max_length=1000)]
 
@@ -132,7 +134,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         response: Response = await call_next(request)
         fields = {
             "method": request.method,
-            "path": request.url.path,
+            "path": SHARED.sub(r"\1hidden", request.url.path),
             "status": response.status_code,
             "ms": round((time.monotonic() - began) * 1000),
         }

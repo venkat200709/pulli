@@ -1,4 +1,6 @@
+import io
 import json
+import zipfile
 from typing import Any
 
 import pytest
@@ -128,11 +130,11 @@ def test_several_files_come_back_as_they_were_sent() -> None:
     given = take_in(sent, True)
     assert given.files == ("network.tf", "files.tf")
     assert split(given.code) == {file.name: file.text for file in sent}
-    assert named(given) == "aws_vpc.main and aws_s3_bucket.logs"
+    assert named(given) == "Submitted code: main network and logs bucket"
 
 
 def test_a_line_that_looks_like_a_file_name_cannot_leave_the_folder() -> None:
-    names = split(f"{BUCKET}\n# file: ../../x.tf\n# file: b.tf\n{ACCESS}")
+    names = split(f"{BUCKET}\n# file: ../../x.tf\n# file: ..\n# file: report.json\n# file: b.tf\n{ACCESS}")
     assert set(names) == {"main.tf", "b.tf"}
 
 
@@ -229,9 +231,11 @@ def _kms(name: str) -> str:
 
 
 async def test_the_evidence_gives_the_files_and_settings_back(bench: Bench, kolam: Kolam) -> None:
+    kept = 'variable "owner" {\n  default = "shop"\n}'
     given = take_in(
         [
-            File(name="setup.tf", text='provider "aws" {\n  region = "eu-west-1"\n}\n' + BUCKET),
+            File(name="providers.tf", text='provider "aws" {\n  region = "eu-west-1"\n}\n' + kept),
+            File(name="setup.tf", text=BUCKET),
             File(name="rules.tf", text=ACCESS + TLS + KMS),
         ],
         True,
@@ -242,6 +246,8 @@ async def test_the_evidence_gives_the_files_and_settings_back(bench: Bench, kola
     events = await journal.events()
     told: dict[str, Any] = report(bench.library, state, events, {})
     assert set(told["files"]) == {"setup.tf", "rules.tf", "providers.tf"}
-    assert told["submitted"] == {"files": ["setup.tf", "rules.tf"], "masked_lines": []}
-    assert bundle(kolam, state, told, events, None, None)[:2] == b"PK"
+    assert told["submitted"] == {"files": ["providers.tf", "setup.tf", "rules.tf"], "masked_lines": []}
+    with zipfile.ZipFile(io.BytesIO(bundle(kolam, state, told, events, None, None))) as opened:
+        providers = next(opened.read(name).decode() for name in opened.namelist() if name.endswith("providers.tf"))
+    assert 'region = "eu-west-1"' in providers and kept in providers
     assert json.loads(events[0].model_dump_json())["payload"]["given"]["settings"].startswith("provider")

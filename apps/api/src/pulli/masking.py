@@ -3,7 +3,8 @@ import re
 from pulli import hcl
 
 MASK = "MASKED_BY_PULLI"
-CREDENTIAL = r"[\w-]*(?:password|passwd|secret|secret_key|secret_string|access_key|api_key|private_key|token)"
+NAMED = r"(?:password|passwd|secret|secret_key|secret_string|access_key|api_key|private_key|token)"
+CREDENTIAL = rf"[\w-]*{NAMED}"
 SECRETS = (
     ("an AWS access key", re.compile(r"\b(?:AKIA|ASIA)[0-9A-Z]{16}\b")),
     ("a private key", re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----")),
@@ -21,24 +22,24 @@ WHOLE = (
     SECRETS[0][1],
     re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----.*?(?:-----END [A-Z ]*PRIVATE KEY-----|\Z)", re.DOTALL),
     SECRETS[2][1],
-    re.compile(r"\beyJ[\w-]{8,}\.[\w-]{8,}\.[\w-]{8,}"),
+    re.compile(r"(?<![\w-])eyJ[\w-]{8,}\.[\w-]{8,}\.[\w-]{8,}"),
 )
 INSIDE = (
     re.compile(
-        rf"(?P<before>{CREDENTIAL}\\?\"?[ \t]*[=:][ \t]*\\?\")(?!\$\{{|true\\?\"|false\\?\")(?P<value>[^\"\\\n]{{4,}})",
+        rf"(?P<before>{NAMED}\\?\"?[ \t]*[=:][ \t]*\\?\")(?!\$\{{|true\\?\"|false\\?\")(?P<value>[^\"\\\n]{{4,}})",
         re.IGNORECASE,
     ),
     re.compile(
-        rf"(?P<before>(?<![\w.]){CREDENTIAL}=\\?['\"]?)(?P<value>(?!\$|[a-z_]+\.[a-z_]|[a-z_]+\()[^\s'\"\\]{{4,}})",
+        rf"(?P<before>(?<![\w.-]){CREDENTIAL}=\\?['\"]?)(?P<value>(?!\$|[a-z_]+\.[a-z_]|[a-z_]+\()[^\s'\"\\]{{4,}})",
         re.IGNORECASE,
     ),
-    re.compile(r"(?P<before>\b[a-z][a-z0-9+.-]*://[^\s:/@\"]*:)(?P<value>(?!\$)[^\s@/\"]+)(?=@)", re.IGNORECASE),
+    re.compile(r"(?P<before>\b[a-z][a-z0-9+.-]{0,30}://[^\s:/@\"]*:)(?P<value>(?!\$)[^\s@/\"]+)(?=@)", re.IGNORECASE),
 )
 
 
 def _defaults(text: str) -> str:
     for block in reversed(hcl.blocks(text)):
-        if block.kind == "variable" and block.labels and re.search(CREDENTIAL, block.labels[0], re.IGNORECASE):
+        if block.kind == "variable" and block.labels and re.search(NAMED, block.labels[0], re.IGNORECASE):
             hidden = SECRET_DEFAULT.sub(lambda found: re.sub(r"\"[^\"]*\"", f'"{MASK}"', found[0]), block.text)
             text = text[: block.start] + hidden + text[block.end :]
     return text

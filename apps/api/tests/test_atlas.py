@@ -88,6 +88,23 @@ def test_a_public_database_is_reached_directly() -> None:
     assert atlas(plan(data, group("orders"), door), ()).exposed == (("internet", "aws_db_instance.orders"),)
 
 
+def test_a_firewall_open_to_everyone_is_named_even_when_nothing_leads_there() -> None:
+    hidden = resource("aws_db_instance.orders", publicly_accessible=False, vpc_security_group_ids=["sg-orders"])
+    door = rule("all", "orders", 5432, cidr_ipv4=INTERNET)
+    drawn = atlas(plan(hidden, group("orders"), door), ())
+    assert drawn.exposed == ()
+    assert [(way.target, way.says) for way in drawn.ajar] == [("aws_db_instance.orders", "port 5432")]
+    assert atlas(plan(*shop()), ()).ajar == ()
+
+
+def test_a_firewall_without_limits_says_every_port() -> None:
+    server = resource("aws_instance.web", vpc_security_group_ids=["sg-web"], associate_public_ip_address=False)
+    door = resource(
+        "aws_vpc_security_group_ingress_rule.all", security_group_id="sg-web", ip_protocol="-1", cidr_ipv4=INTERNET
+    )
+    assert [way.says for way in atlas(plan(server, group("web"), door), ()).ajar] == ["every port"]
+
+
 def test_checks_on_folded_resources_count_for_their_owner() -> None:
     checks = (dot("ec2-x@aws_security_group.web", "open"), dot("kms-rotate-keys@aws_kms_key.files", "holds"))
     places = {place.address: place for place in atlas(plan(*shop()), checks).places}

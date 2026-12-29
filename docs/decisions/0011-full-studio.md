@@ -12,6 +12,8 @@ Date: 29 December 2026. Status: accepted.
 | Before the first repair, Pulli writes down what the stack does: the engine and readers of a database, versions, deletion rules, who may use what. A repair that loses one of these is rejected | A request names its jobs. Submitted code has only what it does today, and "close the line by breaking the shop" must not work | Nothing planned |
 | An opening to the internet is not a duty | It is what the checks are there to close. An open web port that no control forbids stays | Nothing planned |
 | The `terraform` block and the default AWS provider are set aside, and come back in the download | They pick a state backend and an account. Pulli checks without either | Nothing planned |
+| For a control about one setting, the model gets the submitter's own block with that setting corrected. Examples for a resource in a loop follow the loop. The prompt ends with a numbered list of the blocks to return | With an example database beside theirs, the 7B model copied the example and lost the firewall and the user name. The rule rejected it three times. With their own block, a stack with 7 open checks closed in one round, and one with loops over two buckets and 10 open checks did too | A larger default model, if the benchmark shows that it needs less |
+| Every control is tested on the secure stacks written once, with `count` and with `for_each` | Checkov could not follow a loop from a bucket to its public access block, so a safe bucket stayed open for ever. Pulli's own rule replaces that check | Nothing planned |
 | A check without a repair is a run too | It has the same log, evidence, map and link. "Close the last 3" starts a repair from it later | Nothing planned |
 
 ## The pages
@@ -32,4 +34,4 @@ Date: 29 December 2026. Status: accepted.
 - Modules, `.tf.json` and `.tfvars` files and a second AWS provider are refused or not read. A variable needs a default.
 - Submitted files are joined into one while Pulli works, with a comment that names each file. The download has the files apart again.
 - A stack with more than 400 dots is refused, because nobody could read its pattern.
-- The model repairs a small stack well. With `for_each` over several buckets it got every round rejected in our trial, and the code stayed as it was.
+- A bucket that has its own policy gets an example with only the missing statement. The model must keep the others, and the rule rejects a round that loses what the stack did.

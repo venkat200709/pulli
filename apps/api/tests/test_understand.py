@@ -327,6 +327,18 @@ def test_public_files_raise_the_one_question_that_changes_the_design() -> None:
     assert isinstance(answered(found.draft, "public"), IntentOutside)
 
 
+@pytest.mark.parametrize(
+    ("request_text", "asked"),
+    [
+        ("A public web server that keeps customer uploads in a private bucket", False),
+        ("A public site with private S3 storage", False),
+        ("A private server and photos anyone can open", True),
+    ],
+)
+def test_a_request_that_calls_its_files_private_is_not_asked_again(request_text: str, asked: bool) -> None:
+    assert isinstance(read(request_text, readers="everyone"), IntentAsked) == asked
+
+
 def test_names_are_made_safe_and_unique() -> None:
     bucket = {**BUCKET, "name": "2024 App-Logs!"}
     found = spec("two buckets", buckets=[bucket, bucket])

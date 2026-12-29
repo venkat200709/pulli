@@ -152,7 +152,7 @@ async def test_submitted_code_is_checked_and_what_is_open_can_be_closed_later(si
     await site.work()
     log = await site.log(run)
     assert (log[0]["payload"]["request"], log[-1]["payload"]["outcome"]) == (
-        "aws_s3_bucket.logs and aws_s3_bucket_public_access_block.logs",
+        "Submitted code: logs bucket",
         "open",
     )
     child = (await site.client.post(f"/api/runs/{run}/repair", json={})).json()["id"]
@@ -220,6 +220,12 @@ async def test_runs_are_listed_newest_first_with_their_dots(site: Site) -> None:
     assert listed[first]["states"] == ["holds"] * 4
     assert sorted(listed[third]["states"]) == ["holds", "holds", "open", "open"]
     assert (listed[third]["outcome"], listed[third]["status"]) == ("open", "finished")
+
+
+async def test_a_share_link_never_reaches_the_logs(site: Site, caplog: pytest.LogCaptureFixture) -> None:
+    with caplog.at_level("INFO", "pulli.api"):
+        await site.client.get(f"/api/shared/{'a' * 32}/log")
+    assert [record.__dict__["fields"]["path"] for record in caplog.records] == ["/api/shared/hidden/log"]
 
 
 async def test_a_share_link_shows_one_run_until_it_is_ended(site: Site) -> None:

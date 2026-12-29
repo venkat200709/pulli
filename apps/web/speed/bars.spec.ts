@@ -28,7 +28,8 @@ async function watched(browser: Browser, phone: boolean): Promise<Page> {
     watch(
       "event",
       (entry) => {
-        if ((entry as PerformanceEventTiming).interactionId) seen.inp = Math.max(seen.inp, entry.duration);
+        if ((entry as PerformanceEntry & { interactionId: number }).interactionId)
+          seen.inp = Math.max(seen.inp, entry.duration);
       },
       { durationThreshold: 16 },
     );
@@ -59,7 +60,9 @@ async function latest(page: Page, words: string): Promise<string> {
 for (const path of ["/", "/check", "/runs", "/controls", "run"])
   test(`${path} on a slow phone`, async ({ browser }) => {
     const page = await watched(browser, true);
-    await page.goto(path === "run" ? `/runs/${await latest(page, shop)}` : path, { waitUntil: "networkidle" });
+    await page.goto(path === "run" ? `/runs/${await latest(page, shop)}` : path, {
+      waitUntil: "networkidle",
+    });
     await page.waitForTimeout(500);
     const { lcp, cls } = await vitals(page);
     told(`LCP of ${path}`, lcp, "ms");
@@ -69,27 +72,40 @@ for (const path of ["/", "/check", "/runs", "/controls", "run"])
   });
 
 test("interactions on a slow phone", async ({ browser }) => {
+  test.setTimeout(240_000);
   const page = await watched(browser, true);
+  const waits: number[] = [];
+  const measure = async (name: string, act: () => Promise<unknown>) => {
+    await page.evaluate(() => {
+      (window as unknown as { vitals: Vitals }).vitals.inp = 0;
+    });
+    await act();
+    await page.waitForTimeout(700);
+    waits.push((await vitals(page)).inp);
+    told(name, waits.at(-1) ?? 0, "ms");
+  };
+  const press = (name: string | RegExp) => page.getByRole("button", { name }).first().tap();
   await page.goto("/", { waitUntil: "networkidle" });
-  await page.getByRole("textbox").pressSequentially("A private bucket for logs", { delay: 60 });
-  await page.getByLabel("Checked against").selectOption("cis-aws-5.0.0");
-  await page.getByRole("button", { name: /Show$/ }).tap();
-  await page.waitForTimeout(300);
-  const typing = (await vitals(page)).inp;
+  await measure("Typing a request", () =>
+    page.getByRole("textbox").pressSequentially("A private bucket for logs", { delay: 60 }),
+  );
+  await measure("Opening the border", () => press(/Show$/));
   await page.goto(`/runs/${await latest(page, shop)}`, { waitUntil: "networkidle" });
-  await page.getByRole("button", { name: "Map" }).tap();
-  await expect(page.locator(".react-flow__edge").first()).toBeAttached();
-  await page.getByRole("button", { name: "Code" }).tap();
-  await page.getByRole("button", { name: /Show$/ }).tap();
-  await page.getByRole("button", { name: /^Holds Record network traffic/ }).tap();
-  await page.getByRole("button", { name: "Menu" }).tap();
-  await expect(page.getByRole("combobox")).toBeFocused();
-  await page.keyboard.type("map", { delay: 80 });
-  await page.waitForTimeout(500);
-  const working = (await vitals(page)).inp;
-  told("INP of the start page", typing, "ms");
-  told("INP of a run", working, "ms");
-  expect(Math.max(typing, working)).toBeLessThan(200);
+  await measure("Opening the map", () => press("Map"));
+  await measure("Back to the code", () => press("Code"));
+  await measure("Opening the checks", () => press(/Show$/));
+  await measure("Choosing a check", () => press(/^Holds Record network traffic/));
+  await measure("Closing the checks", () => press(/Close$/));
+  await measure("Opening the menu", () => press("Menu"));
+  await measure("Typing in the menu", () => page.keyboard.type("map", { delay: 80 }));
+  await measure("Choosing in the menu", () => page.keyboard.press("Enter"));
+  await measure("Starting a replay", () => press("Replay"));
+  await page.goto("/runs", { waitUntil: "networkidle" });
+  await measure("Picking a run", () => page.getByRole("checkbox").first().tap());
+  await measure("Searching the runs", () => page.getByRole("searchbox").pressSequentially("web"));
+  await page.goto("/controls", { waitUntil: "networkidle" });
+  await measure("Searching the controls", () => page.getByRole("searchbox").pressSequentially("key"));
+  expect(Math.max(...waits)).toBeLessThan(200);
 });
 
 test("the first sign of a run after submitting", async ({ browser }) => {

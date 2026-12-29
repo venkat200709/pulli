@@ -2,6 +2,43 @@
 
 Weaknesses found by using Pulli as its three users: an engineer, a review panel and a recruiter. Worst first. Each entry says what was seen, not what was expected.
 
+## Phase 3, 29 December 2026
+
+Pulli got Terraform that it had not written, and the pages were read at 390, 820 and 1440 pixels in both themes.
+
+### Found and fixed
+
+| # | What was wrong | How it was seen | What changed |
+|---|---|---|---|
+| 1 | The repair of submitted code lost the firewall and the user name of a database. The model had copied the example instead of the user's block | The first real run with somebody's own file. The rule rejected it three times | The model gets the user's own block with the wrong settings corrected |
+| 2 | A safe bucket made with `for_each` stayed open for ever | A real run with two files and loops, 8 of 10 checks closed. Then the same code in the sandbox without a model | Pulli's own rule replaces that Checkov check, and every control is tested on stacks with `count` and `for_each` |
+| 3 | Examples for a resource in a loop left out the loop, and the model deleted half of the buckets | The same run | Examples follow the names and the loop of the user's code |
+| 4 | A page could show what the server had read for an earlier visitor. The browser then threw the page away and drew it again | An error in the browser console on the phone | Every page the server draws has its own memory |
+| 5 | The text moved while the fonts loaded, and dates came in late | The speed test on a slow phone | Stand-in fonts with the same width, and dates come with the page |
+| 6 | Choosing the map from the menu held the page for 288 ms | The same test | The menu closes first, then the map is prepared. Choosing it now takes 56 to 128 ms |
+| 7 | The main button could not be read on the border in the light theme | A screenshot | The button takes the colours of the surface it is on |
+| 8 | A run of submitted code was called `aws_s3_bucket.invoices, aws_s3_bucket_versioning.invoices and 2 more`, and broke in the middle of a word | Screenshots of the list on a phone | It is called "Submitted code: invoices bucket and orders database" |
+| 9 | "A public web server that keeps customer uploads in a private bucket" led to the question whether the files are public | A real run | A request that calls its files private is not asked |
+| 10 | Every check held, and nothing said that the firewall of a database still let the whole internet in. No CIS control covers that port | Reading the repaired example as an engineer | The map names a firewall that is open to everyone, also when nothing leads there |
+| 11 | A server got no rights on a bucket in its stack, and every server reached every database | Open since phase 2 | Both are facts on the page that can be changed, proven for each server |
+| 12 | A request for AES256 was overruled without a word | Open since phase 2 | The page lists it as left out: "AES256 instead of a KMS key" |
+| 13 | A file of 150 KB with one very long word kept the server busy for minutes, and nobody else got an answer. Deep nesting ended in an error without a reason | Sending files made to waste time, on the last read of the code | Sixteen such files are read in under two seconds each. Code nested too deeply is refused with that reason |
+| 14 | A `providers.tf` of the user lost everything but its settings in the download | The last read of the code | Its other blocks come after the settings, with a test |
+| 15 | The secret part of a share link was written to the server's own log | The last read of the code | The log says that a shared run was opened, and not which link |
+| 16 | Typing fast in the search and pressing Enter opened the first entry of the old list | A browser journey that failed on a fast computer | The list follows every key at once. Only the search on the server waits |
+
+### Still open
+
+| # | Weakness | Plan |
+|---|---|---|
+| 1 | Nobody has reviewed the control mappings. The page says so beside each check | Venkatesan and Neethivendhan |
+| 2 | Whoever can open Pulli can open every run. Links for reading only matter once there are accounts | Phase 7 |
+| 3 | Modules, `.tfvars` files and a second AWS provider are refused with a reason | After the benchmark shows what people have |
+| 4 | A stack of five parts takes nine minutes on a computer without a graphics card, and the repair of a small file three | Phase 4 measures it, also with a hosted model |
+| 5 | The start-up script of a server is not read | Phase 7, with the threat model |
+| 6 | The speed numbers come from the workspace with a slowed connection and processor, not from a real phone | Phase 8, on the public address |
+| 7 | Terraform, its providers and Conftest are built with an older Go that has known holes. No newer releases exist yet. The sandbox has no network | Take new releases when they come |
+
 ## Phase 2, 29 December 2026
 
 Pulli ran on requests that the model had not seen, and its Terraform was read line by line.
@@ -27,10 +64,10 @@ Pulli ran on requests that the model had not seen, and its Terraform was read li
 
 | # | Weakness | Plan |
 |---|---|---|
-| 1 | A server gets no rights on a bucket in the same stack. The page says so, but many requests need it | Phase 3 |
+| 1 | A server gets no rights on a bucket in the same stack. The page says so, but many requests need it | Fixed in phase 3 |
 | 2 | Nobody has reviewed the control mappings. The page says so beside each check | Venkatesan and Neethivendhan |
-| 3 | Every server in a stack may reach every database and folder in it | Phase 3, as a fact that can be changed |
-| 4 | When a request asks for AES256 instead of a managed key, the repair undoes it. The page shows the open check and its repair, but does not say that the request was overruled | Phase 3 |
+| 3 | Every server in a stack may reach every database and folder in it | Fixed in phase 3 |
+| 4 | When a request asks for AES256 instead of a managed key, the repair undoes it. The page shows the open check and its repair, but does not say that the request was overruled | Fixed in phase 3 |
 | 5 | A stack of five parts takes nine minutes on a computer without a graphics card | Phase 4 measures it, also with a hosted model |
 | 6 | The start-up script of a server is not read | Phase 7, with the threat model |
 | 7 | Terraform, its providers and Conftest are built with an older Go that has known holes. No newer releases exist yet. The sandbox has no network | Take new releases when they come |

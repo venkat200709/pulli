@@ -2,7 +2,7 @@
 
 `PULLI_SPEC.md` in this repository is the current spec. The project instructions hold an older copy. Where they differ, follow this repository.
 
-Phases 0, 1 and 2 are done. Phase 0 results are in `docs/decisions/0002-phase-0-results.md`. Phase 1 is one thin slice for S3: request, code, checks, repair and proof, in the Studio. Phase 2 sorts every CIS control, checks 32 of them, builds ten kinds of resources, and catches the hostile cases in `docs/decisions/0010-hostile-input.md`. The weaknesses of both are in `docs/REVIEW.md`. Phase 3, the full Studio, is next.
+Phases 0 to 3 are done. Phase 0 results are in `docs/decisions/0002-phase-0-results.md`. Phase 1 is one thin slice for S3: request, code, checks, repair and proof, in the Studio. Phase 2 sorts every CIS control, checks 32 of them, builds ten kinds of resources, and catches the hostile cases in `docs/decisions/0010-hostile-input.md`. Phase 3 is the full Studio in `docs/decisions/0011-full-studio.md`: replay, changes, map, runs, controls, sharing, and Terraform that somebody already has. The weaknesses of all three are in `docs/REVIEW.md`. Phase 4, the benchmark, is next.
 
 ## Phase commits
 
@@ -44,18 +44,31 @@ A new workspace starts empty: start `dockerd`, then run `scripts/build-images.sh
 | `docker compose up --build` | Builds and starts everything, with the local model |
 | `docker compose -f compose.yaml -f compose.recorded.yaml up` | The same with recorded model answers |
 | `pnpm journey`, in `apps/web` | Runs the browser journeys against the started stack, on desktop and phone |
+| `pnpm speed`, in `apps/web` | Measures the speed bars of section 12 on a slowed phone. Let the example requests for logs and for a web server with Postgres close once before |
 | `pnpm check` and `pnpm test`, in `apps/web` | Lints, checks types and runs unit tests |
 | `pnpm types`, in `apps/web` | Writes the API types again after `uv run python -m pulli.api.export openapi.json` in `apps/api` |
 | `uv run pytest -m "not sandbox"`, in `apps/api` | Tests without Docker. They need Postgres on port 55432, password `pulli` |
 | `uv run pytest -m sandbox`, in `apps/api` | Tests with the real tools in the sandbox |
-| `uv run python -m tests.recorded.again http://127.0.0.1:11434`, in `apps/api` | Runs every recorded request again, asks the model only where a prompt changed, and removes answers nobody uses. About 35 minutes for all, with nothing else running. Asks the model for a second and third answer only when a repair is needed |
+| `uv run python -m tests.recorded.again http://127.0.0.1:11434`, in `apps/api` | Runs every recorded request again, asks the model only where a prompt changed, and removes answers nobody uses. About 35 minutes for all, with nothing else running, and 8 when few prompts changed. Asks the model for a second and third answer only when a repair is needed |
 | `scripts/scan.sh` | Lists what the images contain and looks for known holes |
 | `scripts/sandbox.sh check <folder>` | Plans and checks one stack, prints JSON |
 
+## Speed, measured in phase 3
+
+Slow 4G and a processor slowed four times, on a phone-sized page, 29 December 2026, in the project workspace. `pnpm speed` measures it again.
+
+| Bar | Wanted | Measured |
+|---|---|---|
+| Largest paint (LCP) on five pages | under 2.0 s | 0.61 to 0.70 s |
+| Slowest of 14 kinds of taps and typing (INP) | under 200 ms | 112 to 168 ms in four of five measurements. One had a single tap of 208 ms, with the machine busy |
+| Layout shift (CLS) | under 0.05 | 0 to 0.01 |
+| Script on the start page, compressed | under 180 KB | passes, checked by the test |
+| First sign of a run | within 300 ms | 85 ms in the middle, 129 ms at worst, of 5 runs |
+| Replay on a computer | 60 frames a second | 59.6, with 0.6 % late |
+
 ## Next
 
-1. Phase 3: the full Studio, with rounds, replay, map, runs, controls, pasted `.tf` files, phone layout and both themes. Start with a plan in `docs/decisions/`, and take in the open points of `docs/REVIEW.md` that name phase 3. Submitted files need their own hostile cases.
-2. Phase 4 runs the benchmark in a separate public repository, approved by Venkatesan on 29 December 2026. It holds only the prompts, the runner and the results. Create it private when phase 4 starts, then ask Venkatesan to switch it to public. The approval does not cover `pulli` itself or the public test repository for the gate in phase 6.
+1. Phase 4 runs the benchmark in a separate public repository, approved by Venkatesan on 29 December 2026. It holds only the prompts, the runner and the results. Create it private when phase 4 starts, then ask Venkatesan to switch it to public. The approval does not cover `pulli` itself or the public test repository for the gate in phase 6.
 
 ## Open items
 

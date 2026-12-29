@@ -10,11 +10,23 @@ MAX_FILES = 20
 MAX_BYTES = 200_000
 MAX_CHECKS = 400
 MAIN = "main.tf"
-FILE_NAME = re.compile(r"[A-Za-z0-9_][\w.-]{0,79}\.tf")
-MARKER = re.compile(r"^# file: ([\w.-]+)[ \t]*$", re.MULTILINE)
+FILE_NAME = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.-]{0,79}\.tf")
+MARKER = re.compile(rf"^# file: ({FILE_NAME.pattern})[ \t]*$", re.MULTILINE)
 UNSEEN = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff\ufffd]")
 REGION = re.compile(r"^[ \t]*region[ \t]*=[ \t]*(?:\"([a-z0-9-]+)\"|var\.([\w-]+))", re.MULTILINE)
 DEFAULT = re.compile(r"^[ \t]*default[ \t]*=[ \t]*\"([a-z0-9-]+)\"", re.MULTILINE)
+WORDS = {
+    "aws_s3_bucket": "bucket",
+    "aws_cloudtrail": "audit trail",
+    "aws_db_instance": "database",
+    "aws_efs_file_system": "shared folder",
+    "aws_instance": "server",
+    "aws_vpc": "network",
+    "aws_kms_key": "key",
+    "aws_iam_role": "role",
+    "aws_iam_group": "group",
+    "aws_iam_account_password_policy": "password rules",
+}
 NO_REGION = "The code does not name a region."
 
 
@@ -119,7 +131,10 @@ def read(given: Given, default_region: str) -> IntentSpec:
 
 
 def named(given: Given) -> str:
-    built = list(dict.fromkeys(block.address for block in hcl.blocks(given.code) if block.kind == "resource"))
-    first = ", ".join(built[:2]) if len(built) > 2 else " and ".join(built)
-    more = f" and {len(built) - 2} more" if len(built) > 2 else ""
-    return first[:180] + more or "Submitted Terraform"
+    labels = [block.labels for block in hcl.blocks(given.code) if block.kind == "resource"]
+    main = [f"{name} {WORDS[kind]}" for kind, name in labels if kind in WORDS]
+    parts = list(dict.fromkeys(main or [f"{kind}.{name}" for kind, name in labels]))
+    if len(parts) > 3:
+        parts = [*parts[:2], f"{len(parts) - 2} more"]
+    said = " and ".join(filter(None, [", ".join(parts[:-1]), *parts[-1:]]))
+    return f"Submitted code: {said[:180]}" if said else "Submitted code"

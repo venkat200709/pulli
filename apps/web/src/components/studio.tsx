@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { startTransition, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { type Intent, type Library, type Refusal, Refused, type RunEvent, send } from "@/api/client";
 import { changedLines, origins } from "@/run/lines";
 import { marksFor } from "@/run/marks";
@@ -105,6 +105,7 @@ export function Studio({ id, home, log, library, shared }: Props) {
   const [line, setLine] = useState<number | null>(null);
   const [place, setPlace] = useState<string | null>(null);
   const [shows, setShows] = useState<Shows>("code");
+  const show = (item: Shows) => startTransition(() => setShows(item));
   const [refusal, setRefusal] = useState<Refusal | null>(null);
 
   const rounds = view.rounds.filter(written);
@@ -181,7 +182,7 @@ export function Studio({ id, home, log, library, shared }: Props) {
     commands.push({ name: "Download the evidence", run: () => location.assign(evidence) });
   if (repairable && !locked) commands.push({ name: closeWords(left, lost), run: repair });
   for (const item of viewsOf(rounds, round))
-    if (item !== shows) commands.push({ name: `Show the ${item}`, run: () => setShows(item) });
+    if (item !== shows) commands.push({ name: `Show the ${item}`, run: () => show(item) });
   if (rounds.length > 1)
     for (const item of rounds)
       if (item !== round)
@@ -341,7 +342,7 @@ export function Studio({ id, home, log, library, shared }: Props) {
           round={round}
           given={view.given}
           shows={shows}
-          onShow={setShows}
+          onShow={show}
           onPick={pick}
           marks={marks}
           changed={changed}

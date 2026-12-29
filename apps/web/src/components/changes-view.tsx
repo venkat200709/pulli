@@ -51,7 +51,7 @@ export default function ChangesView({ before, after, names, split }: Props) {
     if (split && parent.clientWidth >= 860) {
       const sides = [before, after].map((doc, side) => ({
         doc,
-        extensions: [readOnly(side ? second : first), EditorView.lineWrapping, look, plain],
+        extensions: [readOnly(side ? second : first), EditorView.lineWrapping, plain, look],
       }));
       const made = new MergeView({ a: sides[0] ?? {}, b: sides[1] ?? {}, parent, collapseUnchanged });
       return () => made.destroy();

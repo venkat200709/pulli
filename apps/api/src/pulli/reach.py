@@ -121,13 +121,18 @@ def _online(plan: Plan, address: str) -> bool:
     return bool(gateways & set(routes))
 
 
-def public_doors(plan: Plan, address: str) -> list[Opening]:
-    values = values_of(plan, address)
+def _reachable(plan: Plan, address: str) -> bool:
     if address.startswith("aws_db_instance."):
-        reachable = values.get("publicly_accessible") is True
-    else:
-        reachable = _has_address(plan, address) and _online(plan, address)
-    return [item for item in _doors(plan, address) if item.public] if reachable else []
+        return values_of(plan, address).get("publicly_accessible") is True
+    return _has_address(plan, address) and _online(plan, address)
+
+
+def public_doors(plan: Plan, address: str) -> list[Opening]:
+    return [item for item in _doors(plan, address) if item.public] if _reachable(plan, address) else []
+
+
+def doors_nobody_reaches(plan: Plan, address: str) -> list[Opening]:
+    return [] if _reachable(plan, address) else [item for item in _doors(plan, address) if item.public]
 
 
 def doors_from(plan: Plan, server: str, address: str) -> list[Opening]:

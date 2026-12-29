@@ -24,7 +24,11 @@ def outcome(state: RunState) -> Outcome:
 def _files(state: RunState) -> dict[str, str]:
     assert state.intent is not None
     settings = (state.given.settings.strip() if state.given else "") or settings_file(state.intent).strip()
-    return {**split(state.standing.code or ""), "providers.tf": settings + "\n"}
+    files = split(state.standing.code or "")
+    return {
+        **files,
+        "providers.tf": "\n\n".join(filter(None, [settings, files.get("providers.tf", "").strip()])) + "\n",
+    }
 
 
 def _uses(events: list[Event]) -> list[dict[str, Any]]:

@@ -16,8 +16,8 @@ Checked on 29 December 2026 in the project workspace: 4 cores, 15 GB of memory.
 | Terraform AWS provider 6.75.0 | Downloaded, no plan run yet |
 | Checkov 3.4.20 | Installed from PyPI and ran `--version` |
 | Ollama | Not installed, ollama.com is blocked |
-| AWS Emulator package, downloads.aws.com | Blocked |
-| AWS bulletins feed, aws.amazon.com | Blocked for programs in the workspace |
+| AWS Emulator package, downloads.aws.com | Reachable since Venkatesan allowed it, not downloaded or run yet |
+| AWS bulletins feed, aws.amazon.com | Reachable since Venkatesan allowed it |
 | Provider releases, GitHub API | Blocked in the workspace, which can use only this repository |
 
 ## What was proven

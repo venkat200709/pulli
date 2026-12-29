@@ -33,6 +33,8 @@ No account, key or AWS access is needed, and Pulli never connects to AWS. To use
 
 The model writes code. It never decides whether a check holds.
 
+You can also give it Terraform that you already have, under "Check your own Terraform". It is checked and repaired the same way, a repair may not take away what the stack does today, and secrets are masked before anything is stored. Every run can be replayed, compared with another one, and shown as a map of who reaches what.
+
 ## Work on it
 
 | What | Command |

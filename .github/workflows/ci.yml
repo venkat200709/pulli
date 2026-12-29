@@ -34,7 +34,7 @@ jobs:
           changed=$(git diff --name-only "$BASE" HEAD)
           note() { grep -qE "$2" <<<"$changed" && echo "$1=true" >>"$GITHUB_OUTPUT" || echo "$1=false" >>"$GITHUB_OUTPUT"; }
           note api '^(apps/api|controls|packages/kolam|\.github/workflows/ci\.yml)'
-          note sandbox '^(infra/sandbox|controls|apps/api/(src/pulli/(sandbox|hcl|plan|dots|jobs|library)\.py|src/pulli/stages/(validate|check)\.py|tests/test_sandbox\.py)|\.github/workflows/ci\.yml)'
+          note sandbox '^(infra/sandbox|controls|apps/api/(src/pulli/(sandbox|hcl|plan|dots|jobs|library|reach|rights|observed|patterns|screen|intake)\.py|src/pulli/stages/(validate|check|fitting)\.py|tests/test_(sandbox|hostile)\.py)|\.github/workflows/ci\.yml)'
           note emulator '^infra/(sandbox|emulator)/'
           note stack '^(apps|controls|packages|infra/sandbox|scripts|compose|package\.json|pnpm-|\.dockerignore|\.grype|\.github/workflows/ci\.yml)'
           note web '^(apps/web|apps/api/openapi\.json|packages/|package\.json|pnpm-|\.github/workflows/ci\.yml)'

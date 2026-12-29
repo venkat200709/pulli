@@ -44,7 +44,7 @@ A new workspace starts empty. `scripts/build-images.sh` rebuilds both images in 
 ## Next
 
 1. Phase 1, following the order of pull requests in its plan.
-2. Before phase 4: Venkatesan approves a public benchmark repository, or another way to run about 30 hours of model time.
+2. Phase 4 runs the benchmark in a separate public repository, approved by Venkatesan on 29 December 2026. It holds only the prompts, the runner and the results. Create it private when phase 4 starts, then ask Venkatesan to switch it to public. The approval does not cover `pulli` itself or the public test repository for the gate in phase 6.
 
 ## Open items
 

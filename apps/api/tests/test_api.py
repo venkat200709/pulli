@@ -1,5 +1,6 @@
 import asyncio
 import json
+import uuid
 from collections.abc import AsyncIterator
 from typing import Any
 
@@ -17,7 +18,7 @@ from pulli.seal import Kolam
 from pulli.settings import Settings
 from pulli.stages.retrieve import Index
 from pulli.worker import register
-from tests.fakes import CLOSED, READING, FakeModel, FakeSandbox, fenced
+from tests.fakes import ACCESS, CLOSED, KMS, READING, TLS, FakeModel, FakeSandbox, block, fenced
 from tests.test_store import URL
 
 pytestmark = [pytest.mark.database, pytest.mark.xdist_group("database")]
@@ -139,6 +140,123 @@ async def test_changing_an_assumption_starts_a_new_run_from_that_stage(site: Sit
     assert "understand" not in {item["payload"].get("stage") for item in log}
     renamed = {**read, "resources": [{**read["resources"][0], "name": "other"}]}
     assert (await site.client.post(f"/api/runs/{run}/revise", json={"intent": renamed})).status_code == 409
+
+
+async def submit(site: Site, code: str, name: str = "main.tf", **more: Any) -> httpx.Response:
+    return await site.client.post("/api/runs/check", json={"files": [{"name": name, "text": code}], **more})
+
+
+async def test_submitted_code_is_checked_and_what_is_open_can_be_closed_later(site: Site) -> None:
+    site.answers(fenced(TLS + KMS))
+    run = (await submit(site, block("") + ACCESS, repair=False)).json()["id"]
+    await site.work()
+    log = await site.log(run)
+    assert (log[0]["payload"]["request"], log[-1]["payload"]["outcome"]) == (
+        "Submitted code: logs bucket",
+        "open",
+    )
+    child = (await site.client.post(f"/api/runs/{run}/repair", json={})).json()["id"]
+    await site.work()
+    log = await site.log(child)
+    assert (log[0]["payload"]["parent"], log[-1]["payload"]["outcome"]) == (run, "closed")
+    assert (await site.client.post(f"/api/runs/{child}/repair", json={})).status_code == 409
+
+
+async def test_the_region_of_submitted_code_can_be_changed_and_its_resources_cannot(site: Site) -> None:
+    run = (await submit(site, CLOSED)).json()["id"]
+    await site.work()
+    read = next(item["payload"]["intent"] for item in await site.log(run) if item["payload"]["type"] == "intent.read")
+    child = await site.client.post(f"/api/runs/{run}/revise", json={"intent": {**read, "region": "eu-west-1"}})
+    await site.work()
+    log = await site.log(child.json()["id"])
+    assert (log[0]["payload"]["given"]["code"], log[-1]["payload"]["outcome"]) == (CLOSED.strip() + "\n", "closed")
+    other = {**read, "declared": ["aws_s3_bucket.other"]}
+    assert (await site.client.post(f"/api/runs/{run}/revise", json={"intent": other})).status_code == 409
+
+
+async def test_a_submitted_secret_never_reaches_the_database(site: Site) -> None:
+    run = (await submit(site, CLOSED + '\nlocals {\n  password = "hunter22"\n}\n')).json()["id"]
+    await site.work()
+    async with site.services.store.engine.begin() as connection:
+        found = await connection.exec_driver_sql("select count(*) from events where payload::text like '%%hunter22%%'")
+        assert found.scalar() == 0
+    log = await site.log(run)
+    assert log[0]["payload"]["given"]["masked"] and log[-1]["payload"]["outcome"] == "invalid"
+    assert (await site.client.post(f"/api/runs/{run}/repair", json={})).status_code == 409
+
+
+async def test_code_that_cannot_be_read_is_refused_with_a_next_step(site: Site) -> None:
+    for code, name in (("hello", "main.tf"), (CLOSED, "../main.tf"), (CLOSED + "\x00", "main.tf")):
+        response = await submit(site, code, name)
+        assert response.status_code == 422
+        assert response.json()["message"] and response.json()["next_step"]
+    assert (await submit(site, "#" * 150_000 + "\n" + CLOSED)).status_code == 201
+    assert (await submit(site, "#" * 450_000)).status_code == 413
+
+
+async def test_runs_are_listed_newest_first_with_their_dots(site: Site) -> None:
+    mark = f"zebra{uuid.uuid4().hex[:6]}"
+    site.answers(json.dumps(READING), fenced(CLOSED))
+    first = await site.start(f"A bucket for {mark} 100% logs")
+    await site.work()
+    second = await site.start(f"Another bucket for {mark}")
+    third = (await submit(site, (block("") + ACCESS).replace("logs", mark), repair=False)).json()["id"]
+
+    async def found(**given: Any) -> list[str]:
+        return [item["id"] for item in (await site.client.get("/api/runs", params=given)).json()["runs"]]
+
+    assert await found(words=mark) == [third, second, first]
+    assert await found(words=f"{mark} 100%") == [first]
+    assert await found(words=f"{mark} _00") == []
+    assert await found(words=first) == [first]
+    assert await found(words=mark, found="closed") == [first]
+    assert await found(words=mark, found="unfinished") == [third, second]
+    page = (await site.client.get("/api/runs", params={"words": mark, "limit": 2})).json()
+    assert page["next"] == second
+    assert await found(words=mark, before=second) == [first]
+    site.answers(json.dumps(READING), fenced(CLOSED))
+    await site.work()
+    listed = {item["id"]: item for item in (await site.client.get("/api/runs", params={"words": mark})).json()["runs"]}
+    assert listed[first]["states"] == ["holds"] * 4
+    assert sorted(listed[third]["states"]) == ["holds", "holds", "open", "open"]
+    assert (listed[third]["outcome"], listed[third]["status"]) == ("open", "finished")
+
+
+async def test_a_share_link_never_reaches_the_logs(site: Site, caplog: pytest.LogCaptureFixture) -> None:
+    with caplog.at_level("INFO", "pulli.api"):
+        await site.client.get(f"/api/shared/{'a' * 32}/log")
+    assert [record.__dict__["fields"]["path"] for record in caplog.records] == ["/api/shared/hidden/log"]
+
+
+async def test_a_share_link_shows_one_run_until_it_is_ended(site: Site) -> None:
+    site.answers(json.dumps(READING), fenced(CLOSED))
+    run = await site.start()
+    await site.work()
+    share = f"/api/runs/{run}/share"
+    assert (await site.client.get(share)).json() == {"token": None}
+    token = (await site.client.post(share, json={})).json()["token"]
+    assert (await site.client.post(share, json={})).json() == (await site.client.get(share)).json() == {"token": token}
+    for path in ("log", "report.json", "evidence.zip", "map/0"):
+        mine, theirs = [await site.client.get(f"/api/{home}/{path}") for home in (f"runs/{run}", f"shared/{token}")]
+        assert (theirs.status_code, theirs.content) == (200, mine.content)
+    assert (await site.client.get(f"/api/shared/{token}/stream")).text.endswith("event: end\ndata: {}\n\n")
+    for path in ("continue", "revise", "repair", "answer", "share"):
+        assert (await site.client.post(f"/api/shared/{token}/{path}", json={})).status_code in {404, 405}
+    await site.client.request("DELETE", share, json={})
+    assert (await site.client.get(f"/api/shared/{token}/log")).status_code == 404
+    again = (await site.client.post(share, json={})).json()["token"]
+    assert again != token
+    assert (await site.client.post("/api/runs/aaaa-bbbb/share", json={})).status_code == 404
+
+
+async def test_a_map_belongs_to_a_round_that_was_checked(site: Site) -> None:
+    site.answers(json.dumps(READING), fenced(CLOSED))
+    run = await site.start()
+    await site.work()
+    drawn = await site.client.get(f"/api/runs/{run}/map/0")
+    assert drawn.json()["places"][0]["address"] == "aws_s3_bucket.logs"
+    assert "immutable" in drawn.headers["cache-control"]
+    assert (await site.client.get(f"/api/runs/{run}/map/1")).status_code == 409
 
 
 async def test_a_run_that_stopped_can_continue(site: Site) -> None:

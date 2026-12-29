@@ -3,8 +3,8 @@
 import { useEffect, useState } from "react";
 import type { RunView } from "@/run/view";
 
-function doing(stage: NonNullable<RunView["stage"]>): string {
-  const which = stage.round ? `round ${stage.round}` : "the first draft";
+function doing(stage: NonNullable<RunView["stage"]>, given: boolean): string {
+  const which = stage.round ? `round ${stage.round}` : given ? "your code" : "the first draft";
   return {
     understand: "Reading your request",
     retrieve: "Finding the controls that apply",
@@ -32,11 +32,17 @@ function useSeconds(since: string | undefined) {
   return since && now ? Math.max(0, Math.round((now - Date.parse(since)) / 1000)) : null;
 }
 
-export function Status({ view, connected }: { view: RunView; connected: boolean }) {
+type Props = { view: RunView; connected: boolean; replayed: boolean };
+
+export function Status({ view, connected, replayed }: Props) {
   const { stage } = view;
-  const seconds = useSeconds(stage?.at);
+  const seconds = useSeconds(replayed ? undefined : stage?.at);
   if (view.ended || view.question || view.failed) return null;
-  const text = stage ? doing(stage) : view.seq > 1 ? "Moving to the next stage" : "Waiting for a free worker";
+  const text = stage
+    ? doing(stage, view.given !== null)
+    : view.seq > 1
+      ? "Moving to the next stage"
+      : "Waiting for a free worker";
   const slow = connected && stage && asksModel.has(stage.name) && (seconds ?? 0) >= SLOW_AFTER;
   return (
     <div className="text-small">

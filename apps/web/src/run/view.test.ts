@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import type { Judged, Payload, RunEvent } from "@/api/client";
 import { marksFor } from "./marks";
-import { closedBy, dotsIn, headline, missingIn, next, project, roundNote } from "./view";
+import { closedBy, dotsIn, headline, missingIn, next, project, refused, roundName, roundNote } from "./view";
 
 const dot = (id: string) => ({
   id,
@@ -149,4 +149,26 @@ test("a closed check is noted once, on the first of its lines that the round cha
     [7, ""],
   ]);
   expect(marks[0]).toMatchObject({ dots: ["a", "b"], title: "Check a, Check b", state: "holds" });
+});
+
+describe("code that somebody submitted", () => {
+  const given = { code: "mine\n", repair: true, files: ["main.tf"], settings: "", masked: [] };
+  const sent = { type: "run.created", request: "aws_s3_bucket.logs", benchmark: "cis-7.1.0", given };
+
+  test("is there from the first event and is called what it is", () => {
+    const view = project("r", log(sent));
+    expect(view.rounds.map((round) => [round.number, round.code])).toEqual([[0, "mine\n"]]);
+    expect([roundName(0, view.given), roundName(0), roundName(2, view.given)]).toEqual([
+      "As given",
+      "First draft",
+      "Round 2",
+    ]);
+  });
+
+  test("says refused when the screen stopped it, and not that Terraform did", () => {
+    const problems = [{ stage: "screen", line: 1, summary: "No", detail: "", block: "" }];
+    const [round] = project("r", log(sent, { type: "code.screened", round: 0, problems })).rounds;
+    expect(refused(round)).toBe(true);
+    expect(round && roundNote(round)).toBe("refused");
+  });
 });

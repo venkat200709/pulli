@@ -3,6 +3,8 @@ from dataclasses import dataclass
 
 HEREDOC = re.compile(r"<<-?\s*\"?([A-Za-z_][A-Za-z0-9_]*)\"?[^\n]*\n")
 OPENING = re.compile(r"[ \t]*([a-z_]+)((?:[ \t]+(?:\"[^\"\n]*\"|[A-Za-z_][\w-]*))*)[ \t]*\{")
+SETTING = re.compile(r"[ \t]*([A-Za-z_][\w-]*)[ \t]*=(?!=)[ \t]*")
+MOST_NESTED = 40
 
 
 @dataclass(frozen=True)
@@ -29,7 +31,9 @@ class Block:
         return ".".join((self.kind, *self.labels))
 
 
-def _after_string(text: str, at: int) -> int:
+def _after_string(text: str, at: int, deep: int) -> int:
+    if deep > MOST_NESTED:
+        return len(text)
     at += 1
     while at < len(text) and text[at] != "\n":
         if text[at] == "\\":
@@ -37,7 +41,7 @@ def _after_string(text: str, at: int) -> int:
         elif text[at] == '"':
             return at + 1
         elif text.startswith(("${", "%{"), at) and text[at - 1] != text[at]:
-            at = _after_braces(text, at + 1)[0]
+            at = _after_braces(text, at + 1, deep + 1)[0]
         else:
             at += 1
     return at
@@ -51,9 +55,9 @@ def _after_comment(text: str, at: int) -> int:
     return len(text) if end < 0 else end
 
 
-def _skip(text: str, at: int) -> int:
+def _skip(text: str, at: int, deep: int = 0) -> int:
     if text[at] == '"':
-        return _after_string(text, at)
+        return _after_string(text, at, deep)
     if text[at] == "#" or text.startswith(("//", "/*"), at):
         return _after_comment(text, at)
     if text.startswith("<<", at) and (opening := HEREDOC.match(text, at)):
@@ -62,10 +66,10 @@ def _skip(text: str, at: int) -> int:
     return at
 
 
-def _after_braces(text: str, at: int) -> tuple[int, bool]:
+def _after_braces(text: str, at: int, deep: int = 0) -> tuple[int, bool]:
     depth = 0
     while at < len(text):
-        skipped = _skip(text, at)
+        skipped = _skip(text, at, deep)
         if skipped != at:
             at = skipped
             continue
@@ -108,7 +112,7 @@ def without_comments(text: str) -> str:
             continue
         kept.append(text[at:end])
         at = end
-    return re.sub(r"[ \t]+$", "", "".join(kept), flags=re.MULTILINE)
+    return "\n".join(line.rstrip(" \t") for line in "".join(kept).split("\n"))
 
 
 def without(text: str, unwanted: list[Block]) -> str:
@@ -130,6 +134,36 @@ def splice(text: str, changes: str) -> str:
 def line_of(block: Block, key: str) -> int | None:
     found = re.search(rf"^[ \t]*\"?{re.escape(key)}s?\"?[ \t]*[={{]", block.text, re.MULTILINE | re.IGNORECASE)
     return block.line + block.text.count("\n", 0, found.start()) if found else None
+
+
+def settings(text: str) -> dict[str, tuple[int, int]]:
+    found: dict[str, tuple[int, int]] = {}
+    at, depth, name = 0, 0, None
+    while at < len(text):
+        if depth == 1 and text[at - 1] == "\n" and (setting := SETTING.match(text, at)):
+            name, at = setting[1], setting.end()
+            found[name] = (at, at)
+        skipped = _skip(text, at)
+        if skipped == at:
+            if text[at] == "\n" and depth == 1:
+                name = None
+            depth += {"{": 1, "[": 1, "(": 1, "}": -1, "]": -1, ")": -1}.get(text[at], 0)
+            skipped = at + 1
+        elif text[at] in "#/":
+            at = skipped
+            continue
+        if name and depth and not text[at:skipped].isspace():
+            found[name] = (found[name][0], skipped)
+        at = skipped
+    return found
+
+
+def with_setting(text: str, name: str, value: str) -> str:
+    if name in (known := settings(text)):
+        start, end = known[name]
+        return text[:start] + value + text[end:]
+    body = text.rstrip().removesuffix("}").rstrip()
+    return f"{body}\n  {name} = {value}\n}}"
 
 
 def mentions(block: Block, address: str) -> bool:

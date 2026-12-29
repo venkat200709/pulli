@@ -19,6 +19,12 @@ class Opening(Frozen):
         return self.protocol in {"-1", "all"} or (self.protocol in {"tcp", "6"} and self.first <= port <= self.last)
 
     @property
+    def ports(self) -> str:
+        if self.protocol in {"-1", "all"} or (self.first, self.last) == (0, 65535):
+            return "any"
+        return str(self.first) if self.first == self.last else f"{self.first} to {self.last}"
+
+    @property
     def public(self) -> bool:
         return not all(map(_inside, self.ranges))
 
@@ -79,11 +85,15 @@ def _doors(plan: Plan, address: str) -> list[Opening]:
     return [opening for group in _groups(plan, address) for opening in _openings(plan, group)]
 
 
-def from_servers(plan: Plan, address: str, port: int, servers: tuple[str, ...]) -> bool:
+def from_servers(plan: Plan, address: str, port: int, servers: tuple[str, ...], kept_out: tuple[str, ...] = ()) -> bool:
     doors = [item for item in _doors(plan, address) if item.covers(port)]
     reached = {group for item in doors for group in item.groups}
-    known = all(reached & set(_groups(plan, f"aws_instance.{name}")) for name in servers)
-    return known and not any(item.public for item in doors)
+
+    def gets_in(name: str) -> bool:
+        return bool(reached & set(_groups(plan, f"aws_instance.{name}")))
+
+    others = any(map(gets_in, kept_out)) or (bool(kept_out) and any(item.internal for item in doors))
+    return all(map(gets_in, servers)) and not others and not any(item.public for item in doors)
 
 
 def from_network(plan: Plan, address: str, port: int) -> bool:
@@ -109,6 +119,48 @@ def _online(plan: Plan, address: str) -> bool:
         for item in attached(plan, "aws_route.route_table_id", table):
             routes += linked(plan, item["address"], "gateway_id")
     return bool(gateways & set(routes))
+
+
+def _reachable(plan: Plan, address: str) -> bool:
+    if address.startswith("aws_db_instance."):
+        return values_of(plan, address).get("publicly_accessible") is True
+    return _has_address(plan, address) and _online(plan, address)
+
+
+def public_doors(plan: Plan, address: str) -> list[Opening]:
+    return [item for item in _doors(plan, address) if item.public] if _reachable(plan, address) else []
+
+
+def doors_nobody_reaches(plan: Plan, address: str) -> list[Opening]:
+    return [] if _reachable(plan, address) else [item for item in _doors(plan, address) if item.public]
+
+
+def doors_from(plan: Plan, server: str, address: str) -> list[Opening]:
+    groups = set(_groups(plan, server))
+    return [item for item in _doors(plan, address) if groups & set(item.groups) or item.internal]
+
+
+def _tables(plan: Plan, address: str) -> set[str]:
+    found: set[str] = set()
+    for subnet in linked(plan, address, "subnet_id"):
+        chosen = attached(plan, "aws_route_table_association.subnet_id", subnet)
+        homes = [(item["address"], "route_table_id") for item in chosen]
+        homes = homes or [(network, "main_route_table_id") for network in linked(plan, subnet, "vpc_id")]
+        found |= {str(values_of(plan, home).get(path)) for home, path in homes}
+    return found
+
+
+def stores_files_from(plan: Plan, network: str, address: str) -> bool:
+    if _has_address(plan, address) and _online(plan, address):
+        return True
+    doors = [
+        item["values"]
+        for item in attached(plan, "aws_vpc_endpoint.vpc_id", network)
+        if str(item["values"].get("service_name")).endswith(".s3")
+        and item["values"].get("vpc_endpoint_type") in {None, "Gateway"}
+    ]
+    tables = _tables(plan, address)
+    return bool(tables) and any(tables <= set(item.get("route_table_ids") or []) for item in doors)
 
 
 def serves_web(plan: Plan, address: str) -> bool:

@@ -84,9 +84,11 @@ STACKS: dict[str, tuple[Required, ...]] = {
     ),
     "web": (
         Network(name="shop_net", purpose="the shop"),
-        Server(name="shop", purpose="the shop", open_to_internet=True),
-        Server(name="worker", purpose="nightly jobs"),
-        Database(name="web", purpose="orders", engine="mysql", own_key=True),
+        Bucket(name="avatars", purpose="faces"),
+        Bucket(name="id_scans", purpose="scans", own_key=True),
+        Server(name="shop", purpose="the shop", open_to_internet=True, stores_in=("avatars",)),
+        Server(name="worker", purpose="nightly jobs", stores_in=("avatars", "id_scans")),
+        Database(name="web", purpose="orders", engine="mysql", own_key=True, reached_by=("worker",)),
         Folder(name="uploads", purpose="uploaded files", own_key=True),
         Role(name="builder", purpose="uploads releases"),
         Group(name="analysts", purpose="read reports"),
@@ -117,6 +119,31 @@ async def test_the_patterns_close_every_dot_and_do_every_job(
     assert [item for item in checked.judged.dots if item.state == "open"] == []
     assert checked.judged.losses == ()
     assert checked.newcomers == ()
+
+
+def repeated(code: str, how: str, index: str) -> str:
+    single = [
+        item for item in hcl.blocks(code) if item.kind == "resource" and not re.search(r"for_each|count ", item.text)
+    ]
+    for item in reversed(single):
+        code = code[: item.start] + item.text.replace("{\n", f"{{\n  {how}\n", 1) + code[item.end :]
+    for item in single:
+        code = re.sub(rf"(?<![\w.]){re.escape(item.address)}\.", f"{item.address}{index}.", code)
+    return code
+
+
+@pytest.mark.parametrize("stack", STACKS)
+@pytest.mark.parametrize(("how", "index"), [("count = 1", "[0]"), ('for_each = toset(["a"])', '["a"]')])
+async def test_the_same_code_in_a_loop_gets_the_same_result(
+    docker: DockerSandbox, library: Library, stack: str, how: str, index: str
+) -> None:
+    spec = intent().model_copy(update={"resources": STACKS[stack]})
+    code = repeated(library.patterns.stack(spec), how, index)
+    valid = await validate(docker, spec, code, quiet)
+    assert valid.plan is not None, valid.problems
+    checked = await check(docker, library, V7, spec, (), valid.code, valid.plan, quiet)
+    assert any(dot.resource.endswith(index) for dot in checked.newcomers)
+    assert [item.dot for item in checked.newcomer_results if item.state == "open"] == []
 
 
 @pytest.mark.parametrize(

@@ -4,7 +4,8 @@ from typing import Annotated, Literal
 from pydantic import Field, TypeAdapter
 
 from pulli.dots import Advice, Dot, DotResult
-from pulli.intent import IntentSpec, Outside, Question
+from pulli.intake import Given
+from pulli.intent import Baseline, IntentSpec, Outside, Question
 from pulli.repair_rule import Judged, Problem, Reason
 from pulli.shapes import Frozen
 
@@ -28,6 +29,7 @@ class RunCreated(Frozen):
     benchmark: str
     parent: str | None = None
     intent: IntentSpec | None = None
+    given: Given | None = None
 
 
 class StageStarted(Frozen):
@@ -81,6 +83,7 @@ class ControlsFound(Frozen):
     records: tuple[Record, ...]
     library: str
     dots: tuple[Dot, ...]
+    baseline: Baseline | None = None
 
 
 class DotsJoined(Frozen):

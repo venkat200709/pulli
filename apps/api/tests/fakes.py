@@ -4,7 +4,6 @@ from typing import Any
 
 from pulli import events as ev
 from pulli import hcl
-from pulli.journal import MemoryJournal
 from pulli.library import Library
 from pulli.models.base import Finished, ModelInfo, ModelUnavailable, Prompt
 from pulli.pipeline import Pipeline, Tools
@@ -12,6 +11,7 @@ from pulli.sandbox import Mode, OnStep
 from pulli.seal import Kolam
 from pulli.stages.retrieve import Index
 from tests.builders import bucket, finding, plan, resource
+from tests.journal import MemoryJournal
 
 BUCKET = {
     "name": "logs",
@@ -76,7 +76,8 @@ class FakeSandbox:
             if block.kind != "resource":
                 continue
             kind, name = block.labels
-            values = {"versioning_configuration": [{"status": "Enabled"}]} if kind.endswith("_versioning") else {}
+            status = "Suspended" if "SUSPENDED" in block.text else "Enabled"
+            values = {"versioning_configuration": [{"status": status}]} if kind.endswith("_versioning") else {}
             items.append(bucket(name) if kind == "aws_s3_bucket" else resource(block.address, bucket=name, **values))
         return {"ok": True, "files": {"main.tf": code}, "plan": plan(*items)}
 
@@ -87,7 +88,8 @@ class FakeSandbox:
             kind, name = address.split(".")
             has = {other.split(".")[0] for other in texts if other.endswith(f".{name}")}
             if kind == "aws_s3_bucket":
-                on_plan.append(finding("CKV2_AWS_6", address, _result("aws_s3_bucket_public_access_block" in has)))
+                blocked = "aws_s3_bucket_public_access_block" in has
+                opa.append(finding("pulli.s3_public_access_block", address, _result(blocked), "opa"))
                 encrypted = "aws_s3_bucket_server_side_encryption_configuration" in has
                 policy = texts.get(f"aws_s3_bucket_policy.{name}", "")
                 opa.append(finding("pulli.s3_encryption", address, _result(encrypted), "opa"))

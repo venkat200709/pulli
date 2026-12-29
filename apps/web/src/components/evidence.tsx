@@ -22,9 +22,10 @@ type RowProps = {
   chosen: boolean;
   onChoose: () => void;
   onLine: (line: number) => void;
+  from: (line: number) => string;
 };
 
-function Row({ dot, library, chosen, onChoose, onLine }: RowProps) {
+function Row({ dot, library, chosen, onChoose, onLine, from }: RowProps) {
   const control = library.controls.find((item) => item.slug === dot.control);
   return (
     <li className="border-t border-rule">
@@ -64,13 +65,16 @@ function Row({ dot, library, chosen, onChoose, onLine }: RowProps) {
                   {item.says && <span className="block text-muted">{item.says}</span>}
                 </span>
                 {item.line && (
-                  <button
-                    type="button"
-                    onClick={() => onLine(item.line ?? 1)}
-                    className="underline underline-offset-4"
-                  >
-                    line {item.line}
-                  </button>
+                  <span className="shrink-0 text-right">
+                    <button
+                      type="button"
+                      onClick={() => onLine(item.line ?? 1)}
+                      className="underline underline-offset-4"
+                    >
+                      line {item.line}
+                    </button>
+                    <span className="block text-muted">{from(item.line)}</span>
+                  </span>
                 )}
               </li>
             ))}
@@ -114,9 +118,20 @@ type Props = {
   chosen: string | null;
   onChoose: (dot: string | null) => void;
   onLine: (line: number) => void;
+  from: (line: number) => string;
 };
 
-export function Evidence({ dots, advice, borrowed, library, benchmark, chosen, onChoose, onLine }: Props) {
+export function Evidence({
+  dots,
+  advice,
+  borrowed,
+  library,
+  benchmark,
+  chosen,
+  onChoose,
+  onLine,
+  from,
+}: Props) {
   const [all, setAll] = useState(false);
   const order = { open: 0, unproven: 1, holds: 2 };
   const sorted = [...dots].sort((one, other) => order[one.state] - order[other.state]);
@@ -140,6 +155,7 @@ export function Evidence({ dots, advice, borrowed, library, benchmark, chosen, o
             chosen={chosen === dot.id}
             onChoose={() => onChoose(chosen === dot.id ? null : dot.id)}
             onLine={onLine}
+            from={from}
           />
         ))}
       </ul>

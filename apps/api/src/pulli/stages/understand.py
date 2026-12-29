@@ -87,6 +87,7 @@ REMOTE = r"ssh|rdp|remote (?:desktop|work|access|login)"
 REMOTE_CLOSED = "CIS lets nobody on the internet reach SSH or remote desktop, so the server stays closed."
 VERSIONS = r"version|history|undo|previous|restor|recover|roll ?back|overwrit"
 KEPT = r"(?:never|nothing|not|don't|no)\b[^.,;]*\b(?:delet|expir|remov)|forever\b|indefinitely\b|permanently\b"
+KEPT_PRIVATE = r"private\s+(?:[\w-]+\s+){0,2}(?:buckets?|storage|files?)\b"
 PRIVATE_MATTERS = (
     "invoices?|payments?|payroll|salar(?:y|ies)|tax|bank|financ|medical|patients?|health|passports?|identity|"
     "personal|legal|contracts?|confidential|sensitive"
@@ -123,7 +124,8 @@ NOTHING = Outside(
 PLACED = (Server, Database, Folder)
 STORES = (Bucket, Database, Folder)
 NETWORK_ADDED = "Servers, databases and shared folders need a network, so Pulli adds its own tested one."
-SERVER_RIGHTS = "rights of the server on the bucket"
+STORES_FILES = "The request names a server and a bucket, so the server may read and write the files in it."
+EVERY_SERVER = "You did not say which servers use it."
 AGAINST_CHECKS = (
     (Database, r"(?:one|single|1)[ -](?:availability[ -])?(?:zone|az)", "one zone"),
     (
@@ -133,6 +135,7 @@ AGAINST_CHECKS = (
         "easy deletion",
     ),
     (STORES, r"(?:no|without) encryption(?! keys?)", "no encryption"),
+    (Bucket, r"aes[- ]?256|sse-s3", "AES256 instead of a KMS key"),
 )
 DENIED = r"(?:\bnot|n't|\bnever)\b[^.,;]*$"
 MOST = 8
@@ -218,6 +221,7 @@ def _not_built(request: str, things: list[Thing]) -> tuple[str, ...]:
 
 
 def _refused(request: str, built: tuple[Required, ...]) -> list[str]:
+    built = tuple(part for part in built if not (isinstance(part, Bucket) and part.receives_access_logs))
     asked = (
         (kind, re.search(rf"\b(?:{words})\b", request, re.IGNORECASE), name) for kind, words, name in AGAINST_CHECKS
     )
@@ -237,8 +241,6 @@ def _left_out(request: str, things: list[Thing], built: tuple[Required, ...]) ->
     said = [
         name for name in others if any(word not in known and _word(request, re.escape(word)) for word in name.split())
     ]
-    if {Server, Bucket} <= {type(part) for part in built}:
-        said.insert(0, SERVER_RIGHTS)
     return tuple(dict.fromkeys(name[:40] for name in (*_refused(request, built), *said)))[:MOST]
 
 
@@ -339,7 +341,18 @@ class _Stack:
             case "something_else":
                 return
 
+    def _connect(self) -> None:
+        servers = [part for part in self.parts if isinstance(part, Server)]
+        buckets = tuple(part.name for part in self.parts if isinstance(part, Bucket) and not part.receives_access_logs)
+        for at, part in enumerate(self.parts):
+            if isinstance(part, Server) and buckets:
+                self.parts[at] = part.model_copy(update={"stores_in": buckets})
+                self.assume(f"{part.name}.stores_in", STORES_FILES)
+            if isinstance(part, Database | Folder) and len(servers) > 1:
+                self.assume(f"{part.name}.reached_by", EVERY_SERVER)
+
     def complete(self) -> tuple[Required, ...]:
+        self._connect()
         if any(isinstance(part, PLACED) for part in self.parts) and not any(
             isinstance(part, Network) for part in self.parts
         ):
@@ -431,7 +444,8 @@ def interpret(request: str, reading: Reading, default_region: str) -> IntentRead
         left_out=_left_out(request, reading.others, resources),
         named_buckets=_named_buckets(request),
     )
-    if reading.readers == "everyone" and any(isinstance(part, Bucket) for part in resources):
+    kept_private = _says(request, KEPT_PRIVATE)
+    if reading.readers == "everyone" and not kept_private and any(isinstance(part, Bucket) for part in resources):
         return IntentAsked(question=EXPOSURE, draft=intent)
     return IntentRead(intent=intent)
 

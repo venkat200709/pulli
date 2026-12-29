@@ -1,0 +1,173 @@
+import asyncio
+import json
+from collections.abc import AsyncIterator, Awaitable, Callable
+from datetime import datetime
+from typing import Annotated, Literal
+
+from fastapi import APIRouter, Depends, Header, HTTPException, Path, Query, Response
+from fastapi.responses import StreamingResponse
+from pydantic import BaseModel, StringConstraints
+
+from pulli import events as ev
+from pulli.api.site import RunId, Services, Site, conflict, missing, state_of
+from pulli.atlas import Atlas, atlas
+from pulli.store import Found, RunRow, Standing
+
+ENDED = {"run.finished", "intent.outside"}
+NEVER_CHANGES = "private, max-age=31536000, immutable"
+PAGE = 24
+
+
+class Listed(BaseModel):
+    id: str
+    request: str
+    benchmark: str
+    status: str
+    outcome: str | None
+    created_at: datetime
+    states: list[Literal["holds", "open", "unproven"]]
+    missing: int
+    round: int
+
+
+class RunList(BaseModel):
+    runs: list[Listed]
+    next: str | None
+
+
+class Share(BaseModel):
+    token: str | None
+
+
+listing = APIRouter()
+
+
+def _listed(row: RunRow, standing: Standing) -> Listed:
+    return Listed.model_validate(
+        {
+            "id": row.id,
+            "request": row.request,
+            "benchmark": row.benchmark,
+            "status": row.status,
+            "outcome": row.outcome,
+            "created_at": row.created_at,
+            "states": standing.states,
+            "missing": standing.missing,
+            "round": standing.round,
+        }
+    )
+
+
+@listing.get("/api/runs")
+async def list_runs(
+    given: Site,
+    words: Annotated[str, StringConstraints(max_length=200)] = "",
+    found: Found | None = None,
+    before: Annotated[str | None, Query(pattern=r"^[a-z2-9]{4}-[a-z2-9]{4}$")] = None,
+    limit: Annotated[int, Query(ge=1, le=100)] = PAGE,
+) -> RunList:
+    rows = await given.store.runs(words.split()[:8], found, before, limit + 1)
+    shown = rows[:limit]
+    standings = await given.store.standings([row.id for row in shown])
+    return RunList(
+        runs=[_listed(row, standings.get(row.id, Standing([]))) for row in shown],
+        next=shown[-1].id if len(rows) > limit else None,
+    )
+
+
+@listing.get("/api/runs/{run}/share")
+async def read_share(run: RunId, given: Site) -> Share:
+    return Share(token=await given.store.shared_as(run))
+
+
+@listing.post("/api/runs/{run}/share", status_code=201)
+async def share_run(run: RunId, given: Site) -> Share:
+    if await given.store.run(run) is None:
+        raise missing()
+    return Share(token=await given.store.share(run))
+
+
+@listing.delete("/api/runs/{run}/share")
+async def stop_sharing(run: RunId, given: Site) -> Share:
+    await given.store.unshare(run)
+    return Share(token=None)
+
+
+async def here(run: RunId) -> str:
+    return run
+
+
+async def shared(token: Annotated[str, Path(pattern=r"^[\w-]{32}$")], given: Site) -> str:
+    run = await given.store.shared(token)
+    if run is None:
+        raise HTTPException(404, {"message": "This link does not work any more", "next_step": "Ask for a new one."})
+    return run
+
+
+def reading(run_id: Callable[..., Awaitable[str]], prefix: str, named: str = "") -> APIRouter:
+    router = APIRouter(prefix=prefix)
+
+    @router.get("/log", name=f"{named}run_log", operation_id=f"{named}run_log")
+    async def run_log(given: Site, run: str = Depends(run_id)) -> list[ev.Event]:
+        events = await given.store.events(run)
+        if not events:
+            raise missing()
+        return events
+
+    @router.get("/stream", response_class=StreamingResponse, operation_id=f"{named}run_stream")
+    async def run_stream(
+        given: Site,
+        run: str = Depends(run_id),
+        after: Annotated[int, Query(ge=0)] = 0,
+        last_event_id: Annotated[int | None, Header(ge=0)] = None,
+    ) -> StreamingResponse:
+        if await given.store.run(run) is None:
+            raise missing()
+        lines = _stream(given, run, last_event_id if last_event_id is not None else after)
+        headers = {"Cache-Control": "no-store, no-transform", "X-Accel-Buffering": "no"}
+        return StreamingResponse(lines, media_type="text/event-stream", headers=headers)
+
+    @router.get("/map/{number}", operation_id=f"{named}run_map")
+    async def run_map(
+        number: Annotated[int, Path(ge=0, le=9)], response: Response, given: Site, run: str = Depends(run_id)
+    ) -> Atlas:
+        state = await state_of(given, run)
+        item = state.rounds[number] if number < len(state.rounds) else None
+        if item is None or item.plan is None or item.judged is None:
+            raise conflict("There is no map of this round", "Only code that Terraform could plan and check has one.")
+        body = await given.store.fetch(run, item.plan)
+        if body is None:
+            raise missing()
+        dots = (*item.judged.dots, *item.newcomer_results)
+        response.headers["Cache-Control"] = NEVER_CHANGES
+        return await asyncio.to_thread(lambda: atlas(json.loads(body), dots))
+
+    @router.get("/{kept}", operation_id=f"{named}download")
+    async def download(
+        kept: Literal["evidence.zip", "report.json"], given: Site, run: str = Depends(run_id)
+    ) -> Response:
+        proof = (await state_of(given, run)).proof
+        if proof is None:
+            raise conflict("The report is not ready yet", "Wait for the run to finish.")
+        zipped = kept == "evidence.zip"
+        body = await given.store.fetch(run, proof.bundle if zipped else proof.report)
+        if body is None:
+            raise missing()
+        name = f"pulli-{run}.zip" if zipped else f"pulli-{run}-report.json"
+        headers = {"Content-Disposition": f'attachment; filename="{name}"'}
+        return Response(body, media_type="application/zip" if zipped else "application/json", headers=headers)
+
+    return router
+
+
+async def _stream(given: Services, run: str, after: int) -> AsyncIterator[str]:
+    yield "retry: 1000\n\n"
+    async for event in given.hub.follow(given.store, run, after):
+        if event is None:
+            yield ": still here\n\n"
+            continue
+        body = json.dumps(event.model_dump(mode="json"), separators=(",", ":"), ensure_ascii=False)
+        yield f"id: {event.seq}\ndata: {body}\n\n"
+        if event.payload.type in ENDED:
+            yield "event: end\ndata: {}\n\n"
+            return

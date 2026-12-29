@@ -137,14 +137,26 @@ def buckets_elsewhere(plan: Plan, address: str) -> tuple[str, ...]:
     return tuple(dict.fromkeys(arn.split(":::")[1] for arn in _bucket_arns(plan, address) if arn not in ours))
 
 
-def opens(plan: Plan, address: str, key: str) -> bool:
+def opens(plan: Plan, address: str, key: str, action: str = "kms:Decrypt") -> bool:
     arn = str(values_of(plan, key).get("arn"))
     return any(
         item.get("Effect") == "Allow"
-        and _covers(item, "kms:Decrypt")
+        and _covers(item, action)
         and any(fnmatchcase(arn, str(text)) for text in _many(item.get("Resource")))
         for item in _granted(plan, address)
     )
+
+
+def roles_of(plan: Plan, server: str) -> list[str]:
+    profiles = linked(plan, server, "iam_instance_profile")
+    return [role for profile in profiles for role in linked(plan, profile, "role") if role.startswith("aws_iam_role.")]
+
+
+def may(plan: Plan, address: str, action: str, target: str) -> bool:
+    about = [item for item in _granted(plan, address) if _covers(item, action)]
+    named = [item for item in about if any(fnmatchcase(target, str(text)) for text in _many(item.get("Resource")))]
+    allowed = any(item.get("Effect") == "Allow" and not item.get("Condition") for item in named)
+    return allowed and not any(item.get("Effect") == "Deny" for item in named)
 
 
 def _managed_by_aws(plan: Plan, address: str) -> bool:

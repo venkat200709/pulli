@@ -19,11 +19,11 @@ A request may ask for buckets, servers, databases, networks, shared folders, aud
 | "Keeps everyone out" is a job of every bucket | v5.0.0 has no control for public policies, so only v7.1.0 would have caught one | Nothing planned |
 | A role or group in a stack with buckets gets its rights on those buckets, and on their keys. A bucket that nobody named is a loss, and one from outside the stack is listed as not checked | The model gave a group rights on a bucket name that did not exist, every dot held, and the group could have read nothing | Nothing planned |
 | A reader from another account needs its 12-digit number | A name cannot be checked. With a number, the bucket and its key must both let that account read, and nobody else | Nothing planned |
+| A server in a stack with buckets may read and write their files, and nothing else. The page shows it as a fact that can be changed | Most requests with both mean it, and asking each time would be one question too many. The network gets a private way to S3, so that a server without the internet can use it | Nothing planned |
+| With two servers or more, each database and folder lists who reaches it. All of them, until the user takes one off. The job then also checks that the others are kept out | A firewall rule for "the servers" lets in the one that was not meant | Nothing planned |
 | A fault in our own tools ends the run with that message | It used up a repair round and told the model to fix code that was fine | Nothing planned |
 
 ## Known limits
 
-- A server gets no rights on a bucket in the same stack yet. The page says so.
-- Every server in a stack may reach every database and folder in it.
 - One stack holds at most eight parts and uses one network.
 - A web server answers on port 443. Pulli does not install a program or a certificate on it.

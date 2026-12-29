@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { type Health, type Library, type Refusal, Refused, send } from "@/api/client";
@@ -162,6 +163,11 @@ export function Composer({ library, health }: { library: Library; health: Health
                 </button>
               </li>
             ))}
+            <li className="border-t border-rule">
+              <Link href="/check" className="block py-3 underline-offset-4 hover:underline">
+                Check Terraform that you already have
+              </Link>
+            </li>
           </ul>
           <p className="border-t border-rule pt-3 text-small text-muted">
             Pulli builds S3, EC2, RDS, EFS, VPC, IAM, KMS and CloudTrail. It says so when a request needs more

@@ -1,9 +1,11 @@
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from typing import Any
 
 from pulli import hcl, reach, rights
 from pulli.intent import (
+    Baseline,
     Bucket,
+    Duty,
     ExpiresAfter,
     ExpiresEverything,
     GrantsRights,
@@ -14,6 +16,7 @@ from pulli.intent import (
     OwnKey,
     ReachedByServers,
     ReachedFromNetwork,
+    ReachesStorage,
     ReceivesAccessLogs,
     RecordsCalls,
     Role,
@@ -22,6 +25,7 @@ from pulli.intent import (
     SharedWith,
     StaysInside,
     StaysPrivate,
+    StoresFiles,
 )
 from pulli.plan import Plan, attached, first, linked, managed, values_of
 from pulli.shapes import Frozen
@@ -29,6 +33,7 @@ from pulli.shapes import Frozen
 DEFAULT_KEY = "apply_server_side_encryption_by_default.kms_master_key_id"
 ENCRYPTION = "aws_s3_bucket_server_side_encryption_configuration.bucket"
 KEY_PATHS = {"aws_db_instance": "kms_key_id", "aws_efs_file_system": "kms_key_id", "aws_cloudtrail": "kms_key_id"}
+KEY_ACTIONS = ("kms:Decrypt", "kms:GenerateDataKey")
 CLOUDTRAIL, ACCESS_LOGS = "cloudtrail.amazonaws.com", "logging.s3.amazonaws.com"
 
 
@@ -67,6 +72,11 @@ def _deletion_rules(plan: Plan, address: str) -> list[dict[str, object]]:
 
 def _expires(plan: Plan, address: str, days: int) -> bool:
     return any(first(rule.get("expiration")).get("days") == days for rule in _deletion_rules(plan, address))
+
+
+def expiry_days(plan: Plan, address: str) -> list[int]:
+    found = [first(rule.get("expiration")).get("days") for rule in _deletion_rules(plan, address)]
+    return [int(days) for days in found if days]
 
 
 def _forgets(plan: Plan, address: str, days: int) -> bool:
@@ -151,6 +161,16 @@ def _private(plan: Plan, address: str, findings: Sequence[dict[str, Any]]) -> bo
     return all(results.get(name) == "pass" for name in wanted)
 
 
+def _stores(plan: Plan, server: str, bucket: str) -> bool:
+    file = f"{values_of(plan, bucket).get('arn')}/any-file"
+    keys = [name for name in keys_of(plan, bucket) if name.startswith("aws_kms_key.")]
+    return any(
+        all(rights.may(plan, role, action, file) for action in ("s3:GetObject", "s3:PutObject"))
+        and all(rights.opens(plan, role, key, action) for key in keys for action in KEY_ACTIONS)
+        for role in rights.roles_of(plan, server)
+    )
+
+
 def does(job: Job, plan: Plan, address: str, findings: Sequence[dict[str, Any]] = ()) -> bool:
     match job:
         case StaysPrivate():
@@ -174,10 +194,14 @@ def does(job: Job, plan: Plan, address: str, findings: Sequence[dict[str, Any]] 
             return reach.serves_web(plan, address)
         case StaysInside():
             return reach.stays_inside(plan, address)
-        case ReachedByServers(port=port, servers=servers):
-            return reach.from_servers(plan, address, port, servers)
+        case ReachedByServers(port=port, servers=servers, kept_out=kept_out):
+            return reach.from_servers(plan, address, port, servers, kept_out)
         case ReachedFromNetwork(port=port):
             return reach.from_network(plan, address, port)
+        case StoresFiles(buckets=buckets):
+            return all(_stores(plan, address, f"aws_s3_bucket.{name}") for name in buckets)
+        case ReachesStorage(servers=servers):
+            return all(reach.stores_files_from(plan, address, f"aws_instance.{name}") for name in servers)
         case RecordsCalls():
             return _records(plan, address)
         case GrantsRights():
@@ -216,16 +240,26 @@ def missing(address: str) -> Loss:
     return Loss(resource=address, job="exists", does="exist")
 
 
-def losses(intent: IntentSpec, plan: Plan, findings: Sequence[dict[str, Any]] = ()) -> tuple[Loss, ...]:
-    present = {item["address"] for item in managed(plan)}
-    found = [missing(item.address) for item in intent.resources if item.address not in present]
-    for duty in (duty for item in intent.resources for duty in intent.duties(item)):
+def _unmet(duties: Iterable[Duty], present: set[str], plan: Plan, findings: Sequence[dict[str, Any]]) -> list[Loss]:
+    found: list[Loss] = []
+    for duty in duties:
         if duty.address not in present:
             found.append(missing(duty.address))
         elif not does(duty.job, plan, duty.address, findings):
             found.append(Loss(resource=duty.address, job=duty.job.kind, does=str(duty.job)))
+    return found
+
+
+def losses(
+    intent: IntentSpec, plan: Plan, findings: Sequence[dict[str, Any]] = (), baseline: Baseline | None = None
+) -> tuple[Loss, ...]:
+    present = {item["address"] for item in managed(plan)}
+    wanted = [item.address for item in intent.resources] + list(baseline.resources if baseline else ())
+    duties = [duty for item in intent.resources for duty in intent.duties(item)]
+    found = [missing(address) for address in wanted if address not in present]
+    found += _unmet([*duties, *(baseline.duties if baseline else ())], present, plan, findings)
     named = [account for item in intent.resources if isinstance(item, Bucket) for account in item.read_by]
-    for address, who in rights.strangers(plan, named):
+    for address, who in rights.strangers(plan, [*named, *(baseline.accounts if baseline else ())]):
         found.append(
             Loss(resource=address, job=f"lets in {who}", does=f"keep out {who}, whom the request does not name")
         )
@@ -234,4 +268,5 @@ def losses(intent: IntentSpec, plan: Plan, findings: Sequence[dict[str, Any]] = 
 
 def missing_from_source(intent: IntentSpec, code: str) -> tuple[Loss, ...]:
     present = {block.address for block in hcl.blocks(code)}
-    return tuple(missing(item.address) for item in intent.resources if item.address not in present)
+    wanted = [*(item.address for item in intent.resources), *intent.declared]
+    return tuple(missing(address) for address in wanted if address not in present)

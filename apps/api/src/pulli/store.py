@@ -1,17 +1,23 @@
 import hashlib
 import secrets
+from collections.abc import Sequence
+from dataclasses import dataclass
 from datetime import datetime
-from typing import Any, ClassVar
+from typing import Any, ClassVar, Literal
 
 from sqlalchemy import (
     DateTime,
     ForeignKeyConstraint,
     Index,
     LargeBinary,
+    Select,
     Text,
     func,
+    or_,
     select,
     text,
+    tuple_,
+    update,
 )
 from sqlalchemy.dialects.postgresql import JSONB, insert
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker, create_async_engine
@@ -71,6 +77,44 @@ class BlobRow(Base):
     digest: Mapped[str] = mapped_column(primary_key=True)
     body: Mapped[bytes] = mapped_column(LargeBinary)
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class ShareRow(Base):
+    __tablename__ = "shares"
+    __table_args__ = (
+        ForeignKeyConstraint(["run"], ["runs.id"], ondelete="CASCADE"),
+        Index("one_open_share", "run", unique=True, postgresql_where=text("ended_at is null")),
+    )
+
+    token: Mapped[str] = mapped_column(primary_key=True)
+    run: Mapped[str]
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    ended_at: Mapped[datetime | None]
+
+
+Found = Literal["closed", "open", "unfinished"]
+CHOSEN = {
+    "closed": RunRow.outcome == "closed",
+    "open": RunRow.outcome.in_(["open", "invalid"]),
+    "unfinished": RunRow.outcome.is_(None),
+}
+STATES = text("""
+    select run, seq, type, (payload->>'round')::int as round, payload->>'accepted' = 'true' as accepted,
+        coalesce(jsonb_array_length(payload->'dots'), 0) as dots,
+        jsonb_path_query_array(payload, '$.judged.dots[*].state') as states,
+        jsonb_path_query_array(payload, '$.newcomer_results[*].state') as joining,
+        coalesce(jsonb_array_length(payload #> '{judged,losses}'), 0) as missing
+    from events
+    where run = any(:runs) and type in ('controls.found', 'code.checked', 'round.settled', 'dots.joined')
+    order by run, seq
+""")
+
+
+@dataclass
+class Standing:
+    states: list[str]
+    missing: int = 0
+    round: int = 0
 
 
 class OutOfDate(Exception):
@@ -143,6 +187,61 @@ class Store:
         async with self.session() as session:
             row = await session.get(BlobRow, (run, digest))
             return row.body if row else None
+
+    async def runs(self, words: Sequence[str], found: Found | None, before: str | None, limit: int) -> list[RunRow]:
+        query = select(RunRow).order_by(RunRow.created_at.desc(), RunRow.id.desc()).limit(limit)
+        for word in words:
+            query = query.where(or_(RunRow.request.icontains(word, autoescape=True), RunRow.id == word.lower()))
+        if found:
+            query = query.where(CHOSEN[found])
+        if before:
+            last = select(RunRow.created_at, RunRow.id).where(RunRow.id == before).subquery()
+            query = query.join(last, tuple_(RunRow.created_at, RunRow.id) < tuple_(last.c.created_at, last.c.id))
+        async with self.session() as session:
+            return list(await session.scalars(query))
+
+    async def standings(self, runs: Sequence[str]) -> dict[str, Standing]:
+        found: dict[str, Standing] = {}
+        rounds: dict[tuple[str, int], Standing] = {}
+        async with self.session() as session:
+            rows = (await session.execute(STATES, {"runs": list(runs)})).all()
+        for row in rows:
+            here = (row.run, row.round or 0)
+            if row.type == "controls.found":
+                found[row.run] = Standing(["unproven"] * row.dots)
+            elif row.type == "code.checked":
+                rounds[here] = Standing([*row.states, *row.joining], row.missing, here[1])
+            elif row.type == "round.settled" and row.accepted and here in rounds:
+                found[row.run] = rounds[here]
+        return found
+
+    async def share(self, run: str) -> str:
+        async with self.session.begin() as session:
+            await session.execute(
+                insert(ShareRow)
+                .values(token=secrets.token_urlsafe(24), run=run)
+                .on_conflict_do_nothing(index_elements=["run"], index_where=text("ended_at is null"))
+            )
+            return await session.scalar(self._open_share(run)) or ""
+
+    def _open_share(self, run: str) -> Select[str]:
+        return select(ShareRow.token).where(ShareRow.run == run, ShareRow.ended_at.is_(None))
+
+    async def shared_as(self, run: str) -> str | None:
+        async with self.session() as session:
+            return await session.scalar(self._open_share(run))
+
+    async def unshare(self, run: str) -> None:
+        async with self.session.begin() as session:
+            await session.execute(
+                update(ShareRow).where(ShareRow.run == run, ShareRow.ended_at.is_(None)).values(ended_at=func.now())
+            )
+
+    async def shared(self, token: str) -> str | None:
+        async with self.session() as session:
+            return await session.scalar(
+                select(ShareRow.run).where(ShareRow.token == token, ShareRow.ended_at.is_(None))
+            )
 
     async def ready(self) -> bool:
         async with self.session() as session:

@@ -7,3 +7,5 @@ services:
   model:
     image: pulli/app:local
     entrypoint: ["true"]
+  api:
+    environment: { PULLI_RUNS_PER_MINUTE: 60 }

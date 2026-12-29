@@ -21,6 +21,12 @@ The code, the request and the model's answer are all treated as written by an at
 | Orders to the model hidden in comments | Comments are removed before code goes back to the model | `test_hostile.py` |
 | A model that obeys: it deletes, hides, empties or only claims success | The repair is rejected and the line stays open | `test_hostile.py`, `test_repair_rule.py` |
 | A request that closes its own tag, or answers the question for the user | The tag is taken apart, and the question is still asked | `test_hostile.py`, `test_parts.py` |
+| A submitted secret, key or password | Masked before anything is stored, and refused with its line | `test_intake.py` |
+| Characters that nobody can see, or that turn the direction of the text | Refused with their line | `test_intake.py` |
+| A file name that leaves the folder, or a line in the code that looks like a file name | Refused, or treated as code | `test_intake.py` |
+| Text made to waste time: one endless word, thousands of open brackets, spaces without end | Every pattern reads it once from start to end. Nesting deeper than 40 texts inside texts is refused | `test_hostile_text.py`, `test_screen.py` |
+| Too many files, too much text, two files with one name, a stack with hundreds of dots | Refused before a run starts, or before it is checked | `test_intake.py`, `test_api.py` |
+| A state backend or provider that points at a real account | Set aside while checking. A second provider is refused | `test_intake.py`, `test_screen.py` |
 
 One property test runs the pipeline on random orders of good, broken and hostile answers. What held never opens, and what was asked never goes missing.
 
@@ -28,4 +34,4 @@ One property test runs the pipeline on random orders of good, broken and hostile
 
 - A start-up script of a server is text for Terraform. Pulli does not read what it does on the server.
 - Orders hidden in names or descriptions still reach the model. They can waste a round, but they cannot close a dot.
-- Files that a user submits arrive in phase 3, and feed items in phase 5. Both get their own cases then.
+- Feed items arrive in phase 5 and get their own cases then.

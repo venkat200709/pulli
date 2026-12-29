@@ -5,7 +5,8 @@ from pydantic import BaseModel
 
 from pulli import events as ev
 from pulli.dots import Dot, DotResult
-from pulli.intent import IntentSpec, Outside, Question
+from pulli.intake import Given
+from pulli.intent import Baseline, IntentSpec, Outside, Question
 from pulli.repair_rule import Judged, Problem, Reason
 
 ROUNDS = 3
@@ -31,12 +32,18 @@ class Round(BaseModel):
     accepted: bool | None = None
     reasons: tuple[Reason, ...] = ()
 
+    @property
+    def refused(self) -> bool:
+        return any(problem.stage == "screen" for problem in self.problems)
+
 
 class RunState(BaseModel):
     id: str
     request: str = ""
     benchmark: str = ""
     intent: IntentSpec | None = None
+    given: Given | None = None
+    baseline: Baseline | None = None
     question: Question | None = None
     draft: IntentSpec | None = None
     answers: dict[str, str] = {}
@@ -67,6 +74,8 @@ def apply(state: RunState, payload: ev.Payload) -> RunState:
     match payload:
         case ev.RunCreated():
             state.request, state.benchmark, state.intent = payload.request, payload.benchmark, payload.intent
+            if payload.given:
+                state.given, state.rounds = payload.given, [Round(number=0, code=payload.given.code)]
         case ev.IntentRead():
             state.intent, state.question = payload.intent, None
         case ev.IntentAsked():
@@ -77,7 +86,7 @@ def apply(state: RunState, payload: ev.Payload) -> RunState:
         case ev.IntentOutside():
             state.outside = payload.outside
         case ev.ControlsFound():
-            state.records, state.dots = payload.records, payload.dots
+            state.records, state.dots, state.baseline = payload.records, payload.dots, payload.baseline
         case ev.CodeStarted():
             if payload.round == len(state.rounds):
                 state.rounds.append(Round(number=payload.round))
@@ -125,7 +134,7 @@ def fold(run: str, payloads: Iterable[ev.Payload]) -> RunState:
     return state
 
 
-def _within_round(item: Round) -> Step | None:
+def _within_round(item: Round, dots_known: bool) -> Step | None:
     if item.code is None:
         return "write"
     if not item.screened:
@@ -133,7 +142,7 @@ def _within_round(item: Round) -> Step | None:
     if not item.problems and not item.validated:
         return "validate"
     if not item.problems and item.judged is None:
-        return "check"
+        return "check" if dots_known else "retrieve"
     return "settle" if item.accepted is None else None
 
 
@@ -142,17 +151,17 @@ def next_step(state: RunState) -> Step:
         return "pause"
     if state.intent is None:
         return "understand"
-    if state.dots is None:
+    if state.dots is None and not state.intent.declared:
         return "retrieve"
     if not state.rounds:
         return "write"
-    if step := _within_round(state.last):
+    if step := _within_round(state.last, state.dots is not None):
         return step
     if state.standing.newcomers:
         return "join"
     if state.proof:
         return "finish"
     judged = state.standing.judged
-    if (judged and judged.closed) or state.last.number >= ROUNDS:
-        return "prove"
-    return "write"
+    finished = (judged and judged.closed) or state.last.number >= ROUNDS
+    left_alone = state.given and (not state.given.repair or state.rounds[0].refused)
+    return "prove" if finished or left_alone else "write"

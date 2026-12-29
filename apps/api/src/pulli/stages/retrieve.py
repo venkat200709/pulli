@@ -1,6 +1,7 @@
 import math
 import re
 from collections import Counter
+from collections.abc import Iterable
 from typing import cast
 
 import chromadb
@@ -71,11 +72,10 @@ class Index:
         return [Match(control=slug, score=round(float(score), 5)) for slug, score in scores.most_common(limit)]
 
 
-def retrieve(index: Index, request: str, intent: IntentSpec, benchmark: str) -> tuple[Match, ...]:
+def retrieve(index: Index, request: str, intent: IntentSpec, kinds: Iterable[str], benchmark: str) -> tuple[Match, ...]:
     best: dict[str, Match] = {}
     purposes = " ".join(item.purpose for item in intent.resources)
-    addresses = {name for part in intent.resources for name in index.library.patterns.addresses(intent, part)}
-    for kind in sorted({address.split(".")[0] for address in addresses}):
+    for kind in sorted(kinds):
         for match in index.search(f"{request} {purposes} {intent.sensitivity}", kind, benchmark):
             best[match.control] = match
     return tuple(sorted(best.values(), key=lambda match: (-match.score, match.control)))

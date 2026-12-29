@@ -12,4 +12,9 @@
 - Another AWS account can be named as a reader, by its number.
 - Checks for keys, IAM, servers, firewalls, networks, databases, shared folders and audit trails.
 - An evidence file for every run, with the code, the results and checksums.
+- Terraform that somebody already has can be pasted or uploaded, checked and repaired. Secrets in it are masked before anything is stored.
+- Replay of a whole run, changes between any two rounds, and a map that shows every way from the internet to stored data.
+- A list of runs with search, two runs side by side, and links that share a run for reading only.
+- The full list of controls with both versions, and a search over everything with Ctrl+K.
+- Servers may use the buckets of their stack, and the page lets you choose which server reaches which database.
 - One command that starts everything with Docker Compose.

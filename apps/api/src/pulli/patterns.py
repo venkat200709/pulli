@@ -15,13 +15,16 @@ from pulli.intent import (
     Job,
     ReachedByServers,
     ReachedFromNetwork,
+    ReachesStorage,
     Required,
     Role,
     SharedWith,
+    StoresFiles,
 )
 from pulli.shapes import Frozen
 
-NETWORK, SERVER = "main", "web"
+NETWORK, SERVER, FILES = "main", "web", "files"
+REGION = "us-east-1"
 PREFIX = 24
 
 
@@ -94,7 +97,17 @@ class Patterns:
             for server in servers
         )
 
+    def _stores(self, intent: IntentSpec, address: str, bucket: str) -> str:
+        kept = next(item for item in intent.storage if item.name == bucket)
+        file = "stores_files_with_key" if intent.has_own_key(kept) else "stores_files"
+        kind, name = address.split(".")
+        return _named(_read(self.home / kind / f"{file}.tf"), {SERVER: name, FILES: bucket}).strip()
+
     def _duty(self, intent: IntentSpec, part: Required, duty: Duty) -> str:
+        if isinstance(duty.job, StoresFiles):
+            return "\n\n".join(self._stores(intent, duty.address, bucket) for bucket in duty.job.buckets)
+        if isinstance(duty.job, ReachesStorage):
+            return self._rendered(intent, duty.address, duty.job.kind).replace(f".{REGION}.", f".{intent.region}.")
         servers = duty.job.servers if isinstance(duty.job, ReachedByServers) else ("",)
         text = _filled(self._rendered(intent, duty.address, duty.job.kind, servers), duty.job)
         return _filled(text, part) if isinstance(part, Database) else text

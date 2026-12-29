@@ -62,6 +62,10 @@ class Library:
         return next(name for name, item in self.benchmarks.items() if item.default)
 
     @cached_property
+    def example(self) -> str:
+        return (self.home / "example.tf").read_text()
+
+    @cached_property
     def policies(self) -> dict[str, str]:
         return {path.name: path.read_text() for path in sorted((self.home / "policy").glob("*.rego"))}
 

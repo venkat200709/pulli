@@ -1,40 +1,45 @@
 import asyncio
-import json
 import logging
+import re
 import time
-from collections.abc import AsyncGenerator, AsyncIterator
+from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
-from typing import Annotated, Literal
+from typing import Annotated
 
-from fastapi import Depends, FastAPI, Header, HTTPException, Path, Query, Request, Response
+from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse, StreamingResponse
-from procrastinate import App
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, StringConstraints
 
-from pulli import assembly
 from pulli import events as ev
-from pulli.api.guard import Limit, guard, refused
-from pulli.api.hub import Hub
+from pulli.api.guard import guard, refused
+from pulli.api.reading import here, listing, reading, shared
+from pulli.api.site import Refusal, RunId, Services, Site, conflict, state_of
+from pulli.intake import File, Given, NotReadable, named, take_in
 from pulli.intent import IntentSpec
-from pulli.library import Benchmark, Check, Library, Unchecked
-from pulli.models.base import Model, ModelUnavailable
-from pulli.queue import enqueue, queue
+from pulli.library import Benchmark, Check, Unchecked
+from pulli.models.base import ModelUnavailable
+from pulli.queue import enqueue
 from pulli.settings import Settings
-from pulli.state import RunState, fold
-from pulli.store import OutOfDate, Store
+from pulli.state import fold
+from pulli.store import OutOfDate
 from pulli.telemetry import open_trace, start, within_run
 
 log = logging.getLogger("pulli.api")
+SHARED = re.compile(r"^(/api/shared/)[^/]+")
 
-RunId = Annotated[str, Path(pattern=r"^[a-z2-9]{4}-[a-z2-9]{4}$")]
 Request_ = Annotated[str, StringConstraints(strip_whitespace=True, min_length=8, max_length=1000)]
-ENDED = {"run.finished", "intent.outside"}
 
 
 class NewRun(BaseModel):
     request: Request_
     benchmark: str | None = None
+
+
+class Submission(BaseModel):
+    files: list[File]
+    benchmark: str | None = None
+    repair: bool = True
 
 
 class Revision(BaseModel):
@@ -50,11 +55,6 @@ class Created(BaseModel):
     id: str
 
 
-class Refusal(BaseModel):
-    message: str
-    next_step: str
-
-
 class LibraryControl(BaseModel):
     slug: str
     title: str
@@ -63,6 +63,8 @@ class LibraryControl(BaseModel):
     numbers: dict[str, str]
     applies_to: tuple[str, ...]
     checks: tuple[Check, ...]
+    seen_in: dict[str, tuple[str, ...]]
+    proposed_by: str
     reviewed_by: str | None
 
 
@@ -73,6 +75,7 @@ class LibraryView(BaseModel):
     controls: list[LibraryControl]
     not_visible: tuple[Unchecked, ...]
     not_covered: tuple[Unchecked, ...]
+    example: str = Field(description="A small stack with open checks, to try a repair on")
 
 
 class Health(BaseModel):
@@ -80,45 +83,6 @@ class Health(BaseModel):
     model: bool
     model_name: str
     message: str | None = Field(description="What to do when something is not ready")
-
-
-class Services:
-    def __init__(self, settings: Settings) -> None:
-        self.settings = settings
-        self.store = Store(settings.database_url)
-        self.jobs: App = queue(settings.psycopg_url)
-        self.hub = Hub(settings.psycopg_url)
-        self.library = Library(settings.controls_dir)
-        self.model: Model = assembly.model(settings)
-        self.limit = Limit(settings.runs_per_minute)
-
-    @asynccontextmanager
-    async def open(self) -> AsyncGenerator[None]:
-        async with self.jobs.open_async(), self.hub.running():
-            yield
-        await self.store.close()
-
-
-def services(request: Request) -> Services:
-    return request.app.state.services
-
-
-Given = Annotated[Services, Depends(services)]
-
-
-def missing() -> HTTPException:
-    return HTTPException(404, {"message": "There is no run with this ID", "next_step": "Check the link."})
-
-
-def conflict(message: str, next_step: str) -> HTTPException:
-    return HTTPException(409, {"message": message, "next_step": next_step})
-
-
-async def state_of(given: Services, run: str) -> RunState:
-    events = await given.store.events(run)
-    if not events:
-        raise missing()
-    return fold(run, (event.payload for event in events))
 
 
 async def begin(given: Services, who: str, created: ev.RunCreated) -> Created:
@@ -170,7 +134,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         response: Response = await call_next(request)
         fields = {
             "method": request.method,
-            "path": request.url.path,
+            "path": SHARED.sub(r"\1hidden", request.url.path),
             "status": response.status_code,
             "ms": round((time.monotonic() - began) * 1000),
         }
@@ -196,7 +160,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return {"ok": True}
 
     @app.get("/api/health")
-    async def health(given: Given) -> Health:
+    async def health(given: Site) -> Health:
         async def model_problem() -> str | None:
             try:
                 async with asyncio.timeout(3):
@@ -219,7 +183,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return Health(database=ready, model=problem is None, model_name=given.settings.model, message=message)
 
     @app.get("/api/library")
-    async def library(given: Given) -> LibraryView:
+    async def library(given: Site) -> LibraryView:
         found = given.library
         return LibraryView(
             version=found.version,
@@ -228,26 +192,62 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             controls=[LibraryControl.model_validate(item.model_dump()) for item in found.controls.values()],
             not_visible=found.not_visible,
             not_covered=found.not_covered,
+            example=found.example,
         )
 
     @app.post("/api/runs", status_code=201)
-    async def create_run(new: NewRun, request: Request, given: Given) -> Created:
+    async def create_run(new: NewRun, request: Request, given: Site) -> Created:
         benchmark = new.benchmark or given.library.default_benchmark
         return await begin(given, _who(request), ev.RunCreated(request=new.request, benchmark=benchmark))
 
+    @app.post("/api/runs/check", status_code=201)
+    async def check_code(sent: Submission, request: Request, given: Site) -> Created:
+        try:
+            code = await asyncio.to_thread(take_in, sent.files, sent.repair)
+        except NotReadable as error:
+            raise HTTPException(422, {"message": error.message, "next_step": error.next_step}) from error
+        benchmark = sent.benchmark or given.library.default_benchmark
+        return await begin(given, _who(request), ev.RunCreated(request=named(code), benchmark=benchmark, given=code))
+
+    @app.post("/api/runs/{run}/repair", status_code=201)
+    async def repair_run(run: RunId, request: Request, given: Site) -> Created:
+        before = await state_of(given, run)
+        standing = before.standing if before.rounds else None
+        if before.outcome in {None, "closed"} or standing is None or standing.code is None or standing.refused:
+            raise conflict("There is nothing here that a repair can close", "Reload the page to see the run.")
+        first = before.given
+        code = Given(
+            code=standing.code,
+            repair=True,
+            files=first.files if first else ("main.tf",),
+            settings=first.settings if first else "",
+        )
+        created = ev.RunCreated(
+            request=before.request, benchmark=before.benchmark, parent=run, intent=before.intent, given=code
+        )
+        return await begin(given, _who(request), created)
+
     @app.post("/api/runs/{run}/revise", status_code=201)
-    async def revise_run(run: RunId, revision: Revision, request: Request, given: Given) -> Created:
+    async def revise_run(run: RunId, revision: Revision, request: Request, given: Site) -> Created:
         before = await state_of(given, run)
         if before.intent is None:
             raise conflict("This run has no assumptions to change yet", "Wait for the first stage to finish.")
         names = [item.address for item in revision.intent.resources]
         if names != [item.address for item in before.intent.resources]:
             raise conflict("The resources come from the request", "Change the request to add or remove one.")
-        created = ev.RunCreated(request=before.request, benchmark=before.benchmark, parent=run, intent=revision.intent)
+        if before.intent.declared != revision.intent.declared:
+            raise conflict("The resources come from the code", "Check changed code as a new run.")
+        created = ev.RunCreated(
+            request=before.request,
+            benchmark=before.benchmark,
+            parent=run,
+            intent=revision.intent,
+            given=before.given if before.intent.declared else None,
+        )
         return await begin(given, _who(request), created)
 
     @app.post("/api/runs/{run}/answer", status_code=202)
-    async def answer_run(run: RunId, answer: Answer, given: Given) -> Created:
+    async def answer_run(run: RunId, answer: Answer, given: Site) -> Created:
         events = await given.store.events(run)
         state = fold(run, (event.payload for event in events))
         seq = events[-1].seq if events else 0
@@ -268,57 +268,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return Created(id=run)
 
     @app.post("/api/runs/{run}/continue", status_code=202)
-    async def continue_run(run: RunId, given: Given) -> Created:
+    async def continue_run(run: RunId, given: Site) -> Created:
         state = await state_of(given, run)
         if state.failed is None:
             raise conflict("This run did not stop", "Reload the page to see it.")
         await enqueue(given.jobs, run)
         return Created(id=run)
 
-    @app.get("/api/runs/{run}/log")
-    async def run_log(run: RunId, given: Given) -> list[ev.Event]:
-        events = await given.store.events(run)
-        if not events:
-            raise missing()
-        return events
-
-    @app.get("/api/runs/{run}/stream", response_class=StreamingResponse)
-    async def run_stream(
-        run: RunId,
-        given: Given,
-        after: Annotated[int, Query(ge=0)] = 0,
-        last_event_id: Annotated[int | None, Header(ge=0)] = None,
-    ) -> StreamingResponse:
-        if await given.store.run(run) is None:
-            raise missing()
-        lines = _stream(given, run, last_event_id if last_event_id is not None else after)
-        headers = {"Cache-Control": "no-store, no-transform", "X-Accel-Buffering": "no"}
-        return StreamingResponse(lines, media_type="text/event-stream", headers=headers)
-
-    @app.get("/api/runs/{run}/{kept}")
-    async def download(run: RunId, kept: Literal["evidence.zip", "report.json"], given: Given) -> Response:
-        proof = (await state_of(given, run)).proof
-        if proof is None:
-            raise conflict("The report is not ready yet", "Wait for the run to finish.")
-        zipped = kept == "evidence.zip"
-        body = await given.store.fetch(run, proof.bundle if zipped else proof.report)
-        if body is None:
-            raise missing()
-        name = f"pulli-{run}.zip" if zipped else f"pulli-{run}-report.json"
-        headers = {"Content-Disposition": f'attachment; filename="{name}"'}
-        return Response(body, media_type="application/zip" if zipped else "application/json", headers=headers)
-
+    app.include_router(listing)
+    app.include_router(reading(here, "/api/runs/{run}"))
+    app.include_router(reading(shared, "/api/shared/{token}", "shared_"))
     return app
-
-
-async def _stream(given: Services, run: str, after: int) -> AsyncIterator[str]:
-    yield "retry: 1000\n\n"
-    async for event in given.hub.follow(given.store, run, after):
-        if event is None:
-            yield ": still here\n\n"
-            continue
-        body = json.dumps(event.model_dump(mode="json"), separators=(",", ":"), ensure_ascii=False)
-        yield f"id: {event.seq}\ndata: {body}\n\n"
-        if event.payload.type in ENDED:
-            yield "event: end\ndata: {}\n\n"
-            return

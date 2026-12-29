@@ -6,6 +6,7 @@ import hcl2
 from lark.exceptions import LarkError
 
 from pulli import hcl
+from pulli.masking import MASK, NAMED, SECRET_DEFAULT, SECRETS
 from pulli.shapes import Frozen
 
 ALLOWED_BLOCKS = {"resource", "data", "locals", "variable", "output", "terraform", "provider"}
@@ -25,20 +26,7 @@ HIDES_RESOURCES = {
 }
 RUNS_CODE = {"aws_lambda_invocation"}
 KEEPS_SECRETS = {"aws_iam_access_key", "aws_iam_user_login_profile", "aws_iam_service_specific_credential"}
-CREDENTIAL = r"[\w-]*(?:password|passwd|secret|secret_key|secret_string|access_key|api_key|private_key|token)"
-SECRETS = (
-    ("an AWS access key", re.compile(r"\b(?:AKIA|ASIA)[0-9A-Z]{16}\b")),
-    ("a private key", re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----")),
-    ("an access token", re.compile(r"\b(?:gh[pousr]_[A-Za-z0-9]{36,}|github_pat_\w{60,}|xox[abprs]-[\w-]{10,})")),
-    (
-        "a password or token",
-        re.compile(
-            rf"^[ \t]*\"?{CREDENTIAL}\"?[ \t]*[=:][ \t]*\"(?!\$\{{|true\"|false\")[^\"\n]{{4,}}\"",
-            re.IGNORECASE | re.MULTILINE,
-        ),
-    ),
-)
-SECRET_DEFAULT = re.compile(r"^[ \t]*default[ \t]*=[ \t]*\"[^\"\n]{4,}\"", re.MULTILINE)
+WAS_MASKED = "This line held a secret. Pulli masked it before it stored the code. Take it out of the code."
 
 
 class Refusal(Frozen):
@@ -57,10 +45,14 @@ def _in_text(code: str) -> Iterator[Refusal]:
         yield Refusal(
             rule="suppression", message="A comment tells a checker to skip a check.", line=_line(code, found.start())
         )
+    for number, line in enumerate(code.splitlines(), 1):
+        if MASK in line:
+            yield Refusal(rule="secret", message=WAS_MASKED, line=number)
     for name, pattern in SECRETS:
         for found in pattern.finditer(code):
             line = _line(code, found.start()) + found[0][: len(found[0]) - len(found[0].lstrip())].count("\n")
-            yield Refusal(rule="secret", message=f"The code contains {name}.", line=line)
+            if MASK not in found[0]:
+                yield Refusal(rule="secret", message=f"The code contains {name}.", line=line)
 
 
 def _type_refused(kind: str) -> tuple[str, str] | None:
@@ -86,12 +78,16 @@ def _in_block(block: hcl.Block) -> Iterator[Refusal]:
         yield refuse("block", f"Blocks of the kind {block.kind[:40]} are not allowed.")
     elif block.kind == "provider" and kind not in ALLOWED_PROVIDERS:
         yield refuse("provider", f"The provider {kind} is not on the allowed list.")
+    elif block.kind == "provider" and hcl.line_of(block, "alias"):
+        yield refuse("provider", "A second AWS provider is not allowed, because Pulli checks one region at a time.")
     elif block.kind == "data" and kind in {"external", "http"}:
         yield refuse("data_source", f"The {kind} data source can run programs or reach the internet.")
     elif block.kind in {"resource", "data"} and (refused := _type_refused(kind)):
         yield refuse(*refused)
-    if block.kind == "variable" and re.search(CREDENTIAL, kind, re.IGNORECASE):
+    if block.kind == "variable" and re.search(NAMED, kind, re.IGNORECASE):
         for found in SECRET_DEFAULT.finditer(block.text):
+            if MASK in found[0]:
+                continue
             line = block.line + block.text.count("\n", 0, found.start())
             yield refuse("secret", f"The variable {kind[:40]} carries its secret in the code.", line)
     for found in READS_FILES.finditer(hcl.without_comments(block.text)):
@@ -108,17 +104,18 @@ def _in_block(block: hcl.Block) -> Iterator[Refusal]:
 
 
 def _nested(block: hcl.Block, name: str) -> int | None:
-    found = re.search(
-        rf"^[ \t]*(?:dynamic[ \t]+)?\"?{name}\"?(?:[ \t]+\"?[\w-]*\"?)?[ \t]*\{{", block.text, re.MULTILINE
-    )
+    opening = rf"^[ \t]*+(?:dynamic[ \t]++)?\"?{name}(?![\w-])\"?[ \t]*+(?:\"[^\"\n]*\"|[\w-]++)?[ \t]*+\{{"
+    found = re.search(opening, block.text, re.MULTILINE)
     return block.line + block.text.count("\n", 0, found.start()) if found else None
 
 
-def _hidden_blocks(code: str) -> list[str]:
+def _unreadable(code: str) -> list[str]:
     try:
         tree: dict[str, Any] = hcl2.loads(code)
     except LarkError:
         return []
+    except RecursionError:
+        return ["The brackets are nested too deeply to read."]
     seen: set[tuple[str, ...]] = {(block.kind, *block.labels[:1]) for block in hcl.blocks(code)}
     parsed: set[tuple[str, ...]] = set()
     for kind, items in tree.items():
@@ -131,15 +128,12 @@ def _hidden_blocks(code: str) -> list[str]:
             labelled = kind in {"resource", "data", "ephemeral", "module", "provider"}
             parsed.add((kind, labels[0]) if labelled and labels else (kind,))
     seen |= {(block.kind,) for block in hcl.blocks(code)}
-    return sorted(" ".join(name) for name in parsed - seen)
+    return [f"The block {' '.join(name)[:80]} is written in a way that hides it." for name in sorted(parsed - seen)]
 
 
 def _found(code: str) -> list[Refusal]:
     refusals = [*_in_text(code), *(item for block in hcl.blocks(code) for item in _in_block(block))]
-    return refusals + [
-        Refusal(rule="unreadable", message=f"The block {name[:80]} is written in a way that hides it.", line=1)
-        for name in _hidden_blocks(code)
-    ]
+    return refusals + [Refusal(rule="unreadable", message=message, line=1) for message in _unreadable(code)]
 
 
 def screen(code: str) -> tuple[Refusal, ...]:

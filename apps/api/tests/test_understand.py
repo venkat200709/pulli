@@ -197,13 +197,36 @@ def test_a_part_that_the_words_do_not_support_is_named_as_left_out() -> None:
 def test_a_setting_of_a_part_is_not_called_left_out() -> None:
     bucket = {**BUCKET, "name": "press_photos", "purpose": "press photos"}
     encryption = thing("encryption_key", "press_photos_encryption")
-    found = spec("A bucket for press photos, encrypted with AES256", buckets=[bucket], others=[encryption])
+    found = spec("A bucket for press photos, encrypted with a key", buckets=[bucket], others=[encryption])
     assert found.left_out == ()
 
 
-def test_a_server_without_rights_on_the_bucket_is_said_so() -> None:
-    found = spec("A server that stores uploads in a private bucket", others=[thing("server", "app")])
-    assert found.left_out == ("rights of the server on the bucket",)
+@pytest.mark.parametrize("words", ["encrypted with AES256", "with AES-256 encryption", "using SSE-S3"])
+def test_a_request_for_aes256_is_overruled_and_the_page_says_so(words: str) -> None:
+    assert spec(f"A bucket for press photos, {words}").left_out == ("AES256 instead of a KMS key",)
+    logs = {**BUCKET, "name": "logs", "purpose": "S3 access logs"}
+    assert spec(f"A bucket for S3 access logs, {words}", buckets=[logs]).left_out == ()
+
+
+def test_a_server_may_use_the_bucket_beside_it_but_not_one_for_access_logs() -> None:
+    logs = {**BUCKET, "name": "logs", "purpose": "S3 access logs"}
+    request = "A server that stores uploads in a private bucket, and a bucket for its S3 access logs"
+    uploads = {**BUCKET, "name": "uploads", "purpose": "uploads"}
+    found = spec(request, buckets=[uploads, logs], others=[thing("server", "app")])
+    server = next(part for part in found.resources if part.type == "aws_instance")
+    assert server.stores_in == ("uploads",)
+    assert f"{server.name}.stores_in" in {item.field for item in found.assumptions}
+    assert found.left_out == ()
+
+
+def test_only_a_stack_with_several_servers_assumes_who_reaches_the_database() -> None:
+    def assumed(*names: str) -> bool:
+        servers = [thing("server", name) for name in names]
+        found = spec("Servers and a database", buckets=[], others=[*servers, thing("database", "orders")])
+        return "orders.reached_by" in {item.field for item in found.assumptions}
+
+    assert assumed("web", "jobs")
+    assert not assumed("web")
 
 
 def test_a_server_with_open_ssh_stays_closed_and_the_page_says_why() -> None:
@@ -302,6 +325,18 @@ def test_public_files_raise_the_one_question_that_changes_the_design() -> None:
     assert isinstance(found, IntentAsked)
     assert isinstance(answered(found.draft, "private"), IntentRead)
     assert isinstance(answered(found.draft, "public"), IntentOutside)
+
+
+@pytest.mark.parametrize(
+    ("request_text", "asked"),
+    [
+        ("A public web server that keeps customer uploads in a private bucket", False),
+        ("A public site with private S3 storage", False),
+        ("A private server and photos anyone can open", True),
+    ],
+)
+def test_a_request_that_calls_its_files_private_is_not_asked_again(request_text: str, asked: bool) -> None:
+    assert isinstance(read(request_text, readers="everyone"), IntentAsked) == asked
 
 
 def test_names_are_made_safe_and_unique() -> None:

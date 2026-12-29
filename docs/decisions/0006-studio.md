@@ -5,7 +5,7 @@ Date: 29 December 2026. Status: accepted.
 | Decision | Reason | What would change it |
 |---|---|---|
 | The page is a pure projection of the event log, live or finished | One function turns events into what is on screen, so a reload, a lost connection and a shared link all show the same run | Nothing planned |
-| Motion and TanStack Query are not installed yet | The line is drawn with CSS on the arcs, and there is one live stream and no cached lists. Both would be unused weight on the first page | Phase 3, when runs are listed and compared |
+| The first page loads neither Motion nor TanStack Query | The line is drawn with CSS on the arcs, and a run is one live stream. They came with the replay and the list of runs, see 0011 | Nothing planned |
 | TypeScript 5.9 instead of 7 | The tool that writes the types from the API contract does not run on 7 yet | A release of `openapi-typescript` that does |
 | API types are generated, and CI fails when they are out of date | A changed field shows up as a type error, not as a broken page | Nothing planned |
 | The browser only talks to the site, which passes `/api` on to the API | One origin: no CORS, a strict content policy, and the API address stays out of the browser | A public API |

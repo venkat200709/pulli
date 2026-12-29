@@ -3,33 +3,28 @@ package pulli.s3_key_no_public_principal
 import data.pulli.anyone
 import data.pulli.s3
 
-written := input.configuration.root_module.resources
-
 named(bucket) := {address |
-	some encryption in written
+	some encryption in s3.resources
 	encryption.type == "aws_s3_bucket_server_side_encryption_configuration"
-	bucket.address in encryption.expressions.bucket.references
-	walk(encryption.expressions.rule, [_, value])
+	s3.block_of(bucket.address) in s3.expressions(encryption).bucket.references
+	walk(s3.expressions(encryption).rule, [_, value])
+	some address in value.kms_master_key_id.references
+} | {address |
+	walk(s3.expressions(bucket).server_side_encryption_configuration, [_, value])
 	some address in value.kms_master_key_id.references
 }
 
 keys(bucket) := {key |
 	some key in s3.resources
 	key.type == "aws_kms_key"
-	key.address in named(bucket)
+	s3.block_of(key.address) in named(bucket)
 } | {key |
 	some alias in s3.resources
 	alias.type == "aws_kms_alias"
-	alias.address in named(bucket)
+	s3.block_of(alias.address) in named(bucket)
 	some key in s3.resources
 	key.type == "aws_kms_key"
 	alias.values.target_key_id in {key.values.id, key.values.arn}
-}
-
-inside(key) := {key.address: object.get(key.values, "policy", "unknown") |
-	some block in written
-	block.address == key.address
-	block.expressions.policy
 }
 
 beside(key) := {policy.address: object.get(policy.values, "policy", "unknown") |
@@ -38,7 +33,7 @@ beside(key) := {policy.address: object.get(policy.values, "policy", "unknown") |
 	policy.values.key_id in {key.values.id, key.values.arn}
 }
 
-policies(key) := object.union(inside(key), beside(key))
+policies(key) := object.union(s3.inside(key), beside(key))
 
 lets_anyone_in(text) if not json.is_valid(text)
 

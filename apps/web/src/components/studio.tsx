@@ -157,6 +157,8 @@ export function Studio({ id, log, library }: { id: string; log: RunEvent[]; libr
   const waiting = dots.length > 0 && dots.every((dot) => dot.state === "unproven");
   const explained = (() => {
     if (view.outside) return "Change the request to start a new run.";
+    if (view.outcome === "closed" && (open || missing.length))
+      return "This is an earlier draft. A later round closed the line.";
     if (view.outcome === "closed") return "Every check holds, and nothing you asked for is missing.";
     if (view.outcome === "open") return "Three rounds are used up. The line stays open here.";
     if (missing.length) return "The line closes when nothing is missing.";

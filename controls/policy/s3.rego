@@ -7,11 +7,26 @@ buckets contains bucket if {
 	bucket.type == "aws_s3_bucket"
 }
 
-policies(bucket) := {policy.address: policy.values.policy |
+written := input.configuration.root_module.resources
+
+block_of(address) := regex.replace(address, `\[[^\]]*\]`, "")
+
+expressions(resource) := block.expressions if {
+	some block in written
+	block.address == block_of(resource.address)
+}
+
+inside(resource) := {resource.address: object.get(resource.values, "policy", "unknown") |
+	expressions(resource).policy
+}
+
+beside(bucket) := {policy.address: policy.values.policy |
 	some policy in resources
 	policy.type == "aws_s3_bucket_policy"
 	policy.values.bucket == bucket.values.bucket
 }
+
+policies(bucket) := object.union(inside(bucket), beside(bucket))
 
 readable(bucket) if {
 	every _, text in policies(bucket) {

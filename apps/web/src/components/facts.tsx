@@ -46,8 +46,8 @@ function Fact({ name, value, because, said, onSave, children, extra }: FactProps
   return (
     <Popover.Root open={open} onOpenChange={setOpen}>
       <Popover.Trigger className="flex justify-between gap-1 text-left transition-colors duration-150 hover:bg-raised max-sm:w-full max-sm:border-t max-sm:border-rule max-sm:py-2.5 sm:rounded sm:border sm:border-rule sm:px-3 sm:py-1.5">
-        <span className="text-muted">{name}</span>{" "}
-        <span>
+        <span className="shrink-0 text-muted">{name}</span>{" "}
+        <span className="max-sm:text-right">
           {value}
           {because && !said && <span className="text-muted"> (assumed)</span>}
         </span>

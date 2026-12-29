@@ -252,7 +252,10 @@ def test_a_group_or_role_that_the_model_missed_is_built_all_the_same() -> None:
     assert [item.address for item in spec("Logs have an important role in our audits").resources] == [
         "aws_s3_bucket.logs"
     ]
-    assert [item.address for item in spec("A bucket for logs of a security group").resources] == ["aws_s3_bucket.logs"]
+    for words in ("A bucket for logs of a security group", "A bucket for a group of websites"):
+        assert [item.address for item in spec(words).resources] == ["aws_s3_bucket.logs"]
+    server = parts("A server with a role that may read our old bucket", thing("server", "app"))
+    assert list(server) == ["aws_vpc.main", "aws_instance.app"]
 
 
 def test_a_trail_uses_its_own_key_and_no_second_one() -> None:

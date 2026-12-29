@@ -47,7 +47,7 @@ RANGE = r"(?<![\d.])\d{1,3}(?:\.\d{1,3}){3}(?:/\d{1,2})?(?![\d.])"
 NEGATED = r"\b(?:no|not|without|never)\b[^.,;]*$|n't\b[^.,;]*$"
 RIGHTS = (
     r"\ban?\s+((?:(?!security|subnet|log|target)[\w-]+\s+){0,2}?)(?:iam\s+)?(group|role)\b"
-    r"(?!\s+(?:in|model)\b)\s*([^.,;]*)"
+    r"(?!\s+(?:in|of|model)\b)\s*([^.,;]*)"
 )
 LEAST, MOST_SUBNETS, MOST_ZONES = Subnets(), 6, 3
 STORED, PLACED = (Bucket, Trail), (Server, Database, Folder)

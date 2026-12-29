@@ -396,7 +396,7 @@ def _with_missed_rights(request: str, things: list[Thing]) -> list[Thing]:
     missed = [
         Thing.model_validate({"kind": kind, "name": name, "purpose": purpose or name, "open_to_internet": False})
         for kind, name, purpose in details.rights_in(request)
-        if kind not in kinds
+        if kind not in kinds and not (kind == "role" and "server" in kinds)
     ]
     return [*things, *missed]
 

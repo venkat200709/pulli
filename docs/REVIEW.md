@@ -26,6 +26,7 @@ Pulli got Terraform that it had not written, and the pages were read at 390, 820
 | 14 | A `providers.tf` of the user lost everything but its settings in the download | The last read of the code | Its other blocks come after the settings, with a test |
 | 15 | The secret part of a share link was written to the server's own log | The last read of the code | The log says that a shared run was opened, and not which link |
 | 16 | Typing fast in the search and pressing Enter opened the first entry of the old list | A browser journey that failed on a fast computer | The list follows every key at once. Only the search on the server waits |
+| 17 | The map said that no way leads to a bucket, although the server had the ready-made AWS policy for all of S3, or a right with a condition. It also said so with a load balancer in the stack, which Pulli does not follow | Reading the rules behind the map, then a stack with both in real Terraform | The map shows every right that could be used. When a service is in the stack that Pulli cannot follow, it says so instead of promising |
 
 ### Still open
 

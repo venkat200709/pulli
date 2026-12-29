@@ -22,6 +22,8 @@ Date: 29 December 2026. Status: accepted.
 |---|---|---|
 | Replay feeds the recorded events to the same function that draws a live run | Nothing on screen can differ from what happened. Waits are cut to under a second and the whole is kept between 5 and 40 seconds, but the clock shows the real time | Nothing planned |
 | The map is worked out by the API from the Terraform plan, with the rules that also judge the jobs | The page would need a second set of rules for who reaches what, and the two would disagree | Nothing planned |
+| The map shows a right that could be used, also one with a condition. A job counts only a right that surely works | A map that misses a way in is worse than one that shows a way too many. A job that is only maybe done is not done | Nothing planned |
+| When the stack holds a service that Pulli cannot follow, such as a load balancer, the map names it and promises nothing | "No way leads to stored data" would be a guess | More services that Pulli can read |
 | The map says in words what it draws, and its picture is hidden from screen readers | A graph read out node by node helps nobody. The list and the sentence hold everything the picture does | Someone who uses a screen reader and wants more |
 | ELK places the map in a worker, and React Flow draws it | The layout never blocks typing or scrolling. Both load when the map opens | Nothing planned |
 | Changes are marked by ground colour, a bar and a line through what is gone, not in red and green | Those colours would read as states | Nothing planned |
@@ -31,6 +33,7 @@ Date: 29 December 2026. Status: accepted.
 
 ## Known limits
 
+- Of the ready-made AWS policies, the map knows the five that open S3 or everything. It cannot read what others allow.
 - Modules, `.tf.json` and `.tfvars` files and a second AWS provider are refused or not read. A variable needs a default.
 - Submitted files are joined into one while Pulli works, with a comment that names each file. The download has the files apart again.
 - A stack with more than 400 dots is refused, because nobody could read its pattern.

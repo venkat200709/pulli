@@ -200,7 +200,13 @@ function Routes({ atlas }: { atlas: Atlas }) {
   const says = (from: string, to: string) =>
     atlas.ways.find((way) => way.source === from && way.target === to)?.says;
   if (!atlas.exposed.length)
-    return <p className="font-semibold">No way leads from the internet to stored data</p>;
+    return (
+      <p className="font-semibold">
+        {atlas.unread.length
+          ? "Pulli found no way from the internet to stored data, but it cannot read the whole stack"
+          : "No way leads from the internet to stored data"}
+      </p>
+    );
   return (
     <>
       <p className="font-semibold">
@@ -231,6 +237,19 @@ function Ajar({ atlas }: { atlas: Atlas }) {
       but that firewall would stop nobody.
     </p>
   ));
+}
+
+function Unread({ atlas }: { atlas: Atlas }) {
+  if (!atlas.unread.length) return null;
+  const more = atlas.unread.length - 4;
+  const names = [...atlas.unread.slice(0, 4).map(nameOf), ...(more > 0 ? [`${more} more`] : [])];
+  return (
+    <p className="mt-3 max-w-prose text-small">
+      Pulli does not know who reaches {new Intl.ListFormat("en").format(names)}, or what
+      {atlas.unread.length === 1 ? " it " : " they "}
+      can open.
+    </p>
+  );
 }
 
 function Everything({ atlas }: { atlas: Atlas }) {
@@ -278,6 +297,7 @@ function Drawn({ home, round, chosen, onChoose }: Props) {
       <div className="px-5 pt-5 sm:px-8 wide:px-14">
         <Routes atlas={atlas} />
         <Ajar atlas={atlas} />
+        <Unread atlas={atlas} />
       </div>
       <Everything atlas={atlas} />
       <div
@@ -289,7 +309,7 @@ function Drawn({ home, round, chosen, onChoose }: Props) {
           {...drawing(atlas, places, chosen, down)}
           nodeTypes={nodeTypes}
           fitView
-          fitViewOptions={{ padding: "24px", maxZoom: 1 }}
+          fitViewOptions={{ padding: { x: "24px", y: "24px", right: "60px" }, maxZoom: 1 }}
           minZoom={0.2}
           nodesDraggable={false}
           nodesConnectable={false}

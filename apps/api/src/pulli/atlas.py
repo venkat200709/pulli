@@ -20,6 +20,9 @@ SUPPORTING = re.compile(
     r"|network_acl|network_interface|flow_log|vpc_\w+|eip|key_pair|cloudwatch_log_group|ebs_\w+|volume_\w+)$"
     r"|random_\w+$"
 )
+OPENS_NOTHING = re.compile(
+    r"aws_(?:iam|cloudwatch|sns|sqs|config|guardduty|securityhub|budgets|ssm|secretsmanager|acm|route53|backup)_"
+)
 TRUSTED_BY = {"aws_iam_instance_profile", "aws_flow_log", "aws_cloudtrail", "aws_lambda_function"}
 ANYONE = "s3-no-public-principal"
 Kind = Literal["reach", "rights", "key", "records"]
@@ -47,6 +50,7 @@ class Atlas(Frozen):
     ways: tuple[Way, ...]
     exposed: tuple[tuple[str, ...], ...]
     ajar: tuple[Way, ...]
+    unread: tuple[str, ...]
 
 
 def _kind(address: str) -> str:
@@ -125,11 +129,10 @@ def _from_server(plan: Plan, server: str, item: Resource) -> Iterator[Way]:
 
 
 def _by_rights(plan: Plan, who: str, holders: list[str], bucket: Resource) -> Iterator[Way]:
-    file = f"{bucket['values'].get('arn')}/any-file"
     can = [
         word
         for word, action in (("reads", "s3:GetObject"), ("writes", "s3:PutObject"))
-        if any(rights.may(plan, holder, action, file) for holder in holders)
+        if any(rights.might(plan, holder, action, bucket["address"]) for holder in holders)
     ]
     if can:
         yield Way(source=who, target=bucket["address"], kind="rights", says=" and ".join(can))
@@ -205,4 +208,9 @@ def atlas(plan: Plan, dots: Iterable[DotResult]) -> Atlas:
         ways=ways,
         exposed=_exposed(ways, {item["address"] for item in places if item["type"] in STORES}),
         ajar=tuple(_ajar(plan, places)),
+        unread=tuple(
+            item["address"]
+            for item in places
+            if item["type"] not in ALWAYS and not OPENS_NOTHING.match(item["type"] + "_")
+        ),
     )

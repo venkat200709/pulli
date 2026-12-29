@@ -12,6 +12,9 @@ COGNITO = "cognito-identity.amazonaws.com"
 JUDGED_BY_CONTROLS = {"aws_s3_bucket", "aws_s3_bucket_policy", "aws_kms_key", "aws_kms_key_policy"}
 ATTACHMENTS = ("aws_iam_role_policy_attachment.role", "aws_iam_group_policy_attachment.group")
 INLINE = ("aws_iam_role_policy.role", "aws_iam_group_policy.group")
+MANAGED = "arn:aws:iam::aws:policy/"
+EVERY_FILE = {"AdministratorAccess", "PowerUserAccess", "AmazonS3FullAccess"}
+MANAGED_RIGHTS = {"s3:GetObject": EVERY_FILE | {"AmazonS3ReadOnlyAccess", "ReadOnlyAccess"}, "s3:PutObject": EVERY_FILE}
 
 
 def _many(value: Any) -> list[Any]:
@@ -159,11 +162,41 @@ def may(plan: Plan, address: str, action: str, target: str) -> bool:
     return allowed and not any(item.get("Effect") == "Deny" for item in named)
 
 
-def _managed_by_aws(plan: Plan, address: str) -> bool:
+def _managed_by_aws(plan: Plan, address: str) -> set[str]:
     arns = [str(item["values"].get("policy_arn")) for place in ATTACHMENTS for item in attached(plan, place, address)]
     arns += map(str, values_of(plan, address).get("managed_policy_arns") or [])
-    return any(arn.startswith("arn:aws:iam::aws:policy/") for arn in arns)
+    return {arn.removeprefix(MANAGED) for arn in arns if arn.startswith(MANAGED)}
+
+
+def _touches(statement: Statement, action: str, target: str) -> bool:
+    def listed(name: str, wanted: str) -> bool:
+        return any(fnmatchcase(wanted.lower(), str(text).lower()) for text in _many(statement.get(name)))
+
+    acts = not listed("NotAction", action) if "NotAction" in statement else listed("Action", action)
+    return acts and (not listed("NotResource", target) if "NotResource" in statement else listed("Resource", target))
+
+
+def might(plan: Plan, address: str, action: str, bucket: str) -> bool:
+    if _managed_by_aws(plan, address) & MANAGED_RIGHTS.get(action, set()):
+        return True
+    values, item = values_of(plan, address), next(item for item in managed(plan) if item["address"] == bucket)
+    ours = [
+        statement
+        for statement in written_for(plan, item, "aws_s3_bucket_policy.bucket")
+        if statement.get("Effect") == "Allow" and values.get("arn") and _names_role(statement, str(values["arn"]))
+    ]
+    target = f"{item['values'].get('arn')}/any-file"
+    about = [found for found in (*_granted(plan, address), *ours) if _touches(found, action, target)]
+    shut = any(found.get("Effect") == "Deny" and not found.get("Condition") for found in about)
+    return any(found.get("Effect") == "Allow" for found in about) and not shut
+
+
+def _names_role(statement: Statement, arn: str) -> bool:
+    principal = statement.get("Principal")
+    return isinstance(principal, dict) and arn in map(str, _many(principal.get("AWS")))
 
 
 def grants_something(plan: Plan, address: str) -> bool:
-    return _managed_by_aws(plan, address) or any(item.get("Effect") == "Allow" for item in _granted(plan, address))
+    return bool(_managed_by_aws(plan, address)) or any(
+        item.get("Effect") == "Allow" for item in _granted(plan, address)
+    )

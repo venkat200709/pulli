@@ -1,6 +1,8 @@
 # Status
 
-Phase 0, prove the risky parts. The spec, generator and approved look are saved. Nothing is built yet: the plan is waiting for Venkatesan's yes.
+`PULLI_SPEC.md` in this repository is the current spec. The project instructions hold an older copy. Where they differ, follow this repository.
+
+Phase 0, prove the risky parts. The plan was approved on 29 December 2026 with the decisions in `docs/decisions/0001-phase-0-plan.md`. Nothing is built yet.
 
 ## What the workspace can run
 
@@ -26,12 +28,8 @@ Checked on 29 December 2026 in the project workspace: 4 cores, 15 GB of memory.
 
 ## Next
 
-1. Venkatesan answers the phase 0 plan.
-2. Build the phase 0 proofs and write the decision record.
-
-## To run on the laptop
-
-Nothing yet.
+1. Build the phase 0 proofs, including the model, in the workspace. Repeat the container work in GitHub Actions.
+2. Write the decision record, tag the phase, and go straight on to phase 1.
 
 ## Open items
 

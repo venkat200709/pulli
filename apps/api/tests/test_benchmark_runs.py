@@ -188,7 +188,9 @@ def published(tmp_path: Path, records: list[Attempt]) -> Path:
     said = {"id": "x", "machine": "4 x Test"}
     (tmp_path / "batches/001/answers.jsonl").write_text(json.dumps(said) + "\n")
     chosen = [Case(id="a", service="S3", request="A bucket")]
-    built = result("fake", records, chosen, Answers(tmp_path / "batches"), "1", "https://example.com")
+    built = result(
+        "fake", records, chosen, Answers(tmp_path / "batches"), {"temperature": 0.2}, "1", "https://example.com"
+    )
     store(tmp_path / "results", built, records)
     return tmp_path / "results"
 

@@ -145,7 +145,9 @@ class Bench:
         self.benchmark = benchmark
 
     def _seeded(self, repeat: int) -> AnsweredModel:
-        return AnsweredModel(self.model.answers, self.model.host.model, repeat, self.model.extra.items())
+        return AnsweredModel(
+            self.model.answers, self.model.host.model, repeat, self.model.extra.items(), self.model.hosted
+        )
 
     async def alone(self, case: Case, arm: Arm, repeat: int) -> Attempt | None:
         model = self._seeded(repeat)

@@ -19,13 +19,11 @@ class OpenAICompatible:
     async def info(self) -> ModelInfo:
         return ModelInfo(name=self.model, digest=None, options=OPTIONS)
 
-    def _body(self, prompt: Prompt) -> dict[str, Any]:
+    def body(self, prompt: Prompt, options: dict[str, int | float]) -> dict[str, Any]:
         body: dict[str, Any] = {
             "model": self.model,
             "messages": [{"role": "system", "content": prompt.system}, {"role": "user", "content": prompt.user}],
-            "stream": True,
-            "stream_options": {"include_usage": True},
-            **OPTIONS,
+            **options,
         }
         if prompt.answer:
             schema = {"name": prompt.name, "schema": prompt.answer, "strict": True}
@@ -34,11 +32,12 @@ class OpenAICompatible:
 
     async def stream(self, prompt: Prompt) -> AsyncIterator[str | Finished]:
         started, text, stopped, usage = time.monotonic(), "", None, {}
+        body = {**self.body(prompt, OPTIONS), "stream": True, "stream_options": {"include_usage": True}}
         headers = {"Authorization": f"Bearer {self._key}"}
         try:
             async with (
                 httpx.AsyncClient(base_url=self.url, timeout=httpx.Timeout(10, read=120), headers=headers) as client,
-                client.stream("POST", "/chat/completions", json=self._body(prompt)) as response,
+                client.stream("POST", "/chat/completions", json=body) as response,
             ):
                 if response.is_error:
                     said = (await response.aread()).decode(errors="replace")[:300]

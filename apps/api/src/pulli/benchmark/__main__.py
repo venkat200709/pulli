@@ -1,6 +1,7 @@
 import argparse
 import asyncio
 import hashlib
+import re
 import sys
 from collections import Counter
 from dataclasses import replace
@@ -16,6 +17,7 @@ from pulli.benchmark.readme import write
 from pulli.benchmark.results import GROUPS, WRITERS, Results, result, store
 from pulli.benchmark.runs import Attempt, Bench, StoredSandbox
 from pulli.library import Library
+from pulli.models import ollama, openai
 from pulli.prompting import prompt
 from pulli.settings import ROOT, Settings
 
@@ -29,7 +31,10 @@ def _records(work: Path) -> list[Attempt]:
 def _place(given: argparse.Namespace) -> Path:
     library = Library(Settings().controls_dir)
     versions = [library.version, *(prompt(name, "").version for name in WRITERS)]
-    return given.work / f"{given.model.replace(':', '-')}-{hashlib.sha256(' '.join(versions).encode()).hexdigest()[:8]}"
+    return (
+        given.work
+        / f"{re.sub(r'[^a-z0-9.-]', '-', given.model)}-{hashlib.sha256(' '.join(versions).encode()).hexdigest()[:8]}"
+    )
 
 
 def _chosen(given: argparse.Namespace) -> list[Case]:
@@ -47,7 +52,9 @@ async def advance(given: argparse.Namespace) -> None:
     kept = replace(kept, sandbox=sandbox)
     answers = Answers(given.batches)
     extra: list[tuple[str, Any]] = [("think", False)] if given.no_thinking else []
-    model = AnsweredModel(answers, given.model, 0, extra)
+    if given.little_thinking:
+        extra.append(("reasoning_effort", "low"))
+    model = AnsweredModel(answers, given.model, 0, extra, given.hosted)
     judge = Judge(sandbox, kept.library, settings.default_region)
     work = _place(given)
     bench = Bench(kept, judge, model, work, kept.library.default_benchmark)
@@ -80,7 +87,8 @@ def show(given: argparse.Namespace) -> None:
 def publish(given: argparse.Namespace) -> None:
     kept = Library(Settings().controls_dir)
     records, answers = _records(_place(given)), Answers(given.batches)
-    found = result(given.name, records, _chosen(given), answers, kept.version, given.source)
+    options = {key: value for key, value in (openai if given.hosted else ollama).OPTIONS.items() if key != "seed"}
+    found = result(given.name, records, _chosen(given), answers, options, kept.version, given.source)
     store(given.out, found, records)
     if given.out == HOME / "results":
         write(ROOT / "README.md", list(Results(given.out).found.values()))
@@ -95,6 +103,8 @@ def main() -> None:
     parser.add_argument("--batch")
     parser.add_argument("--model", default="qwen2.5-coder:7b")
     parser.add_argument("--no-thinking", action="store_true")
+    parser.add_argument("--little-thinking", action="store_true")
+    parser.add_argument("--hosted", action="store_true", help="ask for the OpenAI format instead of the one of Ollama")
     parser.add_argument("--repeats", type=int, default=3)
     parser.add_argument("--parallel", type=int, default=4)
     parser.add_argument("--only")

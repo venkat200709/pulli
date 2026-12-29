@@ -10,7 +10,6 @@ from pulli.benchmark.answers import Answers
 from pulli.benchmark.cases import Case
 from pulli.benchmark.numbers import ArmNumbers, Difference, compared
 from pulli.benchmark.runs import ARMS, Arm, Attempt
-from pulli.models.ollama import OPTIONS
 from pulli.prompting import prompt
 from pulli.shapes import Frozen
 
@@ -110,7 +109,13 @@ class Incomplete(Exception):
 
 
 def result(
-    name: str, records: Sequence[Attempt], chosen: Iterable[Case], answers: Answers, library: str, source: str
+    name: str,
+    records: Sequence[Attempt],
+    chosen: Iterable[Case],
+    answers: Answers,
+    options: dict[str, int | float],
+    library: str,
+    source: str,
 ) -> Result:
     cases = views(chosen)
     repeats = max((item.repeat for item in records), default=0)
@@ -125,7 +130,7 @@ def result(
         digest=records[0].digest,
         finished=datetime.now(UTC).date().isoformat(),
         repeats=repeats,
-        options={key: value for key, value in OPTIONS.items() if key != "seed"},
+        options=options,
         library=library,
         prompts={writer: prompt(writer, "").version for writer in WRITERS},
         machines=dict(Counter(item["machine"] for item in said).most_common()),

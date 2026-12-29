@@ -4,8 +4,8 @@ from collections.abc import AsyncIterator, Iterable
 from pathlib import Path
 from typing import Any
 
+from pulli.models import ollama, openai
 from pulli.models.base import Finished, ModelInfo, ModelUnavailable, Prompt, PromptTooLong
-from pulli.models.ollama import OPTIONS, Ollama
 
 CHARACTERS_PER_TOKEN = 3.4
 READS, WRITES = 35.0, 5.0
@@ -58,10 +58,13 @@ class Answers:
 
 
 class AnsweredModel:
-    def __init__(self, answers: Answers, model: str, seed: int, extra: Iterable[tuple[str, Any]] = ()) -> None:
+    def __init__(
+        self, answers: Answers, model: str, seed: int, extra: Iterable[tuple[str, Any]] = (), hosted: bool = False
+    ) -> None:
         self.answers = answers
-        self.options = {**OPTIONS, "seed": seed}
-        self.host = Ollama("", model)
+        self.hosted = hosted
+        self.options = {**(openai.OPTIONS if hosted else ollama.OPTIONS), "seed": seed}
+        self.host = openai.OpenAICompatible("", model, "") if hosted else ollama.Ollama("", model)
         self.extra = dict(extra)
         self.used: list[str] = []
 
@@ -72,7 +75,8 @@ class AnsweredModel:
         self.answers.ask(prompt, self.body(prompt))
 
     async def info(self) -> ModelInfo:
-        digest = next((item["digest"] for item in self.answers.known.values() if item["model"] == self.host.model), "")
+        known = (item["digest"] for item in self.answers.known.values() if item["model"] == self.host.model)
+        digest = None if self.hosted else next(known, None)
         return ModelInfo(name=self.host.model, digest=digest, options=self.options)
 
     async def stream(self, prompt: Prompt) -> AsyncIterator[str | Finished]:

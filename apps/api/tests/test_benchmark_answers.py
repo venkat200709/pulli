@@ -89,3 +89,11 @@ async def test_an_answer_that_never_came_is_not_an_empty_one(
     answer(tmp_path, **said)
     with pytest.raises(error):
         await anext(aiter(model(tmp_path).stream(ASKED)))
+
+
+def test_a_hosted_model_is_asked_in_its_own_format(tmp_path: Path) -> None:
+    mine = AnsweredModel(Answers(tmp_path), "openai/gpt-oss-120b", 3, [("reasoning_effort", "low")], hosted=True)
+    body = mine.body(ASKED)
+    assert [item["role"] for item in body["messages"]] == ["system", "user"]
+    assert (body["seed"], body["max_tokens"], body["reasoning_effort"]) == (3, 3072, "low")
+    assert "stream" not in body

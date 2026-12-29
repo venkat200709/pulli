@@ -1,0 +1,110 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  changes:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    outputs:
+      api: ${{ steps.find.outputs.api }}
+      sandbox: ${{ steps.find.outputs.sandbox }}
+      emulator: ${{ steps.find.outputs.emulator }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: find
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          changed=$(git diff --name-only "$BASE" HEAD)
+          note() { grep -qE "$2" <<<"$changed" && echo "$1=true" >>"$GITHUB_OUTPUT" || echo "$1=false" >>"$GITHUB_OUTPUT"; }
+          note api '^(apps/api|controls|packages/kolam|\.github/workflows/ci\.yml)'
+          note sandbox '^(infra/sandbox|controls|apps/api/(src/pulli/(sandbox|hcl|plan|dots|jobs|library)\.py|src/pulli/stages/(validate|check)\.py|tests/test_sandbox\.py)|\.github/workflows/ci\.yml)'
+          note emulator '^infra/(sandbox|emulator)/'
+
+  api:
+    needs: changes
+    if: needs.changes.outputs.api == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:18-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
+        env:
+          POSTGRES_PASSWORD: pulli
+        ports: ["55432:5432"]
+        options: --health-cmd pg_isready --health-interval 2s --health-retries 15
+    defaults:
+      run:
+        working-directory: apps/api
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: |
+            ~/.cache/uv
+            ~/.cache/chroma
+          key: api-${{ hashFiles('apps/api/uv.lock') }}
+      - run: pip install --quiet uv==0.11.32
+      - run: uv sync --locked --quiet
+      - run: uv run ruff format --check .
+      - run: uv run ruff check .
+      - run: uv run pyright
+      - run: uv run pytest -m "not sandbox" -n 2
+
+  sandbox:
+    needs: changes
+    if: needs.changes.outputs.sandbox == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ~/.cache/uv
+          key: sandbox-${{ hashFiles('apps/api/uv.lock') }}
+      - run: pip install --quiet uv==0.11.32
+      - run: scripts/build-images.sh sandbox
+      - run: uv run --locked pytest -m sandbox -n 2
+        working-directory: apps/api
+
+  drift:
+    needs: changes
+    if: needs.changes.outputs.emulator == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: pip install --quiet pyyaml==6.0.3
+      - run: scripts/build-images.sh sandbox emulator
+      - run: python proofs/phase-0/drift.py drift-actions.json "GitHub Actions"
+
+  kolam:
+    needs: changes
+    if: needs.changes.outputs.api == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: node --test "packages/**/*.test.js"

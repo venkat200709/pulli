@@ -17,7 +17,7 @@ COPY --from=fetch /out/bin/terraform /usr/local/bin/terraform
 COPY --from=fetch /out/providers /opt/terraform/providers
 COPY --from=conftest /usr/local/bin/conftest /usr/local/bin/conftest
 COPY terraformrc /etc/terraformrc
-COPY lookups.py stages.py /opt/pulli/
+COPY lookups.py stages.py versions.json /opt/pulli/
 ENV TF_CLI_CONFIG_FILE=/etc/terraformrc \
     TF_IN_AUTOMATION=1 \
     TF_INPUT=0 \

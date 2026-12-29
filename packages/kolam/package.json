@@ -3,5 +3,8 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "exports": "./kolam.js"
+  "exports": {
+    ".": "./kolam.js",
+    "./seed": "./seed.js"
+  }
 }

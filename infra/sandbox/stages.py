@@ -6,19 +6,20 @@ import subprocess
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
+from importlib.metadata import version
 from pathlib import Path
 
 from lookups import serve
 
-SOURCE = Path("/in")
-POLICY = Path("/policy")
+MOUNTED = Path("/in")
+SOURCE = MOUNTED if MOUNTED.exists() else Path("/work/in")
+POLICY = Path("/policy") if MOUNTED.exists() else Path("/work/policy")
 WORK = Path("/work/stack")
 STATE = Path("/state/terraform.tfstate")
 EMULATOR = "https://127.0.0.1:9297"
 
 OFFLINE = """
 provider "aws" {
-  region                      = "us-east-1"
   access_key                  = "offline"
   secret_key                  = "offline"
   skip_credentials_validation = true
@@ -43,17 +44,18 @@ provider "aws" {
 
 ARN = {
     "aws_s3_bucket": "arn:aws:s3:::{name}",
-    "aws_kms_key": "arn:aws:kms:us-east-1:000000000000:key/{name}",
+    "aws_kms_key": "arn:aws:kms:{region}:000000000000:key/{name}",
     "aws_iam_role": "arn:aws:iam::000000000000:role/{name}",
-    "aws_cloudwatch_log_group": "arn:aws:logs:us-east-1:000000000000:log-group:{name}",
+    "aws_cloudwatch_log_group": "arn:aws:logs:{region}:000000000000:log-group:{name}",
 }
 
 
 class StageFailed(Exception):
-    def __init__(self, stage, detail):
+    def __init__(self, stage, detail, problems=()):
         super().__init__(detail)
         self.stage = stage
         self.detail = detail
+        self.problems = list(problems)
 
 
 class Log:
@@ -62,11 +64,44 @@ class Log:
 
     def run(self, stage, args, ok=(0,)):
         started = time.monotonic()
-        done = subprocess.run(args, cwd=WORK, capture_output=True, text=True)
+        done = subprocess.run(args, cwd=WORK if WORK.exists() else WORK.parent, capture_output=True, text=True)
         self.seconds[stage] = round(time.monotonic() - started, 2)
+        print(json.dumps({"step": stage, "seconds": self.seconds[stage]}), file=sys.stderr, flush=True)
         if done.returncode not in ok:
-            raise StageFailed(stage, (done.stderr or done.stdout)[-6000:])
+            raise StageFailed(stage, (done.stderr or done.stdout)[-6000:], problems(done.stdout))
         return done
+
+
+def problems(output):
+    reports = []
+    for line in output.splitlines() if output.startswith('{"') else [output]:
+        try:
+            reports.append(json.loads(line))
+        except ValueError:
+            continue
+    for report in reports:
+        for item in [report["diagnostic"]] if "diagnostic" in report else report.get("diagnostics", []):
+            if item["severity"] != "error":
+                continue
+            place = item.get("range") or {}
+            yield {
+                "summary": item["summary"][:300],
+                "detail": item.get("detail", "")[:1500],
+                "file": place.get("filename"),
+                "line": place.get("start", {}).get("line"),
+                "block": (item.get("snippet") or {}).get("context"),
+            }
+
+
+def receive():
+    given = json.load(sys.stdin)
+    for home, files in ((SOURCE, given["files"]), (POLICY, given.get("policies", {}))):
+        home.mkdir()
+        for name, text in files.items():
+            if not re.fullmatch(r"[a-z0-9_]+\.(tf|rego)", name):
+                raise StageFailed("receive", f"{name[:80]} is not an allowed file name")
+            (home / name).write_text(text)
+    return given
 
 
 def prepare(provider):
@@ -94,8 +129,14 @@ def without_index(address):
     return re.sub(r"\[[^\]]*\]", "", address)
 
 
+def region_of(plan):
+    given = plan["configuration"].get("provider_config", {}).get("aws", {}).get("expressions", {}).get("region", {})
+    return given.get("constant_value", os.environ["AWS_REGION"])
+
+
 def stand_ins(plan):
     found = {}
+    region = region_of(plan)
     for item in resources(plan["planned_values"]["root_module"]):
         address = without_index(item["address"])
         if item["mode"] != "managed" or address in found:
@@ -104,7 +145,7 @@ def stand_ins(plan):
         name = planned.get("bucket") or planned.get("name") or f"{address.replace('.', '-')}-offline"
         values = {"id": name}
         if item["type"] in ARN:
-            values["arn"] = ARN[item["type"]].format(name=name)
+            values["arn"] = ARN[item["type"]].format(name=name, region=region)
         if item["type"] == "aws_s3_bucket":
             values["bucket"] = name
         found[address] = values
@@ -204,18 +245,48 @@ def show(log, name):
 
 
 def init(log):
-    log.run("init", ["terraform", "init", "-backend=false", "-no-color"])
+    log.run("init", ["terraform", "init", "-backend=false", "-json"])
+
+
+def planned(log):
+    os.environ["AWS_ENDPOINT_URL"] = serve()
+    prepare(OFFLINE)
+    init(log)
+    with ThreadPoolExecutor(2) as pool:
+        valid = pool.submit(log.run, "validate", ["terraform", "validate", "-json"])
+        plan = pool.submit(log.run, "plan", ["terraform", "plan", "-refresh=false", "-json", "-out=pulli.tfplan"])
+        valid.result()
+        plan.result()
+    return resolve(show(log, "pulli.tfplan"), log)
 
 
 def check(log):
-    os.environ["AWS_ENDPOINT_URL"] = serve()
-    prepare(OFFLINE)
     formatted = log.run("fmt", ["terraform", "fmt", "-check", "-recursive", str(SOURCE)], ok=(0, 3)).returncode == 0
-    init(log)
-    log.run("validate", ["terraform", "validate", "-no-color"])
-    log.run("plan", ["terraform", "plan", "-refresh=false", "-no-color", "-out=pulli.tfplan"])
-    plan = resolve(show(log, "pulli.tfplan"), log)
+    plan = planned(log)
     return {"formatted": formatted, "plan": plan, "findings": scan(log, plan)}
+
+
+def validate(log):
+    receive()
+    log.run("fmt", ["terraform", "fmt", "-recursive", str(SOURCE)], ok=(0, 2))
+    plan = planned(log)
+    return {"files": {path.name: path.read_text() for path in sorted(SOURCE.glob("*.tf"))}, "plan": plan}
+
+
+def judge(log):
+    given = receive()
+    WORK.mkdir()
+    return {"findings": scan(log, given["plan"]), "tools": tools()}
+
+
+def tools():
+    pins = json.loads((Path(__file__).parent / "versions.json").read_text())
+    return {
+        "terraform": pins["terraform"]["version"],
+        "aws provider": pins["providers"]["hashicorp/aws"]["version"],
+        "checkov": version("checkov"),
+        "conftest": pins["conftest"]["version"],
+    }
 
 
 def deploy(log):
@@ -284,16 +355,17 @@ def recheck(log):
     return {**result, "plan": plan, "findings": scan(log, plan)}
 
 
-STAGES = {"check": check, "deploy": deploy, "expose": expose, "watch": watch, "recheck": recheck}
+STAGES = {"check": check, "validate": validate, "judge": judge, "deploy": deploy, "expose": expose, "watch": watch, "recheck": recheck}
 
 
 def main(mode):
+    os.environ.setdefault("AWS_REGION", "us-east-1")
     log = Log()
     started = time.monotonic()
     try:
         result = {"ok": True, **STAGES[mode](log)}
     except StageFailed as failure:
-        result = {"ok": False, "failed_stage": failure.stage, "error": failure.detail}
+        result = {"ok": False, "failed_stage": failure.stage, "error": failure.detail, "problems": failure.problems}
     result["seconds"] = {**log.seconds, "total": round(time.monotonic() - started, 2)}
     json.dump(result, sys.stdout)
 

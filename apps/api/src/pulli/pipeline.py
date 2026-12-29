@@ -1,0 +1,250 @@
+import json
+import time
+from collections.abc import AsyncGenerator
+from contextlib import asynccontextmanager
+from dataclasses import dataclass
+from typing import Any, TypedDict
+
+from langgraph.graph import END, START, StateGraph
+
+from pulli import events as ev
+from pulli.dots import fixed
+from pulli.jobs import missing_from_source
+from pulli.journal import Journal
+from pulli.library import Library
+from pulli.models.base import Model, ModelUnavailable, PromptTooLong
+from pulli.prompting import CodeStream
+from pulli.repair_rule import Problem, reasons_to_reject
+from pulli.sandbox import Sandbox, SandboxUnavailable
+from pulli.screen import screen
+from pulli.seal import Kolam
+from pulli.stages.check import check
+from pulli.stages.prove import bundle, outcome, report
+from pulli.stages.retrieve import Index, retrieve
+from pulli.stages.understand import answered, understand
+from pulli.stages.validate import validate
+from pulli.stages.write import tidy, write
+from pulli.state import RunState, Step, apply, fold, next_step
+from pulli.tracing import span
+
+BATCH_SECONDS = 0.12
+
+
+@dataclass(frozen=True)
+class Tools:
+    model: Model
+    sandbox: Sandbox
+    library: Library
+    index: Index
+    kolam: Kolam
+    default_region: str
+
+
+class Turn(TypedDict):
+    state: RunState
+
+
+class Pipeline:
+    def __init__(self, tools: Tools, journal: Journal) -> None:
+        self.tools = tools
+        self.journal = journal
+        self.state = RunState(id=journal.run)
+        self._sent = 0.0
+        self._pending = ""
+
+    async def _add(self, payload: ev.Payload) -> None:
+        await self.journal.append(payload)
+        self.state = apply(self.state, payload)
+
+    @asynccontextmanager
+    async def _stage(self, stage: ev.Stage, number: int = 0) -> AsyncGenerator[None]:
+        started = time.monotonic()
+        await self._add(ev.StageStarted(stage=stage, round=number))
+        with span(stage, **{"pulli.run": self.state.id, "pulli.round": number}):
+            yield
+        await self._add(ev.StageFinished(stage=stage, round=number, seconds=round(time.monotonic() - started, 2)))
+
+    async def _tool(self, step: str, seconds: float) -> None:
+        await self._add(ev.ToolFinished(round=self.state.last.number, step=step, seconds=seconds))
+
+    async def understand(self) -> None:
+        async with self._stage("understand"):
+            choice = self.state.answers.get("exposure")
+            if choice and self.state.draft:
+                await self._add(answered(self.state.draft, choice))
+            else:
+                await self._add(await understand(self.tools.model, self.state.request, self.tools.default_region))
+
+    async def retrieve(self) -> None:
+        intent = self.state.intent
+        assert intent is not None
+        async with self._stage("retrieve"):
+            library, benchmark = self.tools.library, self.state.benchmark
+            records = tuple(
+                ev.Record(
+                    control=match.control,
+                    title=library.controls[match.control].title,
+                    number=library.controls[match.control].numbers[benchmark],
+                    summary=library.controls[match.control].summary,
+                    score=match.score,
+                )
+                for match in retrieve(self.tools.index, self.state.request, intent, benchmark)
+            )
+            dots = fixed(library, benchmark, intent)
+            await self._add(ev.ControlsFound(records=records, library=library.version, dots=dots))
+
+    async def _show(self, text: str) -> None:
+        self._pending += self._stream.take(text)
+        if self._pending and time.monotonic() - self._sent >= BATCH_SECONDS:
+            await self._flush()
+
+    async def _flush(self) -> None:
+        if self._pending:
+            piece, self._pending, self._sent = self._pending, "", time.monotonic()
+            await self._add(ev.CodeDelta(round=self.state.last.number, text=piece))
+
+    async def write(self) -> None:
+        rounds = self.state.rounds
+        number = rounds[-1].number if rounds and rounds[-1].code is None else len(rounds)
+        async with self._stage("repair" if number else "generate", number):
+            await self._add(ev.CodeStarted(round=number))
+            self._stream, self._pending = CodeStream(), ""
+            code, use, problems = await write(self.tools.model, self.tools.library, self.state, self._show)
+            await self._flush()
+            await self._add(ev.CodeWritten(round=number, code=code, use=use))
+            if problems:
+                await self._add(ev.CodeScreened(round=number, problems=problems))
+
+    async def screen(self) -> None:
+        item = self.state.last
+        assert item.code is not None
+        async with self._stage("screen", item.number):
+            problems = tuple(
+                Problem(stage="screen", summary=refusal.message, line=refusal.line, block=refusal.block)
+                for refusal in screen(item.code)
+            )
+            await self._add(ev.CodeScreened(round=item.number, problems=problems))
+
+    async def validate(self) -> None:
+        item, intent = self.state.last, self.state.intent
+        assert item.code is not None and intent is not None
+        async with self._stage("validate", item.number):
+            result = await validate(self.tools.sandbox, intent, tidy(item.code), self._tool)
+            plan = await self.journal.keep(_packed(result.plan)) if result.plan else None
+            await self._add(ev.CodeValidated(round=item.number, code=result.code, plan=plan, problems=result.problems))
+
+    async def check(self) -> None:
+        item, intent = self.state.last, self.state.intent
+        assert item.code is not None and item.plan is not None and intent is not None
+        async with self._stage("check", item.number):
+            plan = json.loads(await self.journal.fetch(item.plan))
+            result = await check(
+                self.tools.sandbox,
+                self.tools.library,
+                self.state.benchmark,
+                intent,
+                self.state.dots or (),
+                item.code,
+                plan,
+                self._tool,
+            )
+            kept = await self.journal.keep(_packed({"findings": result.findings, "tools": result.tools}))
+            await self._add(
+                ev.CodeChecked(
+                    round=item.number,
+                    judged=result.judged,
+                    newcomers=result.newcomers,
+                    newcomer_results=result.newcomer_results,
+                    advice=result.advice,
+                    findings=kept,
+                )
+            )
+
+    async def settle(self) -> None:
+        item, before, intent = self.state.last, self.state.standing, self.state.intent
+        assert intent is not None
+        reasons = ()
+        if item.number:
+            unknown = missing_from_source(intent, before.code or "") if before.judged is None else ()
+            reasons = reasons_to_reject(before.judged, unknown, item.judged, item.problems)
+        await self._add(ev.RoundSettled(round=item.number, accepted=not reasons, reasons=reasons))
+
+    async def join(self) -> None:
+        item = self.state.standing
+        named = ", ".join(sorted({dot.resource for dot in item.newcomers}))
+        source = "The first draft" if item.number == 0 else f"Round {item.number}"
+        reason = f"{source} added {named}, so its checks count too."
+        await self._add(ev.DotsJoined(round=item.number, dots=item.newcomers, reason=reason))
+
+    async def prove(self) -> None:
+        state, item = self.state, self.state.standing
+        async with self._stage("prove", item.number):
+            events = await self.journal.events()
+            plan = await self.journal.fetch(item.plan) if item.plan else None
+            kept = await self.journal.fetch(item.findings) if item.findings else None
+            told = report(self.tools.library, state, events, json.loads(kept)["tools"] if kept else {})
+            body = bundle(self.tools.kolam, state, told, events, plan, kept)
+            await self._add(
+                ev.ProofBuilt(
+                    outcome=outcome(state),
+                    round=item.number,
+                    bundle=await self.journal.keep(body),
+                    report=await self.journal.keep(_packed(told)),
+                )
+            )
+
+    async def finish(self) -> None:
+        assert self.state.proof is not None
+        await self._add(ev.RunFinished(outcome=self.state.proof.outcome))
+
+    def _graph(self) -> Any:
+        steps = {
+            "understand": self.understand,
+            "retrieve": self.retrieve,
+            "write": self.write,
+            "screen": self.screen,
+            "validate": self.validate,
+            "check": self.check,
+            "settle": self.settle,
+            "join": self.join,
+            "prove": self.prove,
+            "finish": self.finish,
+        }
+        targets: dict[str, str] = {**{name: name for name in steps}, "pause": END}
+
+        def node(work: Any) -> Any:
+            async def run(_: Turn) -> Turn:
+                await work()
+                return {"state": self.state}
+
+            return run
+
+        def route(turn: Turn) -> Step:
+            return next_step(turn["state"])
+
+        graph: Any = StateGraph(Turn)
+        for name, work in steps.items():
+            graph.add_node(name, node(work))
+            graph.add_conditional_edges(name, route, targets)
+        graph.add_conditional_edges(START, route, targets)
+        return graph.compile()
+
+    async def run(self) -> RunState:
+        self.state = fold(self.journal.run, [event.payload for event in await self.journal.events()])
+        try:
+            await self._graph().ainvoke({"state": self.state}, {"recursion_limit": 100})
+        except ModelUnavailable as error:
+            await self._add(
+                ev.RunFailed(message=str(error), next_step="Check that the model is running, then continue.")
+            )
+        except PromptTooLong:
+            await self._add(
+                ev.RunFailed(message="This request does not fit the model", next_step="Ask for fewer buckets at once.")
+            )
+        except SandboxUnavailable as error:
+            await self._add(ev.RunFailed(message=str(error), next_step="Check that Docker is running, then continue."))
+        return self.state
+
+
+def _packed(value: Any) -> bytes:
+    return json.dumps(value, separators=(",", ":"), sort_keys=True).encode()

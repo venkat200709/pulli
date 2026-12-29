@@ -1,0 +1,108 @@
+import hashlib
+import io
+import json
+import zipfile
+from typing import Any
+
+from pulli.events import CodeWritten, Event, IntentAsked, IntentRead, Outcome, StageFinished
+from pulli.library import Library
+from pulli.seal import Kolam, seal
+from pulli.stages.validate import settings_file
+from pulli.state import RunState
+
+EPOCH = (2026, 1, 1, 0, 0, 0)
+
+
+def outcome(state: RunState) -> Outcome:
+    judged = state.standing.judged
+    if judged is None:
+        return "invalid"
+    return "closed" if judged.closed else "open"
+
+
+def _files(state: RunState) -> dict[str, str]:
+    assert state.intent is not None
+    return {"main.tf": state.standing.code or "", "providers.tf": settings_file(state.intent)}
+
+
+def _uses(events: list[Event]) -> list[dict[str, Any]]:
+    kinds = (CodeWritten, IntentRead, IntentAsked)
+    return [item.payload.use.model_dump() for item in events if isinstance(item.payload, kinds) and item.payload.use]
+
+
+def report(library: Library, state: RunState, events: list[Event], tools: dict[str, str]) -> dict[str, Any]:
+    assert state.intent is not None
+    standing = state.standing
+    results = {item.dot: item for item in standing.judged.dots} if standing.judged else {}
+    kinds = {item.type for item in state.intent.resources}
+    return {
+        "run": state.id,
+        "request": state.request,
+        "outcome": outcome(state),
+        "benchmark": {"id": state.benchmark, "title": library.benchmarks[state.benchmark].title},
+        "started": events[0].at.isoformat(),
+        "intent": state.intent.model_dump(mode="json"),
+        "checks": [
+            {
+                **dot.model_dump(),
+                "summary": library.controls[dot.control].summary,
+                "reviewed_by": library.controls[dot.control].reviewed_by,
+                "state": results[dot.id].state if dot.id in results else "open",
+                "evidence": [item.model_dump() for item in results[dot.id].evidence] if dot.id in results else [],
+            }
+            for dot in state.dots or ()
+        ],
+        "not_visible_from_code": [
+            {"number": item.numbers[state.benchmark], "title": item.title, "why": item.why}
+            for item in library.not_visible
+            if item.applies_to in kinds and state.benchmark in item.numbers
+        ],
+        "missing": [loss.message for loss in standing.judged.losses] if standing.judged else [],
+        "rounds": [
+            {
+                "round": item.number,
+                "accepted": item.accepted,
+                "reasons": [reason.message for reason in item.reasons],
+                "problems": [problem.model_dump() for problem in item.problems],
+                "open": len(item.judged.open_dots) if item.judged else None,
+            }
+            for item in state.rounds
+        ],
+        "delivered_round": standing.number,
+        "files": {name: hashlib.sha256(text.encode()).hexdigest() for name, text in _files(state).items()},
+        "tools": tools,
+        "library": library.version,
+        "model_calls": _uses(events),
+        "stage_seconds": [
+            item.payload.model_dump(exclude={"type"}) for item in events if isinstance(item.payload, StageFinished)
+        ],
+    }
+
+
+def headline(state: RunState) -> str:
+    total = len(state.dots or ())
+    judged = state.standing.judged
+    if judged is None:
+        return "The code did not validate"
+    left = len(judged.open_dots)
+    return f"All {total} checks hold" if not left else f"{left} of {total} checks {'is' if left == 1 else 'are'} open"
+
+
+def bundle(
+    kolam: Kolam, state: RunState, told: dict[str, Any], events: list[Event], plan: bytes | None, findings: bytes | None
+) -> bytes:
+    judged = state.standing.judged
+    opened = set(judged.open_dots) if judged else {dot.id for dot in state.dots or ()}
+    drawn = seal(kolam, state.id, [dot.id in opened for dot in state.dots or ()], headline(state))
+    files: dict[str, bytes] = {name: text.encode() for name, text in _files(state).items()}
+    files["report.json"] = json.dumps(told, indent=2).encode()
+    files["seal.svg"] = drawn.encode()
+    files["events.jsonl"] = "".join(item.model_dump_json() + "\n" for item in events).encode()
+    files |= {name: body for name, body in (("plan.json", plan), ("findings.json", findings)) if body is not None}
+    sums = "".join(f"{hashlib.sha256(body).hexdigest()}  {name}\n" for name, body in sorted(files.items()))
+    files["SHA256SUMS"] = sums.encode()
+    out = io.BytesIO()
+    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as archive:
+        for name, body in sorted(files.items()):
+            archive.writestr(zipfile.ZipInfo(f"{state.id}/{name}", EPOCH), body)
+    return out.getvalue()

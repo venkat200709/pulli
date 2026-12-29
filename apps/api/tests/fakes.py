@@ -69,7 +69,8 @@ class FakeSandbox:
             if block.kind != "resource":
                 continue
             kind, name = block.labels
-            items.append(bucket(name) if kind == "aws_s3_bucket" else resource(block.address, to(name)))
+            values = {"versioning_configuration": [{"status": "Enabled"}]} if kind.endswith("_versioning") else {}
+            items.append(bucket(name) if kind == "aws_s3_bucket" else resource(block.address, to(name), **values))
         return {"ok": True, "files": {"main.tf": code}, "plan": plan(*items)}
 
     def _findings(self, code: str) -> dict[str, Any]:
@@ -133,9 +134,15 @@ class Bench:
         tools = Tools(model, sandbox or FakeSandbox(), self.library, self.index, self.kolam, "us-east-1")
         return Pipeline(tools, journal)
 
-    async def run(self, *answers: str | Exception, sandbox: Any = None) -> tuple[Any, MemoryJournal, FakeModel]:
-        model, journal = FakeModel(json.dumps(READING), *answers), MemoryJournal("run-1")
-        await journal.append(ev.RunCreated(request="A bucket for app logs", benchmark="cis-aws-7.1.0"))
+    async def run(
+        self,
+        *answers: str | Exception,
+        sandbox: Any = None,
+        request: str = "A bucket for app logs",
+        reading: dict[str, Any] = READING,
+    ) -> tuple[Any, MemoryJournal, FakeModel]:
+        model, journal = FakeModel(json.dumps(reading), *answers), MemoryJournal("run-1")
+        await journal.append(ev.RunCreated(request=request, benchmark="cis-aws-7.1.0"))
         return await self.pipeline(model, journal, sandbox).run(), journal, model
 
 

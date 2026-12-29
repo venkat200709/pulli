@@ -64,6 +64,18 @@ async def test_an_invalid_draft_is_repaired_with_the_error(bench: Bench) -> None
     assert (state.outcome, state.current) == ("closed", 1)
 
 
+async def test_a_missing_job_is_repaired_with_its_own_pattern_only(bench: Bench) -> None:
+    said = {**READING, "buckets": [{**READING["buckets"][0], "keeps_old_versions": True, "deletes_after_days": 30}]}
+    request = "A private bucket for app logs that keeps old versions for 30 days"
+    kept = fenced(CLOSED + block("_versioning"))
+    state, _, model = await bench.run(kept, kept, kept, kept, request=request, reading=said)
+    asked = model.prompts[2].user
+    assert "It must delete objects after 30 days" in asked
+    assert "aws_s3_bucket_lifecycle_configuration" in asked
+    assert "To keep old versions of its objects" not in asked
+    assert state.outcome == "open"
+
+
 async def test_a_broken_block_is_repaired_with_a_pattern_and_without_the_rest(bench: Bench) -> None:
     access = block("_public_access_block", body="BROKEN")
     state, _, model = await bench.run(fenced(BARE + access + TLS + KMS), fenced(ACCESS))

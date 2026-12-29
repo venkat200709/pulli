@@ -11,18 +11,18 @@ trap 'rm -f "$out"/*.tar' EXIT
 list() {
   docker save "pulli/$1:local" -o "$out/$1.tar"
   docker run --rm --network none --user "$(id -u)" --tmpfs /tmp:mode=1777 -v "$out:/sbom" "$syft" \
-    scan --quiet "docker-archive:/sbom/$1.tar" -o "spdx-json=/sbom/$1.spdx.json"
+    scan --quiet "docker-archive:/sbom/$1.tar" -o "spdx-json=/sbom/$1.spdx.json" -o "syft-json=/sbom/$1.syft.json"
   rm "$out/$1.tar"
 }
 
 look() {
   docker run --rm -v "$out:/sbom:ro" -v "$PWD/.grype.yaml:/.grype.yaml:ro" -v pulli-grype:/cache \
-    -e GRYPE_DB_CACHE_DIR=/cache "$grype" --quiet "${@:2}" "sbom:/sbom/$1.spdx.json"
+    -e GRYPE_DB_CACHE_DIR=/cache "$grype" --quiet "${@:2}" "sbom:/sbom/$1.syft.json"
 }
 
 judge() {
   echo "== $1: every known hole, by severity"
-  look "$1" --sort-by severity | head -40
+  look "$1" --show-suppressed --sort-by severity | head -40
   echo "== $1: high or critical, with a fix that is not installed"
   look "$1" --only-fixed --fail-on high
 }

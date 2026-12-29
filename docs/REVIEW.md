@@ -16,6 +16,7 @@ Weaknesses found by using Pulli as its three users: an engineer, a review panel 
 | 6 | The model step showed only a counter for minutes | Waiting for real runs | After 20 seconds the page says why it can take minutes |
 | 7 | The live page did not come back after the API had stopped | Stopping the API during a run | It connects again and continues from the last event |
 | 8 | A closed line said that the stack may pass the gate, and there is no gate yet | Reading the page as a panel member | It says what is proven instead |
+| 9 | The web image held npm, with 17 serious known holes, and Pulli never uses it | The image scan in CI | npm is not in the image any more |
 
 ### Still open
 
@@ -26,4 +27,5 @@ Weaknesses found by using Pulli as its three users: an engineer, a review panel 
 | 3 | A request that names who may read the files, such as another account, is not tracked as a requirement | Phase 2 |
 | 4 | A bucket that receives S3 access logs cannot use a KMS key as its default, and Pulli does not ask about that | Phase 2 |
 | 5 | A fault in our own tools during validation is reported as a fault in the code | Phase 2 |
-| 6 | The grain on the line is an SVG filter, not the WebGL layer from the spec | Phase 8, with the landing page |
+| 6 | Terraform, its providers and Conftest are built with an older Go that has known holes. No newer releases exist yet. The sandbox has no network | Take new releases when they come |
+| 7 | The grain on the line is an SVG filter, not the WebGL layer from the spec | Phase 8, with the landing page |

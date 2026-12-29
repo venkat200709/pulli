@@ -2,7 +2,8 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 
 const logs = "A private bucket for app logs, deleted after 90 days";
-const files = "A private bucket for build files, deleted after 30 days";
+const invoices =
+  "A bucket for customer invoices that keeps old versions and that nobody outside the account can read";
 
 let complaints: string[] = [];
 
@@ -60,12 +61,13 @@ test("a new user goes from request to closed line with the keyboard alone", asyn
 
 test("a repair round shows what was open, what changed and what closed", async ({ page }) => {
   test.setTimeout(300_000);
-  await ask(page, files);
+  await ask(page, invoices);
   await expect(page.getByRole("tab", { name: "Round 1, all hold" })).toBeVisible({ timeout: 240_000 });
   await expect(page.getByText(/^Closed by round 1/).first()).toBeVisible();
   await page.getByRole("tab", { name: /^First draft, \d open$/ }).click();
   await openChecks(page);
   await expect(page.getByRole("heading", { name: /^\d of 4 checks (is|are) open$/ })).toBeVisible();
+  await expect(page.getByText("does not keep old versions of its objects")).toBeVisible();
   await accessible(page);
 });
 

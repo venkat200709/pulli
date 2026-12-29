@@ -14,4 +14,4 @@ Date: 29 December 2026. Status: accepted.
 | The wordmark is an outline | The Tamil font is 196 KB, and the mark is the only Tamil on the first page | Nothing planned |
 | Colours in code are paler than the three state colours | Amber, teal and pink mean open, holds and repairing. Code must not look like a state | Nothing planned |
 | On a phone the border becomes a strip that stays at the top | The state of the line must be visible while reading the code | A better idea from someone who uses it |
-| Browser tests replay recorded model answers | The model takes minutes on a CPU. One draft is weakened by hand, and says so, because the model has not yet written a bad one for storage. Its repair is a real answer | A recorded draft that fails by itself |
+| Browser tests replay recorded model answers | The model takes minutes on a CPU. Every answer is one that the model gave, the draft that needs a repair included | A model fast enough for CI |

@@ -3,6 +3,7 @@ from collections.abc import Awaitable, Callable, Iterable
 from pulli import hcl
 from pulli.events import ModelUse
 from pulli.intent import IntentSpec, Required
+from pulli.jobs import Loss
 from pulli.library import Library
 from pulli.models.base import Model, Prompt
 from pulli.plan import without_index
@@ -36,10 +37,13 @@ def _described(intent: IntentSpec, resource: Required) -> str:
     return f"- {resource.address}: {quoted(resource.purpose)}." + (f" It must {jobs}." if jobs else "")
 
 
-def _job_patterns(library: Library, intent: IntentSpec, resources: Iterable[Required]) -> list[str]:
+def _job_patterns(library: Library, intent: IntentSpec, lost: tuple[Loss, ...] | None = None) -> list[str]:
+    needed = {(loss.resource, loss.job) for loss in lost or ()}
     found: dict[str, str] = {}
-    for resource in resources:
+    for resource in intent.resources:
         for job in intent.jobs(resource):
+            if lost is not None and not needed & {(resource.address, job.kind), (resource.address, "exists")}:
+                continue
             pattern = library.job_snippet(job.kind, resource.name)
             days = getattr(job, "days", None)
             pattern = pattern.replace("days = 30", f"days = {days}") if days else pattern
@@ -56,7 +60,7 @@ def generation_prompt(library: Library, state: RunState) -> Prompt:
         "Required resources:\n" + "\n".join(_described(intent, item) for item in intent.resources),
         "Controls that every bucket must meet, each with a pattern to follow:",
         *_records(library, (item.control for item in state.records), state.benchmark, name),
-        *_job_patterns(library, intent, intent.resources),
+        *_job_patterns(library, intent),
     ]
     return prompt("generate", "\n\n".join(parts))
 
@@ -126,7 +130,7 @@ def _invalid_parts(library: Library, state: RunState, to_fix: dict[str, list[str
     name = intent.resources[0].name
     patterns = [
         *_records(library, (item.control for item in state.records), state.benchmark, name),
-        *_job_patterns(library, intent, intent.resources),
+        *_job_patterns(library, intent),
     ]
     kinds = dict.fromkeys(block.address.split(".")[0] for block in broken if block.kind == "resource")
     fitting = ([text for text in patterns if f'resource "{kind}"' in text] for kind in kinds)
@@ -157,8 +161,7 @@ def repair_prompt(library: Library, state: RunState) -> Prompt:
             parts.append("Problems:\n" + "\n".join(f"- {text}" for text in texts))
             slugs = [slug for dot, slug in open_dots.items() if dot.endswith(f"@{resource}")]
             parts += _records(library, slugs, state.benchmark, name)
-        lost = {loss.resource for loss in standing.judged.losses}
-        parts += _job_patterns(library, intent, (item for item in intent.resources if item.address in lost))
+        parts += _job_patterns(library, intent, standing.judged.losses)
     rejected = [reason.message for item in state.rounds if item.accepted is False for reason in item.reasons]
     if rejected:
         parts.append("Earlier repairs were rejected for these reasons:\n" + "\n".join(f"- {text}" for text in rejected))

@@ -46,7 +46,7 @@ A new workspace starts empty: start `dockerd`, then run `scripts/build-images.sh
 | `pnpm types`, in `apps/web` | Writes the API types again after `uv run python -m pulli.api.export openapi.json` in `apps/api` |
 | `uv run pytest -m "not sandbox"`, in `apps/api` | Tests without Docker. They need Postgres on port 55432, password `pulli` |
 | `uv run pytest -m sandbox`, in `apps/api` | Tests with the real tools in the sandbox |
-| `python tests/recorded/ollama.py --record-from http://127.0.0.1:11434`, in `apps/api` | Records new model answers. Needed after a change to a prompt or a control pattern |
+| `uv run python -m tests.recorded.again http://127.0.0.1:11434`, in `apps/api` | Runs every recorded request again, asks the model only where a prompt changed, and removes answers nobody uses. About 20 minutes for all |
 | `scripts/scan.sh` | Lists what the images contain and looks for known holes |
 | `scripts/sandbox.sh check <folder>` | Plans and checks one stack, prints JSON |
 

@@ -12,6 +12,8 @@ Date: 29 December 2026. Status: accepted.
 | Syft lists what each image contains and Grype checks that list. Both run by digest. Syft has no network and Grype never sees the code | A scanner sees everything, so it is a target itself. The official Trivy releases and actions were replaced with malicious ones in March 2026 | Nothing planned |
 | The scan covers the runner, sandbox and web images | The runner image is the API and worker image plus the Docker client, so scanning both would say everything twice | Images that differ more |
 | CI fails on a high or critical hole that has a fix. Holes without a fix are printed | A check that nobody can turn green gets ignored | Nothing planned |
+| The web image holds Node without npm | The page needs no package manager, and npm brought 17 serious holes with it | Nothing planned |
+| Holes inside Terraform, its providers and Conftest are printed but do not fail CI. Everything else in the sandbox does | They are the newest official releases, built with an older Go. The holes are in Go's network code. The sandbox has no network, except to the emulator, and is thrown away after each check | New releases. Take them, and look at this list again |
 | Images are not signed yet | They are not published yet, so there is nothing to verify | Phase 8 |
 
 ## Known holes without a fix

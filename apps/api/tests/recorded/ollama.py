@@ -47,7 +47,7 @@ class Recorded(BaseHTTPRequestHandler):
         path = ANSWERS / f"{key_of(body)}.json"
         if not path.exists():
             if not self.upstream:
-                message = f"no recorded answer for this prompt, {path.name}. Record it with tests/recorded/ollama.py"
+                message = f"no recorded answer for this prompt, {path.name}. Record it with tests.recorded.again"
                 return self._send(500, json.dumps({"error": message}).encode())
             path.write_text(json.dumps(self._ask(body), indent=2) + "\n")
         self.used.add(path.name)
@@ -86,7 +86,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--port", type=int, default=11435)
     parser.add_argument("--host", default="127.0.0.1")
-    parser.add_argument("--record-from")
     parser.add_argument("--delay", type=float, default=0.0)
     given = parser.parse_args()
-    serve(given.port, given.record_from, given.delay, given.host).serve_forever()
+    serve(given.port, delay=given.delay, host=given.host).serve_forever()

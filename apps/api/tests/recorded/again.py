@@ -1,25 +1,20 @@
 import asyncio
-import json
 import sys
 import threading
 import time
-from collections.abc import AsyncIterator
 from dataclasses import replace
 
 from pulli import events as ev
 from pulli.assembly import tools
 from pulli.journal import MemoryJournal
-from pulli.models.base import Finished, Prompt
-from pulli.models.ollama import OPTIONS, Ollama
+from pulli.models.ollama import Ollama
 from pulli.pipeline import Pipeline, Tools
 from pulli.settings import Settings
-from tests.recorded.ollama import ANSWERS, Recorded, key_of, serve
+from tests.recorded.ollama import ANSWERS, Recorded, serve
 
 LOGS = "A private bucket for app logs, deleted after 90 days"
-WEAK = "A private bucket for build files, deleted after 30 days"
 REQUESTS = (
     LOGS,
-    WEAK,
     "Photos anyone can open",
     "A bucket for customer invoices that keeps old versions and that nobody outside the account can read",
     "Storage in Mumbai for patient scans, and a second bucket for the reports written about them",
@@ -27,23 +22,6 @@ REQUESTS = (
     "A private bucket for app logs, a web server, and a Postgres database for orders",
     "hello, how are you?",
 )
-BY_HAND = "A weak draft in place of the model answer, so that a repair round runs. The repair answer is recorded."
-
-
-class Weakened(Ollama):
-    async def stream(self, prompt: Prompt) -> AsyncIterator[str | Finished]:
-        if prompt.name == "generate" and WEAK in prompt.user:
-            self._keep_the_weak_draft(prompt)
-        async for piece in super().stream(prompt):
-            yield piece
-
-    def _keep_the_weak_draft(self, prompt: Prompt) -> None:
-        asked = {"model": self.model, "system": prompt.system, "prompt": prompt.user, "options": OPTIONS}
-        draft = (ANSWERS.parent / "weak_draft.tf").read_text()
-        answer = {"model": self.model, "digest": "", "prompt": prompt.user, "response": f"```hcl\n{draft}```"}
-        counts = {"done_reason": "stop", "prompt_eval_count": 0, "eval_count": 0, "total_duration": 0}
-        text = json.dumps({"written_by_hand": BY_HAND, **answer, **counts}, indent=2)
-        (ANSWERS / f"{key_of(asked)}.json").write_text(text + "\n")
 
 
 async def run(given: Tools, first: ev.RunCreated) -> MemoryJournal:
@@ -63,7 +41,7 @@ async def main(upstream: str) -> None:
     server = serve(0, upstream)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     settings = Settings()
-    given = replace(tools(settings), model=Weakened(f"http://127.0.0.1:{server.server_port}", settings.model))
+    given = replace(tools(settings), model=Ollama(f"http://127.0.0.1:{server.server_port}", settings.model))
     benchmark = given.library.default_benchmark
     for request in REQUESTS:
         journal = await run(given, ev.RunCreated(request=request, benchmark=benchmark))

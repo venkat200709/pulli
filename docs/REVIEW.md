@@ -2,6 +2,23 @@
 
 Weaknesses found by using Pulli as its three users: an engineer, a review panel and a recruiter. Worst first. Each entry says what was seen, not what was expected.
 
+## Phase 4, 29 December 2026
+
+The benchmark asked the same model 70 requests in four ways. Only the answers to the 30 open ones were read to improve Pulli.
+
+### Found and fixed
+
+| # | What was wrong | How it was seen | What changed |
+|---|---|---|---|
+| 1 | Pulli passed over a detail in 8 of 30 requests and then said that nothing was missing: two servers became one, and a key's alias, a move to Glacier, two public subnets, a network without the internet, a read replica and the address range of an office were lost | Holding each open request against its plan | Counts, names and periods come from the words of the request, five of these are built, and the page lists the others as left out |
+| 2 | A key for our account and one other was written wrong. The repair took the other account out, and nothing noticed | Reading the answer to the repair | The account is a job of the key, proven in every round |
+| 3 | "A developers group that can read and write in the bucket" became a bucket without a group, in three of three runs | The first drafts of the open requests | A group or role that the model overlooks is built all the same. The bucket belongs to somebody already and is not built again |
+| 4 | An error that shows only once values are known ended the run as a fault of the tools | The first pass | It counts as a fault of the code, and the repair gets it |
+| 5 | Good code with `random_pet` or `random_shuffle` failed, because the stand-in values had underscores and empty lists | The same | Stand-in values have the form of real ones |
+| 6 | A strict hosted model refused every request, because the form did not forbid extra fields | The first call to Groq | The form says so |
+| 7 | An encrypted audit trail got a second key that nothing used, and every key was described as "Encrypts the signing data" | Reading the drafts as an engineer | The trail has its own key, and the description names what the key is for |
+| 8 | With one more entry the menu was one pixel wider than a phone, and "Left out" broke into two lines | Screenshots at 390 pixels | Both fit |
+
 ## Phase 3, 29 December 2026
 
 Pulli got Terraform that it had not written, and the pages were read at 390, 820 and 1440 pixels in both themes.

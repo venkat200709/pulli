@@ -15,6 +15,7 @@
   "dependencies": {
     "@base-ui/react": "^1.10.0",
     "@codemirror/language": "^6.13.1",
+    "@codemirror/merge": "^6.13.0",
     "@codemirror/state": "^6.7.6",
     "@codemirror/view": "^6.44.5",
     "@fontsource-variable/anek-latin": "^6.0.1",
@@ -22,6 +23,10 @@
     "@fontsource-variable/martian-mono": "^6.0.2",
     "@lezer/highlight": "^1.2.5",
     "@pulli/kolam": "workspace:*",
+    "@tanstack/react-query": "^5.109.0",
+    "@xyflow/react": "^13.1.0",
+    "elkjs": "^0.12.2",
+    "motion": "^15.0.3",
     "next": "16.5.3",
     "react": "19.3.1",
     "react-dom": "19.3.1"

@@ -1,75 +1,34 @@
 "use client";
 
-import { HighlightStyle, StreamLanguage, syntaxHighlighting } from "@codemirror/language";
-import { type Extension, RangeSetBuilder, StateEffect, StateField } from "@codemirror/state";
+import { RangeSetBuilder, StateEffect, StateField } from "@codemirror/state";
 import {
   Decoration,
   type DecorationSet,
   EditorView,
   GutterMarker,
   gutter,
-  lineNumbers,
   WidgetType,
 } from "@codemirror/view";
-import { tags } from "@lezer/highlight";
 import { useEffect, useRef } from "react";
 import type { LineMark } from "@/run/marks";
+import { readOnly } from "./editor";
 
 type Marks = {
   marks: LineMark[];
   changed: Set<number>;
   chosen: Set<number>;
+  current: string | null;
   onChoose: (dot: string) => void;
 };
 
 const setMarks = StateEffect.define<Marks>();
-const none: Marks = { marks: [], changed: new Set(), chosen: new Set(), onChoose: () => {} };
+const none: Marks = { marks: [], changed: new Set(), chosen: new Set(), current: null, onChoose: () => {} };
 const marksField = StateField.define<Marks>({
   create: () => none,
   update: (value, change) => change.effects.find((effect) => effect.is(setMarks))?.value ?? value,
 });
 
-const hcl = StreamLanguage.define<{ block: boolean }>({
-  startState: () => ({ block: false }),
-  token(stream, state) {
-    if (state.block) {
-      if (stream.skipTo("*/")) {
-        stream.match("*/");
-        state.block = false;
-      } else stream.skipToEnd();
-      return "comment";
-    }
-    if (stream.eatSpace()) return null;
-    if (stream.match("/*")) {
-      state.block = true;
-      return "comment";
-    }
-    if (stream.match(/^(#|\/\/).*/)) return "comment";
-    if (stream.match(/^"(?:[^"\\]|\\.)*"?/)) return "string";
-    if (stream.match(/^\d+(\.\d+)?\b/)) return "number";
-    if (stream.match(/^(true|false|null)\b/)) return "atom";
-    if (stream.match(/^(resource|data|locals|variable|output|provider|terraform|module)\b/)) return "keyword";
-    if (stream.match(/^[A-Za-z_][\w-]*/)) return "variableName";
-    stream.next();
-    return null;
-  },
-});
-
-const colours = HighlightStyle.define([
-  { tag: tags.keyword, color: "var(--code-word)" },
-  { tag: tags.string, color: "var(--code-string)" },
-  { tag: [tags.number, tags.atom], color: "var(--code-value)" },
-  { tag: tags.comment, color: "var(--muted)" },
-]);
-
 const look = EditorView.theme({
-  "&": { backgroundColor: "transparent", color: "var(--text)", fontSize: "15px" },
-  "&.cm-focused": { outline: "2px solid var(--text)", outlineOffset: "-2px" },
-  ".cm-scroller": { fontFamily: "var(--font-mono)", fontStretch: "87%", lineHeight: "25px" },
-  ".cm-content": { padding: "24px 0" },
-  ".cm-line": { padding: "0 24px 0 12px" },
-  ".cm-gutters": { backgroundColor: "var(--body-deep)", color: "var(--muted)", border: "none" },
-  ".cm-lineNumbers .cm-gutterElement": { padding: "0 4px 0 0", minWidth: "36px" },
   ".cm-dots": { width: "36px" },
   ".cm-dots .cm-gutterElement": {
     display: "flex",
@@ -103,8 +62,10 @@ class Dot extends GutterMarker {
       holds ? "background:var(--holds)" : "border:2px solid var(--open)"
     }`;
     dot.addEventListener("click", () => {
-      const first = this.mark.dots[0];
-      if (first) view.state.field(marksField).onChoose(first);
+      const { onChoose, current } = view.state.field(marksField);
+      const { dots } = this.mark;
+      const following = dots[(dots.indexOf(current ?? "") + 1) % dots.length];
+      if (following) onChoose(following);
     });
     return dot;
   }
@@ -156,29 +117,13 @@ const decorations = EditorView.decorations.compute([marksField, "doc"], (state):
 
 type Props = { code: string; label: string } & Marks;
 
-export default function CodeView({ code, label, marks, changed, chosen, onChoose }: Props) {
+export default function CodeView({ code, label, marks, changed, chosen, current, onChoose }: Props) {
   const home = useRef<HTMLDivElement>(null);
   const editor = useRef<EditorView>(null);
 
   useEffect(() => {
-    const extensions: Extension[] = [
-      EditorView.cspNonce.of(document.querySelector<HTMLScriptElement>("script[nonce]")?.nonce ?? ""),
-      EditorView.editable.of(false),
-      EditorView.contentAttributes.of({
-        tabindex: "0",
-        role: "textbox",
-        "aria-readonly": "true",
-        "aria-multiline": "true",
-      }),
-      marksField,
-      dotGutter,
-      lineNumbers(),
-      hcl,
-      syntaxHighlighting(colours),
-      decorations,
-      look,
-    ];
     if (!home.current) return;
+    const extensions = [marksField, dotGutter, readOnly("main.tf"), decorations, look];
     const made = new EditorView({ extensions, parent: home.current });
     editor.current = made;
     return () => made.destroy();
@@ -202,8 +147,8 @@ export default function CodeView({ code, label, marks, changed, chosen, onChoose
   }, [label]);
 
   useEffect(() => {
-    editor.current?.dispatch({ effects: setMarks.of({ marks, changed, chosen, onChoose }) });
-  }, [marks, changed, chosen, onChoose]);
+    editor.current?.dispatch({ effects: setMarks.of({ marks, changed, chosen, current, onChoose }) });
+  }, [marks, changed, chosen, current, onChoose]);
 
   useEffect(() => {
     const view = editor.current;

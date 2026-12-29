@@ -18,5 +18,5 @@ export default async function Page({ params }: Props) {
   const { id } = await params;
   const [events, library] = await Promise.all([log(id), readLibrary()]);
   if (!events || !library) notFound();
-  return <Studio key={id} id={id} log={events} library={library} />;
+  return <Studio key={id} id={id} home={`runs/${id}`} log={events} library={library} />;
 }

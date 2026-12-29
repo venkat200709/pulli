@@ -2,6 +2,7 @@ import type {
   Advice,
   Dot,
   DotResult,
+  Given,
   Intent,
   Judged,
   Outside,
@@ -35,6 +36,8 @@ export type RunView = {
   seq: number;
   request: string;
   benchmark: string;
+  given: Given | null;
+  parent: string | null;
   intent: Intent | null;
   question: Question | null;
   outside: Outside | null;
@@ -55,6 +58,8 @@ export function empty(id: string): RunView {
     seq: 0,
     request: "",
     benchmark: "",
+    given: null,
+    parent: null,
     intent: null,
     question: null,
     outside: null,
@@ -115,8 +120,17 @@ function settle(view: RunView, payload: Of<"round.settled">): RunView {
 function apply(view: RunView, payload: Payload, at: string): RunView {
   switch (payload.type) {
     case "run.created": {
-      const { request, benchmark, intent } = payload;
-      return { ...view, request, benchmark, intent: intent ?? null, started: at };
+      const { request, benchmark, intent, given, parent } = payload;
+      const created = {
+        ...view,
+        request,
+        benchmark,
+        given: given ?? null,
+        parent: parent ?? null,
+        intent: intent ?? null,
+        started: at,
+      };
+      return given ? inRound(begin(created, 0), 0, () => ({ code: given.code })) : created;
     }
     case "stage.started":
       return { ...view, stage: { name: payload.stage, round: payload.round, at } };
@@ -214,19 +228,23 @@ export function headline(dots: Shown[], missing: Loss[]): string {
   return `${count("open")} of ${total} checks ${count("open") === 1 ? "is" : "are"} open`;
 }
 
-export function roundName(number: number): string {
-  return number ? `Round ${number}` : "First draft";
+export function roundName(number: number, given?: Given | null): string {
+  if (number) return `Round ${number}`;
+  return given ? "As given" : "First draft";
 }
 
 export function roundNote(round: Round): string {
   if (round.accepted === false) return "rejected";
-  if (round.problems.some((problem) => problem.stage === "screen")) return "refused";
+  if (refused(round)) return "refused";
   if (round.problems.length) return "did not validate";
   if (!round.judged) return "";
   const open = round.judged.dots.filter((dot) => dot.state === "open").length;
   if (open) return `${open} open`;
   return round.judged.losses.length ? `${parts(round.judged.losses.length)} missing` : "all hold";
 }
+
+export const refused = (round: Round | undefined) =>
+  round?.problems.some((problem) => problem.stage === "screen") ?? false;
 
 export function closedBy(view: RunView, round: Round): Set<string> {
   if (!round.number || !round.judged || round.accepted === false) return new Set();

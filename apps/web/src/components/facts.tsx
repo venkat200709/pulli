@@ -2,8 +2,9 @@
 
 import { Popover } from "@base-ui/react/popover";
 import { type FormEvent, type ReactNode, useState } from "react";
-import type { Intent, Part } from "@/api/client";
-import { Button } from "./button";
+import type { Given, Intent, Part } from "@/api/client";
+import { Button, field } from "./button";
+import { kindWord } from "./kinds";
 
 const regions = {
   "us-east-1": "N. Virginia",
@@ -25,18 +26,17 @@ const regions = {
   "ap-northeast-2": "Seoul",
 } as Record<string, string>;
 
-const field = "mt-1 block w-full rounded border border-rule bg-body px-3 py-2 text-text";
-
 type FactProps = {
   name: string;
   value: string;
   because: string | undefined;
   said?: true;
-  onSave?: (form: FormData) => void;
+  onSave?: ((form: FormData) => void) | undefined;
   children?: ReactNode;
+  extra?: ReactNode;
 };
 
-function Fact({ name, value, because, said, onSave, children }: FactProps) {
+function Fact({ name, value, because, said, onSave, children, extra }: FactProps) {
   const [open, setOpen] = useState(false);
   const save = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -59,6 +59,7 @@ function Fact({ name, value, because, said, onSave, children }: FactProps) {
             <Popover.Description className="mt-1 text-small text-muted">
               {because ?? "This comes from your request."}
             </Popover.Description>
+            {extra}
             {onSave && (
               <form onSubmit={save} className="mt-3 space-y-4">
                 {children}
@@ -78,15 +79,15 @@ type PickProps = Omit<FactProps, "children" | "onSave"> & {
   label: string;
   options: Options;
   chosen: string;
-  onPick: (option: string) => void;
+  onPick: ((option: string) => void) | undefined;
 };
 
 function Pick({ label, options, chosen, onPick, ...fact }: PickProps) {
   return (
-    <Fact {...fact} onSave={(form) => onPick(String(form.get("option")))}>
+    <Fact {...fact} onSave={onPick && ((form) => onPick(String(form.get("option"))))}>
       <label className="block text-small">
         {label}
-        <select name="option" defaultValue={chosen} className={field}>
+        <select name="option" defaultValue={chosen} className={`mt-1 ${field}`}>
           {Object.entries(options).map(([id, text]) => (
             <option key={id} value={id}>
               {text}
@@ -98,18 +99,44 @@ function Pick({ label, options, chosen, onPick, ...fact }: PickProps) {
   );
 }
 
-const kinds: Record<Part["type"], string> = {
-  aws_s3_bucket: "bucket",
-  aws_cloudtrail: "audit trail",
-  aws_db_instance: "database",
-  aws_efs_file_system: "shared folder",
-  aws_instance: "server",
-  aws_vpc: "network",
-  aws_kms_key: "encryption key",
-  aws_iam_role: "role",
-  aws_iam_group: "group",
-  aws_iam_account_password_policy: "password rules",
+type SeveralProps = Omit<FactProps, "children" | "onSave" | "value"> & {
+  label: string;
+  options: string[];
+  chosen: string[];
+  none: string;
+  least?: number;
+  onPick: ((options: string[]) => void) | undefined;
 };
+
+function Several({ label, options, chosen, none, least = 0, onPick, ...fact }: SeveralProps) {
+  const [picked, setPicked] = useState(chosen);
+  const mark = (option: string, on: boolean) =>
+    setPicked(options.filter((item) => (item === option ? on : picked.includes(item))));
+  return (
+    <Fact
+      {...fact}
+      value={chosen.join(" and ") || none}
+      onSave={onPick && picked.length >= least ? () => onPick(picked) : undefined}
+      extra={
+        <fieldset className="mt-3 text-small" disabled={!onPick}>
+          <legend>{label}</legend>
+          {options.map((option) => (
+            <label key={option} className="mt-2 flex items-center gap-2.5">
+              <input
+                type="checkbox"
+                checked={picked.includes(option)}
+                onChange={(event) => mark(option, event.target.checked)}
+                className="tick size-4"
+              />
+              <span className="code text-[13px]">{option}</span>
+            </label>
+          ))}
+        </fieldset>
+      }
+    />
+  );
+}
+
 const engines = { postgres: "PostgreSQL", mysql: "MySQL", mariadb: "MariaDB" };
 const stores = ["aws_s3_bucket", "aws_db_instance", "aws_efs_file_system"];
 
@@ -123,8 +150,9 @@ function versionsKept({ keeps_versions, expires_after_days }: Kept): string {
 type PartProps<P extends Part> = {
   part: P;
   servers: string[];
+  buckets: string[];
   because: (name: string) => string | undefined;
-  onChange: (name: string, change: Partial<P>) => void;
+  onChange: ((name: string, change: Partial<P>) => void) | undefined;
 };
 
 function KeptFacts({ part, because, onChange }: PartProps<Kept>) {
@@ -138,28 +166,54 @@ function KeptFacts({ part, because, onChange }: PartProps<Kept>) {
         label="When a file is replaced or deleted"
         options={{ yes: "Keep the old version", no: "Do not keep it" }}
         chosen={part.keeps_versions ? "yes" : "no"}
-        onPick={(option) => onChange("keeps_versions", { keeps_versions: option === "yes" })}
+        onPick={onChange && ((option) => onChange("keeps_versions", { keeps_versions: option === "yes" }))}
       />
       <Fact
         name="Files"
         value={days ? `deleted after ${days} days` : "never deleted"}
         because={because("expires_after_days")}
-        onSave={(form) =>
-          onChange("expires_after_days", { expires_after_days: Number(form.get("days")) || null })
+        onSave={
+          onChange &&
+          ((form) => onChange("expires_after_days", { expires_after_days: Number(form.get("days")) || null }))
         }
       >
         <label className="block text-small">
           Days until a file is deleted. Leave it empty to keep files
-          <input name="days" type="number" min={1} max={36500} defaultValue={days ?? ""} className={field} />
+          <input
+            name="days"
+            type="number"
+            min={1}
+            max={36500}
+            defaultValue={days ?? ""}
+            className={`mt-1 ${field}`}
+          />
         </label>
       </Fact>
     </>
   );
 }
 
-function PartFacts({ part, servers, because, onChange }: PartProps<Part>) {
-  const shared = { servers, because, onChange };
-  const reached = servers.length ? servers.join(" and ") : "its network";
+type Reached = Extract<Part, { type: "aws_db_instance" | "aws_efs_file_system" }>;
+
+function ReachedFact({ part, servers, because, onChange }: PartProps<Reached>) {
+  if (servers.length < 2)
+    return <Fact name="Reached from" value={servers[0] ?? "its network"} because={undefined} />;
+  return (
+    <Several
+      name="Reached from"
+      because={because("reached_by")}
+      label="Servers that may connect"
+      options={servers}
+      chosen={part.reached_by ?? servers}
+      none="nothing"
+      least={1}
+      onPick={onChange && ((reached_by) => onChange("reached_by", { reached_by }))}
+    />
+  );
+}
+
+function PartFacts({ part, servers, buckets, because, onChange }: PartProps<Part>) {
+  const shared = { servers, buckets, because, onChange };
   switch (part.type) {
     case "aws_s3_bucket":
       return (
@@ -191,48 +245,69 @@ function PartFacts({ part, servers, because, onChange }: PartProps<Part>) {
             label="Database engine"
             options={engines}
             chosen={part.engine ?? "postgres"}
-            onPick={(option) => onChange("engine", { engine: option as keyof typeof engines })}
+            onPick={onChange && ((option) => onChange("engine", { engine: option as keyof typeof engines }))}
           />
-          <Fact name="Reached from" value={reached} because={undefined} />
+          <ReachedFact part={part} {...shared} />
         </>
       );
     case "aws_efs_file_system":
-      return <Fact name="Reached from" value={reached} because={undefined} />;
+      return <ReachedFact part={part} {...shared} />;
     case "aws_instance":
       return (
-        <Pick
-          name="Reached from"
-          value={part.open_to_internet ? "the internet, port 443" : "nobody outside"}
-          because={because("open_to_internet")}
-          label="People on the internet"
-          options={{ no: "Cannot reach it", yes: "Can reach it over HTTPS" }}
-          chosen={part.open_to_internet ? "yes" : "no"}
-          onPick={(option) => onChange("open_to_internet", { open_to_internet: option === "yes" })}
-        />
+        <>
+          <Pick
+            name="Reached from"
+            value={part.open_to_internet ? "the internet, port 443" : "nobody outside"}
+            because={because("open_to_internet")}
+            label="People on the internet"
+            options={{ no: "Cannot reach it", yes: "Can reach it over HTTPS" }}
+            chosen={part.open_to_internet ? "yes" : "no"}
+            onPick={
+              onChange && ((option) => onChange("open_to_internet", { open_to_internet: option === "yes" }))
+            }
+          />
+          {buckets.length > 0 && (
+            <Several
+              name="Stores files in"
+              because={because("stores_in")}
+              label="Buckets it may read and write"
+              options={buckets}
+              chosen={part.stores_in ?? []}
+              none="no bucket"
+              onPick={onChange && ((stores_in) => onChange("stores_in", { stores_in }))}
+            />
+          )}
+        </>
       );
     default:
       return <Fact name="For" value={part.purpose} because={because("")} />;
   }
 }
 
-type Props = { intent: Intent; onRevise: (intent: Intent) => void };
+type Props = { intent: Intent; given: Given | null; onRevise: ((intent: Intent) => void) | undefined };
 
-export function Facts({ intent, onRevise }: Props) {
+export function Facts({ intent, given, onRevise }: Props) {
   const because = (name: string) => intent.assumptions?.find((item) => item.field === name)?.because;
-  const revise = (name: string, change: Partial<Intent>) =>
-    onRevise({
-      ...intent,
-      ...change,
-      assumptions: intent.assumptions?.filter((item) => item.field !== name) ?? [],
-    });
-  const change = (part: Part, name: string, given: Partial<Part>) =>
-    revise(`${part.name}.${name}`, {
-      resources: intent.resources.map((item) =>
-        item.name === part.name ? ({ ...item, ...given } as Part) : item,
-      ),
-    });
-  const servers = intent.resources.filter((part) => part.type === "aws_instance").map((part) => part.name);
+  const revise =
+    onRevise &&
+    ((name: string, change: Partial<Intent>) =>
+      onRevise({
+        ...intent,
+        ...change,
+        assumptions: intent.assumptions?.filter((item) => item.field !== name) ?? [],
+      }));
+  const change = (part: Part) =>
+    revise &&
+    ((name: string, given: Partial<Part>) =>
+      revise(`${part.name}.${name}`, {
+        resources: intent.resources.map((item) =>
+          item.name === part.name ? ({ ...item, ...given } as Part) : item,
+        ),
+      }));
+  const named = (type: Part["type"]) =>
+    intent.resources.filter((part) => part.type === type).map((part) => part.name);
   const several = intent.resources.length > 1;
+  const [all, setAll] = useState(false);
   return (
     <section
       aria-label="What Pulli understood"
@@ -246,8 +321,16 @@ export function Facts({ intent, onRevise }: Props) {
           label="Region"
           options={Object.fromEntries(Object.entries(regions).map(([id, place]) => [id, `${place}, ${id}`]))}
           chosen={intent.region}
-          onPick={(region) => revise("region", { region })}
+          onPick={revise && ((region) => revise("region", { region }))}
         />
+        {given?.settings && (
+          <Fact
+            name="Set aside"
+            value="provider and backend settings"
+            because="Pulli checks without your state or your account, so it puts its own settings in their place. Yours come back in the download."
+            said
+          />
+        )}
         {intent.resources.some((part) => stores.includes(part.type)) && (
           <Pick
             name="Data"
@@ -256,7 +339,9 @@ export function Facts({ intent, onRevise }: Props) {
             label="Confidential data gets its own encryption key"
             options={{ internal: "Internal", confidential: "Confidential" }}
             chosen={intent.sensitivity}
-            onPick={(option) => revise("sensitivity", { sensitivity: option as Intent["sensitivity"] })}
+            onPick={
+              revise && ((option) => revise("sensitivity", { sensitivity: option as Intent["sensitivity"] }))
+            }
           />
         )}
         {intent.resources.some((part) => part.type === "aws_s3_bucket" && !part.read_by?.length) && (
@@ -272,20 +357,34 @@ export function Facts({ intent, onRevise }: Props) {
         ) : null}
       </div>
       {intent.resources.map((part) => (
-        <div key={part.name} className="flex flex-wrap items-center sm:gap-2">
+        <div
+          key={part.name}
+          className={`flex flex-wrap items-center sm:gap-2 ${several && !all ? "max-sm:hidden" : ""}`}
+        >
           {several && (
             <span className="w-full pt-4 pb-2 text-muted sm:w-auto sm:p-0 sm:pr-2">
-              <span className="code text-[13px]">{part.name}</span>, {kinds[part.type]}
+              <span className="code text-[13px]">{part.name}</span>, {kindWord(part.type)}
             </span>
           )}
           <PartFacts
             part={part}
-            servers={servers}
+            servers={named("aws_instance")}
+            buckets={named("aws_s3_bucket")}
             because={(name) => because(name ? `${part.name}.${name}` : part.name)}
-            onChange={(name, given) => change(part, name, given)}
+            onChange={change(part)}
           />
         </div>
       ))}
+      {several && (
+        <button
+          type="button"
+          aria-expanded={all}
+          onClick={() => setAll(!all)}
+          className="w-full border-t border-rule py-2.5 text-left underline underline-offset-4 sm:hidden"
+        >
+          {all ? "Hide the parts" : `Show all ${intent.resources.length} parts`}
+        </button>
+      )}
     </section>
   );
 }

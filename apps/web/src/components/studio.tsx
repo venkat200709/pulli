@@ -1,26 +1,39 @@
 "use client";
 
-import { Tabs } from "@base-ui/react/tabs";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { type Intent, type Library, type Refusal, Refused, type RunEvent, send } from "@/api/client";
-import { changedLines } from "@/run/lines";
+import { changedLines, origins } from "@/run/lines";
 import { marksFor } from "@/run/marks";
+import { type Track, trackOf } from "@/run/replay";
 import { useRun } from "@/run/use-run";
-import { dotsIn, headline, missingIn, type Round, type RunView, roundName, roundNote } from "@/run/view";
-import { Button, primary } from "./button";
+import {
+  dotsIn,
+  headline,
+  type Loss,
+  missingIn,
+  type Round,
+  type RunView,
+  roundName,
+  type Shown,
+} from "@/run/view";
+import { Button, primary, quiet, textual } from "./button";
+import { type Command, useCommands } from "./commands";
 import { Evidence } from "./evidence";
 import { Facts } from "./facts";
 import { Frame } from "./frame";
 import { Kolam } from "./kolam";
 import { Notice } from "./notice";
 import { RequestBox } from "./request-box";
+import { Rounds, type Shows, viewsOf } from "./rounds";
+import { Share } from "./share";
 import { StateMark } from "./state-mark";
 import { Status } from "./status";
 
-const CodeView = dynamic(() => import("./code-view"), { ssr: false });
+const Replay = dynamic(() => import("./replay"), { ssr: false });
 const REJECTED_FOR = 1600;
+const CLOSING_FOR = 3200;
 
 const written = (round: Round) => round.code !== null || round.text !== "";
 
@@ -38,104 +51,87 @@ function useFollowed(view: RunView) {
   return { number: picked ?? shown, pick: setPicked };
 }
 
-function useClosing(view: RunView) {
-  const live = useRef(!view.ended);
+function useClosing(outcome: RunView["outcome"]) {
+  const before = useRef(outcome);
   const [closing, setClosing] = useState(false);
   useEffect(() => {
-    if (!live.current || view.outcome !== "closed") return;
-    live.current = false;
-    setClosing(true);
-    const timer = setTimeout(() => setClosing(false), 3200);
+    const was = before.current;
+    before.current = outcome;
+    setClosing(outcome === "closed" && was !== "closed");
+    const timer = setTimeout(() => setClosing(false), CLOSING_FOR);
     return () => clearTimeout(timer);
-  }, [view.outcome]);
+  }, [outcome]);
   return closing;
 }
 
-function Problems({ round }: { round: Round }) {
-  if (round.accepted === false)
-    return (
-      <Notice title={`${roundName(round.number)} was rejected`}>
-        <ul>
-          {round.reasons.slice(0, 4).map((reason) => (
-            <li key={reason}>{reason}</li>
-          ))}
-        </ul>
-        {round.reasons.length > 4 && <p>And {round.reasons.length - 4} more reasons</p>}
-      </Notice>
-    );
-  if (!round.problems.length) return null;
-  const screened = round.problems.some((problem) => problem.stage === "screen");
-  return (
-    <Notice
-      title={
-        screened
-          ? "This code was refused before any tool ran it"
-          : `${roundName(round.number)} did not validate`
-      }
-    >
-      <ul>
-        {round.problems.map((problem) => (
-          <li key={`${problem.line}${problem.summary}`}>
-            {problem.line ? `Line ${problem.line}: ` : ""}
-            {problem.summary}
-          </li>
-        ))}
-      </ul>
-    </Notice>
-  );
+function explain(view: RunView, dots: Shown[], missing: Loss[], open: number): string {
+  if (view.outside) return "Change the request to start a new run.";
+  if (view.outcome === "closed" && (open || missing.length))
+    return "This is an earlier draft. A later round closed the line.";
+  if (view.outcome === "closed" && view.intent?.left_out?.length)
+    return "Every check holds. What was left out stands with your request.";
+  if (view.outcome === "closed" && view.given)
+    return "Every check holds, and the stack still does what it did.";
+  if (view.outcome === "closed") return "Every check holds, and nothing you asked for is missing.";
+  if (view.outcome === "invalid") return "No check ran, because Terraform never got a plan.";
+  if (view.outcome === "open" && view.given && !view.given.repair)
+    return "This was only a check. Your code is as you sent it.";
+  if (view.outcome === "open") return "Three rounds are used up. The line stays open here.";
+  if (missing.length) return "The line closes when nothing is missing.";
+  if (dots.length && (open || dots.every((dot) => dot.state === "unproven")))
+    return `The line closes when all ${dots.length} hold.`;
+  if (view.given) return "The checks are chosen from what your code builds.";
+  return "The checks are chosen from your request before any code is written.";
 }
 
-function Ending({ view, onAgain }: { view: RunView; onAgain: () => void }) {
-  if (!view.outcome) return null;
-  const download = (
-    <a href={`/api/runs/${view.id}/evidence.zip`} className={primary}>
-      Download the evidence
-    </a>
-  );
-  if (view.outcome === "closed") return download;
-  return (
-    <>
-      {download}
-      <Button look="quiet" onClick={onAgain}>
-        Write it again
-      </Button>
-    </>
-  );
+function closeWords(open: number, missing: number): string {
+  if (!open) return missing === 1 ? "Add the missing part" : `Add the ${missing} missing parts`;
+  return open === 1 ? "Close the last one" : `Close the last ${open}`;
 }
 
-export function Studio({ id, log, library }: { id: string; log: RunEvent[]; library: Library }) {
+type Props = { id: string; home: string; log: RunEvent[]; library: Library; shared?: boolean };
+
+export function Studio({ id, home, log, library, shared }: Props) {
   const router = useRouter();
-  const { view, connected } = useRun(id, log);
+  const live = useRun(id, log, home);
+  const [track, setTrack] = useState<Track | null>(null);
+  const [seen, setSeen] = useState(0);
+  const view = track?.views[seen] ?? live.view;
+  const locked = shared || track !== null;
   const { number, pick } = useFollowed(view);
-  const closing = useClosing(view);
+  const closing = useClosing(view.outcome);
   const [request, setRequest] = useState(view.request);
   const [chosen, setChosen] = useState<string | null>(null);
   const [line, setLine] = useState<number | null>(null);
+  const [place, setPlace] = useState<string | null>(null);
+  const [shows, setShows] = useState<Shows>("code");
   const [refusal, setRefusal] = useState<Refusal | null>(null);
 
   const rounds = view.rounds.filter(written);
-  const round = rounds.find((item) => item.number === number);
+  const round = rounds.find((item) => item.number === number) ?? rounds.at(-1);
   const dots = useMemo(() => dotsIn(view, round), [view, round]);
-  const code = round?.code ?? round?.text ?? "";
   const base = round?.number ? view.rounds.find((item) => item.number === round.base)?.code : null;
   const changed = useMemo(
     () => (base && round?.code ? changedLines(base, round.code) : new Set<number>()),
     [base, round?.code],
   );
+  const from = useMemo(() => (round?.code ? origins(view.rounds, round) : []), [view.rounds, round]);
   const missing = missingIn(view, round);
   const marks = useMemo(() => marksFor(dots, round, view, changed), [dots, round, view, changed]);
   const lit = useMemo(() => {
     if (line) return new Set([line]);
-    const found = dots
-      .find((dot) => dot.id === chosen)
-      ?.evidence.flatMap((item) => (item.line ? [item.line] : []));
-    return new Set(found);
-  }, [chosen, dots, line]);
+    const lines = (items: { line?: number | null }[] | undefined) =>
+      items?.flatMap((item) => (item.line ? [item.line] : []));
+    if (round && !round.judged && round.problems.length) return new Set(lines(round.problems));
+    return new Set(lines(dots.find((dot) => dot.id === chosen)?.evidence));
+  }, [chosen, dots, line, round]);
 
   const choose = useCallback((dot: string | null) => {
     setLine(null);
+    setPlace(null);
     setChosen(dot);
   }, []);
+  const seek = useCallback((index: number) => setSeen(index), []);
   const attempt = async (work: () => Promise<string>, go = true) => {
     setRefusal(null);
     try {
@@ -148,29 +144,76 @@ export function Studio({ id, log, library }: { id: string; log: RunEvent[]; libr
   };
   const revise = (intent: Intent) => attempt(() => send(`runs/${id}/revise`, { intent }));
   const rerun = () => attempt(() => send("runs", { request, benchmark: view.benchmark }));
+  const repair = () => attempt(() => send(`runs/${id}/repair`));
   const answer = (question: string, choice: string) =>
     attempt(() => send(`runs/${id}/answer`, { question, choice }), false);
+  const replay = () => {
+    pick(null);
+    choose(null);
+    setShows("code");
+    setSeen(0);
+    setTrack(trackOf(id, live.events.current));
+  };
+  const showLine = (at: number) => {
+    setShows("code");
+    setLine(at);
+  };
+  const showPlace = (address: string) => {
+    const found = dots.filter((dot) => dot.resource === address);
+    choose((found.find((dot) => dot.state === "open") ?? found[0])?.id ?? null);
+    setPlace(address);
+  };
 
-  const edited = request.trim() !== view.request;
+  const edited = !locked && !view.given && request.trim() !== view.request;
   const said = view.outside ? "No checks to run" : headline(dots, missing);
   const open = dots.filter((dot) => dot.state === "open").length;
-  const waiting = dots.length > 0 && dots.every((dot) => dot.state === "unproven");
-  const explained = (() => {
-    if (view.outside) return "Change the request to start a new run.";
-    if (view.outcome === "closed" && (open || missing.length))
-      return "This is an earlier draft. A later round closed the line.";
-    if (view.outcome === "closed" && view.intent?.left_out?.length)
-      return "Every check holds. What was left out stands with your request.";
-    if (view.outcome === "closed") return "Every check holds, and nothing you asked for is missing.";
-    if (view.outcome === "open") return "Three rounds are used up. The line stays open here.";
-    if (missing.length) return "The line closes when nothing is missing.";
-    if (waiting || open) return `The line closes when all ${dots.length} hold.`;
-    return "The checks are chosen from your request before any code is written.";
-  })();
+  const standing = view.rounds.find((item) => item.number === view.current);
+  const left = dotsIn(view, standing).filter((dot) => dot.state === "open").length;
+  const lost = missingIn(view, standing).length;
+  const repairable = view.outcome === "open" && left + lost > 0;
+  const change = locked ? null : `/check?from=${id}`;
+  const evidence = `/api/${home}/evidence.zip`;
+
+  const commands: Command[] = [];
+  if (!track && view.ended && rounds.length) commands.push({ name: "Replay this run", run: replay });
+  if (track) commands.push({ name: "End the replay", run: () => setTrack(null) });
+  if (view.proven && !track)
+    commands.push({ name: "Download the evidence", run: () => location.assign(evidence) });
+  if (repairable && !locked) commands.push({ name: closeWords(left, lost), run: repair });
+  for (const item of viewsOf(rounds, round))
+    if (item !== shows) commands.push({ name: `Show the ${item}`, run: () => setShows(item) });
+  if (rounds.length > 1)
+    for (const item of rounds)
+      if (item !== round)
+        commands.push({ name: `Show ${roundName(item.number, view.given)}`, run: () => pick(item.number) });
+  useCommands(commands);
+
+  const actions = (
+    <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+      <Status view={view} connected={live.connected} replayed={track !== null} />
+      {!track && repairable && !shared && <Button onClick={repair}>{closeWords(left, lost)}</Button>}
+      {!track && view.proven && (
+        <a href={evidence} className={repairable && !shared ? quiet : primary}>
+          Download the evidence
+        </a>
+      )}
+      {!track && view.outcome === "open" && !view.given && !shared && (
+        <Button look="quiet" onClick={() => view.intent && revise(view.intent)}>
+          Write it again
+        </Button>
+      )}
+      {!track && view.ended && rounds.length > 0 && (
+        <button type="button" onClick={replay} className={`${textual} underline`}>
+          Replay
+        </button>
+      )}
+      {!locked && <Share run={id} />}
+    </div>
+  );
 
   return (
     <Frame
-      startOver
+      shared={shared ?? false}
       closing={closing}
       strip={{
         drawing: dots.length ? <Kolam small run={id} dots={dots} /> : null,
@@ -182,7 +225,7 @@ export function Studio({ id, log, library }: { id: string; log: RunEvent[]; libr
             <span>
               Run <span className="code text-[14px]">{id}</span>
             </span>
-            <span>{round && roundName(round.number)}</span>
+            <span>{round && roundName(round.number, view.given)}</span>
           </p>
           {dots.length > 0 && (
             <div className="py-8 wide:py-10">
@@ -190,13 +233,13 @@ export function Studio({ id, log, library }: { id: string; log: RunEvent[]; libr
             </div>
           )}
           <div className={dots.length ? "" : "pt-10"}>
-            <h2 aria-live="polite" className="wide text-title">
+            <h2 aria-live={track ? "off" : "polite"} className="wide text-title">
               {said}
             </h2>
-            <p className="mt-1 mb-6 text-muted">{explained}</p>
+            <p className="mt-1 mb-6 text-muted">{explain(view, dots, missing, open)}</p>
           </div>
           {missing.length > 0 && (
-            <ul aria-label="Missing from your request" className="mb-6 space-y-2">
+            <ul aria-label="Missing from the stack" className="mb-6 space-y-2">
               {missing.map((loss) => (
                 <li key={`${loss.resource} ${loss.job}`} className="grid grid-cols-[auto_1fr] gap-x-3">
                   <span className="pt-1">
@@ -220,15 +263,24 @@ export function Studio({ id, log, library }: { id: string; log: RunEvent[]; libr
               benchmark={view.benchmark}
               chosen={chosen}
               onChoose={choose}
-              onLine={setLine}
+              onLine={showLine}
+              from={(at) => `from ${roundName(from[at - 1] ?? 0, view.given).toLowerCase()}`}
             />
           )}
         </>
       }
     >
       <div className="px-5 sm:px-8 wide:px-14">
-        <h1 className="sr-only">{view.request}</h1>
-        <RequestBox value={request} onChange={setRequest} onSend={() => edited && rerun()} />
+        {locked || view.given ? (
+          <h1 className="wide max-w-[24ch] text-large break-words text-balance sm:text-display">
+            {view.request}
+          </h1>
+        ) : (
+          <>
+            <h1 className="sr-only">{view.request}</h1>
+            <RequestBox value={request} onChange={setRequest} onSend={() => edited && rerun()} />
+          </>
+        )}
         {edited && (
           <div className="mt-4 flex gap-3">
             <Button onClick={rerun} disabled={request.trim().length < 8}>
@@ -240,7 +292,9 @@ export function Studio({ id, log, library }: { id: string; log: RunEvent[]; libr
           </div>
         )}
         <div className="mt-6 space-y-6">
-          {view.intent && <Facts intent={view.intent} onRevise={revise} />}
+          {view.intent && (
+            <Facts intent={view.intent} given={view.given} onRevise={locked ? undefined : revise} />
+          )}
           {refusal && (
             <div role="alert">
               <Notice title={refusal.message}>{refusal.next_step}</Notice>
@@ -253,6 +307,7 @@ export function Studio({ id, log, library }: { id: string; log: RunEvent[]; libr
                 <Button
                   key={choice.id}
                   look="quiet"
+                  disabled={locked}
                   onClick={() => answer(view.question?.id ?? "", choice.id)}
                 >
                   {choice.label}
@@ -267,9 +322,11 @@ export function Studio({ id, log, library }: { id: string; log: RunEvent[]; libr
             <Notice
               title={view.failed.message}
               actions={
-                <Button onClick={() => attempt(() => send(`runs/${id}/continue`), false)}>
-                  Continue the run
-                </Button>
+                !locked && (
+                  <Button onClick={() => attempt(() => send(`runs/${id}/continue`), false)}>
+                    Continue the run
+                  </Button>
+                )
               }
             >
               {view.failed.next_step} Finished stages are kept.
@@ -277,48 +334,30 @@ export function Studio({ id, log, library }: { id: string; log: RunEvent[]; libr
           )}
         </div>
       </div>
-      {rounds.length > 0 && (
-        <Tabs.Root value={number} onValueChange={(value) => pick(value)} className="mt-8 flex grow flex-col">
-          <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4 px-5 pb-5 sm:px-8 wide:px-14">
-            <Tabs.List aria-label="Rounds" className="flex flex-wrap gap-x-7 gap-y-2">
-              {rounds.map((item) => (
-                <Tabs.Tab
-                  key={item.number}
-                  value={item.number}
-                  className="border-b-3 border-transparent pb-1.5 text-muted data-[active]:border-text data-[active]:font-semibold data-[active]:text-text"
-                >
-                  {roundName(item.number)}
-                  {roundNote(item) && `, ${roundNote(item)}`}
-                </Tabs.Tab>
-              ))}
-            </Tabs.List>
-            <div className="flex flex-wrap items-center gap-3">
-              <Status view={view} connected={connected} />
-              <Ending view={view} onAgain={() => view.intent && revise(view.intent)} />
-            </div>
-          </div>
-          <Tabs.Panel value={number} className="grow bg-deep" tabIndex={-1}>
-            {round && (round.problems.length > 0 || round.accepted === false) && (
-              <div className="px-5 pt-5 sm:px-8 wide:px-14">
-                <Problems round={round} />
-              </div>
-            )}
-            <CodeView
-              code={code}
-              label={`main.tf, ${roundName(number).toLowerCase()}`}
-              marks={marks}
-              changed={changed}
-              chosen={lit}
-              onChoose={choose}
-            />
-          </Tabs.Panel>
-        </Tabs.Root>
+      {round ? (
+        <Rounds
+          home={home}
+          rounds={rounds}
+          round={round}
+          given={view.given}
+          shows={shows}
+          onShow={setShows}
+          onPick={pick}
+          marks={marks}
+          changed={changed}
+          lit={lit}
+          dot={chosen}
+          onDot={choose}
+          place={place ?? dots.find((dot) => dot.id === chosen)?.resource ?? null}
+          onPlace={showPlace}
+          change={change}
+        >
+          {actions}
+        </Rounds>
+      ) : (
+        <div className="mt-8 px-5 sm:px-8 wide:px-14">{actions}</div>
       )}
-      {!rounds.length && (
-        <div className="mt-8 px-5 sm:px-8 wide:px-14">
-          <Status view={view} connected={connected} />
-        </div>
-      )}
+      {track && <Replay track={track} onSeek={seek} onClose={() => setTrack(null)} />}
     </Frame>
   );
 }

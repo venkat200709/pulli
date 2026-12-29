@@ -18,7 +18,7 @@ function subscribe(notify: () => void) {
 const isDark = () =>
   (document.documentElement.dataset.theme ?? (system().matches ? "dark" : "light")) === "dark";
 
-export function ThemeSwitch() {
+export function useTheme() {
   const dark = useSyncExternalStore(subscribe, isDark, () => null);
   const change = () => {
     const theme = dark ? "light" : "dark";
@@ -26,13 +26,5 @@ export function ThemeSwitch() {
     document.cookie = `theme=${theme}; path=/; max-age=31536000; samesite=lax`;
     dispatchEvent(new Event(CHANGED));
   };
-  return (
-    <button
-      type="button"
-      onClick={change}
-      className={`underline-offset-4 hover:underline ${dark === null ? "invisible" : ""}`}
-    >
-      {dark ? "Light theme" : "Dark theme"}
-    </button>
-  );
+  return { known: dark !== null, name: dark ? "Light theme" : "Dark theme", change };
 }

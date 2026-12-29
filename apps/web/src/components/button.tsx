@@ -1,9 +1,10 @@
 import type { ButtonHTMLAttributes } from "react";
 
-export const primary =
-  "inline-block rounded bg-text px-5 py-2.5 text-center font-semibold text-body transition-opacity duration-150 hover:opacity-85 disabled:opacity-50";
-export const quiet =
-  "inline-block rounded border border-text px-5 py-2.5 text-center font-semibold transition-colors duration-150 hover:bg-raised disabled:opacity-50";
+const boxed = "inline-block rounded px-5 py-2.5 text-center font-semibold duration-150 disabled:opacity-50";
+export const primary = `${boxed} bg-text text-body transition-opacity hover:opacity-85`;
+export const quiet = `${boxed} border border-text transition-colors hover:bg-raised`;
+export const textual = "underline-offset-4 hover:underline";
+export const field = "block w-full rounded border border-rule bg-body px-3 py-2 text-text";
 
 type Props = ButtonHTMLAttributes<HTMLButtonElement> & { look?: "primary" | "quiet" };
 

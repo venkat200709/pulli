@@ -12,6 +12,11 @@ export type Problem = Schemas["Problem"];
 export type Advice = Schemas["Advice"];
 export type Question = Schemas["Question"];
 export type Outside = Schemas["Outside"];
+export type Given = Schemas["Given"];
+export type Atlas = Schemas["Atlas"];
+export type Place = Atlas["places"][number];
+export type Listed = Schemas["Listed"];
+export type RunList = Schemas["RunList"];
 export type Library = Schemas["LibraryView"];
 export type Health = Schemas["Health"];
 export type Refusal = Schemas["Refusal"];
@@ -27,13 +32,26 @@ const unreachable: Refusal = {
   next_step: "Check that it is running, then try again.",
 };
 
-export async function send(path: string, body?: unknown): Promise<string> {
-  const response = await fetch(`/api/${path}`, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify(body ?? {}),
-  }).catch(() => null);
+async function ask<T>(path: string, options?: RequestInit): Promise<T> {
+  const response = await fetch(`/api/${path}`, options).catch(() => null);
   const said = await response?.json().catch(() => null);
   if (!response?.ok) throw new Refused(said?.message ? said : unreachable);
-  return said.id;
+  return said;
 }
+
+const change = (method: string, body: unknown): RequestInit => ({
+  method,
+  headers: { "content-type": "application/json" },
+  body: JSON.stringify(body ?? {}),
+});
+
+export const read = <T>(path: string) => ask<T>(path);
+
+export async function send(path: string, body?: unknown): Promise<string> {
+  return (await ask<{ id: string }>(path, change("POST", body))).id;
+}
+
+export type Share = Schemas["Share"];
+export const readShare = (run: string) => ask<Share>(`runs/${run}/share`);
+export const startSharing = (run: string) => ask<Share>(`runs/${run}/share`, change("POST", {}));
+export const stopSharing = (run: string) => ask<Share>(`runs/${run}/share`, change("DELETE", {}));

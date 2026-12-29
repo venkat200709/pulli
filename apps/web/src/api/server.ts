@@ -1,5 +1,5 @@
 import "server-only";
-import type { Health, Library, RunEvent } from "./client";
+import type { Health, Library, RunEvent, RunList } from "./client";
 
 const api = process.env.PULLI_API_URL ?? "http://127.0.0.1:8000";
 
@@ -12,4 +12,6 @@ async function read<T>(path: string): Promise<T | null> {
 
 export const readLibrary = () => read<Library>("library");
 export const readHealth = () => read<Health>("health");
+export const readRuns = (search: string) => read<RunList>(`runs?${search}`);
+export const readShared = (token: string) => read<RunEvent[]>(`shared/${encodeURIComponent(token)}/log`);
 export const readLog = (run: string) => read<RunEvent[]>(`runs/${encodeURIComponent(run)}/log`);

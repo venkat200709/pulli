@@ -6,11 +6,12 @@ import { next, project, type RunView } from "./view";
 
 const RETRY_AFTER = 3000;
 
-export function useRun(id: string, initial: RunEvent[]) {
+export function useRun(id: string, initial: RunEvent[], home: string) {
   const [view, setView] = useState<RunView>(() => project(id, initial));
   const [connected, setConnected] = useState(true);
   const ended = useRef(view.ended !== null);
   const last = useRef(view.seq);
+  const events = useRef(initial);
 
   useEffect(() => {
     if (ended.current) return;
@@ -22,10 +23,11 @@ export function useRun(id: string, initial: RunEvent[]) {
       frame = 0;
       const batch = waiting;
       waiting = [];
+      events.current = [...events.current, ...batch];
       setView((before) => batch.reduce(next, before));
     };
     const open = () => {
-      source = new EventSource(`/api/runs/${id}/stream?after=${last.current}`);
+      source = new EventSource(`/api/${home}/stream?after=${last.current}`);
       source.onopen = () => setConnected(true);
       source.onerror = () => {
         setConnected(false);
@@ -49,7 +51,7 @@ export function useRun(id: string, initial: RunEvent[]) {
       cancelAnimationFrame(frame);
       if (frame) flush();
     };
-  }, [id]);
+  }, [home]);
 
-  return { view, connected };
+  return { view, connected, events };
 }

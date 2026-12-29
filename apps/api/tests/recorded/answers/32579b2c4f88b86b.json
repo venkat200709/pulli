@@ -1,0 +1,10 @@
+{
+  "model": "qwen2.5-coder:7b",
+  "digest": "dae161e27b0e90dd1856c8bb3209201fd6736d8eb66298e75ed87571486f4364",
+  "prompt": "<request>\nA public web server and a Postgres database for orders\n</request>",
+  "response": "{\n  \"stack_name\": \"web-and-db\",\n  \"buckets\": [],\n  \"others\": [\n    {\n      \"kind\": \"server\",\n      \"name\": \"web\",\n      \"purpose\": \"public web server\",\n      \"open_to_internet\": true\n    },\n    {\n      \"kind\": \"database\",\n      \"name\": \"orders\",\n      \"purpose\": \"Postgres database for orders\",\n      \"open_to_internet\": false\n    }\n  ],\n  \"readers\": \"everyone\",\n  \"sensitivity\": \"internal\"\n}",
+  "done_reason": "stop",
+  "prompt_eval_count": 519,
+  "eval_count": 115,
+  "total_duration": 17549446502
+}

@@ -1,0 +1,10 @@
+{
+  "model": "qwen2.5-coder:7b",
+  "digest": "dae161e27b0e90dd1856c8bb3209201fd6736d8eb66298e75ed87571486f4364",
+  "prompt": "<request>\nKeep our scanned contracts in Frankfurt. Old versions must stay, and nothing is ever deleted\n</request>",
+  "response": "{\n  \"stack_name\": \"contract_storage\",\n  \"buckets\": [\n    {\n      \"name\": \"scanned_contracts\",\n      \"purpose\": \"Stores scanned contracts\",\n      \"keeps_old_versions\": true,\n      \"deletes_after_days\": null,\n      \"read_by_accounts\": []\n    }\n  ],\n  \"others\": [],\n  \"readers\": \"only_us\",\n  \"sensitivity\": \"internal\"\n}",
+  "done_reason": "stop",
+  "prompt_eval_count": 525,
+  "eval_count": 89,
+  "total_duration": 21923203448
+}

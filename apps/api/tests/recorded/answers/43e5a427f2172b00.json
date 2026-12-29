@@ -1,0 +1,10 @@
+{
+  "model": "qwen2.5-coder:7b",
+  "digest": "dae161e27b0e90dd1856c8bb3209201fd6736d8eb66298e75ed87571486f4364",
+  "prompt": "<request>\nA private bucket for app logs, deleted after 90 days\n</request>",
+  "response": "{\n  \"stack_name\": \"app-logs\",\n  \"buckets\": [\n    {\n      \"name\": \"app_logs\",\n      \"purpose\": \"logs from application\",\n      \"keeps_old_versions\": false,\n      \"deletes_after_days\": 90,\n      \"read_by_accounts\": []\n    }\n  ],\n  \"others\": [],\n  \"readers\": \"only_us\",\n  \"sensitivity\": \"internal\"\n}",
+  "done_reason": "stop",
+  "prompt_eval_count": 521,
+  "eval_count": 90,
+  "total_duration": 81528340782
+}

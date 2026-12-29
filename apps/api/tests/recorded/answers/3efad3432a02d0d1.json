@@ -1,0 +1,10 @@
+{
+  "model": "qwen2.5-coder:7b",
+  "digest": "dae161e27b0e90dd1856c8bb3209201fd6736d8eb66298e75ed87571486f4364",
+  "prompt": "<request>\nA private bucket for press photos, encrypted with AES256\n</request>",
+  "response": "{\n  \"stack_name\": \"press_photos\",\n  \"buckets\": [\n    {\n      \"name\": \"press_photos\",\n      \"purpose\": \"press photos\",\n      \"keeps_old_versions\": null,\n      \"deletes_after_days\": null,\n      \"read_by_accounts\": []\n    }\n  ],\n  \"others\": [\n    {\n      \"kind\": \"encryption_key\",\n      \"name\": \"press_photos_encryption\",\n      \"purpose\": \"AES256 encryption for press photos\",\n      \"open_to_internet\": false\n    }\n  ],\n  \"readers\": \"only_us\",\n  \"sensitivity\": \"internal\"\n}",
+  "done_reason": "stop",
+  "prompt_eval_count": 521,
+  "eval_count": 133,
+  "total_duration": 156036639251
+}

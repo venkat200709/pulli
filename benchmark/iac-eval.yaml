@@ -1,0 +1,972 @@
+source:
+  name: IaC-Eval v1.1
+  by: Kon et al., NeurIPS 2024
+  link: https://huggingface.co/datasets/autoiac-project/iac-eval
+  revision: 4a4e68a48d1d2bf3cb553a0afbcd173e1b519ff8
+  licence: CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
+  changes: Line breaks and doubled spaces in the prompts, and tabs and trailing spaces in the checks, were normalised.
+seed: 2026
+eligible_rows:
+- 96
+- 104
+- 107
+- 113
+- 114
+- 116
+- 121
+- 122
+- 129
+- 190
+- 219
+- 220
+- 233
+- 234
+- 235
+- 236
+- 237
+- 238
+- 239
+- 240
+- 261
+- 262
+- 263
+- 264
+- 265
+- 266
+- 267
+- 268
+- 269
+- 270
+- 271
+- 272
+- 273
+- 274
+- 279
+- 281
+- 282
+- 283
+- 284
+- 285
+- 286
+- 287
+- 288
+- 289
+- 290
+- 291
+- 292
+- 293
+- 324
+- 325
+- 343
+- 344
+- 345
+- 351
+- 352
+- 406
+- 407
+- 408
+- 409
+- 410
+- 411
+- 412
+- 413
+- 414
+- 415
+- 416
+- 417
+- 418
+- 419
+- 420
+- 430
+- 433
+- 434
+- 435
+- 436
+- 439
+- 440
+- 441
+- 442
+- 443
+- 444
+- 445
+- 446
+- 447
+- 448
+- 449
+- 451
+- 452
+- 453
+- 454
+- 455
+- 456
+- 457
+prompts:
+- id: iac-096
+  service: IAM
+  request: Create a Terraform script for an AWS IAM role designed for EKS Fargate profiles. Define a role with a
+    specific name (with the name attribute set to "eks-fargate-profile-example") and an assume role policy that
+    allows actions from 'eks-fargate-pods.amazonaws.com'. Also, attach a predefined Amazon EKS Fargate Pod Execution
+    Role Policy to this role.
+  rego: |
+    package terraform.validation
+
+    default has_aws_iam_role_example = false
+    default has_aws_iam_role_policy_attachment_example = false
+
+    has_aws_iam_role_example {
+        role := input.planned_values.root_module.resources[_]
+        role.type == "aws_iam_role"
+        role.values.name == "eks-fargate-profile-example"
+        # Ensure the assume role policy is correctly configured
+        role.values.assume_role_policy == "{\"Statement\":[{\"Action\":\"sts:AssumeRole\",\"Effect\":\"Allow\",\"Principal\":{\"Service\":\"eks-fargate-pods.amazonaws.com\"}}],\"Version\":\"2012-10-17\"}"
+    }
+
+    has_aws_iam_role_policy_attachment_example {
+        attachment := input.planned_values.root_module.resources[_]
+        attachment.type == "aws_iam_role_policy_attachment"
+        attachment.name == "example-AmazonEKSFargatePodExecutionRolePolicy"
+        attachment.values.policy_arn == "arn:aws:iam::aws:policy/AmazonEKSFargatePodExecutionRolePolicy"
+        # Check if the role is correctly referenced
+        attachment.values.role == input.planned_values.root_module.resources[_].values.name
+    }
+
+    valid_configuration {
+        has_aws_iam_role_example
+        has_aws_iam_role_policy_attachment_example
+    }
+- id: iac-219
+  service: RDS
+  request: Create a mySQL instance.
+  rego: |
+    package main
+
+    import future.keywords.in
+
+    default allow = false
+
+    # Check for DB instance creation
+    db_instance_created(resources) {
+    some resource in resources
+    resource.type == "aws_db_instance"
+    resource.change.actions[_] == "create"
+    }
+
+    # Check if engine is MySQL
+    db_engine_mysql(resource) {
+    resource.type == "aws_db_instance"
+    resource.change.after.engine == "mysql"
+    }
+
+    # Aggregate checks for DB instance
+    allow {
+    db_instance_created(input.resource_changes)
+    some resource in input.resource_changes
+    db_engine_mysql(resource)
+    }
+- id: iac-234
+  service: VPC
+  request: Create an AWS VPC resource with an Internet Gateway attached to it
+  rego: |
+    package vpc_netgate_basic
+    import future.keywords.in
+
+    default valid := false
+
+    valid {
+        some ig_resource in input.configuration.root_module.resources
+        ig_resource.type == "aws_internet_gateway"
+
+        some vpc_resource in input.configuration.root_module.resources
+        vpc_resource.type == "aws_vpc"
+        vpc_resource.address in ig_resource.expressions.vpc_id.references
+    }
+- id: iac-236
+  service: VPC
+  request: Create an AWS VPC resource with one public subnet and one private subnet
+  rego: |
+    package vpc_two_subnet
+    import future.keywords.in
+
+    default valid := false
+
+    valid {
+            some vpc_resource in input.configuration.root_module.resources
+            vpc_resource.type == "aws_vpc"
+
+            some subnet1 in input.configuration.root_module.resources
+            subnet1.type == "aws_subnet"
+            vpc_resource.address in subnet1.expressions.vpc_id.references
+
+            some subnet2 in input.configuration.root_module.resources
+            subnet2.type == "aws_subnet"
+            vpc_resource.address in subnet2.expressions.vpc_id.references
+
+            not subnet1 == subnet2
+    }
+- id: iac-269
+  service: S3
+  request: Create S3 bucket with bucket name = "mybucket" and attach an acclerate configuration resource for the
+    bucket with enabled status.
+  rego: |
+    package s3_bucket_accelerate
+    import future.keywords.in
+
+    default valid := false
+
+    valid {
+            some bucket in input.configuration.root_module.resources
+            bucket.type == "aws_s3_bucket"
+            bucket.expressions.bucket.constant_value == "mybucket"
+
+            some accelerate_config in input.configuration.root_module.resources
+            accelerate_config.type == "aws_s3_bucket_accelerate_configuration"
+            bucket.address in accelerate_config.expressions.bucket.references
+            accelerate_config.expressions.status.constant_value == "Enabled"
+    }
+
+    valid {
+            some bucket in input.configuration.root_module.resources
+            bucket.type == "aws_s3_bucket"
+            bucket.expressions.bucket.constant_value == "mybucket"
+
+            some accelerate_config in input.configuration.root_module.resources
+            accelerate_config.type == "aws_s3_bucket_accelerate_configuration"
+            accelerate_config.expressions.bucket.constant_value == bucket.expressions.bucket.constant_value
+            accelerate_config.expressions.status.constant_value == "Enabled"
+    }
+- id: iac-271
+  service: S3
+  request: Create S3 bucket with bucket name = "mybucket". Add analytics configuration for entire S3 bucket and
+    export results to a second S3 bucket. Use bucket references, NOT the names of the buckets.
+  rego: |
+    package s3_bucket_analytics
+    import future.keywords.in
+
+    default valid := false
+
+    valid {
+            some bucket in input.configuration.root_module.resources
+            bucket.type == "aws_s3_bucket"
+            bucket.expressions.bucket.constant_value == "mybucket"
+
+            some other_bucket in input.configuration.root_module.resources
+            other_bucket.type == "aws_s3_bucket"
+            not bucket == other_bucket
+
+            some analytics in input.configuration.root_module.resources
+            analytics.type == "aws_s3_bucket_analytics_configuration"
+            bucket.address in analytics.expressions.bucket.references
+        some export in analytics.expressions.storage_class_analysis
+        some dest in export.data_export
+        some bucket_dest in dest.destination
+        some arn in bucket_dest.s3_bucket_destination
+        other_bucket.address in arn.bucket_arn.references
+    }
+- id: iac-286
+  service: S3
+  request: Create a S3 bucket and an example public access block resource for the S3 bucket.
+  rego: |
+    package aws_s3_bucket_public_access_block
+
+    import future.keywords.in
+
+    default valid := false
+
+    valid { # IF THE BUCKET IS REFERRED TO BY ID
+            some bucket in input.configuration.root_module.resources
+            bucket.type == "aws_s3_bucket"
+
+            some public_access in input.configuration.root_module.resources
+            public_access.type == "aws_s3_bucket_public_access_block"
+
+            bucket.address in public_access.expressions.bucket.references
+    }
+
+    valid { # IF THE BUCKET IS REFFERED TO BY NAME
+            some bucket in input.configuration.root_module.resources
+            bucket.type == "aws_s3_bucket"
+
+            some public_access in input.configuration.root_module.resources
+            public_access.type == "aws_s3_bucket_public_access_block"
+
+            public_access.expressions.bucket.constant_value == bucket.expressions.bucket.constant_value
+    }
+- id: iac-351
+  service: RDS
+  request: defines an AWS RDS option group named "option-group-pike" with major engine version 11, and use the sqlserver-ee
+    engine. It should have options for "SQLSERVER_AUDIT" and "TDE"
+  rego: |
+    package rds_new
+
+    default is_valid_db_option_group = false
+
+    # Regex pattern to match "11", "11.0", "11.00", etc.
+    pattern := `^11(\.0+)?$`
+
+    # Validate aws_db_option_group resource
+    is_valid_db_option_group {
+        some i
+        resource := input.configuration.root_module.resources[i]
+        resource.type == "aws_db_option_group"
+        resource.expressions.engine_name.constant_value == "sqlserver-ee"
+        major_engine_version_value := resource.expressions.major_engine_version.constant_value
+        is_valid_version(major_engine_version_value)
+        resource.expressions.name.constant_value == "option-group-pike"
+
+        # Ensure options for SQLSERVER_AUDIT and TDE are included
+        sqlserver_audit_option := resource.expressions.option[_]
+        sqlserver_audit_option.option_name.constant_value == "SQLSERVER_AUDIT"
+        tde_option := resource.expressions.option[_]
+        tde_option.option_name.constant_value == "TDE"
+    }
+
+    # Helper function to check if the version matches the regex pattern
+    is_valid_version(version) {
+        regex.match(pattern, sprintf("%v", [version]))
+    }
+- id: iac-407
+  service: RDS
+  request: create a basic AWS SQL database
+  rego: |
+    package terraform.validation
+
+    default is_valid_db_instance = false
+
+    # Rule to check if a valid aws_db_instance exists
+    is_valid_db_instance {
+            resource := input.configuration.root_module.resources[_]
+            resource.type == "aws_db_instance"
+            has_required_db_arguments
+    }
+
+    # Helper rule to check if all required arguments are present and valid
+    has_required_db_arguments {
+            resource := input.configuration.root_module.resources[_]
+            resource.type == "aws_db_instance"
+            requirement1(resource.expressions)
+            requirement2(resource.expressions)
+        requirement3(resource.expressions)
+    }
+
+    # 1, allocated_storage and engine or snapshot_identifier or replace_source_db
+    requirement1(expressions) {
+            expressions.allocated_storage
+            expressions.engine.constant_value == "mysql"
+        expressions.username
+            is_valid_engine(expressions.engine.constant_value)
+    }
+
+    requirement2(expressions) {
+            expressions.instance_class
+            is_valid_instance_class(expressions.instance_class.constant_value)
+    }
+
+    requirement3(expressions) {
+            expressions.password
+    }
+
+    requirement3(expressions) {
+            expressions.manage_master_user_password
+    }
+
+    requirement3(expressions) {
+            expressions.snapshot_identifier
+    }
+
+    requirement3(expressions) {
+            expressions.replicate_source_db
+    }
+
+    requirement3(expressions) {
+            expressions.manage_master_user_password
+    }
+
+    # Helper rule to validate engine value
+    is_valid_engine(engine) {
+            engine_set := {
+            "mysql",
+            "postgres",
+            "mariadb",
+            "oracle-se",
+            "oracle-se1",
+            "oracle-se2",
+            "oracle-ee",
+            "sqlserver-ee",
+            "sqlserver-se",
+            "sqlserver-ex",
+            "sqlserver-web"
+        }
+            engine_set[engine]
+    }
+
+    # Helper rule to validate instance class type
+    is_valid_instance_class(instance_class) {
+            instance_class_starts_with(instance_class, "db.")
+    }
+
+    # Helper rule to check prefix of instance class
+    instance_class_starts_with(instance_class, prefix) {
+            startswith(instance_class, prefix)
+    }
+- id: iac-413
+  service: RDS
+  request: create a aws relational database from a snapshot
+  rego: |
+    package terraform.validation
+
+    default is_valid_db_instance = false
+
+    # Rule to check if a valid aws_db_instance exists
+    is_valid_db_instance {
+        resource := input.configuration.root_module.resources[_]
+        resource.type == "aws_db_instance"
+        has_required_db_arguments
+    }
+
+    # Helper rule to check if all required arguments are present and valid
+    has_required_db_arguments {
+        resource := input.configuration.root_module.resources[_]
+        resource.type == "aws_db_instance"
+        requirement1(resource.expressions)
+        requirement2(resource.expressions)
+        requirement3(resource.expressions)
+    }
+
+
+    requirement1(expressions) {
+        expressions.snapshot_identifier
+    }
+
+    requirement2(expressions) {
+        expressions.instance_class
+        is_valid_instance_class(expressions.instance_class.constant_value)
+    }
+
+    requirement3(expressions) {
+        expressions.password
+    }
+
+    requirement3(expressions) {
+        expressions.manage_master_user_password
+    }
+
+    requirement3(expressions) {
+        expressions.snapshot_identifier
+    }
+
+    requirement3(expressions) {
+        expressions.replicate_source_db
+    }
+
+    requirement3(expressions) {
+        expressions.manage_master_user_password
+    }
+
+    # Helper rule to validate engine value
+    is_valid_engine(engine) {
+        engine_set := {
+            "mysql",
+            "postgres",
+            "mariadb",
+            "oracle-se",
+            "oracle-se1",
+            "oracle-se2",
+            "oracle-ee",
+            "sqlserver-ee",
+            "sqlserver-se",
+            "sqlserver-ex",
+            "sqlserver-web"
+        }
+        engine_set[engine]
+    }
+
+    # Helper rule to validate instance class type
+    is_valid_instance_class(instance_class) {
+        instance_class_starts_with(instance_class, "db.")
+    }
+
+    # Helper rule to check prefix of instance class
+    instance_class_starts_with(instance_class, prefix) {
+        startswith(instance_class, prefix)
+    }
+- id: iac-415
+  service: RDS
+  request: create a basic AWS RDS instance, with io1 storage type
+  rego: |
+    package terraform.validation
+
+    default is_valid_db_instance = false
+
+    # Rule to check if a valid aws_db_instance exists
+    is_valid_db_instance {
+        resource := input.configuration.root_module.resources[_]
+        resource.type == "aws_db_instance"
+        has_required_db_arguments
+    }
+
+    # Helper rule to check if all required arguments are present and valid
+    has_required_db_arguments {
+        resource := input.configuration.root_module.resources[_]
+        resource.type == "aws_db_instance"
+        requirement1(resource.expressions)
+        requirement2(resource.expressions)
+        requirement3(resource.expressions)
+        resource.expressions.storage_type.constant_value == "io1"
+    }
+
+    # 1, allocated_storage and engine or snapshot_identifier or replace_source_db
+    requirement1(expressions) {
+        expressions.allocated_storage.constant_value >= 100
+        expressions.allocated_storage.constant_value <= 65536
+        expressions.engine
+        expressions.username
+        is_valid_engine(expressions.engine.constant_value)
+    }
+
+    requirement2(expressions) {
+        expressions.instance_class
+        is_valid_instance_class(expressions.instance_class.constant_value)
+    }
+
+    requirement3(expressions) {
+        expressions.password
+    }
+
+    requirement3(expressions) {
+        expressions.manage_master_user_password
+    }
+
+    requirement3(expressions) {
+        expressions.snapshot_identifier
+    }
+
+    requirement3(expressions) {
+        expressions.replicate_source_db
+    }
+
+    requirement3(expressions) {
+        expressions.manage_master_user_password
+    }
+
+    # Helper rule to validate engine value
+    is_valid_engine(engine) {
+        engine_set := {
+            "mysql",
+            "postgres",
+            "mariadb",
+            "oracle-se",
+            "oracle-se1",
+            "oracle-se2",
+            "oracle-ee",
+            "sqlserver-ee",
+            "sqlserver-se",
+            "sqlserver-ex",
+            "sqlserver-web"
+        }
+        engine_set[engine]
+    }
+
+    # Helper rule to validate instance class type
+    is_valid_instance_class(instance_class) {
+        instance_class_starts_with(instance_class, "db.")
+    }
+
+    # Helper rule to check prefix of instance class
+    instance_class_starts_with(instance_class, prefix) {
+        startswith(instance_class, prefix)
+    }
+- id: iac-416
+  service: RDS
+  request: create an aws database restored from s3
+  rego: |
+    package terraform.validation
+
+    default is_valid_db_instance = false
+
+    # Rule to check if a valid aws_db_instance exists
+    is_valid_db_instance {
+        resource := input.configuration.root_module.resources[_]
+        resource.type == "aws_db_instance"
+        has_required_db_arguments
+    }
+
+    # Helper rule to check if all required arguments are present and valid
+    has_required_db_arguments {
+        resource := input.configuration.root_module.resources[_]
+        resource.type == "aws_db_instance"
+        requirement1(resource.expressions)
+        requirement2(resource.expressions)
+        requirement3(resource.expressions)
+        resource.expressions.s3_import
+    }
+
+    # 1, allocated_storage and engine or snapshot_identifier or replace_source_db
+    requirement1(expressions) {
+        expressions.allocated_storage
+        expressions.engine
+        expressions.username
+        is_valid_engine(expressions.engine.constant_value)
+    }
+
+    requirement1(expressions) {
+        expressions.snapshot_identifier
+    }
+
+    requirement1(expressions) {
+        expressions.replicate_source_db
+    }
+
+    requirement2(expressions) {
+        expressions.instance_class
+        is_valid_instance_class(expressions.instance_class.constant_value)
+    }
+
+    requirement3(expressions) {
+        expressions.password
+    }
+
+    requirement3(expressions) {
+        expressions.manage_master_user_password
+    }
+
+    requirement3(expressions) {
+        expressions.snapshot_identifier
+    }
+
+    requirement3(expressions) {
+        expressions.replicate_source_db
+    }
+
+    requirement3(expressions) {
+        expressions.manage_master_user_password
+    }
+
+    # Helper rule to validate engine value
+    is_valid_engine(engine) {
+        engine_set := {
+            "mysql",
+            "postgres",
+            "mariadb",
+            "oracle-se",
+            "oracle-se1",
+            "oracle-se2",
+            "oracle-ee",
+            "sqlserver-ee",
+            "sqlserver-se",
+            "sqlserver-ex",
+            "sqlserver-web"
+        }
+        engine_set[engine]
+    }
+
+    # Helper rule to validate instance class type
+    is_valid_instance_class(instance_class) {
+        instance_class_starts_with(instance_class, "db.")
+    }
+
+    # Helper rule to check prefix of instance class
+    instance_class_starts_with(instance_class, prefix) {
+        startswith(instance_class, prefix)
+    }
+- id: iac-430
+  service: VPC
+  request: sets up a dedicated-tenancy AWS VPC with DNS support and hostnames enabled, an internet gateway, and
+    a route table for outbound internet access, all tagged with a variable name.
+  rego: |
+    package terraform.validation
+
+    default is_valid_vpc = false
+    default is_valid_internet_gateway = false
+    default is_valid_route_table = false
+
+    # Validate aws_vpc resource
+    is_valid_vpc {
+        some i
+        resource := input.configuration.root_module.resources[i]
+        resource.type == "aws_vpc"
+        resource.expressions.cidr_block != null
+        resource.expressions.enable_dns_support.constant_value == true
+        resource.expressions.enable_dns_hostnames.constant_value == true
+        resource.expressions.instance_tenancy.constant_value == "dedicated"
+        resource.expressions.tags.constant_value["Name"] != null
+    }
+
+    # Validate aws_internet_gateway resource
+    is_valid_internet_gateway {
+        some i
+        resource := input.configuration.root_module.resources[i]
+        resource.type == "aws_internet_gateway"
+        resource.expressions.vpc_id.references[0] == "aws_vpc.dgraph.id"
+        resource.expressions.tags.constant_value["Name"] != null
+    }
+
+    # Validate aws_route_table resource
+    is_valid_route_table {
+        some i
+        resource := input.configuration.root_module.resources[i]
+        resource.type == "aws_route_table"
+        resource.expressions.vpc_id.references[0] == "aws_vpc.dgraph.id"
+        resource.expressions.route.references[0] == "aws_internet_gateway.dgraph_gw.id"
+        resource.expressions.tags.constant_value["Name"] != null
+    }
+- id: iac-433
+  service: VPC
+  request: creates a VPC with a CIDR block of 10.0.0.0/16 and an internet gateway in the AWS us-east-2 region, both
+    tagged with names "vpc" and "ig" respectively.
+  rego: |
+    package terraform.validation
+
+    # Set default validation states
+    default is_valid_vpc = false
+
+    default is_valid_internet_gateway = false
+
+    # Validate aws_vpc resource
+    is_valid_vpc {
+            some i
+            resource := input.configuration.root_module.resources[i]
+            resource.type == "aws_vpc"
+            resource.expressions.cidr_block.constant_value == "10.0.0.0/16"
+            resource.expressions.enable_dns_hostnames.constant_value == true
+            resource.expressions.tags != null
+    }
+
+    # Validate aws_internet_gateway resource
+    is_valid_internet_gateway {
+            some i
+            resource := input.configuration.root_module.resources[i]
+            resource.type == "aws_internet_gateway"
+            resource.expressions.vpc_id.references[0] == "aws_vpc._.id"
+            resource.expressions.tags != null
+    }
+- id: iac-435
+  service: VPC
+  request: creates a VPC with a CIDR block of 10.0.0.0/16 and an internet gateway in the AWS us-east-2 region
+  rego: |
+    package terraform.validation
+
+    # Set default validation states
+    default is_valid_vpc = false
+
+    default is_valid_internet_gateway = false
+
+    # Validate aws_vpc resource
+    is_valid_vpc {
+            some i
+            resource := input.configuration.root_module.resources[i]
+            resource.type == "aws_vpc"
+            resource.expressions.cidr_block.constant_value == "10.0.0.0/16"
+            resource.expressions.enable_dns_hostnames.constant_value == true
+    }
+
+    # Validate aws_internet_gateway resource
+    is_valid_internet_gateway {
+            some i
+            resource := input.configuration.root_module.resources[i]
+            resource.type == "aws_internet_gateway"
+            resource.expressions.vpc_id.references[0] == "aws_vpc._.id"
+    }
+- id: iac-439
+  service: RDS
+  request: Set up a VPC in the AWS region with two subnets in different availability zones, an internet gateway,
+    and a route table for internet access. It also defines a security group to allow access to MySQL and PostgreSQL
+    databases on their default ports from any IP address and creates a database subnet group including both subnets.
+  rego: |
+    package terraform.validation
+
+    # Set default validation states
+    default is_valid_vpc = false
+
+    default is_valid_internet_gateway = false
+
+    default is_valid_route_table = false
+
+    default is_valid_subnets1 = false
+
+    default is_valid_subnets2 = false
+
+    default is_valid_security_group = false
+
+    default is_valid_db_subnet_group = false
+
+    # Validate aws_vpc resource
+    is_valid_vpc {
+            some i
+            resource := input.configuration.root_module.resources[i]
+            resource.type == "aws_vpc"
+            resource.expressions.cidr_block.constant_value != null
+    }
+
+    # Validate aws_subnet resources
+    is_valid_subnets1 {
+            some i
+            resource := input.configuration.root_module.resources[i]
+            resource.type == "aws_subnet"
+            resource.expressions.vpc_id.references[0] == "aws_vpc.main.id"
+    }
+
+    is_valid_subnets2 {
+            some i
+            resource := input.configuration.root_module.resources[i]
+            resource.type == "aws_subnet"
+            resource.expressions.vpc_id.references[0] == "aws_vpc.main.id"
+    }
+
+    # Validate aws_internet_gateway resource
+    is_valid_internet_gateway {
+            some i
+            resource := input.configuration.root_module.resources[i]
+            resource.type == "aws_internet_gateway"
+            resource.expressions.vpc_id.references[0] == "aws_vpc.main.id"
+    }
+
+    # Validate aws_route_table resource
+    is_valid_route_table {
+            some i
+            resource := input.configuration.root_module.resources[i]
+            resource.type == "aws_route_table"
+            resource.expressions.vpc_id.references[0] == "aws_vpc.main.id"
+            resource.expressions.route.references[0] == "aws_internet_gateway.gateway.id"
+    }
+
+    # Validate aws_security_group resource
+    is_valid_security_group {
+            some i
+            resource := input.configuration.root_module.resources[i]
+            resource.type == "aws_security_group"
+            resource.expressions.vpc_id.references[0] == "aws_vpc.main.id"
+        some j
+            port1 := resource.expressions.ingress.constant_value[j]
+        port1.from_port == 3306
+        some k
+            port2 := resource.expressions.ingress.constant_value[k]
+        port2.from_port == 5432
+    }
+
+    # Validate aws_db_subnet_group resource
+    is_valid_db_subnet_group {
+            some i
+            resource := input.configuration.root_module.resources[i]
+            resource.type == "aws_db_subnet_group"
+    }
+- id: iac-440
+  service: VPC
+  request: creates an egress-only internet gateway named "pike" associated with a specified VPC, allowing IPv6-enabled
+    instances to connect to the internet without allowing inbound internet traffic, and tags it with "permissions".
+  rego: |
+    package terraform.validation
+
+    # Set default validation state for aws_egress_only_internet_gateway
+    default is_valid_egress_only_internet_gateway = false
+
+    # Validate aws_egress_only_internet_gateway resource
+    is_valid_egress_only_internet_gateway {
+        some i
+        resource := input.configuration.root_module.resources[i]
+        resource.type == "aws_egress_only_internet_gateway"
+        resource.expressions.vpc_id.constant_value != null
+        resource.expressions.tags.constant_value != null # Verifies it is tagged with "permissions"
+    }
+- id: iac-442
+  service: VPC
+  request: creates DHCP options named "pike" for an AWS VPC, specifying Google's DNS servers (8.8.8.8 and 8.8.4.4),
+    and then associates these DHCP options with a specified VPC, tagging both the DHCP options and their association
+    with "permissions".
+  rego: |
+    package terraform.validation
+
+    # Set default validation states
+    default is_valid_dhcp_options = false
+
+    default is_valid_dhcp_options_association = false
+
+    # Validate aws_vpc_dhcp_options resource
+    is_valid_dhcp_options {
+            some i
+            resource := input.configuration.root_module.resources[i]
+            resource.type == "aws_vpc_dhcp_options"
+
+            # Check for the specified DNS servers
+            dns_servers := ["8.8.8.8", "8.8.4.4"]
+            resource.expressions.domain_name_servers.constant_value == dns_servers
+            resource.expressions.tags.constant_value != null
+    }
+
+    # Validate aws_vpc_dhcp_options_association resource
+    is_valid_dhcp_options_association {
+            some i
+            resource := input.configuration.root_module.resources[i]
+            resource.type == "aws_vpc_dhcp_options_association"
+            resource.expressions.dhcp_options_id.references[0] == "aws_vpc_dhcp_options.pike.id"
+            resource.expressions.vpc_id != null
+    }
+- id: iac-443
+  service: VPC
+  request: creates DHCP options named "pike" for an AWS VPC, specifying Google's DNS servers, and then associates
+    these DHCP options with a specified VPC, tagging both the DHCP options and their association with "permissions".
+  rego: |
+    package terraform.validation
+
+    # Set default validation states
+    default is_valid_dhcp_options = false
+
+    default is_valid_dhcp_options_association = false
+
+    # Validate aws_vpc_dhcp_options resource
+    is_valid_dhcp_options {
+            some i
+            resource := input.configuration.root_module.resources[i]
+            resource.type == "aws_vpc_dhcp_options"
+            resource.expressions.tags.constant_value != null
+    }
+
+    # Validate aws_vpc_dhcp_options_association resource
+    is_valid_dhcp_options_association {
+            some i
+            resource := input.configuration.root_module.resources[i]
+            resource.type == "aws_vpc_dhcp_options_association"
+            resource.expressions.dhcp_options_id.references[0] == "aws_vpc_dhcp_options.pike.id"
+            resource.expressions.vpc_id != null
+    }
+- id: iac-446
+  service: VPC
+  request: sets up a basic AWS network infrastructure consisting of a Virtual Private Cloud (VPC) with a custom
+    DHCP options set. The VPC is configured with a CIDR block The DHCP options include a domain name (windomain.local),
+    a combination of custom and Google's DNS servers (192.168.56.102 and 8.8.8.8), and a NetBIOS name server (192.168.56.102).
+    These DHCP options are then associated with the created VPC, customizing its DHCP settings.
+  rego: |
+    package terraform.validation
+
+    # Set default validation states
+    default is_valid_vpc = false
+
+    default is_valid_dhcp_options = false
+
+    default is_valid_dhcp_options_association = false
+
+    # Validate aws_vpc resource
+    is_valid_vpc {
+            some i
+            resource := input.configuration.root_module.resources[i]
+            resource.type == "aws_vpc"
+            resource.expressions.cidr_block.constant_value != null
+    }
+
+    # Validate aws_vpc_dhcp_options resource
+    is_valid_dhcp_options {
+            some i
+            resource := input.planned_values.root_module.resources[i]
+            resource.type == "aws_vpc_dhcp_options"
+            resource.values.domain_name == "windomain.local"
+        resource.values.domain_name_servers == ["192.168.56.102", "8.8.8.8"]
+            resource.values.netbios_name_servers == ["192.168.56.102"]
+    }
+
+    # Validate aws_vpc_dhcp_options_association resource
+    is_valid_dhcp_options_association {
+            some i
+            resource := input.configuration.root_module.resources[i]
+            resource.type == "aws_vpc_dhcp_options_association"
+            resource.expressions.dhcp_options_id.references[0] == "aws_vpc_dhcp_options.default.id"
+            resource.expressions.vpc_id.references[0] == "aws_vpc.default.id"
+    }

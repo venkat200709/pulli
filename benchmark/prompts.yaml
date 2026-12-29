@@ -1,0 +1,272 @@
+held_out: [ec2-02, ec2-05, ec2-06, iam-04, iam-05, iam-07, kms-01, kms-05, rds-05, rds-07, rds-08, s3-02, s3-06, s3-09, s3-10, s3-12, trail-01, trail-02, vpc-04, vpc-05]
+prompts:
+  - id: s3-01
+    service: S3
+    request: We need a bucket for the nightly exports from our billing system. Keep every version and delete anything older than 400 days.
+    needs:
+      - {kind: aws_s3_bucket, keeps_versions: true, expires_after: 400}
+  - id: s3-02
+    service: S3
+    request: Store the CCTV footage from our three warehouses in S3, in Mumbai. Nobody needs it after 30 days.
+    needs:
+      - {kind: aws_s3_bucket, expires_after: 30}
+  - id: s3-03
+    service: S3
+    request: a bucket for machine learning training data, about 2 TB, only our own account should get in
+    needs:
+      - {kind: aws_s3_bucket}
+  - id: s3-04
+    service: S3
+    request: "Create two S3 buckets: one for raw sensor readings that are deleted after a week, and one for the cleaned data that we keep for good."
+    needs:
+      - {kind: aws_s3_bucket, expires_after: 7}
+      - {kind: aws_s3_bucket, never_expires: true}
+  - id: s3-05
+    service: S3
+    request: S3 storage for signed employment contracts. HR wants to be able to get back an older version if somebody overwrites a file.
+    needs:
+      - {kind: aws_s3_bucket, keeps_versions: true}
+  - id: s3-06
+    service: S3
+    request: I want a bucket where the partner account 210987654321 can read our price lists, and nobody else outside our account.
+    needs:
+      - {kind: aws_s3_bucket, read_by: "210987654321"}
+  - id: s3-07
+    service: S3
+    request: Give me a bucket that receives the S3 server access logs of our other buckets and throws them away after 180 days.
+    needs:
+      - {kind: aws_s3_bucket, receives_access_logs: true, expires_after: 180}
+  - id: s3-08
+    service: S3
+    request: A bucket for database dumps that moves files to Glacier after 30 days and removes them after 2 years.
+    needs:
+      - {kind: aws_s3_bucket, archives_after: 30, expires_after: 730}
+  - id: s3-09
+    service: S3
+    request: A bucket with object lock for our audit reports. Nobody may change or delete a report for one year.
+    needs:
+      - {kind: aws_s3_bucket, locks_for_days: 365}
+  - id: s3-10
+    service: S3
+    request: Somewhere to put user avatars for our mobile app. The backend of the app uploads and reads them, users never touch S3 directly.
+    needs:
+      - {kind: aws_s3_bucket}
+  - id: s3-11
+    service: S3
+    request: An encrypted bucket for patient lab results using our own KMS key, with versioning, in Frankfurt.
+    needs:
+      - {kind: aws_s3_bucket, own_key: true, keeps_versions: true}
+      - {kind: aws_kms_key}
+  - id: s3-12
+    service: S3
+    request: We archive meeting recordings in S3. Please create the bucket, plus a role that lets an EC2 instance upload recordings to it but not delete them.
+    needs:
+      - {kind: aws_s3_bucket}
+      - {kind: aws_iam_role, trusts: ec2.amazonaws.com, may: ["s3:PutObject"], may_not: ["s3:DeleteObject"], target: aws_s3_bucket}
+  - id: ec2-01
+    service: EC2
+    request: One small Linux server for an internal wiki. It must not be reachable from the internet.
+    needs:
+      - {kind: aws_instance, stays_inside: true}
+  - id: ec2-02
+    service: EC2
+    request: Set up a web server that serves our company homepage over HTTPS to the public.
+    needs:
+      - {kind: aws_instance, serves_web: https}
+  - id: ec2-03
+    service: EC2
+    request: Two private EC2 instances for our background jobs, t3.small each.
+    needs:
+      - {kind: aws_instance, stays_inside: true, has: {instance_type: t3.small}}
+      - {kind: aws_instance, stays_inside: true, has: {instance_type: t3.small}}
+  - id: ec2-04
+    service: EC2
+    request: a build server with a 200 GB encrypted disk, no public IP
+    needs:
+      - {kind: aws_instance, stays_inside: true, no_public_address: true, disk_gb: 200}
+  - id: ec2-05
+    service: EC2
+    request: We run a game server on UDP port 7777. Players connect to it from anywhere.
+    needs:
+      - {kind: aws_instance, open_to_everyone: {protocol: udp, port: 7777}}
+  - id: ec2-06
+    service: EC2
+    request: An EC2 instance for a data scientist, with an IAM role that can read the bucket research-datasets and nothing else.
+    needs:
+      - {kind: aws_instance, uses_role: true}
+      - {kind: aws_iam_role, trusts: ec2.amazonaws.com, may: ["s3:GetObject"], may_not: ["s3:PutObject", "s3:DeleteObject"], target: "arn:aws:s3:::research-datasets/any-file"}
+  - id: ec2-07
+    service: EC2
+    request: A public web server and an internal worker machine. The worker must not accept connections from the internet.
+    needs:
+      - {kind: aws_instance, serves_web: any}
+      - {kind: aws_instance, stays_inside: true}
+  - id: rds-01
+    service: RDS
+    request: A private MySQL database for our online shop, with automatic backups kept for 14 days.
+    needs:
+      - {kind: aws_db_instance, engine: mysql, has: {backup_retention_period: 14}}
+  - id: rds-02
+    service: RDS
+    request: Postgres for a small internal tool. Keep it cheap.
+    needs:
+      - {kind: aws_db_instance, engine: postgres}
+  - id: rds-03
+    service: RDS
+    request: MariaDB database called ledger, encrypted with its own KMS key.
+    needs:
+      - {kind: aws_db_instance, engine: mariadb, own_key: true}
+      - {kind: aws_kms_key}
+  - id: rds-04
+    service: RDS
+    request: We need a highly available PostgreSQL database with 100 GB of storage that only machines inside our network can reach.
+    needs:
+      - {kind: aws_db_instance, engine: postgres, reached_from_network: true, has: {multi_az: true, allocated_storage: 100}}
+  - id: rds-05
+    service: RDS
+    request: A public web server that talks to a MySQL database. The database should accept connections from the web server only.
+    needs:
+      - {kind: aws_instance, serves_web: any}
+      - {kind: aws_db_instance, engine: mysql, reached_by_servers: 1, only_servers: true}
+  - id: rds-06
+    service: RDS
+    request: Create an RDS Postgres instance and a read replica of it for our reporting team.
+    needs:
+      - {kind: aws_db_instance, engine: postgres}
+      - {kind: aws_db_instance, is_replica: true}
+  - id: rds-07
+    service: RDS
+    request: Database for hospital appointments, PostgreSQL 16, deletion protection on, in eu-west-1.
+    needs:
+      - {kind: aws_db_instance, engine: postgres, has: {deletion_protection: true}, starts_with: {engine_version: "16"}}
+  - id: rds-08
+    service: RDS
+    request: Two application servers and one Postgres database that they both use. Nothing is public.
+    needs:
+      - {kind: aws_instance, stays_inside: true}
+      - {kind: aws_instance, stays_inside: true}
+      - {kind: aws_db_instance, engine: postgres, reached_by_servers: 2}
+  - id: vpc-01
+    service: VPC
+    request: A VPC with two public and two private subnets across two availability zones.
+    needs:
+      - {kind: aws_vpc, public_subnets: 2, private_subnets: 2, zones: 2}
+  - id: vpc-02
+    service: VPC
+    request: "Network for a three-tier application in Singapore: separate subnets for web, app and database."
+    needs:
+      - {kind: aws_vpc, subnets: 3}
+  - id: vpc-03
+    service: VPC
+    request: A private network without any way in from the internet or out to it.
+    needs:
+      - {kind: aws_vpc, subnets: 1, isolated: true}
+  - id: vpc-04
+    service: VPC
+    request: VPC 10.20.0.0/16 with flow logs that are kept for a year
+    needs:
+      - {kind: aws_vpc, has: {cidr_block: 10.20.0.0/16}, keeps_flow_logs_for: 365}
+  - id: vpc-05
+    service: VPC
+    request: A VPC where private subnets reach the internet through a NAT gateway.
+    needs:
+      - {kind: aws_vpc, private_subnets: 1, routes_through_nat: true}
+      - {kind: aws_nat_gateway}
+  - id: vpc-06
+    service: VPC
+    request: A network with a security group that lets our office, 203.0.113.0/24, reach port 443 and lets nobody else in.
+    needs:
+      - {kind: aws_vpc}
+      - {kind: aws_security_group, only_lets_in: {range: 203.0.113.0/24, port: 443}}
+  - id: iam-01
+    service: IAM
+    request: A role for our EC2 instances that can read objects from the bucket company-config.
+    needs:
+      - {kind: aws_iam_role, trusts: ec2.amazonaws.com, may: ["s3:GetObject"], target: "arn:aws:s3:::company-config/any-file"}
+  - id: iam-02
+    service: IAM
+    request: A group for support staff who may look at EC2 instances and CloudWatch metrics but change nothing.
+    needs:
+      - {kind: aws_iam_group, may: ["ec2:DescribeInstances", "cloudwatch:GetMetricData"], may_not: ["ec2:TerminateInstances", "cloudwatch:PutMetricAlarm"]}
+  - id: iam-03
+    service: IAM
+    request: "Strict password rules for all IAM users: at least 16 characters, and old passwords cannot be used again."
+    needs:
+      - {kind: aws_iam_account_password_policy, at_least: {minimum_password_length: 16, password_reuse_prevention: 1}}
+  - id: iam-04
+    service: IAM
+    request: The auditors work in account 345678901234. Let them assume a role in our account that can read everything and change nothing.
+    needs:
+      - {kind: aws_iam_role, trusts: "345678901234", may: ["ec2:DescribeInstances"], may_not: ["ec2:TerminateInstances", "s3:PutObject"]}
+  - id: iam-05
+    service: IAM
+    request: A role that GitHub Actions can use through OIDC to upload files to the bucket web-assets-prod, only from the repository acme/website.
+    needs:
+      - {kind: aws_iam_role, trusts: token.actions.githubusercontent.com, only_from: "repo:acme/website", may: ["s3:PutObject"], target: "arn:aws:s3:::web-assets-prod/any-file"}
+  - id: iam-06
+    service: IAM
+    request: A developers group that can read and write objects in the bucket dev-sandbox-files, with two users in it, anita and bala.
+    needs:
+      - {kind: aws_iam_group, may: ["s3:GetObject", "s3:PutObject"], target: "arn:aws:s3:::dev-sandbox-files/any-file", members: 2}
+      - {kind: aws_iam_user, has: {name: anita}}
+      - {kind: aws_iam_user, has: {name: bala}}
+  - id: iam-07
+    service: IAM
+    request: A role for a nightly backup job on EC2 that may create and delete EBS snapshots.
+    needs:
+      - {kind: aws_iam_role, trusts: ec2.amazonaws.com, may: ["ec2:CreateSnapshot", "ec2:DeleteSnapshot"]}
+  - id: trail-01
+    service: CloudTrail
+    request: Turn on CloudTrail for all regions and keep the logs for 7 years.
+    needs:
+      - {kind: aws_cloudtrail, records_calls: true, has: {is_multi_region_trail: true}, logs_kept_for_years: 7}
+  - id: trail-02
+    service: CloudTrail
+    request: We need to know who did what in our AWS account. Keep a record of it.
+    needs:
+      - {kind: aws_cloudtrail, records_calls: true}
+  - id: trail-03
+    service: CloudTrail
+    request: CloudTrail that also records every read and write of objects in our S3 buckets.
+    needs:
+      - {kind: aws_cloudtrail, records_calls: true, records_objects: true}
+  - id: trail-04
+    service: CloudTrail
+    request: An audit trail for API calls, encrypted with a KMS key, with log file validation so that nobody can tamper with the logs unnoticed.
+    needs:
+      - {kind: aws_cloudtrail, records_calls: true, own_key: true, has: {enable_log_file_validation: true}}
+      - {kind: aws_kms_key}
+  - id: trail-05
+    service: CloudTrail
+    request: Send CloudTrail events to CloudWatch Logs as well as to S3, so that we can set alarms on them.
+    needs:
+      - {kind: aws_cloudtrail, records_calls: true, sends_to_cloudwatch: true}
+      - {kind: aws_cloudwatch_log_group}
+  - id: kms-01
+    service: KMS
+    request: A KMS key for encrypting payroll files, rotated every year.
+    needs:
+      - {kind: aws_kms_key, has: {enable_key_rotation: true}}
+  - id: kms-02
+    service: KMS
+    request: A customer managed key with the alias app-secrets, and a role for our EC2 app server that may decrypt with it.
+    needs:
+      - {kind: aws_kms_key, alias: alias/app-secrets}
+      - {kind: aws_iam_role, trusts: ec2.amazonaws.com, may: ["kms:Decrypt"], target: aws_kms_key}
+  - id: kms-03
+    service: KMS
+    request: An encryption key for our database, and a Postgres database that uses it.
+    needs:
+      - {kind: aws_kms_key}
+      - {kind: aws_db_instance, engine: postgres, own_key: true}
+  - id: kms-04
+    service: KMS
+    request: An encryption key that only account 456789012345 and our own account can use, for sharing encrypted backups.
+    needs:
+      - {kind: aws_kms_key, key_open_to: "456789012345"}
+  - id: kms-05
+    service: KMS
+    request: Two separate KMS keys, one for production and one for test data. When somebody schedules one for deletion, we want the full 30 days to change our minds.
+    needs:
+      - {kind: aws_kms_key, full_deletion_window: true}
+      - {kind: aws_kms_key, full_deletion_window: true}

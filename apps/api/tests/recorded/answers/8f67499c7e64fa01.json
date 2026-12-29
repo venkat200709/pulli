@@ -1,0 +1,10 @@
+{
+  "model": "qwen2.5-coder:7b",
+  "digest": "dae161e27b0e90dd1856c8bb3209201fd6736d8eb66298e75ed87571486f4364",
+  "prompt": "<request>\nA private bucket for app logs, a web server, and a Postgres database for orders\n</request>",
+  "response": "{\n  \"stack_name\": \"app-logs-server-db\",\n  \"buckets\": [\n    {\n      \"name\": \"app_logs\",\n      \"purpose\": \"application logs\",\n      \"keeps_old_versions\": null,\n      \"deletes_after_days\": null\n    }\n  ],\n  \"readers\": \"only_us\",\n  \"sensitivity\": \"internal\",\n  \"other_services\": [\n    \"web_server\",\n    \"postgres_database\"\n  ]\n}",
+  "done_reason": "stop",
+  "prompt_eval_count": 324,
+  "eval_count": 95,
+  "total_duration": 17620292714
+}

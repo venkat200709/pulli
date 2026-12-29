@@ -1,0 +1,68 @@
+from typing import Any
+
+from pulli import hcl
+from pulli.intent import IntentSpec
+from pulli.plan import Plan
+from pulli.repair_rule import Problem
+from pulli.sandbox import OnStep, Sandbox, SandboxTimeout
+from pulli.shapes import Frozen
+
+SETTINGS = """terraform {{
+  required_version = ">= 1.9"
+
+  required_providers {{
+    aws = {{
+      source  = "hashicorp/aws"
+      version = "~> 6.75"
+    }}
+  }}
+}}
+
+provider "aws" {{
+  region = "{region}"
+}}
+"""
+
+
+class Validated(Frozen):
+    code: str
+    plan: Plan | None
+    problems: tuple[Problem, ...]
+
+
+def settings_file(intent: IntentSpec) -> str:
+    return SETTINGS.format(region=intent.region)
+
+
+def _problem(item: dict[str, Any]) -> Problem:
+    return Problem(
+        stage="validate", summary=item["summary"], detail=item["detail"], line=item["line"], block=item["block"]
+    )
+
+
+def _repeated(code: str) -> tuple[Problem, ...]:
+    seen: set[str] = set()
+    problems: list[Problem] = []
+    for block in hcl.blocks(code):
+        if block.kind in {"resource", "data"} and block.address in seen:
+            summary = f"{block.address} is declared more than once"
+            problems.append(Problem(stage="validate", summary=summary, line=block.line, block=block.address))
+        seen.add(block.address)
+    return tuple(problems)
+
+
+async def validate(sandbox: Sandbox, intent: IntentSpec, code: str, on_step: OnStep) -> Validated:
+    if repeated := _repeated(code):
+        return Validated(code=code, plan=None, problems=repeated)
+    files = {"main.tf": code, "providers.tf": settings_file(intent)}
+    try:
+        result = await sandbox.run("validate", {"files": files}, on_step)
+    except SandboxTimeout as error:
+        return Validated(code=code, plan=None, problems=(Problem(stage="validate", summary=str(error)),))
+    if result["ok"]:
+        return Validated(code=result["files"]["main.tf"], plan=result["plan"], problems=())
+    problems = tuple(_problem(item) for item in result["problems"][:5])
+    fallback = Problem(
+        stage="validate", summary=f"terraform {result['failed_stage']} failed", detail=result["error"][-800:]
+    )
+    return Validated(code=code, plan=None, problems=problems or (fallback,))

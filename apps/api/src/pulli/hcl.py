@@ -1,0 +1,130 @@
+import re
+from dataclasses import dataclass
+
+HEREDOC = re.compile(r"<<-?\s*\"?([A-Za-z_][A-Za-z0-9_]*)\"?[^\n]*\n")
+OPENING = re.compile(r"[ \t]*([a-z_]+)((?:[ \t]+(?:\"[^\"\n]*\"|[A-Za-z_][\w-]*))*)[ \t]*\{")
+
+
+@dataclass(frozen=True)
+class Block:
+    kind: str
+    labels: tuple[str, ...]
+    text: str
+    start: int
+    line: int
+    closed: bool
+
+    @property
+    def end(self) -> int:
+        return self.start + len(self.text)
+
+    @property
+    def last_line(self) -> int:
+        return self.line + self.text.count("\n")
+
+    @property
+    def address(self) -> str:
+        if self.kind == "resource":
+            return ".".join(self.labels)
+        return ".".join((self.kind, *self.labels))
+
+
+def _after_string(text: str, at: int) -> int:
+    at += 1
+    while at < len(text) and text[at] != "\n":
+        if text[at] == "\\":
+            at += 2
+        elif text[at] == '"':
+            return at + 1
+        elif text.startswith(("${", "%{"), at) and text[at - 1] != text[at]:
+            at = _after_braces(text, at + 1)[0]
+        else:
+            at += 1
+    return at
+
+
+def _after_comment(text: str, at: int) -> int:
+    if text.startswith("/*", at):
+        end = text.find("*/", at + 2)
+        return len(text) if end < 0 else end + 2
+    end = text.find("\n", at)
+    return len(text) if end < 0 else end
+
+
+def _skip(text: str, at: int) -> int:
+    if text[at] == '"':
+        return _after_string(text, at)
+    if text[at] == "#" or text.startswith(("//", "/*"), at):
+        return _after_comment(text, at)
+    if text.startswith("<<", at) and (opening := HEREDOC.match(text, at)):
+        closing = re.compile(rf"^[ \t]*{re.escape(opening[1])}[ \t]*$", re.MULTILINE).search(text, opening.end())
+        return closing.end() if closing else len(text)
+    return at
+
+
+def _after_braces(text: str, at: int) -> tuple[int, bool]:
+    depth = 0
+    while at < len(text):
+        skipped = _skip(text, at)
+        if skipped != at:
+            at = skipped
+            continue
+        depth += {"{": 1, "}": -1}.get(text[at], 0)
+        at += 1
+        if depth == 0:
+            return at, True
+    return at, False
+
+
+def blocks(text: str) -> list[Block]:
+    found: list[Block] = []
+    at = 0
+    while at < len(text):
+        skipped = _skip(text, at)
+        if skipped != at:
+            at = skipped
+            continue
+        opening = OPENING.match(text, at) if at == 0 or text[at - 1] == "\n" else None
+        if opening is None:
+            at += 1
+            continue
+        start = opening.start(1)
+        end, closed = _after_braces(text, opening.end() - 1)
+        labels = tuple(label.strip('"') for label in re.findall(r"\"[^\"\n]*\"|[A-Za-z_][\w-]*", opening[2]))
+        found.append(Block(opening[1], labels, text[start:end], start, text.count("\n", 0, start) + 1, closed))
+        at = end
+    return found
+
+
+def without(text: str, unwanted: list[Block]) -> str:
+    for block in sorted(unwanted, key=lambda block: block.start, reverse=True):
+        text = text[: block.start].rstrip() + "\n\n" + text[block.end :].lstrip()
+    return text.strip() + "\n" if text.strip() else ""
+
+
+def splice(text: str, changes: str) -> str:
+    incoming = {block.address: block.text for block in blocks(changes)}
+    kept = {block.address for block in blocks(text)}
+    for block in reversed(blocks(text)):
+        if block.address in incoming:
+            text = text[: block.start] + incoming[block.address] + text[block.end :]
+    added = [body for address, body in incoming.items() if address not in kept]
+    return "\n\n".join([text.strip(), *added]).strip() + "\n"
+
+
+def line_of(block: Block, key: str) -> int | None:
+    found = re.search(rf"^[ \t]*\"?{re.escape(key)}s?\"?[ \t]*[={{]", block.text, re.MULTILINE | re.IGNORECASE)
+    return block.line + block.text.count("\n", 0, found.start()) if found else None
+
+
+def mentions(block: Block, address: str) -> bool:
+    return re.search(rf"(?<![\w.]){re.escape(address)}(?![\w-])", block.text) is not None
+
+
+def around(text: str, address: str) -> list[Block]:
+    found = blocks(text)
+    near = {block.address for block in found if block.address == address or mentions(block, address)}
+    for block in found:
+        if block.address in near:
+            near |= {other.address for other in found if mentions(block, other.address)}
+    return [block for block in found if block.address in near]

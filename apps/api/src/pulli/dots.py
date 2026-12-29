@@ -1,0 +1,142 @@
+from collections.abc import Iterable, Sequence
+from typing import Any, Literal
+
+from pulli import hcl
+from pulli.intent import IntentSpec
+from pulli.library import Check, Control, Library
+from pulli.plan import Plan, attached, managed, without_index
+from pulli.shapes import Frozen
+
+Finding = dict[str, Any]
+
+
+class Dot(Frozen):
+    id: str
+    control: str
+    title: str
+    number: str
+    resource: str
+
+
+class Evidence(Frozen):
+    tool: str
+    check: str
+    resource: str
+    result: Literal["pass", "fail", "skip", "missing"]
+    line: int | None = None
+
+
+class DotResult(Frozen):
+    dot: str
+    state: Literal["holds", "open"]
+    evidence: tuple[Evidence, ...]
+
+
+class Advice(Frozen):
+    tool: str
+    check: str
+    name: str
+    resource: str
+    line: int | None = None
+
+
+def dots_for(library: Library, benchmark: str, kind: str, address: str) -> list[Dot]:
+    return [
+        Dot(
+            id=f"{control.slug}@{address}",
+            control=control.slug,
+            title=control.title,
+            number=control.numbers[benchmark],
+            resource=address,
+        )
+        for control in library.for_type(kind, benchmark)
+    ]
+
+
+def fixed(library: Library, benchmark: str, intent: IntentSpec) -> tuple[Dot, ...]:
+    return tuple(dot for item in intent.resources for dot in dots_for(library, benchmark, item.type, item.address))
+
+
+def newcomers(library: Library, benchmark: str, plan: Plan, known: Iterable[Dot]) -> tuple[Dot, ...]:
+    ids = {dot.id for dot in known}
+    found = [dot for item in managed(plan) for dot in dots_for(library, benchmark, item["type"], item["address"])]
+    return tuple(dot for dot in found if dot.id not in ids)
+
+
+def _targets(check: Check, address: str, plan: Plan) -> list[str]:
+    if check.through is None:
+        return [address]
+    return [item["address"] for item in attached(plan, check.resource, check.through, address)]
+
+
+def _line(check: Check, address: str, target: str, plan: Plan, code: dict[str, hcl.Block]) -> int | None:
+    homes = [target]
+    if check.written_in:
+        homes = [item["address"] for item in attached(plan, check.written_in, "bucket", address)]
+        homes += [
+            name
+            for name in code
+            if name.startswith("data.") and any(hcl.mentions(code[home], name) for home in homes if home in code)
+        ]
+    for home in homes:
+        block = code.get(without_index(home))
+        if block and check.line and (line := hcl.line_of(block, check.line)):
+            return line
+    block = code.get(without_index(homes[0] if homes else address)) or code.get(without_index(address))
+    return block.line if block else None
+
+
+def _evidence(
+    check: Check, address: str, plan: Plan, findings: Sequence[Finding], code: dict[str, hcl.Block]
+) -> list[Evidence]:
+    found = [
+        Evidence(
+            tool=check.tool,
+            check=check.id,
+            resource=target,
+            result=item["result"],
+            line=_line(check, address, target, plan, code),
+        )
+        for target in _targets(check, address, plan)
+        for item in findings
+        if item["tool"] == check.tool and item["check"] == check.id and item["resource"] == target
+    ]
+    missing = Evidence(
+        tool=check.tool,
+        check=check.id,
+        resource=address,
+        result="missing",
+        line=_line(check, address, address, plan, code),
+    )
+    return found or [missing]
+
+
+def judge_dot(
+    control: Control, dot: Dot, plan: Plan, findings: Sequence[Finding], code: dict[str, hcl.Block]
+) -> DotResult:
+    evidence = tuple(item for check in control.checks for item in _evidence(check, dot.resource, plan, findings, code))
+    holds = all(item.result == "pass" for item in evidence)
+    return DotResult(dot=dot.id, state="holds" if holds else "open", evidence=evidence)
+
+
+def judge(
+    library: Library, dots: Iterable[Dot], plan: Plan, findings: Sequence[Finding], code: str
+) -> tuple[DotResult, ...]:
+    blocks = {block.address: block for block in hcl.blocks(code)}
+    return tuple(judge_dot(library.controls[dot.control], dot, plan, findings, blocks) for dot in dots)
+
+
+def advice(library: Library, findings: Sequence[Finding], code: str) -> tuple[Advice, ...]:
+    mapped = {check.id for control in library.controls.values() for check in control.checks}
+    lines = {block.address: block.line for block in hcl.blocks(code)}
+    return tuple(
+        Advice(
+            tool=item["tool"],
+            check=item["check"],
+            name=item.get("name") or item.get("message", ""),
+            resource=item["resource"],
+            line=lines.get(without_index(item["resource"])),
+        )
+        for item in findings
+        if item["result"] == "fail" and item["check"] not in mapped
+    )

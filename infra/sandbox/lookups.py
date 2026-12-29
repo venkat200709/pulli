@@ -1,4 +1,5 @@
 import json
+import re
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs
@@ -79,8 +80,6 @@ ANSWERS = {
 
 
 class Lookups(BaseHTTPRequestHandler):
-    region = "us-east-1"
-
     def do_POST(self):
         body = self.rfile.read(int(self.headers.get("Content-Length", 0))).decode()
         query = parse_qs(body)
@@ -90,9 +89,13 @@ class Lookups(BaseHTTPRequestHandler):
     def do_GET(self):
         self.answer(f"GET {self.path}", {})
 
+    def region(self):
+        scope = re.search(r"Credential=[^/]+/\d+/([a-z0-9-]+)/", self.headers.get("Authorization", ""))
+        return scope[1] if scope else "us-east-1"
+
     def answer(self, action, query):
         if action in ANSWERS:
-            namespace, inner = ANSWERS[action](query, self.region)
+            namespace, inner = ANSWERS[action](query, self.region())
             status, body = 200, f'<{action}Response xmlns="{namespace}">{inner}</{action}Response>'
         elif "X-Amz-Target" in self.headers:
             status = 400

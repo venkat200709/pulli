@@ -10,7 +10,9 @@ benchmarks:
 
 controls:
   - slug: s3-block-public-access
+    title: Block public access
     summary: The bucket turns on all four public access blocks, so no ACL or policy can open it to the internet.
+    when_open: An ACL or a policy could open this bucket to the internet.
     numbers:
       cis-aws-7.1.0: "3.1.4"
       cis-aws-5.0.0: "2.1.4"
@@ -18,17 +20,20 @@ controls:
       security_hub: [S3.1, S3.8]
       prowler: [s3_bucket_level_public_access_block, s3_account_level_public_access_blocks]
     applies_to: aws_s3_bucket
+    snippet: pass
     checks:
       - {tool: checkov, id: CKV2_AWS_6, resource: aws_s3_bucket}
-      - {tool: checkov, id: CKV_AWS_53, resource: aws_s3_bucket_public_access_block, through: bucket}
-      - {tool: checkov, id: CKV_AWS_54, resource: aws_s3_bucket_public_access_block, through: bucket}
-      - {tool: checkov, id: CKV_AWS_55, resource: aws_s3_bucket_public_access_block, through: bucket}
-      - {tool: checkov, id: CKV_AWS_56, resource: aws_s3_bucket_public_access_block, through: bucket}
+      - {tool: checkov, id: CKV_AWS_53, resource: aws_s3_bucket_public_access_block, through: bucket, line: block_public_acls}
+      - {tool: checkov, id: CKV_AWS_54, resource: aws_s3_bucket_public_access_block, through: bucket, line: block_public_policy}
+      - {tool: checkov, id: CKV_AWS_55, resource: aws_s3_bucket_public_access_block, through: bucket, line: ignore_public_acls}
+      - {tool: checkov, id: CKV_AWS_56, resource: aws_s3_bucket_public_access_block, through: bucket, line: restrict_public_buckets}
     proposed_by: Claude
     reviewed_by:
 
   - slug: s3-require-tls
+    title: Refuse plain HTTP
     summary: The bucket policy refuses every request that does not arrive over TLS.
+    when_open: Requests over plain HTTP are accepted.
     numbers:
       cis-aws-7.1.0: "3.1.1"
       cis-aws-5.0.0: "2.1.1"
@@ -36,7 +41,56 @@ controls:
       security_hub: [S3.5]
       prowler: [s3_bucket_secure_transport_policy]
     applies_to: aws_s3_bucket
+    snippet: pass-jsonencode
     checks:
-      - {tool: opa, id: pulli.s3_require_tls, resource: aws_s3_bucket}
+      - {tool: opa, id: pulli.s3_require_tls, resource: aws_s3_bucket, written_in: aws_s3_bucket_policy, line: Condition}
     proposed_by: Claude
     reviewed_by:
+
+  - slug: s3-encrypt-with-managed-key
+    title: Encrypt with a managed key
+    summary: The bucket encrypts new objects with a KMS key, so reading them also needs permission to use that key.
+    when_open: New objects are not encrypted with a KMS key.
+    numbers:
+      cis-aws-7.1.0: "3.1.5"
+    seen_in:
+      security_hub: [S3.17]
+      prowler: [s3_bucket_kms_encryption]
+    applies_to: aws_s3_bucket
+    snippet: pass
+    checks:
+      - {tool: checkov, id: CKV_AWS_145, resource: aws_s3_bucket, written_in: aws_s3_bucket_server_side_encryption_configuration, line: sse_algorithm}
+    proposed_by: Claude
+    reviewed_by:
+
+  - slug: s3-no-public-principal
+    title: Name who may use it
+    summary: No statement in the bucket policy allows everyone, unless a condition limits it to a known account, organisation or network. Add an Allow statement only when the request names who needs access.
+    when_open: The bucket policy lets anyone in.
+    numbers:
+      cis-aws-7.1.0: "2.21"
+    seen_in:
+      security_hub: []
+      prowler: [s3_bucket_policy_public_write_access]
+    applies_to: aws_s3_bucket
+    snippet: pass-only-denies
+    checks:
+      - {tool: opa, id: pulli.s3_no_public_principal, resource: aws_s3_bucket, written_in: aws_s3_bucket_policy, line: Principal}
+    proposed_by: Claude
+    reviewed_by:
+
+not_visible:
+  - slug: s3-mfa-delete
+    title: Ask for a second factor to delete
+    why: Only the root user can turn this on, with a one-time code, so no Terraform can prove it.
+    numbers:
+      cis-aws-7.1.0: "3.1.2"
+      cis-aws-5.0.0: "2.1.2"
+    applies_to: aws_s3_bucket
+  - slug: s3-classify-data
+    title: Find and classify sensitive data
+    why: This is a review of the stored files, which happens in the account after the bucket is in use.
+    numbers:
+      cis-aws-7.1.0: "3.1.3"
+      cis-aws-5.0.0: "2.1.3"
+    applies_to: aws_s3_bucket

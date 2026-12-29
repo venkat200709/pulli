@@ -1,5 +1,5 @@
 from pulli import hcl
-from pulli.intent import ExpiresAfter, IntentSpec, Job, KeepsVersions, OwnKey, Required
+from pulli.intent import ExpiresAfter, ExpiresEverything, IntentSpec, Job, KeepsVersions, OwnKey, Required
 from pulli.plan import Plan, Resource, attached, first, managed, written
 from pulli.shapes import Frozen
 
@@ -30,7 +30,7 @@ def _covers_everything(rule: dict[str, object]) -> bool:
     return not rule.get("prefix") and not rule.get("tags") and not any(value for value in given.values())
 
 
-def _expires(plan: Plan, address: str, days: int) -> bool:
+def _deletion_rules(plan: Plan, address: str) -> list[dict[str, object]]:
     beside = [
         rule
         for item in attached(plan, "aws_s3_bucket_lifecycle_configuration", "bucket", address)
@@ -38,8 +38,18 @@ def _expires(plan: Plan, address: str, days: int) -> bool:
         if rule.get("status") == "Enabled"
     ]
     inside = [rule for rule in _bucket(plan, address).get("lifecycle_rule") or [] if rule.get("enabled") is True]
+    return [rule for rule in beside + inside if _covers_everything(rule)]
+
+
+def _expires(plan: Plan, address: str, days: int) -> bool:
+    return any(first(rule.get("expiration")).get("days") == days for rule in _deletion_rules(plan, address))
+
+
+def _forgets(plan: Plan, address: str, days: int) -> bool:
+    old = [first(rule.get("noncurrent_version_expiration")) for rule in _deletion_rules(plan, address)]
     return any(
-        first(rule.get("expiration")).get("days") == days and _covers_everything(rule) for rule in beside + inside
+        days in (item.get("noncurrent_days"), item.get("days")) and not item.get("newer_noncurrent_versions")
+        for item in old
     )
 
 
@@ -62,6 +72,8 @@ def does(job: Job, plan: Plan, address: str) -> bool:
             return _versions(plan, address)
         case ExpiresAfter(days=days):
             return _expires(plan, address, days)
+        case ExpiresEverything(days=days):
+            return _expires(plan, address, days) and _forgets(plan, address, days)
         case OwnKey():
             return _own_key(plan, address)
 

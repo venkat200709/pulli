@@ -26,6 +26,14 @@ class ExpiresAfter(Frozen):
         return f"delete objects after {self.days} days"
 
 
+class ExpiresEverything(Frozen):
+    kind: Literal["expires_everything"] = "expires_everything"
+    days: int = Field(ge=1, le=36500)
+
+    def __str__(self) -> str:
+        return f"delete objects after {self.days} days, and old versions {self.days} days after they are replaced"
+
+
 class OwnKey(Frozen):
     kind: Literal["own_key"] = "own_key"
 
@@ -33,7 +41,7 @@ class OwnKey(Frozen):
         return "use its own KMS key"
 
 
-Job = Annotated[KeepsVersions | ExpiresAfter | OwnKey, Field(discriminator="kind")]
+Job = Annotated[KeepsVersions | ExpiresAfter | ExpiresEverything | OwnKey, Field(discriminator="kind")]
 Name = Annotated[str, Field(pattern=r"^[a-z][a-z0-9_]{0,39}$")]
 Region = Annotated[str, Field(pattern=r"^[a-z]{2}(-[a-z]+)+-\d$")]
 
@@ -74,7 +82,8 @@ class IntentSpec(Frozen):
         if resource.keeps_versions:
             jobs.append(KeepsVersions())
         if resource.expires_after_days:
-            jobs.append(ExpiresAfter(days=resource.expires_after_days))
+            expires = ExpiresEverything if resource.keeps_versions else ExpiresAfter
+            jobs.append(expires(days=resource.expires_after_days))
         if self.sensitivity is Sensitivity.CONFIDENTIAL:
             jobs.append(OwnKey())
         return tuple(jobs)

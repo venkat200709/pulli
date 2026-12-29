@@ -11,6 +11,7 @@ Tags cannot be pushed from the workspace, because GitHub access here refuses the
 | Phase | Commit on `main` |
 |---|---|
 | 0 | `52cb057f2581ce11d1fb0cad6b0397a1fbdc1e84` |
+| 1 | The merge of pull request 10 |
 
 ## What the workspace can run
 
@@ -52,7 +53,7 @@ A new workspace starts empty: start `dockerd`, then run `scripts/build-images.sh
 
 ## Next
 
-1. Phase 2: the full control library, the repair rule and the hostile tests.
+1. Phase 2: the full control library, the repair rule and the hostile tests. Start with a plan in `docs/decisions/`, and take in the open points of `docs/REVIEW.md` that name phase 2.
 2. Phase 4 runs the benchmark in a separate public repository, approved by Venkatesan on 29 December 2026. It holds only the prompts, the runner and the results. Create it private when phase 4 starts, then ask Venkatesan to switch it to public. The approval does not cover `pulli` itself or the public test repository for the gate in phase 6.
 
 ## Open items

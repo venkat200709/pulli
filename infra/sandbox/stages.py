@@ -94,27 +94,32 @@ def without_index(address):
     return re.sub(r"\[[^\]]*\]", "", address)
 
 
-def overrides(plan):
-    seen = set()
+def stand_ins(plan):
+    found = {}
     for item in resources(plan["planned_values"]["root_module"]):
         address = without_index(item["address"])
-        if item["mode"] != "managed" or address in seen:
+        if item["mode"] != "managed" or address in found:
             continue
-        seen.add(address)
         planned = item.get("values", {})
-        name = planned.get("bucket") or planned.get("name") or f"{item['name']}-offline"
+        name = planned.get("bucket") or planned.get("name") or f"{address.replace('.', '-')}-offline"
         values = {"id": name}
         if item["type"] in ARN:
             values["arn"] = ARN[item["type"]].format(name=name)
         if item["type"] == "aws_s3_bucket":
             values["bucket"] = name
-        lines = "\n".join(f"    {key} = {json.dumps(value)}" for key, value in values.items())
-        yield f"override_resource {{\n  target = {address}\n  values = {{\n{lines}\n  }}\n}}\n"
+        found[address] = values
+    return found
+
+
+def override(address, values):
+    lines = "\n".join(f"    {key} = {json.dumps(value)}" for key, value in values.items())
+    return f"override_resource {{\n  target = {address}\n  values = {{\n{lines}\n  }}\n}}\n"
 
 
 def resolve(plan, log):
     test = WORK / "pulli_resolve.tftest.hcl"
-    test.write_text("\n".join(overrides(plan)) + '\nrun "resolve" {\n  command = apply\n}\n')
+    given = stand_ins(plan)
+    test.write_text("\n".join(override(*item) for item in given.items()) + '\nrun "resolve" {\n  command = apply\n}\n')
     done = log.run("resolve", ["terraform", "test", "-json", "-verbose", f"-filter={test.name}"])
     test.unlink()
     states = [json.loads(line) for line in done.stdout.splitlines()]
@@ -123,7 +128,8 @@ def resolve(plan, log):
     written = dict(configured(plan["configuration"]["root_module"]))
 
     def fill(address, values):
-        for key in written.get(without_index(address), {}):
+        block = without_index(address)
+        for key in [*written.get(block, {}), *given.get(block, {})]:
             if values.get(key) is None and known.get(address, {}).get(key) is not None:
                 values[key] = known[address][key]
 

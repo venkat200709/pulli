@@ -1,40 +1,41 @@
 package pulli.s3_require_tls
 
+resources := input.planned_values.root_module.resources
+
 buckets contains bucket if {
-	some bucket in input.planned_values.root_module.resources
+	some bucket in resources
 	bucket.type == "aws_s3_bucket"
 }
 
 denies_plain_http(bucket) if {
-	some link in input.configuration.root_module.resources
-	link.type == "aws_s3_bucket_policy"
-	bucket.address in link.expressions.bucket.references
-	some attached in input.planned_values.root_module.resources
-	attached.address == link.address
+	some attached in resources
+	attached.type == "aws_s3_bucket_policy"
+	attached.values.bucket == bucket.values.bucket
 	some statement in json.unmarshal(attached.values.policy).Statement
 	statement.Effect == "Deny"
 	everyone(statement.Principal)
 	some action in as_array(statement.Action)
 	action in {"s3:*", "*"}
-	covers_bucket_and_objects(as_array(statement.Resource))
-	object.keys(statement) & {"NotPrincipal", "NotAction", "NotResource"} == set()
-	statement.Condition == {"Bool": {"aws:SecureTransport": "false"}}
+	covers(bucket.values.arn, as_array(statement.Resource))
+	object.keys(statement.Condition) == {"Bool"}
+	object.keys(statement.Condition.Bool) == {"aws:SecureTransport"}
+	{lower(sprintf("%v", [value])) | some value in as_array(statement.Condition.Bool["aws:SecureTransport"])} == {"false"}
 }
 
 everyone("*")
 
-everyone(principal) if principal.AWS == "*"
+everyone(principal) if "*" in as_array(principal.AWS)
 
-covers_bucket_and_objects(resources) if "*" in resources
+covers(arn, named) if "*" in named
 
-covers_bucket_and_objects(resources) if {
-	some bucket in resources
-	sprintf("%s/*", [bucket]) in resources
+covers(arn, named) if {
+	arn in named
+	sprintf("%s/*", [arn]) in named
 }
 
 as_array(value) := value if is_array(value)
 
-as_array(value) := [value] if is_string(value)
+as_array(value) := [value] if not is_array(value)
 
 deny contains finding if {
 	some bucket in buckets

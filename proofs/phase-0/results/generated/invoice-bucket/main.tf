@@ -7,7 +7,7 @@ resource "aws_s3_bucket" "customer_invoices" {
   }
 
   lifecycle_rule {
-    id      = "KeepOldVersions"
+    id      = "keep-old-versions"
     enabled = true
     noncurrent_version_expiration {
       days = 365

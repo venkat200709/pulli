@@ -10,8 +10,9 @@ if [[ -n "${SSL_CERT_FILE:-}" ]]; then
   args+=(--secret "id=ca,src=$SSL_CERT_FILE")
 fi
 
-for name in "${@:-sandbox emulator}"; do
-  for image in $name; do
-    docker build "${args[@]}" -t "pulli/$image:local" "infra/$image"
-  done
+if [[ $# -eq 0 ]]; then
+  set -- sandbox emulator
+fi
+for image in "$@"; do
+  docker build "${args[@]}" -t "pulli/$image:local" "infra/$image"
 done

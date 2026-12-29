@@ -1,6 +1,8 @@
 import json
+import os
 import subprocess
 import sys
+import time
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
@@ -62,6 +64,16 @@ def refused(folder):
     return {"ok": not result["ok"], "failed_stage": result.get("failed_stage"), "error": result.get("error", "")[:400]}
 
 
+def stops_on_time(seconds=3):
+    started = time.monotonic()
+    done = subprocess.run(
+        [ROOT / "scripts/sandbox.sh", "check", PROOF / "stacks/s3-only"],
+        capture_output=True, env={**os.environ, "PULLI_TIMEOUT": str(seconds)},
+    )
+    took = round(time.monotonic() - started, 1)
+    return {"ok": done.returncode == 124 and took < seconds + 3, "limit": seconds, "stopped_after": took}
+
+
 def main(out, where):
     work = {
         "fixtures": (fixture, sorted((ROOT / "controls/fixtures").glob("*/*"))),
@@ -70,12 +82,14 @@ def main(out, where):
         "generated": (stack, sorted((PROOF / "results/generated").iterdir())),
     }
     report = {"started": datetime.now(UTC).isoformat(timespec="seconds"), "where": where}
+    report["time_limit"] = stops_on_time()
     with ThreadPoolExecutor(2) as pool:
         for name, (run, folders) in work.items():
             results = pool.map(run, folders)
             report[name] = {str(folder.relative_to(ROOT)): result for folder, result in zip(folders, results)}
-    report["ok"] = all(item["ok"] for name in ("fixtures", "stacks", "hostile") for item in report[name].values())
+    report["ok"] = report["time_limit"]["ok"] and all(item["ok"] for name in ("fixtures", "stacks", "hostile") for item in report[name].values())
     out.write_text(json.dumps(report, indent=2) + "\n")
+    print(json.dumps(report, indent=1))
     raise SystemExit(0 if report["ok"] else 1)
 
 

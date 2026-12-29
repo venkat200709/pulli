@@ -92,7 +92,7 @@ def main(out, where):
     for name, (url, headers, read) in FEEDS.items():
         report["feeds"][name] = {"url": url, **probe(url, headers, read)}
     out.write_text(json.dumps(report, indent=2) + "\n")
-    print(json.dumps(report["feeds"], indent=1))
+    print(json.dumps(report, indent=1))
 
 
 if __name__ == "__main__":

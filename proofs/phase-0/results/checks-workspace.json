@@ -1,5 +1,5 @@
 {
-  "started": "2026-12-29T09:14:53+00:00",
+  "started": "2026-12-29T09:25:28+00:00",
   "where": "project workspace",
   "fixtures": {
     "controls/fixtures/s3-block-public-access/fail-missing": {
@@ -10,15 +10,15 @@
       "ok": true,
       "seconds": {
         "fmt": 0.03,
-        "init": 0.72,
-        "validate": 3.21,
-        "plan": 3.68,
-        "show": 2.39,
-        "resolve": 4.98,
-        "opa": 0.09,
-        "checkov_plan": 3.84,
-        "checkov_source": 3.85,
-        "total": 19.18
+        "init": 0.73,
+        "validate": 2.88,
+        "plan": 3.65,
+        "show": 2.56,
+        "resolve": 5.03,
+        "opa": 0.11,
+        "checkov_source": 3.72,
+        "checkov_plan": 3.72,
+        "total": 18.93
       }
     },
     "controls/fixtures/s3-block-public-access/fail-partial": {
@@ -29,15 +29,15 @@
       "ok": true,
       "seconds": {
         "fmt": 0.03,
-        "init": 0.72,
-        "validate": 3.2,
-        "plan": 3.68,
-        "show": 2.39,
-        "resolve": 5.04,
-        "opa": 0.06,
-        "checkov_plan": 3.8,
-        "checkov_source": 3.8,
-        "total": 19.17
+        "init": 0.73,
+        "validate": 2.9,
+        "plan": 3.57,
+        "show": 2.55,
+        "resolve": 5.11,
+        "opa": 0.08,
+        "checkov_plan": 3.69,
+        "checkov_source": 3.69,
+        "total": 18.93
       }
     },
     "controls/fixtures/s3-block-public-access/pass": {
@@ -47,19 +47,38 @@
       ],
       "ok": true,
       "seconds": {
-        "fmt": 0.03,
-        "init": 0.74,
+        "fmt": 0.11,
+        "init": 1.15,
         "validate": 2.88,
-        "plan": 3.42,
+        "plan": 3.49,
         "show": 2.41,
-        "resolve": 5.02,
+        "resolve": 4.95,
         "opa": 0.04,
-        "checkov_plan": 3.34,
-        "checkov_source": 3.35,
-        "total": 18.16
+        "checkov_plan": 3.27,
+        "checkov_source": 3.28,
+        "total": 18.57
       }
     },
-    "controls/fixtures/s3-require-tls/fail": {
+    "controls/fixtures/s3-require-tls/fail-no-policy": {
+      "expected": "open",
+      "states": [
+        "open"
+      ],
+      "ok": true,
+      "seconds": {
+        "fmt": 0.11,
+        "init": 1.15,
+        "validate": 2.87,
+        "plan": 3.48,
+        "show": 2.4,
+        "resolve": 4.97,
+        "opa": 0.05,
+        "checkov_plan": 3.27,
+        "checkov_source": 3.39,
+        "total": 18.68
+      }
+    },
+    "controls/fixtures/s3-require-tls/fail-objects-only": {
       "expected": "open",
       "states": [
         "open"
@@ -68,14 +87,33 @@
       "seconds": {
         "fmt": 0.03,
         "init": 0.74,
-        "validate": 2.85,
-        "plan": 3.42,
-        "show": 2.41,
-        "resolve": 5.05,
+        "validate": 2.8,
+        "plan": 3.44,
+        "show": 2.36,
+        "resolve": 4.94,
         "opa": 0.03,
-        "checkov_plan": 3.34,
-        "checkov_source": 3.35,
-        "total": 18.16
+        "checkov_source": 3.36,
+        "checkov_plan": 3.36,
+        "total": 17.99
+      }
+    },
+    "controls/fixtures/s3-require-tls/fail-other-bucket": {
+      "expected": "open",
+      "states": [
+        "open"
+      ],
+      "ok": true,
+      "seconds": {
+        "fmt": 0.03,
+        "init": 0.74,
+        "validate": 2.82,
+        "plan": 3.44,
+        "show": 2.4,
+        "resolve": 5.01,
+        "opa": 0.03,
+        "checkov_plan": 3.26,
+        "checkov_source": 3.32,
+        "total": 18.06
       }
     },
     "controls/fixtures/s3-require-tls/pass": {
@@ -86,15 +124,34 @@
       "ok": true,
       "seconds": {
         "fmt": 0.04,
-        "init": 0.77,
-        "validate": 2.97,
-        "plan": 3.42,
-        "show": 2.36,
-        "resolve": 4.88,
-        "opa": 0.03,
-        "checkov_plan": 3.35,
-        "checkov_source": 3.35,
-        "total": 18.08
+        "init": 0.74,
+        "validate": 2.8,
+        "plan": 3.47,
+        "show": 2.56,
+        "resolve": 5.05,
+        "opa": 0.08,
+        "checkov_plan": 3.88,
+        "checkov_source": 3.88,
+        "total": 18.85
+      }
+    },
+    "controls/fixtures/s3-require-tls/pass-jsonencode": {
+      "expected": "holds",
+      "states": [
+        "holds"
+      ],
+      "ok": true,
+      "seconds": {
+        "fmt": 0.03,
+        "init": 0.76,
+        "validate": 2.82,
+        "plan": 3.47,
+        "show": 2.49,
+        "resolve": 5.0,
+        "opa": 0.05,
+        "checkov_source": 3.66,
+        "checkov_plan": 3.66,
+        "total": 18.54
       }
     }
   },
@@ -135,16 +192,16 @@
       },
       "failed_checks_without_a_mapping": 16,
       "seconds": {
-        "fmt": 0.03,
-        "init": 0.74,
-        "validate": 3.3,
-        "plan": 3.9,
-        "show": 2.5,
-        "resolve": 5.11,
-        "opa": 0.13,
-        "checkov_source": 4.0,
-        "checkov_plan": 4.01,
-        "total": 19.91
+        "fmt": 0.04,
+        "init": 0.75,
+        "validate": 2.83,
+        "plan": 3.55,
+        "show": 2.43,
+        "resolve": 5.08,
+        "opa": 0.06,
+        "checkov_plan": 3.53,
+        "checkov_source": 3.61,
+        "total": 18.59
       }
     },
     "proofs/phase-0/stacks/s3-only": {
@@ -170,15 +227,15 @@
       "failed_checks_without_a_mapping": 6,
       "seconds": {
         "fmt": 0.03,
-        "init": 0.74,
-        "validate": 3.3,
-        "plan": 3.89,
-        "show": 2.56,
-        "resolve": 5.11,
-        "opa": 0.1,
-        "checkov_source": 3.85,
-        "checkov_plan": 3.85,
-        "total": 19.79
+        "init": 0.76,
+        "validate": 2.82,
+        "plan": 3.46,
+        "show": 2.44,
+        "resolve": 5.06,
+        "opa": 0.03,
+        "checkov_plan": 3.36,
+        "checkov_source": 3.41,
+        "total": 18.27
       }
     }
   },
@@ -191,14 +248,14 @@
     "proofs/phase-0/hostile/unknown-lookup": {
       "ok": true,
       "failed_stage": "plan",
-      "error": "\nError: reading Secrets Manager Secret Version (production/database|AWSCURRENT): operation error Secrets Manager: GetSecretValue, https response error StatusCode: 400, RequestID: , deserialization failed, failed to decode response body, invalid character '<' looking for beginning of value\n\n  with data.aws_secretsmanager_secret_version.password,\n  on main.tf line 1, in data \"aws_secretsmanager_secr"
+      "error": "\nError: reading Secrets Manager Secret Version (production/database|AWSCURRENT): operation error Secrets Manager: GetSecretValue, https response error StatusCode: 400, RequestID: , api error NotAvailableOffline: secretsmanager.GetSecretValue needs a real AWS account\n\n  with data.aws_secretsmanager_secret_version.password,\n  on main.tf line 1, in data \"aws_secretsmanager_secret_version\" \"password\":"
     }
   },
   "generated": {
     "proofs/phase-0/results/generated/audit-trail": {
       "ok": false,
       "failed_stage": "validate",
-      "error": "Error: Reference to undeclared resource\n\n  on main.tf line 2, in resource \"aws_s3_bucket\" \"api_logs\":\n   2:   bucket = \"api-logs-bucket-${random_string.suffix.result}\"\n\nA managed resource \"random_string\" \"suffix\" has not been declared in the root\nmodule."
+      "error": "Error: Reference to undeclared input variable\n\n  on main.tf line 2, in resource \"aws_s3_bucket\" \"api_logs\":\n   2:   bucket = \"api-logs-${var.account_id}\"\n\nAn input variable with the name \"account_id\" has not been declared. This\nvariable can be declared with a variable \"account_id\" {} block."
     },
     "proofs/phase-0/results/generated/invoice-bucket": {
       "ok": false,
@@ -211,9 +268,39 @@
       "error": "Error: Unsupported attribute\n\n  on main.tf line 16, in resource \"aws_s3_bucket\" \"log_bucket\":\n  16:   bucket = \"app-logs-logs-${random_string.random_suffix.hex}\"\n\nThis object has no argument, nested block, or exported attribute named \"hex\"."
     },
     "proofs/phase-0/results/generated/orders-database": {
-      "ok": false,
-      "failed_stage": "validate",
-      "error": "Error: Unsupported argument\n\n  on main.tf line 10, in resource \"aws_db_instance\" \"orders_db\":\n  10:   subnet_group_name     = aws_db_subnet_group.orders_subnet_group.name\n\nAn argument named \"subnet_group_name\" is not expected here."
+      "ok": true,
+      "dots": {},
+      "possible_dots": {
+        "cis-aws-7.1.0": {
+          "total": 10,
+          "by_resource": {
+            "aws_db_instance.orders_db": 5,
+            "aws_security_group.orders_sg": 3,
+            "aws_vpc.orders_vpc": 2
+          }
+        },
+        "cis-aws-5.0.0": {
+          "total": 9,
+          "by_resource": {
+            "aws_db_instance.orders_db": 4,
+            "aws_security_group.orders_sg": 3,
+            "aws_vpc.orders_vpc": 2
+          }
+        }
+      },
+      "failed_checks_without_a_mapping": 11,
+      "seconds": {
+        "fmt": 0.03,
+        "init": 0.74,
+        "validate": 2.82,
+        "plan": 3.42,
+        "show": 2.38,
+        "resolve": 4.98,
+        "opa": 0.12,
+        "checkov_plan": 3.65,
+        "checkov_source": 3.67,
+        "total": 18.33
+      }
     },
     "proofs/phase-0/results/generated/web-server": {
       "ok": true,
@@ -236,16 +323,16 @@
       },
       "failed_checks_without_a_mapping": 6,
       "seconds": {
-        "fmt": 0.03,
-        "init": 0.75,
-        "validate": 2.84,
-        "plan": 3.43,
-        "show": 2.4,
-        "resolve": 4.93,
+        "fmt": 0.04,
+        "init": 0.74,
+        "validate": 2.79,
+        "plan": 3.45,
+        "show": 2.41,
+        "resolve": 5.06,
         "opa": 0.03,
-        "checkov_plan": 3.19,
-        "checkov_source": 3.19,
-        "total": 17.87
+        "checkov_source": 3.13,
+        "checkov_plan": 3.14,
+        "total": 17.93
       }
     }
   },

@@ -35,6 +35,16 @@ The model writes code. It never decides whether a check holds.
 
 You can also give it Terraform that you already have, under "Check your own Terraform". It is checked and repaired the same way, a repair may not take away what the stack does today, and secrets are masked before anything is stored. Every run can be replayed, compared with another one, and shown as a map of who reaches what.
 
+## Does it help
+
+The same requests go to the same model in four ways, three times each. A run passes when its Terraform plans, every check that applies holds, and everything the request names is there. The share of runs that pass, with its 95 % interval:
+
+<!-- numbers:start -->
+The benchmark has not been run on this version.
+<!-- numbers:end -->
+
+The page Benchmarks shows every single run, also the failed ones. [How it is measured](benchmark/README.md) says what the judge can and cannot see.
+
 ## Work on it
 
 | What | Command |

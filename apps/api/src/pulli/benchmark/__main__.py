@@ -12,7 +12,8 @@ from pulli.benchmark.answers import AnsweredModel, Answers
 from pulli.benchmark.cases import Case, cases
 from pulli.benchmark.judge import Judge
 from pulli.benchmark.numbers import compared
-from pulli.benchmark.results import GROUPS, WRITERS, result, store
+from pulli.benchmark.readme import write
+from pulli.benchmark.results import GROUPS, WRITERS, Results, result, store
 from pulli.benchmark.runs import Attempt, Bench, StoredSandbox
 from pulli.library import Library
 from pulli.prompting import prompt
@@ -81,6 +82,8 @@ def publish(given: argparse.Namespace) -> None:
     records, answers = _records(_place(given)), Answers(given.batches)
     found = result(given.name, records, _chosen(given), answers, kept.version, given.source)
     store(given.out, found, records)
+    if given.out == HOME / "results":
+        write(ROOT / "README.md", list(Results(given.out).found.values()))
     print(f"{len(records)} runs in {given.out / given.name}")
 
 

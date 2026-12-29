@@ -13,6 +13,7 @@ from pulli.benchmark.cases import Case, cases
 from pulli.benchmark.judge import Judge, OpenCheck, Verdict
 from pulli.benchmark.needs import Need, UnmetNeed
 from pulli.benchmark.numbers import compared, difference, share
+from pulli.benchmark.readme import with_numbers
 from pulli.benchmark.results import Incomplete, Results, rejections, result, store
 from pulli.benchmark.runs import ARMS, Arm, Attempt, Bench, StoredSandbox
 from pulli.library import Library
@@ -205,6 +206,18 @@ def test_results_are_read_back_run_by_run(tmp_path: Path) -> None:
 def test_a_result_with_a_run_missing_is_not_published(tmp_path: Path) -> None:
     with pytest.raises(Incomplete):
         published(tmp_path, [made("a", arm, 1, True) for arm in ARMS[1:]])
+
+
+def test_the_readme_shows_the_numbers_of_the_result_files() -> None:
+    text = (ROOT / "README.md").read_text()
+    assert with_numbers(text, list(Results(ROOT / "benchmark/results").found.values())) == text
+
+
+def test_the_readme_names_each_way_with_its_interval(tmp_path: Path) -> None:
+    found = Results(published(tmp_path, [made("a", arm, 1, arm == "repaired") for arm in ARMS])).found
+    text = with_numbers("<!-- numbers:start -->\n<!-- numbers:end -->", list(found.values()))
+    assert "| Pulli after its repairs | **100 %** (100 to 100) |" in text
+    assert "| The model alone | **0 %** (0 to 0) |" in text
 
 
 async def test_the_site_shows_every_run_and_says_when_there_is_none(tmp_path: Path) -> None:

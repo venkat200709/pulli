@@ -3,7 +3,7 @@
 import { animate } from "motion";
 import { useEffect, useRef, useState } from "react";
 import { indexAt, spent, type Track } from "@/run/replay";
-import { dotsIn, headline, missingIn } from "@/run/view";
+import { dotsIn, headline, missingIn, roundName } from "@/run/view";
 import { Button } from "./button";
 
 type Props = { track: Track; onSeek: (index: number) => void; onClose: () => void };
@@ -63,8 +63,8 @@ export default function Replay({ track, onSeek, onClose }: Props) {
         />
         {track.marks.map((mark) => (
           <span
-            key={mark.name}
-            title={mark.name}
+            key={mark.round}
+            title={`${roundName(mark.round, view?.given)} checked`}
             className="pointer-events-none absolute top-0 h-1.5 w-0.5 bg-text"
             style={{ left: `calc(9px + (100% - 18px) * ${mark.at / track.total})` }}
           />

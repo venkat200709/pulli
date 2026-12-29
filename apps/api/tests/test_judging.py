@@ -26,13 +26,15 @@ def test_the_benchmark_version_decides_the_dots(library: Library) -> None:
 
 
 def test_a_missing_result_never_holds(library: Library) -> None:
-    findings = [finding("CKV2_AWS_6", "aws_s3_bucket.logs")]
+    findings = [finding("pulli.s3_public_access_block", "aws_s3_bucket.logs", tool="opa")]
     assert state(library, plan(bucket()), findings, "s3-block-public-access") == "open"
 
 
 def test_a_block_counts_only_for_its_own_bucket(library: Library) -> None:
     built = plan(bucket("logs"), bucket("other"), resource(f"{BLOCK}.x", bucket="logs"))
-    findings = [finding("CKV2_AWS_6", f"aws_s3_bucket.{name}") for name in ("logs", "other")]
+    findings = [
+        finding("pulli.s3_public_access_block", f"aws_s3_bucket.{name}", tool="opa") for name in ("logs", "other")
+    ]
     findings += block_findings(f"{BLOCK}.x")
     assert state(library, built, findings, "s3-block-public-access") == "holds"
     assert state(library, built, findings, "s3-block-public-access", "aws_s3_bucket.other") == "open"
@@ -40,7 +42,10 @@ def test_a_block_counts_only_for_its_own_bucket(library: Library) -> None:
 
 def test_a_bucket_named_by_text_is_linked(library: Library) -> None:
     built = plan(bucket("logs"), resource(f"{BLOCK}.x", bucket="logs"))
-    findings = [finding("CKV2_AWS_6", "aws_s3_bucket.logs"), *block_findings(f"{BLOCK}.x")]
+    findings = [
+        finding("pulli.s3_public_access_block", "aws_s3_bucket.logs", tool="opa"),
+        *block_findings(f"{BLOCK}.x"),
+    ]
     assert state(library, built, findings, "s3-block-public-access") == "holds"
 
 
@@ -52,10 +57,19 @@ def test_one_check_that_does_not_pass_opens_the_dot(library: Library, result: st
 
 def test_evidence_points_at_the_line_that_satisfies_the_check(library: Library) -> None:
     built = plan(bucket("logs"), resource(f"{BLOCK}.logs", bucket="logs"))
-    findings = [finding("CKV2_AWS_6", "aws_s3_bucket.logs"), *block_findings(f"{BLOCK}.logs")]
+    findings = [
+        finding("pulli.s3_public_access_block", "aws_s3_bucket.logs", tool="opa"),
+        *block_findings(f"{BLOCK}.logs"),
+    ]
     dot = fixed(library, V7, intent())[:1]
     lines = {item.check: item.line for item in judge(library, dot, built, findings, SECURE)[0].evidence}
-    assert lines == {"CKV2_AWS_6": 1, "CKV_AWS_53": 7, "CKV_AWS_54": 8, "CKV_AWS_55": 9, "CKV_AWS_56": 10}
+    assert lines == {
+        "pulli.s3_public_access_block": 1,
+        "CKV_AWS_53": 7,
+        "CKV_AWS_54": 8,
+        "CKV_AWS_55": 9,
+        "CKV_AWS_56": 10,
+    }
 
 
 def test_a_bucket_nobody_asked_for_brings_its_own_dots(library: Library) -> None:

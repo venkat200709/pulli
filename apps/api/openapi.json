@@ -2642,6 +2642,11 @@
             },
             "type": "array",
             "title": "Not Covered"
+          },
+          "example": {
+            "type": "string",
+            "title": "Example",
+            "description": "A small stack with open checks, to try a repair on"
           }
         },
         "type": "object",
@@ -2651,7 +2656,8 @@
           "benchmarks",
           "controls",
           "not_visible",
-          "not_covered"
+          "not_covered",
+          "example"
         ],
         "title": "LibraryView"
       },

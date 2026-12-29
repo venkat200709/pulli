@@ -76,6 +76,11 @@ export function Checker({ library, given, benchmark: before }: Props) {
     setFiles([...files, { name, text: "" }]);
     setShown(name);
   };
+  const showExample = () => {
+    setFiles([{ name: "main.tf", text: library.example }]);
+    setShown("main.tf");
+    setRefusal(null);
+  };
   const remove = (name: string) => {
     const rest = files.filter((file) => file.name !== name);
     setFiles(rest);
@@ -152,9 +157,15 @@ export function Checker({ library, given, benchmark: before }: Props) {
                   Remove {shown}
                 </button>
               )}
-              <button type="button" onClick={addEmpty} className="underline underline-offset-4">
-                Add an empty file
-              </button>
+              {filled.length ? (
+                <button type="button" onClick={addEmpty} className="underline underline-offset-4">
+                  Add an empty file
+                </button>
+              ) : (
+                <button type="button" onClick={showExample} className="underline underline-offset-4">
+                  Try an example
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => picker.current?.click()}

@@ -17,7 +17,7 @@ controls:
     seen_in: {security_hub: [S3.1, S3.8], prowler: [s3_bucket_level_public_access_block, s3_account_level_public_access_blocks]}
     applies_to: [aws_s3_bucket]
     checks:
-      - {tool: checkov, id: CKV2_AWS_6}
+      - {tool: opa, id: pulli.s3_public_access_block}
       - {tool: checkov, id: CKV_AWS_53, through: aws_s3_bucket_public_access_block.bucket, line: block_public_acls}
       - {tool: checkov, id: CKV_AWS_54, through: aws_s3_bucket_public_access_block.bucket, line: block_public_policy}
       - {tool: checkov, id: CKV_AWS_55, through: aws_s3_bucket_public_access_block.bucket, line: ignore_public_acls}

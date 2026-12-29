@@ -6,7 +6,7 @@ const SHORTEST = 5000;
 const LONGEST = 40_000;
 
 export type Track = { views: RunView[]; at: number[]; since: number[]; total: number; marks: Mark[] };
-export type Mark = { at: number; name: string };
+export type Mark = { at: number; round: number };
 
 export function trackOf(id: string, events: RunEvent[]): Track {
   const views: RunView[] = [];
@@ -31,7 +31,7 @@ export function trackOf(id: string, events: RunEvent[]): Track {
     return sum;
   });
   const marks = events.flatMap(({ payload }, index) =>
-    payload.type === "code.checked" ? [{ at: at[index] ?? 0, name: `Round ${payload.round} checked` }] : [],
+    payload.type === "code.checked" ? [{ at: at[index] ?? 0, round: payload.round }] : [],
   );
   return { views, at, since, total: sum, marks };
 }

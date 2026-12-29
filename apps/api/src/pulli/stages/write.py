@@ -10,6 +10,7 @@ from pulli.patterns import Pattern
 from pulli.plan import without_index
 from pulli.prompting import CodeStream, ask, code_in, prompt, quoted, total
 from pulli.repair_rule import Problem
+from pulli.stages.fitting import corrected, fitted, own_settings
 from pulli.state import Round, RunState
 
 NO_CODE = Problem(stage="model", summary="The answer held no complete Terraform block")
@@ -24,16 +25,27 @@ def _as_data(code: str) -> str:
     return _fenced(hcl.without_comments(code).replace("```", ""))
 
 
-def _records(library: Library, slugs: Iterable[str], benchmark: str, name: str) -> list[str]:
+def _records(
+    library: Library, slugs: Iterable[str], benchmark: str, near: list[hcl.Block], address: str
+) -> tuple[list[str], list[str]]:
+    mine = next((block.text for block in near if block.address == address), "")
+    settings: dict[str, dict[str, str]] = {}
     patterns: dict[str, list[str]] = {}
     for slug in slugs:
-        patterns.setdefault(library.snippet(slug, name), []).append(slug)
+        pattern = library.snippet(slug, address.split(".")[-1])
+        own = own_settings(library.controls[slug], pattern, address) if mine else None
+        if own:
+            settings[slug] = own
+        else:
+            patterns.setdefault(fitted(pattern, near, address), []).append(slug)
+    if settings:
+        patterns[corrected(mine, settings.values())] = list(settings)
     found: list[str] = []
     for pattern, sharing in patterns.items():
         controls = [library.controls[slug] for slug in sharing]
         said = "\n".join(f"### CIS {item.numbers[benchmark]}: {item.title}\n{item.summary}" for item in controls)
-        found.append(f"{said}\n{_fenced(pattern)}")
-    return found
+        found.append(f"{said}\n{_as_data(pattern)}")
+    return found, [block.address for pattern in patterns for block in hcl.blocks(pattern)]
 
 
 def _described(intent: IntentSpec, part: Required) -> str:
@@ -85,9 +97,9 @@ def _to_fix(state: RunState, standing: Round) -> dict[str, list[str]]:
         if result.state == "open":
             dot = names[result.dot]
             failed = sorted({item.says or item.check for item in result.evidence if item.result != "pass"})
-            problems.setdefault(without_index(dot.resource), []).append(
-                f"CIS {dot.number}, {dot.title}, is open: {'; '.join(failed)}."
-            )
+            texts = problems.setdefault(without_index(dot.resource), [])
+            if (text := f"CIS {dot.number}, {dot.title}, is open: {'; '.join(failed)}.") not in texts:
+                texts.append(text)
     for loss in standing.judged.losses:
         problems.setdefault(without_index(loss.resource), []).append(f"{loss.message}. It must {loss.does}.")
     return problems
@@ -178,25 +190,31 @@ def repair_prompt(library: Library, state: RunState, most: int | None = None) ->
     assert intent is not None and standing.code is not None
     to_fix = _to_fix(state, standing)
     parts: list[str] = []
+    expected: list[str] = []
+    rejected = [reason.message for item in state.rounds if item.accepted is False for reason in item.reasons]
+    if rejected:
+        parts.append("Earlier repairs were rejected for these reasons:\n" + "\n".join(f"- {text}" for text in rejected))
     if standing.judged is None:
         parts += _invalid_parts(library, state, to_fix)
     else:
         opened = set(standing.judged.open_dots)
         open_dots = {dot.id: dot.control for dot in state.dots or () if dot.id in opened}
         for resource, texts in list(to_fix.items())[:most]:
-            name = resource.split(".")[-1]
-            near = "\n\n".join(block.text for block in _near(standing, resource))
-            parts.append(f"## {resource}\n{_as_data(near)}" if near else f"## {resource}")
+            near = _near(standing, resource)
+            shown = "\n\n".join(block.text for block in near)
+            parts.append(f"## {resource}\n{_as_data(shown)}" if near else f"## {resource}")
             parts.append("Problems:\n" + "\n".join(f"- {text}" for text in texts))
             if near:
                 about = (dot for dot in open_dots if without_index(dot.split("@", 1)[1]) == resource)
                 slugs = dict.fromkeys(open_dots[dot] for dot in about)
-                parts += _records(library, slugs, state.benchmark, name)
+                records, addresses = _records(library, slugs, state.benchmark, near, resource)
+                parts += records
+                expected += addresses
         parts += _shown(_absent(library, intent, standing.code, to_fix))
         parts += _duties_lost(library, intent, standing.judged.losses)
-    rejected = [reason.message for item in state.rounds if item.accepted is False for reason in item.reasons]
-    if rejected:
-        parts.append("Earlier repairs were rejected for these reasons:\n" + "\n".join(f"- {text}" for text in rejected))
+        if expected and not standing.judged.losses:
+            listed = "\n".join(f"{number}. {address}" for number, address in enumerate(dict.fromkeys(expected), 1))
+            parts.append(f"Return these blocks, complete and corrected:\n{listed}")
     return prompt("repair", "\n\n".join(parts))
 
 

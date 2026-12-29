@@ -8,4 +8,4 @@ Return one HCL code block and nothing else. No explanations and no comments.
 - One bucket has one aws_s3_bucket_policy. When you change it, keep its other statements.
 - Settings for a bucket go in their own resources, never inside aws_s3_bucket.
 - Never use "*" as an action or as a resource of a role or group.
-- Leave out the terraform and provider blocks. Do not use variables, modules, provisioners, count, for_each or placeholders.
+- Leave out the terraform and provider blocks. Keep the variables, count and for_each that are there, and add none. Do not use modules, provisioners or placeholders.

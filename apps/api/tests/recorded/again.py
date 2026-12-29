@@ -6,6 +6,7 @@ from dataclasses import replace
 
 from pulli import events as ev
 from pulli.assembly import tools
+from pulli.intake import File, named, take_in
 from pulli.models.ollama import Ollama
 from pulli.pipeline import Pipeline, Tools
 from pulli.settings import Settings
@@ -59,6 +60,8 @@ async def main(upstream: str) -> None:
                 }
             )
             await run(given, ev.RunCreated(request=request, benchmark=benchmark, intent=changed))
+    example = take_in([File(name="main.tf", text=given.library.example)], repair=True)
+    await run(given, ev.RunCreated(request=named(example), benchmark=benchmark, given=example))
     for path in ANSWERS.glob("*.json"):
         if path.name not in Recorded.used:
             path.unlink()

@@ -10,7 +10,8 @@
     "check": "biome check . && next typegen && tsc --noEmit",
     "test": "vitest run",
     "types": "openapi-typescript ../api/openapi.json -o src/api/schema.ts",
-    "journey": "playwright test --trace off"
+    "journey": "playwright test --trace off",
+    "speed": "playwright test --trace off --config playwright.speed.config.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.10.0",

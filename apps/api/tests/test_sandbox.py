@@ -121,6 +121,31 @@ async def test_the_patterns_close_every_dot_and_do_every_job(
     assert checked.newcomers == ()
 
 
+def repeated(code: str, how: str, index: str) -> str:
+    single = [
+        item for item in hcl.blocks(code) if item.kind == "resource" and not re.search(r"for_each|count ", item.text)
+    ]
+    for item in reversed(single):
+        code = code[: item.start] + item.text.replace("{\n", f"{{\n  {how}\n", 1) + code[item.end :]
+    for item in single:
+        code = re.sub(rf"(?<![\w.]){re.escape(item.address)}\.", f"{item.address}{index}.", code)
+    return code
+
+
+@pytest.mark.parametrize("stack", STACKS)
+@pytest.mark.parametrize(("how", "index"), [("count = 1", "[0]"), ('for_each = toset(["a"])', '["a"]')])
+async def test_the_same_code_in_a_loop_gets_the_same_result(
+    docker: DockerSandbox, library: Library, stack: str, how: str, index: str
+) -> None:
+    spec = intent().model_copy(update={"resources": STACKS[stack]})
+    code = repeated(library.patterns.stack(spec), how, index)
+    valid = await validate(docker, spec, code, quiet)
+    assert valid.plan is not None, valid.problems
+    checked = await check(docker, library, V7, spec, (), valid.code, valid.plan, quiet)
+    assert any(dot.resource.endswith(index) for dot in checked.newcomers)
+    assert [item.dot for item in checked.newcomer_results if item.state == "open"] == []
+
+
 @pytest.mark.parametrize(
     ("code", "summary", "line"),
     [

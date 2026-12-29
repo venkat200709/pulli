@@ -3,6 +3,7 @@ from dataclasses import dataclass
 
 HEREDOC = re.compile(r"<<-?\s*\"?([A-Za-z_][A-Za-z0-9_]*)\"?[^\n]*\n")
 OPENING = re.compile(r"[ \t]*([a-z_]+)((?:[ \t]+(?:\"[^\"\n]*\"|[A-Za-z_][\w-]*))*)[ \t]*\{")
+SETTING = re.compile(r"[ \t]*([A-Za-z_][\w-]*)[ \t]*=(?!=)[ \t]*")
 
 
 @dataclass(frozen=True)
@@ -130,6 +131,36 @@ def splice(text: str, changes: str) -> str:
 def line_of(block: Block, key: str) -> int | None:
     found = re.search(rf"^[ \t]*\"?{re.escape(key)}s?\"?[ \t]*[={{]", block.text, re.MULTILINE | re.IGNORECASE)
     return block.line + block.text.count("\n", 0, found.start()) if found else None
+
+
+def settings(text: str) -> dict[str, tuple[int, int]]:
+    found: dict[str, tuple[int, int]] = {}
+    at, depth, name = 0, 0, None
+    while at < len(text):
+        if depth == 1 and text[at - 1] == "\n" and (setting := SETTING.match(text, at)):
+            name, at = setting[1], setting.end()
+            found[name] = (at, at)
+        skipped = _skip(text, at)
+        if skipped == at:
+            if text[at] == "\n" and depth == 1:
+                name = None
+            depth += {"{": 1, "[": 1, "(": 1, "}": -1, "]": -1, ")": -1}.get(text[at], 0)
+            skipped = at + 1
+        elif text[at] in "#/":
+            at = skipped
+            continue
+        if name and depth and not text[at:skipped].isspace():
+            found[name] = (found[name][0], skipped)
+        at = skipped
+    return found
+
+
+def with_setting(text: str, name: str, value: str) -> str:
+    if name in (known := settings(text)):
+        start, end = known[name]
+        return text[:start] + value + text[end:]
+    body = text.rstrip().removesuffix("}").rstrip()
+    return f"{body}\n  {name} = {value}\n}}"
 
 
 def mentions(block: Block, address: str) -> bool:

@@ -905,6 +905,11 @@ export interface components {
             not_visible: components["schemas"]["Unchecked"][];
             /** Not Covered */
             not_covered: components["schemas"]["Unchecked"][];
+            /**
+             * Example
+             * @description A small stack with open checks, to try a repair on
+             */
+            example: string;
         };
         /** Listed */
         Listed: {

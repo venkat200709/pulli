@@ -88,7 +88,8 @@ class FakeSandbox:
             kind, name = address.split(".")
             has = {other.split(".")[0] for other in texts if other.endswith(f".{name}")}
             if kind == "aws_s3_bucket":
-                on_plan.append(finding("CKV2_AWS_6", address, _result("aws_s3_bucket_public_access_block" in has)))
+                blocked = "aws_s3_bucket_public_access_block" in has
+                opa.append(finding("pulli.s3_public_access_block", address, _result(blocked), "opa"))
                 encrypted = "aws_s3_bucket_server_side_encryption_configuration" in has
                 policy = texts.get(f"aws_s3_bucket_policy.{name}", "")
                 opa.append(finding("pulli.s3_encryption", address, _result(encrypted), "opa"))

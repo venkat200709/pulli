@@ -73,6 +73,7 @@ class LibraryView(BaseModel):
     controls: list[LibraryControl]
     not_visible: tuple[Unchecked, ...]
     not_covered: tuple[Unchecked, ...]
+    example: str = Field(description="A small stack with open checks, to try a repair on")
 
 
 class Health(BaseModel):
@@ -189,6 +190,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             controls=[LibraryControl.model_validate(item.model_dump()) for item in found.controls.values()],
             not_visible=found.not_visible,
             not_covered=found.not_covered,
+            example=found.example,
         )
 
     @app.post("/api/runs", status_code=201)

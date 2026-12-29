@@ -21,6 +21,7 @@ Pulli ran on requests that the model had not seen, and its Terraform was read li
 | 9 | A script or a failed test that had drawn a seal never returned. The worker was not affected: it stops in under a second | A small script that did not return, and then timing the worker | The drawing engine is closed when the process ends, with a test |
 | 10 | Code that needs too much memory looked like a fault in Docker | A plan with a very large count | The run names the cause, and the model gets it as a problem to fix |
 | 11 | A setting that the stack has, encryption, was listed as left out, and a closed line said that nothing was missing beside a list of what was left out | Looking at the screenshots of a finished run | Words that belong to a part do not count, and the sentence points at the list |
+| 12 | A database asked for "in one zone and easy to delete" got two zones and deletion protection, and the page did not say so | A real run for a cheap test database | The page names a wish that the checks forbid as left out: one zone, easy deletion, no encryption |
 
 ### Still open
 
@@ -29,7 +30,7 @@ Pulli ran on requests that the model had not seen, and its Terraform was read li
 | 1 | A server gets no rights on a bucket in the same stack. The page says so, but many requests need it | Phase 3 |
 | 2 | Nobody has reviewed the control mappings. The page says so beside each check | Venkatesan and Neethivendhan |
 | 3 | Every server in a stack may reach every database and folder in it | Phase 3, as a fact that can be changed |
-| 4 | When a request asks for something that a control forbids, such as AES256 instead of a managed key, the repair undoes it. The page shows the open check and its repair, but does not say that the request was overruled | Phase 3 |
+| 4 | When a request asks for AES256 instead of a managed key, the repair undoes it. The page shows the open check and its repair, but does not say that the request was overruled | Phase 3 |
 | 5 | A stack of five parts takes nine minutes on a computer without a graphics card | Phase 4 measures it, also with a hosted model |
 | 6 | The start-up script of a server is not read | Phase 7, with the threat model |
 | 7 | Terraform, its providers and Conftest are built with an older Go that has known holes. No newer releases exist yet. The sandbox has no network | Take new releases when they come |

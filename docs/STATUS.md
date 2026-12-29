@@ -12,7 +12,7 @@ Tags cannot be pushed from the workspace, because GitHub access here refuses the
 |---|---|
 | 0 | `52cb057f2581ce11d1fb0cad6b0397a1fbdc1e84` |
 | 1 | `06abd4926959bdfb45bddca98999dd974d2874b7` |
-| 2 | The merge of pull request 12 |
+| 2 | `786b20d3ed6e71b77c4302bd009028aa1186c42c` |
 
 ## What the workspace can run
 

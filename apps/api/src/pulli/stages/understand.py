@@ -124,6 +124,17 @@ PLACED = (Server, Database, Folder)
 STORES = (Bucket, Database, Folder)
 NETWORK_ADDED = "Servers, databases and shared folders need a network, so Pulli adds its own tested one."
 SERVER_RIGHTS = "rights of the server on the bucket"
+AGAINST_CHECKS = (
+    (Database, r"(?:one|single|1)[ -](?:availability[ -])?(?:zone|az)", "one zone"),
+    (
+        Database,
+        r"eas(?:y|ily)\b[^.,;]{0,12}\b(?:delet|remov|destroy)\w*|(?:delet|remov|destroy)\w* easily|"
+        r"(?:no|without) delet(?:e|ion) protection",
+        "easy deletion",
+    ),
+    (STORES, r"(?:no|without) encryption(?! keys?)", "no encryption"),
+)
+DENIED = r"(?:\bnot|n't|\bnever)\b[^.,;]*$"
 MOST = 8
 ACCOUNT_WIDE = "account"
 TOO_MANY = Outside(
@@ -206,6 +217,19 @@ def _not_built(request: str, things: list[Thing]) -> tuple[str, ...]:
     return tuple(dict.fromkeys(needs))
 
 
+def _refused(request: str, built: tuple[Required, ...]) -> list[str]:
+    asked = (
+        (kind, re.search(rf"\b(?:{words})\b", request, re.IGNORECASE), name) for kind, words, name in AGAINST_CHECKS
+    )
+    return [
+        name
+        for kind, found, name in asked
+        if found
+        and any(isinstance(part, kind) for part in built)
+        and not re.search(DENIED, request[: found.start()], re.IGNORECASE)
+    ]
+
+
 def _left_out(request: str, things: list[Thing], built: tuple[Required, ...]) -> tuple[str, ...]:
     dropped = [item for item in things if item.kind == "something_else" or not _word(request, BUILT[item.kind])]
     others = [re.sub(r"[_\W]+", " ", item.name).strip().lower() for item in dropped]
@@ -215,7 +239,7 @@ def _left_out(request: str, things: list[Thing], built: tuple[Required, ...]) ->
     ]
     if {Server, Bucket} <= {type(part) for part in built}:
         said.insert(0, SERVER_RIGHTS)
-    return tuple(dict.fromkeys(name[:40] for name in said))[:MOST]
+    return tuple(dict.fromkeys(name[:40] for name in (*_refused(request, built), *said)))[:MOST]
 
 
 class _Stack:

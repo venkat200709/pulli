@@ -167,6 +167,26 @@ def test_what_pulli_does_not_build_is_named_and_not_dropped_in_silence() -> None
     assert found.left_out == ("waf",)
 
 
+@pytest.mark.parametrize(
+    ("words", "refused"),
+    [
+        ("in one zone and easy to delete", ("one zone", "easy deletion")),
+        ("in a single availability zone, without deletion protection", ("one zone", "easy deletion")),
+        ("single-AZ, no encryption", ("one zone", "no encryption")),
+        ("with no encryption key of our own", ()),
+        ("that must not run in one zone or be easily deleted", ()),
+        ("that keeps running when one server fails", ()),
+    ],
+)
+def test_a_wish_that_the_checks_forbid_is_named_as_left_out(words: str, refused: tuple[str, ...]) -> None:
+    found = spec(f"A MySQL database for a test shop, {words}", buckets=[], others=[thing("database", "shop")])
+    assert found.left_out == refused
+
+
+def test_a_bucket_has_no_zone_to_leave_out() -> None:
+    assert spec("A bucket in one zone").left_out == ()
+
+
 def test_a_part_that_the_words_do_not_support_is_named_as_left_out() -> None:
     things = [thing("server", "app"), thing("audit_trail", "app-journal"), thing("database", "orders")]
     found = spec("A server for our app with a journal", buckets=[], others=things)

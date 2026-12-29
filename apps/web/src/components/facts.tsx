@@ -266,7 +266,7 @@ export function Facts({ intent, onRevise }: Props) {
           <Fact
             name="Left out"
             value={intent.left_out.join(" and ")}
-            because="This is not in the stack. Pulli builds only what the request asks for by name, and what it knows how to build."
+            because="This is not in the stack. Pulli builds only what the request asks for by name, what it knows how to build, and what its checks allow."
             said
           />
         ) : null}

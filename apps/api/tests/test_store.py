@@ -13,7 +13,7 @@ from pulli.store import PostgresJournal, Store
 URL = os.environ.get("PULLI_TEST_DATABASE", "postgresql+psycopg://postgres:pulli@127.0.0.1:55432/postgres")
 CREATED = ev.RunCreated(request="A bucket for app logs", benchmark="cis-aws-7.1.0")
 
-pytestmark = pytest.mark.database
+pytestmark = [pytest.mark.database, pytest.mark.xdist_group("database")]
 
 
 @pytest.fixture(scope="module", autouse=True)

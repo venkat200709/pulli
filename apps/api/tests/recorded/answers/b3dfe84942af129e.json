@@ -1,0 +1,10 @@
+{
+  "model": "qwen2.5-coder:7b",
+  "digest": "dae161e27b0e90dd1856c8bb3209201fd6736d8eb66298e75ed87571486f4364",
+  "prompt": "<request>\nStorage in Mumbai for patient scans, and a second bucket for the reports written about them\n</request>",
+  "response": "{\n  \"stack_name\": \"patient-data\",\n  \"buckets\": [\n    {\n      \"name\": \"patient_scans\",\n      \"purpose\": \"medical images\",\n      \"keeps_old_versions\": null,\n      \"deletes_after_days\": null\n    },\n    {\n      \"name\": \"patient_reports\",\n      \"purpose\": \"medical reports\",\n      \"keeps_old_versions\": null,\n      \"deletes_after_days\": null\n    }\n  ],\n  \"readers\": \"only_us\",\n  \"sensitivity\": \"confidential\",\n  \"other_services\": []\n}",
+  "done_reason": "stop",
+  "prompt_eval_count": 323,
+  "eval_count": 120,
+  "total_duration": 33064032564
+}

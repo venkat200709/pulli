@@ -25,7 +25,7 @@ from pulli.stages.understand import answered, understand
 from pulli.stages.validate import validate
 from pulli.stages.write import tidy, write
 from pulli.state import RunState, Step, apply, fold, next_step
-from pulli.tracing import span
+from pulli.telemetry import span
 
 BATCH_SECONDS = 0.12
 

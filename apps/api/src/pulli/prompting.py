@@ -5,6 +5,8 @@ from collections.abc import Awaitable, Callable
 from importlib.resources import files
 from typing import Any
 
+from opentelemetry import trace
+
 from pulli.events import ModelUse
 from pulli.models.base import Finished, Model, Prompt
 
@@ -47,6 +49,7 @@ async def ask(
     model: Model, given: Prompt, show: Callable[[str], Awaitable[None]] | None = None
 ) -> tuple[Finished, ModelUse]:
     info = await model.info()
+    current = trace.get_current_span()
     async for piece in model.stream(given):
         if isinstance(piece, Finished):
             use = ModelUse(
@@ -57,6 +60,13 @@ async def ask(
                 prompt_tokens=piece.prompt_tokens,
                 output_tokens=piece.output_tokens,
                 seconds=piece.seconds,
+            )
+            current.set_attributes(
+                {
+                    "gen_ai.request.model": info.name,
+                    "gen_ai.usage.input_tokens": piece.prompt_tokens,
+                    "gen_ai.usage.output_tokens": piece.output_tokens,
+                }
             )
             return piece, use
         if show:

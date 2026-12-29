@@ -28,7 +28,7 @@ judge() {
 }
 
 failed=0
-for image in app runner sandbox web; do
+for image in runner sandbox web; do
   list "$image"
   [[ "${1:-}" == list ]] || judge "$image" || failed=1
 done

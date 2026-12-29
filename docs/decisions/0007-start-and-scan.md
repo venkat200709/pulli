@@ -10,6 +10,7 @@ Date: 29 December 2026. Status: accepted.
 | The embedding model is part of the image | A run needs no download, and two processes cannot spoil each other's copy | Nothing planned |
 | CI runs the browser journeys against the same Compose file, with recorded model answers | It tests what a user starts, not a copy of it | Nothing planned |
 | Syft lists what each image contains and Grype checks that list. Both run by digest. Syft has no network and Grype never sees the code | A scanner sees everything, so it is a target itself. The official Trivy releases and actions were replaced with malicious ones in March 2026 | Nothing planned |
+| The scan covers the runner, sandbox and web images | The runner image is the API and worker image plus the Docker client, so scanning both would say everything twice | Images that differ more |
 | CI fails on a high or critical hole that has a fix. Holes without a fix are printed | A check that nobody can turn green gets ignored | Nothing planned |
 | Images are not signed yet | They are not published yet, so there is nothing to verify | Phase 8 |
 

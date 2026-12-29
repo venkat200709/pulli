@@ -1,5 +1,8 @@
 import json
 import re
+import subprocess
+import sys
+from pathlib import Path
 
 import pytest
 
@@ -8,6 +11,8 @@ from pulli.prompting import CodeStream, code_in, prompt, quoted
 from pulli.seal import Kolam, seal
 from pulli.stages.retrieve import Index
 from pulli.stages.write import tidy
+
+KOLAM = Path(__file__).parents[3] / "packages/kolam"
 
 
 def streamed(text: str, size: int) -> str:
@@ -79,6 +84,11 @@ def test_the_seal_draws_four_arcs_for_each_dot_that_holds(kolam: Kolam, count: i
     holding = sum(number % 3 != 0 for number in range(count))
     assert len(re.findall("<path", drawn)) == holding * 4
     assert drawn.count("#FFB52E") == (count - holding) * 2
+
+
+def test_a_process_that_drew_a_seal_still_ends() -> None:
+    lines = ("from pathlib import Path", "from pulli.seal import Kolam", f"kept = Kolam(Path({str(KOLAM)!r}))")
+    subprocess.run([sys.executable, "-c", "\n".join((*lines, "kept.draw('run-1', 5)"))], check=True, timeout=30)
 
 
 def test_the_seal_is_the_same_every_time_and_differs_between_runs(kolam: Kolam) -> None:

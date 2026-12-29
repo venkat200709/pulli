@@ -10,6 +10,15 @@ from pulli.models.base import Finished, ModelInfo, ModelUnavailable, Prompt, Pro
 OPTIONS: dict[str, int | float] = {"max_tokens": 3072, "temperature": 0.2, "seed": 7}
 
 
+def closed(schema: Any) -> Any:
+    if isinstance(schema, list):
+        return [closed(item) for item in schema]
+    if not isinstance(schema, dict):
+        return schema
+    inner = {name: closed(value) for name, value in schema.items()}
+    return {**inner, "additionalProperties": False} if schema.get("type") == "object" else inner
+
+
 class OpenAICompatible:
     def __init__(self, url: str, model: str, key: str) -> None:
         self.url = url
@@ -19,26 +28,25 @@ class OpenAICompatible:
     async def info(self) -> ModelInfo:
         return ModelInfo(name=self.model, digest=None, options=OPTIONS)
 
-    def _body(self, prompt: Prompt) -> dict[str, Any]:
+    def body(self, prompt: Prompt, options: dict[str, int | float]) -> dict[str, Any]:
         body: dict[str, Any] = {
             "model": self.model,
             "messages": [{"role": "system", "content": prompt.system}, {"role": "user", "content": prompt.user}],
-            "stream": True,
-            "stream_options": {"include_usage": True},
-            **OPTIONS,
+            **options,
         }
         if prompt.answer:
-            schema = {"name": prompt.name, "schema": prompt.answer, "strict": True}
+            schema = {"name": prompt.name, "schema": closed(prompt.answer), "strict": True}
             body["response_format"] = {"type": "json_schema", "json_schema": schema}
         return body
 
     async def stream(self, prompt: Prompt) -> AsyncIterator[str | Finished]:
         started, text, stopped, usage = time.monotonic(), "", None, {}
+        body = {**self.body(prompt, OPTIONS), "stream": True, "stream_options": {"include_usage": True}}
         headers = {"Authorization": f"Bearer {self._key}"}
         try:
             async with (
                 httpx.AsyncClient(base_url=self.url, timeout=httpx.Timeout(10, read=120), headers=headers) as client,
-                client.stream("POST", "/chat/completions", json=self._body(prompt)) as response,
+                client.stream("POST", "/chat/completions", json=body) as response,
             ):
                 if response.is_error:
                     said = (await response.aread()).decode(errors="replace")[:300]

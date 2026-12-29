@@ -2,7 +2,7 @@
 
 `PULLI_SPEC.md` in this repository is the current spec. The project instructions hold an older copy. Where they differ, follow this repository.
 
-Phases 0 to 3 are done. Phase 0 results are in `docs/decisions/0002-phase-0-results.md`. Phase 1 is one thin slice for S3: request, code, checks, repair and proof, in the Studio. Phase 2 sorts every CIS control, checks 32 of them, builds ten kinds of resources, and catches the hostile cases in `docs/decisions/0010-hostile-input.md`. Phase 3 is the full Studio in `docs/decisions/0011-full-studio.md`: replay, changes, map, runs, controls, sharing, and Terraform that somebody already has. The weaknesses of all three are in `docs/REVIEW.md`. Phase 4, the benchmark, is next.
+Phases 0 to 4 are done. Phase 0 results are in `docs/decisions/0002-phase-0-results.md`. Phase 1 is one thin slice for S3: request, code, checks, repair and proof, in the Studio. Phase 2 sorts every CIS control, checks 32 of them, builds ten kinds of resources, and catches the hostile cases in `docs/decisions/0010-hostile-input.md`. Phase 3 is the full Studio in `docs/decisions/0011-full-studio.md`: replay, changes, map, runs, controls, sharing, and Terraform that somebody already has. Phase 4 is the benchmark in `docs/decisions/0012-benchmark.md`: 70 requests, four ways to use one model, one judge, and a page that shows every run. The weaknesses of all phases are in `docs/REVIEW.md`. Phase 5 is next.
 
 ## Phase commits
 
@@ -48,9 +48,12 @@ A new workspace starts empty: start `dockerd`, then run `scripts/build-images.sh
 | `pnpm speed`, in `apps/web` | Measures the speed bars of section 12 on a slowed phone. Let the example requests for logs and for a web server with Postgres close once before |
 | `pnpm check` and `pnpm test`, in `apps/web` | Lints, checks types and runs unit tests |
 | `pnpm types`, in `apps/web` | Writes the API types again after `uv run python -m pulli.api.export openapi.json` in `apps/api` |
-| `uv run pytest -m "not sandbox"`, in `apps/api` | Tests without Docker. They need Postgres on port 55432, password `pulli` |
+| `uv run pytest -m "not sandbox and not solutions"`, in `apps/api` | Tests without Docker. They need Postgres on port 55432, password `pulli` |
 | `uv run pytest -m sandbox`, in `apps/api` | Tests with the real tools in the sandbox |
 | `uv run python -m tests.recorded.again http://127.0.0.1:11434`, in `apps/api` | Runs every recorded request again, asks the model only where a prompt changed, and removes answers nobody uses. About 35 minutes for all, with nothing else running, and 8 when few prompts changed. Asks the model for a second and third answer only when a repair is needed |
+| `uv run pytest -m solutions -n 4`, in `apps/api` | Holds a good answer to each benchmark prompt against the judge. About six minutes |
+| `uv run python -m pulli.benchmark advance --work <folder> --batches ../../../pulli-benchmark/batches --batch <name>`, in `apps/api` | Takes the benchmark as far as the answers go, and writes the questions that are still open as a new batch. Push the batch, let the workflow there answer it, pull, and run it again |
+| `uv run python -m pulli.benchmark show` and `publish`, in `apps/api` | Print the numbers so far, and write the result files and the README's numbers |
 | `scripts/scan.sh` | Lists what the images contain and looks for known holes |
 | `scripts/sandbox.sh check <folder>` | Plans and checks one stack, prints JSON |
 
@@ -69,7 +72,10 @@ Slow 4G and a processor slowed four times, on a phone-sized page, 29 December 20
 
 ## Next
 
-1. Phase 4 runs the benchmark in a separate public repository, approved by Venkatesan on 29 December 2026. It holds only the prompts, the runner and the results. Create it private when phase 4 starts, then ask Venkatesan to switch it to public. The approval does not cover `pulli` itself or the public test repository for the gate in phase 6.
+1. The benchmark goes on with two more models: `mimo-v2.6:9b`, a newer one that fits the laptop, and `gpt-oss-120b`, a hosted one. Their answers are written in `pulli-benchmark`. Until both are in, do not change controls, patterns, prompts, the reading of a request or the judge. The results then choose the default model.
+2. Phase 5, live: signals, re-checking and watch. It can start now, because it changes none of the parts above.
+
+`pulli-benchmark` is public, approved by Venkatesan on 29 December 2026. The approval does not cover `pulli` itself or the public test repository for the gate in phase 6.
 
 ## Open items
 

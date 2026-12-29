@@ -177,6 +177,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/benchmarks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Benchmarks */
+        get: operations["benchmarks_api_benchmarks_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/benchmarks/{name}/{run}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Benchmark Run */
+        get: operations["benchmark_run_api_benchmarks__name___run__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/runs/{run}/log": {
         parameters: {
             query?: never;
@@ -337,6 +371,44 @@ export interface components {
             /** Choice */
             choice: string;
         };
+        /** ArchivesAfter */
+        ArchivesAfter: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "archives_after";
+            /** Days */
+            days: number;
+        };
+        /** ArmNumbers */
+        ArmNumbers: {
+            /**
+             * Arm
+             * @enum {string}
+             */
+            arm: "plain" | "told" | "retrieved" | "repaired";
+            /** Runs */
+            runs: number;
+            passed: components["schemas"]["Span"];
+            valid: components["schemas"]["Span"];
+            secure: components["schemas"]["Span"];
+            intact: components["schemas"]["Span"];
+            /** Open Checks */
+            open_checks: number | null;
+            /** Checks */
+            checks: number | null;
+            /** Secrets */
+            secrets: number;
+            /** Cut Off */
+            cut_off: number;
+            /** Output Tokens */
+            output_tokens: number;
+            /** Prompt Tokens */
+            prompt_tokens: number;
+            /** Model Seconds */
+            model_seconds: number;
+        };
         /** Assumption */
         Assumption: {
             /** Field */
@@ -357,6 +429,50 @@ export interface components {
             /** Unread */
             unread: string[];
         };
+        /** Attempt */
+        Attempt: {
+            /** Run */
+            run: string;
+            /** Case */
+            case: string;
+            /** Group */
+            group: string;
+            /** Service */
+            service: string;
+            /**
+             * Arm
+             * @enum {string}
+             */
+            arm: "plain" | "told" | "retrieved" | "repaired";
+            /** Repeat */
+            repeat: number;
+            /** Model */
+            model: string;
+            /** Digest */
+            digest: string | null;
+            verdict: components["schemas"]["Verdict"];
+            /** Code */
+            code: string;
+            /** Prompt Tokens */
+            prompt_tokens: number;
+            /** Output Tokens */
+            output_tokens: number;
+            /** Model Seconds */
+            model_seconds: number;
+            /** Check Seconds */
+            check_seconds: number;
+            /** Cut Off */
+            cut_off: boolean;
+            /** Answers */
+            answers: string[];
+            /** Refused */
+            refused?: string | null;
+            /**
+             * Turns
+             * @default []
+             */
+            turns: components["schemas"]["Turn"][];
+        };
         /** Baseline */
         Baseline: {
             /** Resources */
@@ -374,6 +490,46 @@ export interface components {
             default: boolean;
             /** Link */
             link: string;
+        };
+        /** BenchmarkRun */
+        BenchmarkRun: {
+            /** Request */
+            request: string;
+            attempt: components["schemas"]["Attempt"];
+            /**
+             * Lacks
+             * @description What the request asked for and the plan does not show, in words
+             */
+            lacks: components["schemas"]["Lack"][];
+            /**
+             * Titles
+             * @description The name of each control that is open
+             */
+            titles: {
+                [key: string]: string;
+            };
+        };
+        /** Brief */
+        Brief: {
+            /** Run */
+            run: string;
+            /** Case */
+            case: string;
+            /**
+             * Arm
+             * @enum {string}
+             */
+            arm: "plain" | "told" | "retrieved" | "repaired";
+            /** Repeat */
+            repeat: number;
+            /** Passed */
+            passed: boolean;
+            /** Valid */
+            valid: boolean;
+            /** Open */
+            open: number;
+            /** Missing */
+            missing: number;
         };
         /** Bucket */
         Bucket: {
@@ -393,6 +549,8 @@ export interface components {
             keeps_versions: boolean;
             /** Expires After Days */
             expires_after_days?: number | null;
+            /** Archives After Days */
+            archives_after_days?: number | null;
             /**
              * Own Key
              * @default false
@@ -408,6 +566,17 @@ export interface components {
              * @default false
              */
             receives_access_logs: boolean;
+        };
+        /** CaseView */
+        CaseView: {
+            /** Id */
+            id: string;
+            /** Group */
+            group: string;
+            /** Service */
+            service: string;
+            /** Request */
+            request: string;
         };
         /** Check */
         Check: {
@@ -569,6 +738,26 @@ export interface components {
             /** Reached By */
             reached_by?: string[] | null;
         };
+        /** Difference */
+        Difference: {
+            /**
+             * Better
+             * @enum {string}
+             */
+            better: "plain" | "told" | "retrieved" | "repaired";
+            /**
+             * Than
+             * @enum {string}
+             */
+            than: "plain" | "told" | "retrieved" | "repaired";
+            points: components["schemas"]["Span"];
+            /** Cases Won */
+            cases_won: number;
+            /** Cases Lost */
+            cases_lost: number;
+            /** Cases Tied */
+            cases_tied: number;
+        };
         /** Dot */
         Dot: {
             /** Id */
@@ -613,7 +802,7 @@ export interface components {
             /** Address */
             address: string;
             /** Job */
-            job: components["schemas"]["StaysPrivate"] | components["schemas"]["KeepsVersions"] | components["schemas"]["ExpiresAfter"] | components["schemas"]["ExpiresEverything"] | components["schemas"]["OwnKey"] | components["schemas"]["SharedWith"] | components["schemas"]["ReceivesAccessLogs"] | components["schemas"]["RunsEngine"] | components["schemas"]["ServesWeb"] | components["schemas"]["StaysInside"] | components["schemas"]["ReachedByServers"] | components["schemas"]["ReachedFromNetwork"] | components["schemas"]["StoresFiles"] | components["schemas"]["ReachesStorage"] | components["schemas"]["RecordsCalls"] | components["schemas"]["GrantsRights"];
+            job: components["schemas"]["StaysPrivate"] | components["schemas"]["KeepsVersions"] | components["schemas"]["ExpiresAfter"] | components["schemas"]["ExpiresEverything"] | components["schemas"]["ArchivesAfter"] | components["schemas"]["OwnKey"] | components["schemas"]["SharedWith"] | components["schemas"]["ReceivesAccessLogs"] | components["schemas"]["RunsEngine"] | components["schemas"]["ServesWeb"] | components["schemas"]["StaysInside"] | components["schemas"]["ReachedByServers"] | components["schemas"]["ReachedFromNetwork"] | components["schemas"]["StoresFiles"] | components["schemas"]["ReachesStorage"] | components["schemas"]["RecordsCalls"] | components["schemas"]["HasSubnets"] | components["schemas"]["StaysIsolated"] | components["schemas"]["HasAlias"] | components["schemas"]["OpensTo"] | components["schemas"]["GrantsRights"];
         };
         /** Event */
         Event: {
@@ -736,6 +925,41 @@ export interface components {
              * @enum {string}
              */
             type: "aws_iam_group";
+        };
+        /** GroupNumbers */
+        GroupNumbers: {
+            /** Group */
+            group: string;
+            /** Cases */
+            cases: number;
+            /** Arms */
+            arms: components["schemas"]["ArmNumbers"][];
+            /** Differences */
+            differences: components["schemas"]["Difference"][];
+        };
+        /** HasAlias */
+        HasAlias: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "has_alias";
+            /** Alias */
+            alias: string;
+        };
+        /** HasSubnets */
+        HasSubnets: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "has_subnets";
+            /** Public */
+            public: number;
+            /** Private */
+            private: number;
+            /** Zones */
+            zones: number;
         };
         /** Health */
         Health: {
@@ -865,6 +1089,22 @@ export interface components {
              * @enum {string}
              */
             type: "aws_kms_key";
+            /** Alias */
+            alias?: string | null;
+            /**
+             * Used By
+             * @default []
+             */
+            used_by: string[];
+        };
+        /** Lack */
+        Lack: {
+            /** Need */
+            need: number;
+            /** Kind */
+            kind: string;
+            /** Says */
+            says: string[];
         };
         /** LibraryControl */
         LibraryControl: {
@@ -978,6 +1218,12 @@ export interface components {
              * @enum {string}
              */
             type: "aws_vpc";
+            subnets?: components["schemas"]["Subnets"] | null;
+            /**
+             * Isolated
+             * @default false
+             */
+            isolated: boolean;
         };
         /** NewRun */
         NewRun: {
@@ -985,6 +1231,25 @@ export interface components {
             request: string;
             /** Benchmark */
             benchmark?: string | null;
+        };
+        /** OpenCheck */
+        OpenCheck: {
+            /** Number */
+            number: string;
+            /** Control */
+            control: string;
+            /** Resource */
+            resource: string;
+        };
+        /** OpensTo */
+        OpensTo: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "opens_to";
+            /** Accounts */
+            accounts: string[];
         };
         /** Outside */
         Outside: {
@@ -1169,6 +1434,58 @@ export interface components {
             /** Next Step */
             next_step: string;
         };
+        /** Rejection */
+        Rejection: {
+            /** Rule */
+            rule: string;
+            /** Count */
+            count: number;
+        };
+        /** Result */
+        Result: {
+            /** Name */
+            name: string;
+            /** Model */
+            model: string;
+            /** Digest */
+            digest: string | null;
+            /** Finished */
+            finished: string;
+            /** Repeats */
+            repeats: number;
+            /** Options */
+            options: {
+                [key: string]: number;
+            };
+            /** Library */
+            library: string;
+            /** Prompts */
+            prompts: {
+                [key: string]: string;
+            };
+            /**
+             * Machines
+             * @description Which processors wrote the answers, and how many each
+             */
+            machines: {
+                [key: string]: number;
+            };
+            /**
+             * Source
+             * @description The commit with every question and answer, word for word
+             */
+            source: string;
+            /** Groups */
+            groups: components["schemas"]["GroupNumbers"][];
+            /** Repairs */
+            repairs: number;
+            /** Repairs Rejected */
+            repairs_rejected: components["schemas"]["Rejection"][];
+            /** Cases */
+            cases: components["schemas"]["CaseView"][];
+            /** Runs */
+            runs: components["schemas"]["Brief"][];
+        };
         /** Revision */
         Revision: {
             intent: components["schemas"]["IntentSpec"];
@@ -1310,6 +1627,15 @@ export interface components {
             /** Accounts */
             accounts: string[];
         };
+        /** Span */
+        Span: {
+            /** Value */
+            value: number;
+            /** Low */
+            low: number;
+            /** High */
+            high: number;
+        };
         /** StageFinished */
         StageFinished: {
             /**
@@ -1350,6 +1676,14 @@ export interface components {
              */
             kind: "stays_inside";
         };
+        /** StaysIsolated */
+        StaysIsolated: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "stays_isolated";
+        };
         /** StaysPrivate */
         StaysPrivate: {
             /**
@@ -1379,6 +1713,24 @@ export interface components {
              * @default true
              */
             repair: boolean;
+        };
+        /** Subnets */
+        Subnets: {
+            /**
+             * Public
+             * @default 1
+             */
+            public: number;
+            /**
+             * Private
+             * @default 2
+             */
+            private: number;
+            /**
+             * Zones
+             * @default 2
+             */
+            zones: number;
         };
         /** ToolFinished */
         ToolFinished: {
@@ -1413,6 +1765,36 @@ export interface components {
             /** Expires After Days */
             expires_after_days?: number | null;
         };
+        /** Turn */
+        Turn: {
+            /** Number */
+            number: number;
+            /** Code */
+            code: string;
+            /** Valid */
+            valid: boolean;
+            /** Open */
+            open: number | null;
+            /** Lost */
+            lost: number | null;
+            /**
+             * Problems
+             * @default []
+             */
+            problems: string[];
+            /** Accepted */
+            accepted?: boolean | null;
+            /**
+             * Rules
+             * @default []
+             */
+            rules: string[];
+            /**
+             * Reasons
+             * @default []
+             */
+            reasons: string[];
+        };
         /** Unchecked */
         Unchecked: {
             /** Slug */
@@ -1427,6 +1809,67 @@ export interface components {
             applies_to: string[];
             /** Why */
             why: string;
+        };
+        /** UnmetNeed */
+        UnmetNeed: {
+            /** Need */
+            need: number;
+            /** Kind */
+            kind: string;
+            /** Unmet */
+            unmet: string[];
+        };
+        /** Verdict */
+        Verdict: {
+            /** Valid */
+            valid: boolean;
+            /** Why */
+            why?: ("no_code" | "not_allowed" | "not_valid" | "needs_lookup" | "tool_fault") | null;
+            /**
+             * Says
+             * @default
+             */
+            says: string;
+            /**
+             * Dots
+             * @default 0
+             */
+            dots: number;
+            /**
+             * Open
+             * @default []
+             */
+            open: components["schemas"]["OpenCheck"][];
+            /**
+             * Missing
+             * @default []
+             */
+            missing: components["schemas"]["UnmetNeed"][];
+            /**
+             * Failed Requirements
+             * @default []
+             */
+            failed_requirements: string[];
+            /**
+             * Resources
+             * @default 0
+             */
+            resources: number;
+            /**
+             * Advice
+             * @default 0
+             */
+            advice: number;
+            /**
+             * Holds A Secret
+             * @default false
+             */
+            holds_a_secret: boolean;
+            /**
+             * Stand Ins
+             * @default []
+             */
+            stand_ins: string[];
         };
         /** Way */
         Way: {
@@ -1852,6 +2295,67 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Share"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Refusal"];
+                };
+            };
+        };
+    };
+    benchmarks_api_benchmarks_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Result"][];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Refusal"];
+                };
+            };
+        };
+    };
+    benchmark_run_api_benchmarks__name___run__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+                run: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BenchmarkRun"];
                 };
             };
             /** @description Unprocessable Content */

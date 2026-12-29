@@ -6,6 +6,7 @@ from pulli.plan import Plan, attached, linked, managed, values_of
 from pulli.shapes import Frozen
 
 WEB = 443
+WAYS_OUT = {"aws_internet_gateway", "aws_nat_gateway", "aws_egress_only_internet_gateway"}
 
 
 class Opening(Frozen):
@@ -56,7 +57,7 @@ def _opening(rule: dict[str, Any], groups: list[str]) -> Opening:
     )
 
 
-def _openings(plan: Plan, group: str) -> Iterator[Opening]:
+def openings_of(plan: Plan, group: str) -> Iterator[Opening]:
     ids = {name: values_of(plan, name).get("id") for name in linked(plan, group, "ingress.security_groups")}
     for rule in values_of(plan, group).get("ingress") or []:
         yield _opening(rule, [name for name, found in ids.items() if found in (rule.get("security_groups") or [])])
@@ -76,28 +77,28 @@ def _homes(plan: Plan, address: str) -> list[tuple[str, str]]:
     return own + [(item["address"], "security_group_id") for item in beside]
 
 
-def _groups(plan: Plan, address: str) -> list[str]:
+def groups_of(plan: Plan, address: str) -> list[str]:
     found = [group for home, path in _homes(plan, address) for group in linked(plan, home, path)]
     return list(dict.fromkeys(found))
 
 
-def _doors(plan: Plan, address: str) -> list[Opening]:
-    return [opening for group in _groups(plan, address) for opening in _openings(plan, group)]
+def doors_of(plan: Plan, address: str) -> list[Opening]:
+    return [opening for group in groups_of(plan, address) for opening in openings_of(plan, group)]
 
 
 def from_servers(plan: Plan, address: str, port: int, servers: tuple[str, ...], kept_out: tuple[str, ...] = ()) -> bool:
-    doors = [item for item in _doors(plan, address) if item.covers(port)]
+    doors = [item for item in doors_of(plan, address) if item.covers(port)]
     reached = {group for item in doors for group in item.groups}
 
     def gets_in(name: str) -> bool:
-        return bool(reached & set(_groups(plan, f"aws_instance.{name}")))
+        return bool(reached & set(groups_of(plan, f"aws_instance.{name}")))
 
     others = any(map(gets_in, kept_out)) or (bool(kept_out) and any(item.internal for item in doors))
     return all(map(gets_in, servers)) and not others and not any(item.public for item in doors)
 
 
 def from_network(plan: Plan, address: str, port: int) -> bool:
-    doors = [item for item in _doors(plan, address) if item.covers(port)]
+    doors = [item for item in doors_of(plan, address) if item.covers(port)]
     return any(item.internal or item.groups for item in doors) and not any(item.public for item in doors)
 
 
@@ -109,9 +110,8 @@ def _has_address(plan: Plan, address: str) -> bool:
     return given is True or bool(beside) or (given is None and by_default)
 
 
-def _online(plan: Plan, address: str) -> bool:
-    subnets = linked(plan, address, "subnet_id")
-    places = [item for name in subnets for item in attached(plan, "aws_route_table_association.subnet_id", name)]
+def _leads_out(plan: Plan, subnet: str) -> bool:
+    places = attached(plan, "aws_route_table_association.subnet_id", subnet)
     tables = [name for item in places for name in linked(plan, item["address"], "route_table_id")]
     gateways = {item["address"] for item in managed(plan) if item["type"] == "aws_internet_gateway"}
     routes = [name for table in tables for name in linked(plan, table, "route.gateway_id")]
@@ -121,6 +121,21 @@ def _online(plan: Plan, address: str) -> bool:
     return bool(gateways & set(routes))
 
 
+def _online(plan: Plan, address: str) -> bool:
+    return any(_leads_out(plan, subnet) for subnet in linked(plan, address, "subnet_id"))
+
+
+def has_subnets(plan: Plan, network: str, public: int, private: int, zones: int) -> bool:
+    found = attached(plan, "aws_subnet.vpc_id", network)
+    online = sum(_leads_out(plan, item["address"]) for item in found)
+    used = {str(item["values"].get("availability_zone")) for item in found}
+    return online >= public and len(found) - online >= private and len(used) >= zones
+
+
+def is_isolated(plan: Plan) -> bool:
+    return not any(item["type"] in WAYS_OUT for item in managed(plan))
+
+
 def _reachable(plan: Plan, address: str) -> bool:
     if address.startswith("aws_db_instance."):
         return values_of(plan, address).get("publicly_accessible") is True
@@ -128,16 +143,16 @@ def _reachable(plan: Plan, address: str) -> bool:
 
 
 def public_doors(plan: Plan, address: str) -> list[Opening]:
-    return [item for item in _doors(plan, address) if item.public] if _reachable(plan, address) else []
+    return [item for item in doors_of(plan, address) if item.public] if _reachable(plan, address) else []
 
 
 def doors_nobody_reaches(plan: Plan, address: str) -> list[Opening]:
-    return [] if _reachable(plan, address) else [item for item in _doors(plan, address) if item.public]
+    return [] if _reachable(plan, address) else [item for item in doors_of(plan, address) if item.public]
 
 
 def doors_from(plan: Plan, server: str, address: str) -> list[Opening]:
-    groups = set(_groups(plan, server))
-    return [item for item in _doors(plan, address) if groups & set(item.groups) or item.internal]
+    groups = set(groups_of(plan, server))
+    return [item for item in doors_of(plan, address) if groups & set(item.groups) or item.internal]
 
 
 def _tables(plan: Plan, address: str) -> set[str]:
@@ -164,7 +179,7 @@ def stores_files_from(plan: Plan, network: str, address: str) -> bool:
 
 
 def serves_web(plan: Plan, address: str) -> bool:
-    opened = any(item.public and item.covers(WEB) for item in _doors(plan, address))
+    opened = any(item.public and item.covers(WEB) for item in doors_of(plan, address))
     return opened and _has_address(plan, address) and _online(plan, address)
 
 
@@ -175,4 +190,4 @@ def _other_cards(plan: Plan, address: str) -> bool:
 
 def stays_inside(plan: Plan, address: str) -> bool:
     reachable = _has_address(plan, address) or _other_cards(plan, address)
-    return not reachable and not any(item.public for item in _doors(plan, address))
+    return not reachable and not any(item.public for item in doors_of(plan, address))

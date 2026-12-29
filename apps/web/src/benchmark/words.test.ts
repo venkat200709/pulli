@@ -1,0 +1,42 @@
+import { expect, test } from "vitest";
+import type { Brief } from "@/api/client";
+import { armName, inside, machinesOf, often, onDay, percent, points, sayRun, standingOf } from "./words";
+
+const run: Brief = {
+  run: "s3-01-1-plain",
+  case: "s3-01",
+  arm: "plain",
+  repeat: 1,
+  passed: false,
+  valid: true,
+  open: 1,
+  missing: 2,
+};
+
+test("a run says what keeps it from passing", () => {
+  expect(sayRun(run)).toBe("1 open check, 2 things missing");
+  expect(sayRun({ ...run, open: 0, missing: 1 })).toBe("1 thing missing");
+  expect(sayRun({ ...run, passed: true })).toBe("Passed");
+  expect(sayRun({ ...run, valid: false })).toBe("Not valid");
+});
+
+test("a run that does not plan is not the same as one that falls short", () => {
+  expect(standingOf(run)).toBe("short");
+  expect(standingOf({ ...run, valid: false })).toBe("broken");
+});
+
+test("the way it was measured fits into a line", () => {
+  expect(machinesOf({ "4 x EPYC": 3, "4 x Xeon": 2 })).toBe("5 answers, on 2 kinds of processor");
+  expect(machinesOf({ Groq: 4 })).toBe("4 answers, on Groq");
+  expect([often(1), often(3), onDay("2026-12-29")]).toEqual(["once", "3 times", "29 December 2026"]);
+});
+
+test("numbers read the same everywhere", () => {
+  expect([0.456, -0.021, 0].map(points)).toEqual(["+46", "−2", "0"]);
+  expect(percent(0.725)).toBe("73 %");
+});
+
+test("a name inside a sentence keeps its own capitals", () => {
+  expect(inside(armName.told)).toBe("told to follow CIS");
+  expect(inside(armName.retrieved)).toBe("Pulli's first draft");
+});

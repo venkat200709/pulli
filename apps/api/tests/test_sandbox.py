@@ -18,6 +18,7 @@ from pulli.intent import (
     Required,
     Role,
     Server,
+    Subnets,
     Trail,
 )
 from pulli.library import Library
@@ -57,7 +58,7 @@ async def test_every_control_holds_and_opens_on_its_own_fixtures(
 ) -> None:
     paths = [path for path in FIXTURES if path.parent.parent.name.startswith(f"{service}-")]
     given = {path: distinct(path, library) for path in paths}
-    valid = await validate(docker, intent(), "\n".join(code for _, code in given.values()), quiet)
+    valid = await validate(docker, intent().region, "\n".join(code for _, code in given.values()), quiet)
     assert valid.plan is not None, valid.problems
     planned = [item["address"] for item in managed(valid.plan)]
     dots, expected = [], {}
@@ -98,6 +99,20 @@ STACKS: dict[str, tuple[Required, ...]] = {
         Role(name="importer", purpose="adds scans"),
         Group(name="doctors", purpose="read scans"),
     ),
+    "details": (
+        Network(name="office", purpose="the office", subnets=Subnets(public=3, private=4, zones=3)),
+        Bucket(name="dumps", purpose="dumps", archives_after_days=45, expires_after_days=730),
+        Bucket(name="films", purpose="films", archives_after_days=10, keeps_versions=True, own_key=True),
+        Server(name="web", purpose="the site", open_to_internet=True),
+        Key(name="secrets", purpose="encrypts secrets", alias="app/secrets"),
+        Key(name="backups", purpose="shares backups", used_by=("111111111111", "222222222222")),
+    ),
+    "isolated": (
+        Network(name="vault", purpose="the vault", isolated=True, subnets=Subnets(private=3, zones=3)),
+        Bucket(name="ledgers", purpose="ledgers"),
+        Server(name="books", purpose="keeps the books", stores_in=("ledgers",)),
+        Database(name="entries", purpose="entries"),
+    ),
     "alone": (
         Network(name="main", purpose="holds the rest"),
         Database(name="orders", purpose="orders"),
@@ -112,7 +127,7 @@ async def test_the_patterns_close_every_dot_and_do_every_job(
     docker: DockerSandbox, library: Library, stack: str, benchmark: str
 ) -> None:
     spec = intent().model_copy(update={"resources": STACKS[stack]})
-    valid = await validate(docker, spec, library.patterns.stack(spec), quiet)
+    valid = await validate(docker, spec.region, library.patterns.stack(spec), quiet)
     assert valid.plan is not None, valid.problems
     dots = fixed(library, benchmark, spec)
     checked = await check(docker, library, benchmark, spec, dots, valid.code, valid.plan, quiet)
@@ -139,7 +154,7 @@ async def test_the_same_code_in_a_loop_gets_the_same_result(
 ) -> None:
     spec = intent().model_copy(update={"resources": STACKS[stack]})
     code = repeated(library.patterns.stack(spec), how, index)
-    valid = await validate(docker, spec, code, quiet)
+    valid = await validate(docker, spec.region, code, quiet)
     assert valid.plan is not None, valid.problems
     checked = await check(docker, library, V7, spec, (), valid.code, valid.plan, quiet)
     assert any(dot.resource.endswith(index) for dot in checked.newcomers)
@@ -155,9 +170,29 @@ async def test_the_same_code_in_a_loop_gets_the_same_result(
     ],
 )
 async def test_an_error_names_its_line(docker: DockerSandbox, code: str, summary: str, line: int) -> None:
-    result = await validate(docker, intent(), code, quiet)
+    result = await validate(docker, intent().region, code, quiet)
     assert result.plan is None
     assert (result.problems[0].summary, result.problems[0].line) == (summary, line)
+
+
+async def test_an_error_that_shows_only_once_values_are_known_is_a_fault_of_the_code(docker: DockerSandbox) -> None:
+    code = """resource "aws_ebs_volume" "data" {
+  availability_zone = "us-east-1a"
+  size              = 20
+}
+
+resource "aws_instance" "web" {
+  ami           = "ami-00000000000000000"
+  instance_type = "t3.micro"
+
+  root_block_device {
+    volume_id = aws_ebs_volume.data.id
+  }
+}
+"""
+    result = await validate(docker, intent().region, code, quiet)
+    assert result.plan is None
+    assert [(item.summary, item.line) for item in result.problems] == [("Value for unconfigurable attribute", 11)]
 
 
 async def test_steps_are_reported_as_they_finish_and_code_comes_back_formatted(docker: DockerSandbox) -> None:
@@ -166,7 +201,7 @@ async def test_steps_are_reported_as_they_finish_and_code_comes_back_formatted(d
     async def note(step: str, seconds: float) -> None:
         seen.append(step)
 
-    result = await validate(docker, intent(), SECURE.replace("  block_public_acls ", " block_public_acls"), note)
+    result = await validate(docker, intent().region, SECURE.replace("  block_public_acls ", " block_public_acls"), note)
     assert result.code == SECURE
     assert seen[:2] == ["fmt", "init"]
     assert set(seen) == {"fmt", "init", "validate", "plan", "show", "resolve"}

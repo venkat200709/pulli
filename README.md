@@ -35,12 +35,33 @@ The model writes code. It never decides whether a check holds.
 
 You can also give it Terraform that you already have, under "Check your own Terraform". It is checked and repaired the same way, a repair may not take away what the stack does today, and secrets are masked before anything is stored. Every run can be replayed, compared with another one, and shown as a map of who reaches what.
 
+## Does it help
+
+The same requests go to the same model in four ways. A run passes when its Terraform plans, every check that applies holds, and everything the request names is there. The share of runs that pass, with its 95 % interval:
+
+<!-- numbers:start -->
+With `qwen2.5-coder:7b`, each prompt 3 times, finished on 2026-12-29, 840 runs in [`benchmark/results/qwen2.5-coder-7b`](benchmark/results/qwen2.5-coder-7b/result.json):
+
+| | 20 prompts of our own, kept aside while Pulli was improved | 30 prompts of our own, used to improve Pulli | 20 prompts from the public IaC-Eval data set |
+|---|---|---|---|
+| The model alone | **3 %** (0 to 8) | **6 %** (0 to 12) | **10 %** (0 to 25) |
+| The model, told to follow CIS | **5 %** (0 to 10) | **9 %** (0 to 20) | **10 %** (0 to 25) |
+| Pulli's first draft | **75 %** (55 to 95) | **86 %** (72 to 97) | **20 %** (5 to 40) |
+| Pulli after its repairs | **75 %** (55 to 95) | **87 %** (73 to 97) | **20 %** (5 to 40) |
+<!-- numbers:end -->
+
+- Pulli's tested files make the difference. With this model the repairs add next to nothing, because the first draft already holds.
+- On the public prompts Pulli does less well. It builds a fixed set of parts and says what it leaves out, so the model alone gives people what they asked for more often there. Most of those files leave checks open.
+- The judge knows the controls that Pulli checks, and no others.
+
+The page Benchmarks shows every single run, also the failed ones. [How it is measured](benchmark/README.md) says what the judge can and cannot see.
+
 ## Work on it
 
 | What | Command |
 |---|---|
 | Start with recorded model answers, in seconds | `docker compose -f compose.yaml -f compose.recorded.yaml up --build` |
-| API and pipeline tests, in `apps/api` | `uv run pytest -m "not sandbox"`, and `uv run pytest -m sandbox` |
+| API and pipeline tests, in `apps/api` | `uv run pytest -m "not sandbox and not solutions"`, and `uv run pytest -m sandbox` |
 | Web checks and tests, in `apps/web` | `pnpm check`, `pnpm test` |
 | Browser journeys, in `apps/web`, with the recorded start | `pnpm journey` |
 

@@ -2,6 +2,35 @@
 
 Weaknesses found by using Pulli as its three users: an engineer, a review panel and a recruiter. Worst first. Each entry says what was seen, not what was expected.
 
+## Phase 4, 29 December 2026
+
+The benchmark asked the same model 70 requests in four ways. Only the answers to the 30 open ones were read to improve Pulli.
+
+### Found and fixed
+
+| # | What was wrong | How it was seen | What changed |
+|---|---|---|---|
+| 1 | Pulli passed over a detail in 8 of 30 requests and then said that nothing was missing: two servers became one, and a key's alias, a move to Glacier, two public subnets, a network without the internet, a read replica and the address range of an office were lost | Holding each open request against its plan | Counts, names and periods come from the words of the request, five of these are built, and the page lists the others as left out |
+| 2 | A key for our account and one other was written wrong. The repair took the other account out, and nothing noticed | Reading the answer to the repair | The account is a job of the key, proven in every round |
+| 3 | "A developers group that can read and write in the bucket" became a bucket without a group, in three of three runs | The first drafts of the open requests | A group or role that the model overlooks is built all the same. The bucket belongs to somebody already and is not built again |
+| 4 | An error that shows only once values are known ended the run as a fault of the tools | The first pass | It counts as a fault of the code, and the repair gets it |
+| 5 | Good code with `random_pet` or `random_shuffle` failed, because the stand-in values had underscores and empty lists | The same | Stand-in values have the form of real ones |
+| 6 | A strict hosted model refused every request, because the form did not forbid extra fields | The first call to Groq | The form says so |
+| 7 | An encrypted audit trail got a second key that nothing used, and every key was described as "Encrypts the signing data" | Reading the drafts as an engineer | The trail has its own key, and the description names what the key is for |
+| 8 | A model took "CloudTrail that records every read and write" for two buckets, and no trail was built | The first drafts of the second model | A trail that the request names is built, or listed as left out |
+| 9 | With one more entry the menu was one pixel wider than a phone, and "Left out" broke into two lines | Screenshots at 390 pixels | Both fit |
+
+### Still open
+
+| # | Weakness | Plan |
+|---|---|---|
+| 1 | On prompts that other people wrote, Pulli holds everything asked for less often than the same model alone. It builds ten kinds of resources and leaves the rest out | The most useful next step after phase 8. The runs on the page show which parts people miss |
+| 2 | The repairs hardly ever run with this model, and 15 of 24 did not plan. They pay off with code that Pulli did not write | Phase 6 repairs other people's code. Measure it there |
+| 3 | A read replica, the users of a group, a NAT gateway, object lock, CloudWatch Logs for a trail and a firewall for one address range are left out, and the page says so | With number 1 |
+| 4 | Sizes, such as 100 GB of disk or 14 days of backups, are written by the model and not proven | With number 1 |
+| 5 | The held-out prompts have been read now. The next benchmark that follows changes to Pulli needs new ones | Before Pulli is changed because of these results |
+| 6 | One run takes three minutes of model time on four cores, three times as long as the model alone | A hosted model, measured next |
+
 ## Phase 3, 29 December 2026
 
 Pulli got Terraform that it had not written, and the pages were read at 390, 820 and 1440 pixels in both themes.

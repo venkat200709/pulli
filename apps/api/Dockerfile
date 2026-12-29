@@ -20,8 +20,9 @@ COPY --from=build /opt/pulli /opt/pulli
 COPY --from=build --chown=10002 /home/pulli/.cache/chroma /home/pulli/.cache/chroma
 COPY controls /srv/controls
 COPY packages/kolam /srv/kolam
+COPY benchmark/results /srv/results
 ENV PATH=/opt/pulli/bin:$PATH PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 \
-    PULLI_CONTROLS_DIR=/srv/controls PULLI_KOLAM_DIR=/srv/kolam
+    PULLI_CONTROLS_DIR=/srv/controls PULLI_KOLAM_DIR=/srv/kolam PULLI_RESULTS_DIR=/srv/results
 WORKDIR /srv
 USER 10002
 CMD ["uvicorn", "pulli.api.app:create_app", "--factory", "--host", "0.0.0.0", "--port", "8000", "--no-access-log", "--timeout-graceful-shutdown", "3"]

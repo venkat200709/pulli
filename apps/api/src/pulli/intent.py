@@ -13,6 +13,7 @@ Region = Annotated[str, Field(pattern=r"^[a-z]{2}(-[a-z]+)+-\d$")]
 Account = Annotated[str, Field(pattern=r"^\d{12}$")]
 Days = Annotated[int, Field(ge=1, le=36500)]
 Engine = Literal["postgres", "mysql", "mariadb"]
+Alias = Annotated[str, Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9/_-]{0,199}$")]
 
 
 class Sensitivity(StrEnum):
@@ -55,6 +56,14 @@ class ExpiresEverything(Frozen):
 
     def __str__(self) -> str:
         return f"delete objects after {self.days} days, and old versions {self.days} days after they are replaced"
+
+
+class ArchivesAfter(Frozen):
+    kind: Literal["archives_after"] = "archives_after"
+    days: Days
+
+    def __str__(self) -> str:
+        return f"move objects to Glacier after {self.days} days"
 
 
 class OwnKey(Frozen):
@@ -144,6 +153,40 @@ class RecordsCalls(Frozen):
         return "record to a bucket and with a key that CloudTrail is allowed to use"
 
 
+class HasSubnets(Frozen):
+    kind: Literal["has_subnets"] = "has_subnets"
+    public: int
+    private: int
+    zones: int
+
+    def __str__(self) -> str:
+        public = f"{self.public} public and " if self.public else ""
+        return f"have {public}{self.private} private subnets in {self.zones} zones"
+
+
+class StaysIsolated(Frozen):
+    kind: Literal["stays_isolated"] = "stays_isolated"
+
+    def __str__(self) -> str:
+        return "have no way in from the internet and no way out to it"
+
+
+class HasAlias(Frozen):
+    kind: Literal["has_alias"] = "has_alias"
+    alias: Alias
+
+    def __str__(self) -> str:
+        return f"have the alias alias/{self.alias}"
+
+
+class OpensTo(Frozen):
+    kind: Literal["opens_to"] = "opens_to"
+    accounts: tuple[Account, ...]
+
+    def __str__(self) -> str:
+        return f"let AWS account {' and '.join(self.accounts)} use it"
+
+
 class GrantsRights(Frozen):
     kind: Literal["grants_rights"] = "grants_rights"
 
@@ -156,6 +199,7 @@ Job = Annotated[
     | KeepsVersions
     | ExpiresAfter
     | ExpiresEverything
+    | ArchivesAfter
     | OwnKey
     | SharedWith
     | ReceivesAccessLogs
@@ -167,6 +211,10 @@ Job = Annotated[
     | StoresFiles
     | ReachesStorage
     | RecordsCalls
+    | HasSubnets
+    | StaysIsolated
+    | HasAlias
+    | OpensTo
     | GrantsRights,
     Field(discriminator="kind"),
 ]
@@ -190,9 +238,16 @@ class Bucket(Part):
     type: Literal["aws_s3_bucket"] = "aws_s3_bucket"
     keeps_versions: bool = False
     expires_after_days: Days | None = None
+    archives_after_days: Days | None = None
     own_key: bool = False
     read_by: tuple[Account, ...] = ()
     receives_access_logs: bool = False
+
+    @model_validator(mode="after")
+    def files_are_archived_before_they_go(self) -> Self:
+        if self.archives_after_days and self.expires_after_days and self.archives_after_days >= self.expires_after_days:
+            raise ValueError("files must move to the archive before they are deleted")
+        return self
 
 
 class Trail(Part):
@@ -220,12 +275,22 @@ class Server(Part):
     stores_in: tuple[Name, ...] = ()
 
 
+class Subnets(Frozen):
+    public: int = Field(default=1, ge=1, le=6)
+    private: int = Field(default=2, ge=2, le=6)
+    zones: int = Field(default=2, ge=2, le=3)
+
+
 class Network(Part):
     type: Literal["aws_vpc"] = "aws_vpc"
+    subnets: Subnets | None = None
+    isolated: bool = False
 
 
 class Key(Part):
     type: Literal["aws_kms_key"] = "aws_kms_key"
+    alias: Alias | None = None
+    used_by: tuple[Account, ...] = ()
 
 
 class Role(Part):
@@ -258,6 +323,8 @@ def _kept(address: str, part: Bucket | Trail) -> list[Duty]:
     if part.expires_after_days:
         expires = ExpiresEverything if part.keeps_versions else ExpiresAfter
         jobs.append(expires(days=part.expires_after_days))
+    if isinstance(part, Bucket) and part.archives_after_days:
+        jobs.append(ArchivesAfter(days=part.archives_after_days))
     return [Duty(address=address, job=job) for job in jobs]
 
 
@@ -305,6 +372,20 @@ class IntentSpec(Frozen):
     def was_added(self, part: Required) -> bool:
         return isinstance(part, Network) and any(item.field == part.name for item in self.assumptions)
 
+    def is_isolated(self, part: Network) -> bool:
+        online = any(isinstance(item, Server) and item.open_to_internet for item in self.resources)
+        return part.isolated and not online
+
+    def _network_jobs(self, part: Network) -> list[Job]:
+        stores = tuple(item.name for item in self.resources if isinstance(item, Server) and item.stores_in)
+        jobs: list[Job] = [ReachesStorage(servers=stores)] if stores else []
+        alone = self.is_isolated(part)
+        if alone:
+            jobs.append(StaysIsolated())
+        if (asked := part.subnets) is not None:
+            jobs.append(HasSubnets(public=0 if alone else asked.public, private=asked.private, zones=asked.zones))
+        return jobs
+
     def _reached(self, part: Database | Folder, port: int) -> Job:
         if not self.servers:
             return ReachedFromNetwork(port=port)
@@ -335,8 +416,10 @@ class IntentSpec(Frozen):
                 files = [StoresFiles(buckets=part.stores_in)] if part.stores_in else []
                 return [ServesWeb() if part.open_to_internet else StaysInside(), *files]
             case Network():
-                stores = tuple(item.name for item in self.resources if isinstance(item, Server) and item.stores_in)
-                return [ReachesStorage(servers=stores)] if stores else []
+                return self._network_jobs(part)
+            case Key(alias=alias, used_by=accounts):
+                named: list[Job] = [HasAlias(alias=alias)] if alias else []
+                return [*named, OpensTo(accounts=accounts)] if accounts else named
             case Trail():
                 return [RecordsCalls()]
             case Role() | Group():

@@ -1,3 +1,5 @@
+"use client";
+
 import { kolam } from "@pulli/kolam";
 import { seedOf } from "@pulli/kolam/seed";
 import { type CSSProperties, useMemo } from "react";

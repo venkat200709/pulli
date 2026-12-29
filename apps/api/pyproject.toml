@@ -10,6 +10,7 @@ dependencies = [
     "httpx>=0.29.0",
     "langgraph>=1.3.6",
     "mini-racer>=0.14.1",
+    "numpy>=2.6.0",
     "opentelemetry-exporter-otlp-proto-http>=1.46.2",
     "opentelemetry-sdk>=1.46.2",
     "procrastinate>=3.12.0",
@@ -62,6 +63,10 @@ reportUnknownLambdaType = false
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 addopts = "-q --strict-markers --dist loadgroup"
-markers = ["sandbox: needs Docker and the sandbox image", "database: needs Postgres"]
+markers = [
+    "sandbox: needs Docker and the sandbox image",
+    "database: needs Postgres",
+    "solutions: judges a good answer to every benchmark prompt, needs Docker and about ten minutes",
+]
 testpaths = ["tests"]
 pythonpath = ["../../infra/sandbox"]

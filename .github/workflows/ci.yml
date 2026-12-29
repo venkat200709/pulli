@@ -19,6 +19,7 @@ jobs:
     outputs:
       api: ${{ steps.find.outputs.api }}
       sandbox: ${{ steps.find.outputs.sandbox }}
+      judge: ${{ steps.find.outputs.judge }}
       emulator: ${{ steps.find.outputs.emulator }}
       web: ${{ steps.find.outputs.web }}
       stack: ${{ steps.find.outputs.stack }}
@@ -33,10 +34,11 @@ jobs:
         run: |
           changed=$(git diff --name-only "$BASE" HEAD)
           note() { grep -qE "$2" <<<"$changed" && echo "$1=true" >>"$GITHUB_OUTPUT" || echo "$1=false" >>"$GITHUB_OUTPUT"; }
-          note api '^(apps/api|controls|packages/kolam|\.github/workflows/ci\.yml)'
+          note api '^(apps/api|benchmark|README\.md|controls|packages/kolam|\.github/workflows/ci\.yml)'
           note sandbox '^(infra/sandbox|controls|apps/api/(src/pulli/(sandbox|hcl|plan|dots|jobs|library|reach|rights|observed|patterns|screen|intake)\.py|src/pulli/stages/(validate|check|fitting)\.py|tests/test_(sandbox|hostile)\.py)|\.github/workflows/ci\.yml)'
+          note judge '^(benchmark/.*\.yaml|apps/api/(src/pulli/(benchmark/(needs|judge|code|cases)|jobs|reach|rights)\.py|tests/(test_)?solutions\.py))'
           note emulator '^infra/(sandbox|emulator)/'
-          note stack '^(apps|controls|packages|infra/sandbox|scripts|compose|package\.json|pnpm-|\.dockerignore|\.grype|\.github/workflows/ci\.yml)'
+          note stack '^(apps|benchmark/results|controls|packages|infra/sandbox|scripts|compose|package\.json|pnpm-|\.dockerignore|\.grype|\.github/workflows/ci\.yml)'
           note web '^(apps/web|apps/api/openapi\.json|packages/|package\.json|pnpm-|\.github/workflows/ci\.yml)'
 
   secrets:
@@ -84,7 +86,7 @@ jobs:
       - run: uv run pyright
       - name: Fetch the embedding model once, before the tests run side by side
         run: uv run python -c "from chromadb.utils.embedding_functions import ONNXMiniLM_L6_V2 as M; M()(['ready'])"
-      - run: uv run pytest -m "not sandbox" -n 2
+      - run: uv run pytest -m "not sandbox and not solutions" -n 2
 
   sandbox:
     needs: changes
@@ -102,6 +104,24 @@ jobs:
       - run: pip install --quiet uv==0.11.32
       - run: scripts/build-images.sh sandbox
       - run: uv run --locked pytest -m sandbox -n 2
+        working-directory: apps/api
+
+  judge:
+    needs: changes
+    if: github.event_name == 'pull_request' && needs.changes.outputs.judge == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ~/.cache/uv
+          key: sandbox-${{ hashFiles('apps/api/uv.lock') }}
+      - run: pip install --quiet uv==0.11.32
+      - run: scripts/build-images.sh sandbox
+      - run: uv run --locked pytest -m solutions -n 2
         working-directory: apps/api
 
   drift:

@@ -43,8 +43,20 @@ def made_up(address):
     return f"{short}-{hashlib.sha256(address.encode()).hexdigest()[:8]}-offline"
 
 
+def drawn(kind, address, planned):
+    seed = hashlib.sha256(address.encode()).hexdigest()
+    if kind == "random_shuffle":
+        return {"result": (planned.get("input") or [])[: planned.get("result_count")]}
+    if kind == "random_integer":
+        return {"result": planned.get("min")}
+    return {key: f"r{seed[:7]}" for key in ("id", "result", "hex", "b64_url", "b64_std")} | {"dec": str(int(seed[:7], 16))}
+
+
 def stand_in(item, region):
     kind, planned, unknown = item["type"], item["change"]["after"] or {}, item["change"]["after_unknown"]
+    if kind.startswith("random_"):
+        found = drawn(kind, item["address"], planned)
+        return {key: value for key, value in found.items() if unknown.get(key) and value not in (None, [])}
     invented = made_up(item["address"])
     called = planned.get("bucket") if kind == "aws_s3_bucket" else planned.get("name")
     name = called if called and kind.startswith(OWN_NAMES) else invented

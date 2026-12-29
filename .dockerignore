@@ -5,6 +5,7 @@
 !apps/web
 !packages
 !controls
+!benchmark/results
 !package.json
 !pnpm-lock.yaml
 !pnpm-workspace.yaml

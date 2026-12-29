@@ -235,10 +235,62 @@ def test_a_server_with_open_ssh_stays_closed_and_the_page_says_why() -> None:
     assert "SSH" in reasons["work.open_to_internet"]
 
 
-def test_servers_that_share_a_folder_get_one() -> None:
+def test_two_servers_that_share_a_folder_get_one_folder() -> None:
     things = [thing("server", "app"), thing("shared_folder", "shared-folder")]
     found = spec("Two private app servers that share a folder", buckets=[], others=things)
-    assert [item.name for item in found.resources] == ["main", "app", "shared_folder"]
+    assert [item.name for item in found.resources] == ["main", "app", "app_2", "shared_folder"]
+
+
+def test_a_group_or_role_that_the_model_missed_is_built_all_the_same() -> None:
+    found = spec("A testers group that may read the bucket nightly-builds, with three members", buckets=[BUCKET])
+    assert [(item.address, item.purpose) for item in found.resources] == [
+        ("aws_iam_group.testers", "that may read the bucket nightly-builds")
+    ]
+    assert found.left_out == ("its users",)
+    role = spec("A bucket for app logs and a role for our importer that adds files", others=[])
+    assert [item.address for item in role.resources] == ["aws_s3_bucket.logs", "aws_iam_role.role"]
+    assert [item.address for item in spec("Logs have an important role in our audits").resources] == [
+        "aws_s3_bucket.logs"
+    ]
+    for words in ("A bucket for logs of a security group", "A bucket for a group of websites"):
+        assert [item.address for item in spec(words).resources] == ["aws_s3_bucket.logs"]
+    server = parts("A server with a role that may read our old bucket", thing("server", "app"))
+    assert list(server) == ["aws_vpc.main", "aws_instance.app"]
+
+
+def test_a_trail_uses_its_own_key_and_no_second_one() -> None:
+    things = [thing("audit_trail", "calls"), thing("encryption_key", "calls_key")]
+    assert list(parts("An audit trail, encrypted with a KMS key", *things)) == ["aws_cloudtrail.calls"]
+
+
+def test_a_trail_that_the_model_took_for_a_bucket_is_built_all_the_same() -> None:
+    logs = [{**BUCKET, "name": "cloudtrail_logs", "purpose": "CloudTrail logs"}]
+    assert [item.type for item in spec("CloudTrail for all regions", buckets=logs).resources] == ["aws_cloudtrail"]
+    kept = spec("A bucket for the CloudTrail logs of our group", buckets=logs)
+    assert [item.type for item in kept.resources] == ["aws_s3_bucket"]
+    assert kept.left_out == ("a trail in CloudTrail",)
+
+
+def test_details_reach_the_parts_they_belong_to() -> None:
+    bucket = {**BUCKET, "deletes_after_days": 365}
+    request = "Logs that move to Glacier after 30 days and are deleted after a year"
+    assert spec(request, buckets=[bucket]).resources[0].archives_after_days == 30
+    named = [thing("something_else", "glacier_transfer")]
+    assert spec(request, buckets=[bucket], others=named).left_out == ()
+    late = spec(
+        "Logs that move to Glacier after 30 days and are deleted after a week",
+        buckets=[{**BUCKET, "deletes_after_days": 7}],
+    )
+    assert (late.resources[0].archives_after_days, late.left_out) == (None, ("a move to Glacier",))
+    replica = parts("A Postgres database and a read replica", thing("database", "orders"), thing("database", "replica"))
+    assert list(replica) == ["aws_vpc.main", "aws_db_instance.orders"]
+    keys = parts("A key with the alias tokens", thing("encryption_key", "tokens"))
+    assert keys["aws_kms_key.tokens"].alias == "tokens"
+    given = "A key for backups that account 111122223333 may use, and one more for tokens"
+    shared = parts(given, thing("encryption_key", "backups"), thing("encryption_key", "tokens"))
+    assert [item.used_by for item in shared.values()] == [("111122223333",), ()]
+    networks = parts("An isolated VPC with 3 private subnets in 3 zones", thing("network", "lab"))
+    assert (networks["aws_vpc.lab"].isolated, networks["aws_vpc.lab"].subnets.private) == (True, 3)
 
 
 def test_the_names_of_buckets_in_a_request_are_kept() -> None:

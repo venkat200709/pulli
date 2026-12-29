@@ -77,6 +77,11 @@ class IntentSpec(Frozen):
             raise ValueError("two resources share a name")
         return self
 
+    @property
+    def addresses(self) -> tuple[str, ...]:
+        keys = self.resources if self.sensitivity is Sensitivity.CONFIDENTIAL else ()
+        return (*(item.address for item in self.resources), *(f"aws_kms_key.{item.name}" for item in keys))
+
     def jobs(self, resource: Required) -> tuple[Job, ...]:
         jobs: list[Job] = []
         if resource.keeps_versions:

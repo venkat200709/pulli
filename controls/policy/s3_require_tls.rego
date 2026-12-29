@@ -1,18 +1,29 @@
-package pulli.s3_require_tls
+package pulli.rules.s3_require_tls
 
+import data.pulli.policy
 import data.pulli.s3
+import data.pulli.stack
 
-denies_plain_http(bucket) if {
-	count(s3.policies(bucket)) == 1
-	some statement in s3.statements(bucket)
+applies := s3.buckets
+
+otherwise := "accepts requests over plain HTTP"
+
+holds contains bucket.address if {
+	some bucket in applies
+	every text in s3.policies(bucket) {
+		json.is_valid(text)
+	}
+	count({json.unmarshal(text) | some text in s3.policies(bucket)}) == 1
+	some text in s3.policies(bucket)
+	some statement in policy.statements(text)
 	statement.Effect == "Deny"
-	s3.everyone(statement.Principal)
-	some action in s3.as_array(statement.Action)
+	policy.everyone(statement.Principal)
+	some action in stack.many(statement.Action)
 	action in {"s3:*", "*"}
-	covers(bucket.values.arn, s3.as_array(statement.Resource))
+	covers(bucket.values.arn, stack.many(statement.Resource))
 	object.keys(statement.Condition) == {"Bool"}
 	object.keys(statement.Condition.Bool) == {"aws:SecureTransport"}
-	{lower(sprintf("%v", [value])) | some value in s3.as_array(statement.Condition.Bool["aws:SecureTransport"])} == {"false"}
+	{lower(sprintf("%v", [value])) | some value in stack.many(statement.Condition.Bool["aws:SecureTransport"])} == {"false"}
 }
 
 covers(arn, named) if "*" in named
@@ -20,14 +31,4 @@ covers(arn, named) if "*" in named
 covers(arn, named) if {
 	arn in named
 	sprintf("%s/*", [arn]) in named
-}
-
-deny contains s3.finding("pulli.s3_require_tls", bucket, "accepts requests over plain HTTP") if {
-	some bucket in s3.buckets
-	not denies_plain_http(bucket)
-}
-
-warn contains s3.finding("pulli.s3_require_tls", bucket, "refuses requests over plain HTTP") if {
-	some bucket in s3.buckets
-	denies_plain_http(bucket)
 }

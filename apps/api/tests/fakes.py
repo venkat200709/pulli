@@ -11,7 +11,7 @@ from pulli.pipeline import Pipeline, Tools
 from pulli.sandbox import Mode, OnStep
 from pulli.seal import Kolam
 from pulli.stages.retrieve import Index
-from tests.builders import bucket, finding, plan, resource, to
+from tests.builders import bucket, finding, plan, resource
 
 READING = {
     "stack_name": "app logs",
@@ -70,30 +70,28 @@ class FakeSandbox:
                 continue
             kind, name = block.labels
             values = {"versioning_configuration": [{"status": "Enabled"}]} if kind.endswith("_versioning") else {}
-            items.append(bucket(name) if kind == "aws_s3_bucket" else resource(block.address, to(name), **values))
+            items.append(bucket(name) if kind == "aws_s3_bucket" else resource(block.address, bucket=name, **values))
         return {"ok": True, "files": {"main.tf": code}, "plan": plan(*items)}
 
     def _findings(self, code: str) -> dict[str, Any]:
         on_plan, opa = [], []
         texts = {block.address: block.text for block in hcl.blocks(code) if block.kind == "resource"}
-        for address in texts:
+        for address, text in texts.items():
             kind, name = address.split(".")
+            has = {other.split(".")[0] for other in texts if other.endswith(f".{name}")}
             if kind == "aws_s3_bucket":
-                has = {other.split(".")[0] for other in texts if other.endswith(f".{name}")}
                 on_plan.append(finding("CKV2_AWS_6", address, _result("aws_s3_bucket_public_access_block" in has)))
-                encryption = "aws_s3_bucket_server_side_encryption_configuration"
-                on_plan.append(finding("CKV_AWS_145", address, _result(encryption in has)))
+                encrypted = "aws_s3_bucket_server_side_encryption_configuration" in has
                 policy = texts.get(f"aws_s3_bucket_policy.{name}", "")
+                opa.append(finding("pulli.s3_encryption", address, _result(encrypted), "opa"))
                 opa.append(finding("pulli.s3_require_tls", address, _result("TLS" in policy), "opa"))
                 opa.append(finding("pulli.s3_no_public_principal", address, _result("PUBLIC" not in policy), "opa"))
-                key = f"aws_kms_key.{name}"
-                shared = finding(
-                    "pulli.s3_key_no_public_principal", address, _result("PUBLIC" not in texts.get(key, ""))
-                )
-                opa.append({**shared, "tool": "opa", **({"where": key} if shared["result"] == "fail" else {})})
             if kind == "aws_s3_bucket_public_access_block":
                 checks = ("CKV_AWS_53", "CKV_AWS_54", "CKV_AWS_55", "CKV_AWS_56")
-                on_plan += [finding(check, address, _result("OFF" not in texts[address])) for check in checks]
+                on_plan += [finding(check, address, _result("OFF" not in text)) for check in checks]
+            if kind == "aws_kms_key":
+                opa.append(finding("pulli.kms_rotation", address, _result("OFF" not in text), "opa"))
+                opa.append(finding("pulli.kms_no_public_principal", address, _result("PUBLIC" not in text), "opa"))
         return {"plan": on_plan, "source": [], "opa": opa}
 
 

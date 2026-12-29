@@ -42,7 +42,7 @@ def assess(
         judged=judged(judge(library, dots, plan, evidence, code), findings, plan, losses(intent, plan)),
         newcomers=joining,
         newcomer_results=judge(library, joining, plan, evidence, code),
-        advice=advice(library, findings, code),
+        advice=advice(library, benchmark, findings, code),
         findings=findings,
         tools=tools,
     )

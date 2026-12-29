@@ -10,6 +10,7 @@ from concurrent.futures import ThreadPoolExecutor
 from importlib.metadata import version
 from pathlib import Path
 
+from links import fill, links, resources, stand_ins
 from lookups import serve
 
 MOUNTED = Path("/in")
@@ -42,13 +43,6 @@ provider "aws" {
   skip_requesting_account_id  = true
 }
 """
-
-ARN = {
-    "aws_s3_bucket": "arn:aws:s3:::{name}",
-    "aws_kms_key": "arn:aws:kms:{region}:000000000000:key/{name}",
-    "aws_iam_role": "arn:aws:iam::000000000000:role/{name}",
-    "aws_cloudwatch_log_group": "arn:aws:logs:{region}:000000000000:log-group:{name}",
-}
 
 
 class StageFailed(Exception):
@@ -113,44 +107,9 @@ def prepare(provider):
     (WORK / name).write_text(provider)
 
 
-def resources(module):
-    yield from module.get("resources", [])
-    for child in module.get("child_modules", []):
-        yield from resources(child)
-
-
-def configured(module, prefix=""):
-    for item in module.get("resources", []):
-        yield prefix + item["address"], item.get("expressions", {})
-    for name, call in module.get("module_calls", {}).items():
-        yield from configured(call["module"], f"{prefix}module.{name}.")
-
-
-def without_index(address):
-    return re.sub(r"\[[^\]]*\]", "", address)
-
-
 def region_of(plan):
     given = plan["configuration"].get("provider_config", {}).get("aws", {}).get("expressions", {}).get("region", {})
     return given.get("constant_value", os.environ["AWS_REGION"])
-
-
-def stand_ins(plan):
-    found = {}
-    region = region_of(plan)
-    for item in resources(plan["planned_values"]["root_module"]):
-        address = without_index(item["address"])
-        if item["mode"] != "managed" or address in found:
-            continue
-        planned = item.get("values", {})
-        name = planned.get("bucket") or planned.get("name") or f"{address.replace('.', '-')}-offline"
-        values = {"id": name}
-        if item["type"] in ARN:
-            values["arn"] = ARN[item["type"]].format(name=name, region=region)
-        if item["type"] == "aws_s3_bucket":
-            values["bucket"] = name
-        found[address] = values
-    return found
 
 
 def override(address, values):
@@ -160,27 +119,18 @@ def override(address, values):
 
 def resolve(plan, log):
     test = WORK / "pulli_resolve.tftest.hcl"
-    given = stand_ins(plan)
+    given = stand_ins(plan, region_of(plan))
     test.write_text("\n".join(override(*item) for item in given.items()) + '\nrun "resolve" {\n  command = apply\n}\n')
     done = log.run("resolve", ["terraform", "test", "-json", "-verbose", f"-filter={test.name}"])
     test.unlink()
     states = [json.loads(line) for line in done.stdout.splitlines()]
     state = next(item["test_state"] for item in states if item["type"] == "test_state")
     known = {item["address"]: item["values"] for item in resources(state["root_module"])}
-    written = dict(configured(plan["configuration"]["root_module"]))
+    return linked(fill(plan, known, given))
 
-    def fill(address, values):
-        block = without_index(address)
-        for key in [*written.get(block, {}), *given.get(block, {})]:
-            if values.get(key) is None and known.get(address, {}).get(key) is not None:
-                values[key] = known[address][key]
 
-    for item in resources(plan["planned_values"]["root_module"]):
-        fill(item["address"], item.setdefault("values", {}))
-    for item in plan["resource_changes"]:
-        if item["change"].get("after") is not None:
-            fill(item["address"], item["change"]["after"])
-    return plan
+def linked(plan):
+    return {**plan, "links": links(plan)}
 
 
 def checkov(log, stage, args):
@@ -229,7 +179,7 @@ def conftest(log, plan_path):
 
 def scan(log, plan):
     path = WORK / "pulli_plan.json"
-    path.write_text(json.dumps(plan))
+    path.write_text(json.dumps(plan if "links" in plan else linked(plan)))
     with ThreadPoolExecutor(3) as pool:
         on_plan = pool.submit(
             checkov, log, "checkov_plan", ["--file", str(path), "--framework", "terraform_plan"]
@@ -352,7 +302,7 @@ def as_deployed(plan):
 
 def recheck(log):
     result = watch(log)
-    plan = as_deployed(result["plan"])
+    plan = linked(as_deployed(result["plan"]))
     return {**result, "plan": plan, "findings": scan(log, plan)}
 
 

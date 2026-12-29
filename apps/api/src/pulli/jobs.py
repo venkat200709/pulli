@@ -1,7 +1,9 @@
 from pulli import hcl
 from pulli.intent import ExpiresAfter, ExpiresEverything, IntentSpec, Job, KeepsVersions, OwnKey, Required
-from pulli.plan import Plan, Resource, attached, first, managed, written
+from pulli.plan import Plan, Resource, attached, first, linked, managed
 from pulli.shapes import Frozen
+
+DEFAULT_KEY = "apply_server_side_encryption_by_default.kms_master_key_id"
 
 
 class Loss(Frozen):
@@ -21,7 +23,7 @@ def _bucket(plan: Plan, address: str) -> Resource:
 def _versions(plan: Plan, address: str) -> bool:
     return first(_bucket(plan, address).get("versioning")).get("enabled") is True or any(
         first(item["values"].get("versioning_configuration")).get("status") == "Enabled"
-        for item in attached(plan, "aws_s3_bucket_versioning", "bucket", address)
+        for item in attached(plan, "aws_s3_bucket_versioning.bucket", address)
     )
 
 
@@ -33,7 +35,7 @@ def _covers_everything(rule: dict[str, object]) -> bool:
 def _deletion_rules(plan: Plan, address: str) -> list[dict[str, object]]:
     beside = [
         rule
-        for item in attached(plan, "aws_s3_bucket_lifecycle_configuration", "bucket", address)
+        for item in attached(plan, "aws_s3_bucket_lifecycle_configuration.bucket", address)
         for rule in item["values"].get("rule") or []
         if rule.get("status") == "Enabled"
     ]
@@ -54,16 +56,11 @@ def _forgets(plan: Plan, address: str, days: int) -> bool:
 
 
 def _own_key(plan: Plan, address: str) -> bool:
-    keys = {item["address"] for item in managed(plan) if item["type"] == "aws_kms_key"}
-    expressions, kind = written(plan), "aws_s3_bucket_server_side_encryption_configuration"
-    beside = [expressions.get(item["address"], {}) for item in attached(plan, kind, "bucket", address)]
-    inside = expressions.get(address, {}).get("server_side_encryption_configuration", [])
-    return any(
-        keys & set(default.get("kms_master_key_id", {}).get("references", []))
-        for encryption in beside + inside
-        for rule in encryption.get("rule", [])
-        for default in rule.get("apply_server_side_encryption_by_default", [])
-    )
+    keys = {item["address"] for item in managed(plan) if item["type"] in {"aws_kms_key", "aws_kms_alias"}}
+    beside = attached(plan, "aws_s3_bucket_server_side_encryption_configuration.bucket", address)
+    used = [name for item in beside for name in linked(plan, item["address"], f"rule.{DEFAULT_KEY}")]
+    used += linked(plan, address, f"server_side_encryption_configuration.rule.{DEFAULT_KEY}")
+    return bool(keys & set(used))
 
 
 def does(job: Job, plan: Plan, address: str) -> bool:

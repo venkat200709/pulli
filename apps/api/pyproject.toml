@@ -64,3 +64,4 @@ asyncio_default_fixture_loop_scope = "function"
 addopts = "-q --strict-markers --dist loadgroup"
 markers = ["sandbox: needs Docker and the sandbox image", "database: needs Postgres"]
 testpaths = ["tests"]
+pythonpath = ["../../infra/sandbox"]

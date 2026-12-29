@@ -17,7 +17,7 @@ from pulli import events as ev
 from pulli.api.guard import Limit, guard, refused
 from pulli.api.hub import Hub
 from pulli.intent import IntentSpec
-from pulli.library import Benchmark, Check, Library, NotVisible
+from pulli.library import Benchmark, Check, Library, Unchecked
 from pulli.models.base import Model, ModelUnavailable
 from pulli.queue import enqueue, queue
 from pulli.settings import Settings
@@ -61,7 +61,7 @@ class LibraryControl(BaseModel):
     summary: str
     when_open: str
     numbers: dict[str, str]
-    applies_to: str
+    applies_to: tuple[str, ...]
     checks: tuple[Check, ...]
     reviewed_by: str | None
 
@@ -71,7 +71,8 @@ class LibraryView(BaseModel):
     default_benchmark: str
     benchmarks: dict[str, Benchmark]
     controls: list[LibraryControl]
-    not_visible: list[NotVisible]
+    not_visible: tuple[Unchecked, ...]
+    not_covered: tuple[Unchecked, ...]
 
 
 class Health(BaseModel):
@@ -226,6 +227,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             benchmarks=found.benchmarks,
             controls=[LibraryControl.model_validate(item.model_dump()) for item in found.controls.values()],
             not_visible=found.not_visible,
+            not_covered=found.not_covered,
         )
 
     @app.post("/api/runs", status_code=201)

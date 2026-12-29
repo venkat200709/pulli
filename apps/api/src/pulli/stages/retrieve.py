@@ -1,7 +1,7 @@
 import math
 import re
 from collections import Counter
-from typing import Any, cast
+from typing import cast
 
 import chromadb
 from chromadb.config import Settings
@@ -36,9 +36,7 @@ class Index:
             f"controls-{library.version}", configuration={"hnsw": {"space": "cosine"}}
         )
         self._vectors.upsert(
-            ids=list(library.controls),
-            documents=[_described(control) for control in library.controls.values()],
-            metadatas=cast(Any, [{"applies_to": control.applies_to} for control in library.controls.values()]),
+            ids=list(library.controls), documents=[_described(control) for control in library.controls.values()]
         )
 
     def _by_keyword(self, query: str, allowed: set[str]) -> list[str]:
@@ -58,18 +56,16 @@ class Index:
 
         return sorted(allowed, key=lambda slug: (-score(slug), slug))
 
-    def _by_meaning(self, query: str, kind: str, allowed: set[str]) -> list[str]:
-        found = self._vectors.query(
-            query_texts=[query], n_results=len(self.library.controls), where={"applies_to": kind}
-        )
-        return [slug for slug in found["ids"][0] if slug in allowed]
+    def _by_meaning(self, query: str, allowed: set[str]) -> list[str]:
+        found = self._vectors.query(query_texts=[query], ids=sorted(allowed), n_results=len(allowed))
+        return found["ids"][0]
 
     def search(self, query: str, kind: str, benchmark: str, limit: int = LIMIT) -> list[Match]:
         allowed = {control.slug for control in self.library.for_type(kind, benchmark)}
         if not allowed:
             return []
         scores: Counter[str] = Counter()
-        for ranking in (self._by_keyword(query, allowed), self._by_meaning(query, kind, allowed)):
+        for ranking in (self._by_keyword(query, allowed), self._by_meaning(query, allowed)):
             for place, slug in enumerate(ranking):
                 scores[slug] += cast(int, 1 / (FUSION + place + 1))
         return [Match(control=slug, score=round(float(score), 5)) for slug, score in scores.most_common(limit)]
@@ -77,8 +73,8 @@ class Index:
 
 def retrieve(index: Index, request: str, intent: IntentSpec, benchmark: str) -> tuple[Match, ...]:
     best: dict[str, Match] = {}
-    for kind in {item.type for item in intent.resources}:
-        purposes = " ".join(item.purpose for item in intent.resources if item.type == kind)
+    purposes = " ".join(item.purpose for item in intent.resources)
+    for kind in sorted({address.split(".")[0] for address in intent.addresses}):
         for match in index.search(f"{request} {purposes} {intent.sensitivity}", kind, benchmark):
             best[match.control] = match
     return tuple(sorted(best.values(), key=lambda match: (-match.score, match.control)))

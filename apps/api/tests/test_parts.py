@@ -60,11 +60,13 @@ def test_the_closest_control_comes_first(index: Index, query: str, slug: str) ->
 
 
 def test_patterns_use_the_name_of_the_resource(library: Library) -> None:
-    for slug in library.controls:
+    for slug, control in library.controls.items():
         pattern = library.snippet(slug, "invoices")
-        assert 'resource "aws_s3_bucket" ' not in pattern
-        assert "logs" not in pattern
-        assert "aws_s3_bucket.invoices" in pattern
+        named = [f'"{kind}" "invoices"' in pattern or f"{kind}.invoices." in pattern for kind in control.applies_to]
+        assert any(named), slug
+        if control.applies_to == ("aws_s3_bucket",):
+            assert 'resource "aws_s3_bucket" ' not in pattern
+            assert "logs" not in pattern
 
 
 def test_a_reviewer_must_be_one_of_the_two_authors(library: Library) -> None:

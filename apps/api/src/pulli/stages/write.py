@@ -58,7 +58,7 @@ def generation_prompt(library: Library, state: RunState) -> Prompt:
     parts = [
         f"<request>\n{quoted(state.request)}\n</request>",
         "Required resources:\n" + "\n".join(_described(intent, item) for item in intent.resources),
-        "Controls that every bucket must meet, each with a pattern to follow:",
+        "Controls to meet, each with a pattern to follow:",
         *_records(library, (item.control for item in state.records), state.benchmark, name),
         *_job_patterns(library, intent),
     ]

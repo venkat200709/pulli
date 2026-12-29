@@ -113,9 +113,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - run: pip install --quiet pyyaml==6.0.3
+      - run: pip install --quiet uv==0.11.32
       - run: scripts/build-images.sh sandbox emulator
-      - run: python proofs/phase-0/drift.py drift-actions.json "GitHub Actions"
+      - run: uv run --locked --project apps/api python proofs/phase-0/drift.py drift-actions.json "GitHub Actions"
 
   web:
     needs: changes

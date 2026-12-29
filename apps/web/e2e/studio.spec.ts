@@ -66,7 +66,7 @@ test("a repair round shows what was open, what changed and what closed", async (
   await expect(page.getByText(/^Closed by round 1/).first()).toBeVisible();
   await page.getByRole("tab", { name: /^First draft, \d open$/ }).click();
   await openChecks(page);
-  await expect(page.getByRole("heading", { name: /^\d of 4 checks (is|are) open$/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^\d of 6 checks (is|are) open$/ })).toBeVisible();
   await expect(page.getByText("A later round closed the line.")).toBeVisible();
   await accessible(page);
 });

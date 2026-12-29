@@ -41,7 +41,7 @@ class Advice(Frozen):
     line: int | None = None
 
 
-def dots_for(library: Library, benchmark: str, kind: str, address: str) -> list[Dot]:
+def dots_for(library: Library, benchmark: str, address: str) -> list[Dot]:
     return [
         Dot(
             id=f"{control.slug}@{address}",
@@ -50,24 +50,24 @@ def dots_for(library: Library, benchmark: str, kind: str, address: str) -> list[
             number=control.numbers[benchmark],
             resource=address,
         )
-        for control in library.for_type(kind, benchmark)
+        for control in library.for_type(address.split(".")[0], benchmark)
     ]
 
 
 def fixed(library: Library, benchmark: str, intent: IntentSpec) -> tuple[Dot, ...]:
-    return tuple(dot for item in intent.resources for dot in dots_for(library, benchmark, item.type, item.address))
+    return tuple(dot for address in intent.addresses for dot in dots_for(library, benchmark, address))
 
 
 def newcomers(library: Library, benchmark: str, plan: Plan, known: Iterable[Dot]) -> tuple[Dot, ...]:
     ids = {dot.id for dot in known}
-    found = [dot for item in managed(plan) for dot in dots_for(library, benchmark, item["type"], item["address"])]
+    found = [dot for item in managed(plan) for dot in dots_for(library, benchmark, item["address"])]
     return tuple(dot for dot in found if dot.id not in ids)
 
 
 def _targets(check: Check, address: str, plan: Plan) -> list[str]:
     if check.through is None:
         return [address]
-    return [item["address"] for item in attached(plan, check.resource, check.through, address)]
+    return [item["address"] for item in attached(plan, check.through, address)]
 
 
 def _line(
@@ -75,7 +75,7 @@ def _line(
 ) -> int | None:
     homes = [where or target]
     if check.written_in and not where:
-        homes = [item["address"] for item in attached(plan, check.written_in, "bucket", address)]
+        homes = [item["address"] for item in attached(plan, check.written_in, address)]
         homes += [
             name
             for name in code
@@ -130,8 +130,8 @@ def judge(
     return tuple(judge_dot(library.controls[dot.control], dot, plan, findings, blocks) for dot in dots)
 
 
-def advice(library: Library, findings: Sequence[Finding], code: str) -> tuple[Advice, ...]:
-    mapped = {check.id for control in library.controls.values() for check in control.checks}
+def advice(library: Library, benchmark: str, findings: Sequence[Finding], code: str) -> tuple[Advice, ...]:
+    answered = library.answered(benchmark)
     lines = {block.address: block.line for block in hcl.blocks(code)}
     return tuple(
         Advice(
@@ -142,5 +142,5 @@ def advice(library: Library, findings: Sequence[Finding], code: str) -> tuple[Ad
             line=lines.get(without_index(item["resource"])),
         )
         for item in findings
-        if item["result"] == "fail" and item["check"] not in mapped
+        if item["result"] == "fail" and item["check"] not in answered
     )

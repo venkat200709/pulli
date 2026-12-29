@@ -38,7 +38,9 @@ export function Composer({ library, health }: { library: Library; health: Health
   const [sending, setSending] = useState(false);
   const { ready, message } = useHealth(health);
   const box = useRef<HTMLTextAreaElement>(null);
-  const controls = library.controls.filter((control) => benchmark in control.numbers);
+  const controls = library.controls.filter(
+    (control) => benchmark in control.numbers && control.applies_to.includes("aws_s3_bucket"),
+  );
 
   useEffect(() => box.current?.focus({ preventScroll: true }), []);
 

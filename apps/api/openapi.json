@@ -545,10 +545,6 @@
             "type": "string",
             "title": "Id"
           },
-          "resource": {
-            "type": "string",
-            "title": "Resource"
-          },
           "through": {
             "anyOf": [
               {
@@ -587,8 +583,7 @@
         "type": "object",
         "required": [
           "tool",
-          "id",
-          "resource"
+          "id"
         ],
         "title": "Check"
       },
@@ -1407,7 +1402,10 @@
             "title": "Numbers"
           },
           "applies_to": {
-            "type": "string",
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
             "title": "Applies To"
           },
           "checks": {
@@ -1468,10 +1466,17 @@
           },
           "not_visible": {
             "items": {
-              "$ref": "#/components/schemas/NotVisible"
+              "$ref": "#/components/schemas/Unchecked"
             },
             "type": "array",
             "title": "Not Visible"
+          },
+          "not_covered": {
+            "items": {
+              "$ref": "#/components/schemas/Unchecked"
+            },
+            "type": "array",
+            "title": "Not Covered"
           }
         },
         "type": "object",
@@ -1480,7 +1485,8 @@
           "default_benchmark",
           "benchmarks",
           "controls",
-          "not_visible"
+          "not_visible",
+          "not_covered"
         ],
         "title": "LibraryView"
       },
@@ -1594,43 +1600,6 @@
           "request"
         ],
         "title": "NewRun"
-      },
-      "NotVisible": {
-        "properties": {
-          "slug": {
-            "type": "string",
-            "title": "Slug"
-          },
-          "title": {
-            "type": "string",
-            "title": "Title"
-          },
-          "why": {
-            "type": "string",
-            "title": "Why"
-          },
-          "numbers": {
-            "additionalProperties": {
-              "type": "string"
-            },
-            "type": "object",
-            "title": "Numbers"
-          },
-          "applies_to": {
-            "type": "string",
-            "title": "Applies To"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "slug",
-          "title",
-          "why",
-          "numbers",
-          "applies_to"
-        ],
-        "title": "NotVisible"
       },
       "Outside": {
         "properties": {
@@ -2141,6 +2110,47 @@
           "seconds"
         ],
         "title": "ToolFinished"
+      },
+      "Unchecked": {
+        "properties": {
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "numbers": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "minProperties": 1,
+            "title": "Numbers"
+          },
+          "applies_to": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Applies To"
+          },
+          "why": {
+            "type": "string",
+            "title": "Why"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "slug",
+          "title",
+          "numbers",
+          "applies_to",
+          "why"
+        ],
+        "title": "Unchecked"
       }
     }
   }

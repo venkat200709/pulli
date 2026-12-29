@@ -13,31 +13,20 @@ def _walk(module: dict[str, Any]) -> Iterator[Resource]:
 
 
 def without_index(address: str) -> str:
-    return re.sub(r"\[[^\]]*\]", "", address)
+    return re.sub(r"\[(?:\"[^\"]*\"|[^\]]*)\]", "", address)
 
 
 def managed(plan: Plan) -> list[Resource]:
     return [item for item in _walk(plan["planned_values"]["root_module"]) if item["mode"] == "managed"]
 
 
-def written(plan: Plan) -> dict[str, dict[str, Any]]:
-    module = plan["configuration"]["root_module"]
-    return {item["address"]: item.get("expressions", {}) for item in module.get("resources", [])}
+def linked(plan: Plan, address: str, path: str) -> list[str]:
+    return plan["links"].get(address, {}).get(path, [])
 
 
-def attached(plan: Plan, kind: str, through: str, target: str) -> list[Resource]:
-    planned = managed(plan)
-    names = {item["address"]: item["values"].get("bucket") for item in planned if item["type"] == "aws_s3_bucket"}
-    expressions = written(plan)
-    found: list[Resource] = []
-    for item in planned:
-        if item["type"] != kind:
-            continue
-        references = expressions.get(without_index(item["address"]), {}).get(through, {}).get("references", [])
-        literal = item["values"].get(through)
-        if target in references or (literal is not None and literal == names.get(target)):
-            found.append(item)
-    return found
+def attached(plan: Plan, place: str, target: str) -> list[Resource]:
+    kind, path = place.split(".", 1)
+    return [item for item in managed(plan) if item["type"] == kind and target in linked(plan, item["address"], path)]
 
 
 def first(value: Any) -> dict[str, Any]:

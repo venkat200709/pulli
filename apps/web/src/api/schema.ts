@@ -223,8 +223,6 @@ export interface components {
             tool: "checkov" | "opa";
             /** Id */
             id: string;
-            /** Resource */
-            resource: string;
             /** Through */
             through?: string | null;
             /** Written In */
@@ -517,7 +515,7 @@ export interface components {
                 [key: string]: string;
             };
             /** Applies To */
-            applies_to: string;
+            applies_to: string[];
             /** Checks */
             checks: components["schemas"]["Check"][];
             /** Reviewed By */
@@ -536,7 +534,9 @@ export interface components {
             /** Controls */
             controls: components["schemas"]["LibraryControl"][];
             /** Not Visible */
-            not_visible: components["schemas"]["NotVisible"][];
+            not_visible: components["schemas"]["Unchecked"][];
+            /** Not Covered */
+            not_covered: components["schemas"]["Unchecked"][];
         };
         /** Loss */
         Loss: {
@@ -572,21 +572,6 @@ export interface components {
             request: string;
             /** Benchmark */
             benchmark?: string | null;
-        };
-        /** NotVisible */
-        NotVisible: {
-            /** Slug */
-            slug: string;
-            /** Title */
-            title: string;
-            /** Why */
-            why: string;
-            /** Numbers */
-            numbers: {
-                [key: string]: string;
-            };
-            /** Applies To */
-            applies_to: string;
         };
         /** Outside */
         Outside: {
@@ -797,6 +782,21 @@ export interface components {
             step: string;
             /** Seconds */
             seconds: number;
+        };
+        /** Unchecked */
+        Unchecked: {
+            /** Slug */
+            slug: string;
+            /** Title */
+            title: string;
+            /** Numbers */
+            numbers: {
+                [key: string]: string;
+            };
+            /** Applies To */
+            applies_to: string[];
+            /** Why */
+            why: string;
         };
     };
     responses: never;

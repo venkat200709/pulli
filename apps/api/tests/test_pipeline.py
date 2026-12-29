@@ -34,7 +34,7 @@ async def test_a_repair_closes_what_is_open(bench: Bench) -> None:
     state, _, model = await bench.run(fenced(BARE + ACCESS), fenced(TLS + KMS))
     assert (state.outcome, state.current) == ("closed", 1)
     asked = model.prompts[-1].user
-    assert "pulli.s3_require_tls" in asked and "CKV_AWS_145" in asked
+    assert "pulli.s3_require_tls" in asked and "pulli.s3_encryption" in asked
     assert "Block public access" not in asked
 
 

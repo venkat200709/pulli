@@ -19,32 +19,31 @@ class Benchmark(Frozen):
 class Check(Frozen):
     tool: Literal["checkov", "opa"]
     id: str
-    resource: str
     through: str | None = None
     written_in: str | None = None
     line: str | None = None
 
 
-class Control(Frozen):
+class Entry(Frozen):
     slug: str
     title: str
+    numbers: dict[str, str] = Field(min_length=1)
+    applies_to: tuple[str, ...]
+
+
+class Control(Entry):
     summary: str
     when_open: str
-    numbers: dict[str, str]
-    seen_in: dict[str, tuple[str, ...]]
-    applies_to: str
-    snippet: str
+    seen_in: dict[str, tuple[str, ...]] = Field(default_factory=dict)
+    replaces: tuple[str, ...] = ()
+    snippet: str = "pass"
     checks: tuple[Check, ...] = Field(min_length=1)
     proposed_by: str
     reviewed_by: Literal["Venkatesan", "Neethivendhan"] | None
 
 
-class NotVisible(Frozen):
-    slug: str
-    title: str
+class Unchecked(Entry):
     why: str
-    numbers: dict[str, str]
-    applies_to: str
 
 
 class Library:
@@ -53,7 +52,8 @@ class Library:
         mapping = yaml.safe_load((home / "mapping.yaml").read_text())
         self.benchmarks = {name: Benchmark(**item) for name, item in mapping["benchmarks"].items()}
         self.controls = {item["slug"]: Control(**item) for item in mapping["controls"]}
-        self.not_visible = [NotVisible(**item) for item in mapping["not_visible"]]
+        self.not_visible = tuple(Unchecked(**item) for item in mapping["not_visible"])
+        self.not_covered = tuple(Unchecked(**item) for item in mapping["not_covered"])
 
     @cached_property
     def default_benchmark(self) -> str:
@@ -70,17 +70,27 @@ class Library:
         return hashlib.sha256("\n".join(parts).encode()).hexdigest()[:12]
 
     def for_type(self, kind: str, benchmark: str) -> list[Control]:
-        return [item for item in self.controls.values() if item.applies_to == kind and benchmark in item.numbers]
+        return [item for item in self.controls.values() if kind in item.applies_to and benchmark in item.numbers]
+
+    def answered(self, benchmark: str) -> set[str]:
+        controls = [item for item in self.controls.values() if benchmark in item.numbers]
+        return {name for item in controls for name in (*item.replaces, *(check.id for check in item.checks))}
 
     def snippet(self, slug: str, name: str) -> str:
         control = self.controls[slug]
-        return self._example(self.home / "fixtures" / slug / control.snippet / "main.tf", name)
+        return self._example(self.home / "fixtures" / slug / control.snippet / "main.tf", control.applies_to, name)
 
     def job_snippet(self, kind: str, name: str) -> str:
-        return self._example(self.home / "jobs" / kind / "main.tf", name)
+        return self._example(self.home / "jobs" / kind / "main.tf", ("aws_s3_bucket",), name)
 
     @staticmethod
-    def _example(path: Path, name: str) -> str:
-        found = [block.text for block in hcl.blocks(path.read_text()) if block.labels[:1] != ("aws_s3_bucket",)]
-        text = "\n\n".join(found)
-        return text.replace('" "logs"', f'" "{name}"').replace(".logs.", f".{name}.").replace(".logs]", f".{name}]")
+    def _example(path: Path, kinds: tuple[str, ...], name: str) -> str:
+        blocks = hcl.blocks(path.read_text())
+        example = next(block.labels[1] for block in blocks if block.labels[0] in kinds)
+        shown = [block for block in blocks if block.address != f"aws_s3_bucket.{example}"]
+        text = "\n\n".join(block.text for block in shown)
+        for block in blocks:
+            kind, label = block.labels
+            if label == example or label.startswith(f"{example}_"):
+                text = hcl.renamed(text, kind, label, name + label.removeprefix(example))
+        return text

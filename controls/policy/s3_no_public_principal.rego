@@ -1,21 +1,21 @@
-package pulli.s3_no_public_principal
+package pulli.rules.s3_no_public_principal
 
-import data.pulli.anyone
+import data.pulli.policy
 import data.pulli.s3
 
-names_who_may_use(bucket) if {
-	s3.readable(bucket)
-	every statement in s3.statements(bucket) {
-		not anyone.allows(statement)
+applies := s3.buckets
+
+otherwise := "has a policy that lets anyone in"
+
+where[bucket.address] contains address if {
+	some bucket in applies
+	some address, text in s3.policies(bucket)
+	policy.lets_anyone_in(text)
+}
+
+holds contains bucket.address if {
+	some bucket in applies
+	every text in s3.policies(bucket) {
+		not policy.lets_anyone_in(text)
 	}
-}
-
-deny contains s3.finding("pulli.s3_no_public_principal", bucket, "has a policy that lets anyone in") if {
-	some bucket in s3.buckets
-	not names_who_may_use(bucket)
-}
-
-warn contains s3.finding("pulli.s3_no_public_principal", bucket, "has no policy that lets anyone in") if {
-	some bucket in s3.buckets
-	names_who_may_use(bucket)
 }

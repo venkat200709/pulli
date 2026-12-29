@@ -5,12 +5,14 @@ import time
 from datetime import UTC, datetime
 from pathlib import Path
 
-import yaml
-from dots import evaluate
+from pulli.dots import dots_for, judge
+from pulli.library import Library
+from pulli.plan import managed
 
 ROOT = Path(__file__).resolve().parents[2]
 STACK = ROOT / "proofs/phase-0/stacks/s3-only"
-CONTROLS = yaml.safe_load((ROOT / "controls/mapping.yaml").read_text())["controls"]
+LIBRARY = Library(ROOT / "controls")
+CODE = (STACK / "main.tf").read_text()
 
 
 def docker(*args, check=True):
@@ -51,13 +53,14 @@ def stage(name):
 
 def look():
     result = stage("recheck")
-    dots = evaluate(CONTROLS, result["plan"], result["findings"]["plan"] + result["findings"]["opa"])
+    dots = [dot for item in managed(result["plan"]) for dot in dots_for(LIBRARY, LIBRARY.default_benchmark, item["address"])]
+    judged = judge(LIBRARY, dots, result["plan"], result["findings"]["plan"] + result["findings"]["opa"], CODE)
     return {
         "changed": result["changed"],
         "drift": [{key: item[key] for key in ("address", "actions")} | {
             "fields": sorted(k for k, v in (item["after"] or {}).items() if (item["before"] or {}).get(k) != v)
         } for item in result["drift"]],
-        "dots": {f"{dot['control']} on {dot['resource']}": dot["state"] for dot in dots},
+        "dots": {item.dot.replace("@", " on "): item.state for item in judged},
         "seconds": result["seconds"], "wall": result["wall"],
     }
 

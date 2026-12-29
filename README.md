@@ -2,7 +2,7 @@
 
 Pulli turns a request in plain English into Terraform for AWS, checks it against the CIS AWS Foundations Benchmark, repairs what fails, and shows the proof for every check. In Tamil, a *pulli* is a dot. A kolam is a line drawn around dots, and it is only finished when the line closes. Here every check is a dot, and the line closes when all of them hold.
 
-It builds S3 storage so far, with four controls. It says so when a request needs more than that.
+It builds S3 storage so far, and says so when a request needs more than that. Its library checks 32 CIS controls on fifteen kinds of resources, and names the ones it cannot check.
 
 ## Start it
 

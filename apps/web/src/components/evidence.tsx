@@ -93,6 +93,25 @@ function Row({ dot, library, chosen, onChoose, onLine }: RowProps) {
   );
 }
 
+type Unproven = Library["not_visible"][number];
+
+function Unchecked({ items, benchmark, hidden }: { items: Unproven[]; benchmark: string; hidden?: true }) {
+  return items.map((item) => (
+    <li key={item.slug} className="flex gap-x-3 py-2 text-small">
+      {hidden && (
+        <span className="pt-0.5">
+          <StateMark state="hidden" />
+        </span>
+      )}
+      <span>
+        {item.title}
+        <span className="block text-muted">{item.why}</span>
+      </span>
+      <span className="code ml-auto text-[13px] text-muted">{item.numbers[benchmark]}</span>
+    </li>
+  ));
+}
+
 type Props = {
   dots: Shown[];
   advice: Advice[];
@@ -108,7 +127,14 @@ export function Evidence({ dots, advice, library, benchmark, chosen, onChoose, o
   const order = { open: 0, unproven: 1, holds: 2 };
   const sorted = [...dots].sort((one, other) => order[one.state] - order[other.state]);
   const listed = all || sorted.length <= 8 ? sorted : sorted.slice(0, 8);
-  const hidden = library.not_visible.filter((item) => benchmark in item.numbers);
+  const kinds = new Set(dots.map((dot) => dot.resource.split(".")[0]));
+  const here = (item: Unproven) =>
+    benchmark in item.numbers && item.applies_to.some((kind) => kinds.has(kind));
+  const hidden = library.not_visible.filter(here);
+  const waiting = library.not_covered.filter(here);
+  const account = library.not_visible.filter(
+    (item) => benchmark in item.numbers && item.applies_to.length === 0,
+  );
   return (
     <div>
       <ul aria-label="Checks">
@@ -132,20 +158,18 @@ export function Evidence({ dots, advice, library, benchmark, chosen, onChoose, o
           Show {sorted.length - listed.length} more
         </button>
       )}
-      <Section title={stateWord.hidden} count={hidden.length}>
-        {hidden.map((item) => (
-          <li key={item.slug} className="grid grid-cols-[auto_1fr_auto] gap-x-3 py-2 text-small">
-            <span className="pt-0.5">
-              <StateMark state="hidden" />
-            </span>
-            <span>
-              {item.title}
-              <span className="block text-muted">{item.why}</span>
-            </span>
-            <span className="code text-[13px] text-muted">{item.numbers[benchmark]}</span>
-          </li>
-        ))}
+      <Section title={stateWord.hidden} count={hidden.length + account.length}>
+        <Unchecked hidden items={hidden} benchmark={benchmark} />
+        <li className="py-2 text-small text-muted">
+          These concern the whole AWS account, so no stack can prove them.
+        </li>
+        <Unchecked hidden items={account} benchmark={benchmark} />
       </Section>
+      {waiting.length > 0 && (
+        <Section title="Not checked by Pulli yet" count={waiting.length}>
+          <Unchecked items={waiting} benchmark={benchmark} />
+        </Section>
+      )}
       {advice.length > 0 && (
         <Section title="Advice that never blocks" count={advice.length}>
           {advice.map((item) => (

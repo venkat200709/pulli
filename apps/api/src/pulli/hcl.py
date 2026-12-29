@@ -121,6 +121,11 @@ def mentions(block: Block, address: str) -> bool:
     return re.search(rf"(?<![\w.]){re.escape(address)}(?![\w-])", block.text) is not None
 
 
+def renamed(text: str, kind: str, label: str, name: str) -> str:
+    text = text.replace(f'"{kind}" "{label}"', f'"{kind}" "{name}"')
+    return re.sub(rf"(?<![\w.])((?:data\.)?{re.escape(kind)})\.{re.escape(label)}(?![\w-])", rf"\1.{name}", text)
+
+
 def around(text: str, address: str) -> list[Block]:
     found = blocks(text)
     near = {block.address for block in found if block.address == address or mentions(block, address)}

@@ -1,5 +1,7 @@
 from typing import Any
 
+from links import links
+
 from pulli.dots import DotResult, Evidence
 from pulli.intent import IntentSpec, Required, Sensitivity
 from pulli.jobs import Loss
@@ -24,30 +26,26 @@ def intent(*names: str, sensitivity: Sensitivity = Sensitivity.INTERNAL, **jobs:
     return IntentSpec(title="app-logs", resources=resources, sensitivity=sensitivity, region="us-east-1")
 
 
-def resource(address: str, references: tuple[str, ...] = (), **values: Any) -> dict[str, Any]:
+def resource(address: str, **values: Any) -> dict[str, Any]:
     kind, name = address.split(".")
-    return {
-        "planned": {"address": address, "mode": "managed", "type": kind, "name": name, "values": values},
-        "written": {
-            "address": address,
-            "expressions": {"bucket": {"references": list(references)}} if references else {},
-        },
-    }
+    return {"address": address, "mode": "managed", "type": kind, "name": name, "values": {"id": address, **values}}
 
 
 def plan(*items: dict[str, Any]) -> dict[str, Any]:
-    return {
-        "planned_values": {"root_module": {"resources": [item["planned"] for item in items]}},
-        "configuration": {"root_module": {"resources": [item["written"] for item in items]}},
-    }
+    built = {"planned_values": {"root_module": {"resources": list(items)}}}
+    return {**built, "links": links(built)}
 
 
 def bucket(name: str = "logs", **values: Any) -> dict[str, Any]:
     return resource(f"aws_s3_bucket.{name}", bucket=name, **values)
 
 
-def to(name: str = "logs") -> tuple[str, str]:
-    return (f"aws_s3_bucket.{name}.id", f"aws_s3_bucket.{name}")
+def key(name: str = "logs") -> dict[str, Any]:
+    return resource(f"aws_kms_key.{name}", arn=f"arn:aws:kms:us-east-1:000000000000:key/{name}")
+
+
+def key_arn(name: str = "logs") -> str:
+    return key(name)["values"]["arn"]
 
 
 def finding(check: str, address: str, result: str = "pass", tool: str = "checkov") -> dict[str, Any]:

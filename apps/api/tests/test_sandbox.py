@@ -6,10 +6,11 @@ from typing import Any
 import pytest
 
 from pulli import hcl
-from pulli.dots import Dot, fixed
+from pulli.dots import dots_for
 from pulli.intent import Required, Sensitivity
 from pulli.jobs import losses
 from pulli.library import Library
+from pulli.plan import managed, without_index
 from pulli.sandbox import DockerSandbox, SandboxTimeout
 from pulli.stages.check import check
 from pulli.stages.validate import validate
@@ -26,42 +27,38 @@ async def quiet(step: str, seconds: float) -> None:
     return None
 
 
-def renamed(path: Path, suffix: str) -> str:
-    code = path.read_text()
-    for block in hcl.blocks(code):
-        kind, name = block.labels
-        code = code.replace(f'"{kind}" "{name}"', f'"{kind}" "{name}_{suffix}"')
-        code = re.sub(rf"\b{kind}\.{name}\b", f"{kind}.{name}_{suffix}", code)
-    return code
+SERVICES = sorted({path.parent.parent.name.split("-")[0] for path in FIXTURES})
 
 
-def case(path: Path) -> str:
-    return re.sub(r"\W", "_", f"{path.parent.parent.name}_{path.parent.name}").replace("s3_", "", 1)[:34]
+def distinct(path: Path, library: Library) -> tuple[str, str]:
+    code, suffix = path.read_text(), re.sub(r"\W", "_", f"{path.parent.parent.name}_{path.parent.name}")
+    kinds = library.controls[path.parent.parent.name].applies_to
+    blocks = hcl.blocks(code)
+    main = next(block.address for block in blocks if block.kind == "resource" and block.labels[0] in kinds)
+    for kind, label in (block.labels for block in blocks):
+        code = hcl.renamed(code, kind, label, f"{label}_{suffix}")
+    return f"{main}_{suffix}", code
 
 
-async def test_every_control_holds_and_opens_on_its_own_fixtures(docker: DockerSandbox, library: Library) -> None:
-    spec = intent(*("logs",))
-    code = "\n".join(renamed(path, case(path)) for path in FIXTURES)
-    every = tuple(
-        Dot(**{**dot.model_dump(), "id": f"{dot.control}@{address}", "resource": address})
-        for path in FIXTURES
-        for dot in fixed(library, V7, spec)
-        for address in [f"aws_s3_bucket.logs_{case(path)}"]
-        if dot.control == path.parent.parent.name
-    )
-    valid = await validate(docker, spec, code, quiet)
-    assert valid.problems == ()
-    assert valid.plan is not None
-    checked = await check(docker, library, V7, spec, every, valid.code, valid.plan, quiet)
-    states = {dot.dot.split("@")[1]: dot.state for dot in checked.judged.dots}
-    expected = {
-        f"aws_s3_bucket.logs_{case(path)}": "holds" if path.parent.name.startswith("pass") else "open"
-        for path in FIXTURES
-    }
-    assert states == expected
-    for control in library.controls:
-        names = {path.parent.name.split("-")[0] for path in FIXTURES if path.parent.parent.name == control}
-        assert names == {"pass", "fail"}
+@pytest.mark.parametrize("service", SERVICES)
+async def test_every_control_holds_and_opens_on_its_own_fixtures(
+    docker: DockerSandbox, library: Library, service: str
+) -> None:
+    paths = [path for path in FIXTURES if path.parent.parent.name.startswith(f"{service}-")]
+    given = {path: distinct(path, library) for path in paths}
+    valid = await validate(docker, intent(), "\n".join(code for _, code in given.values()), quiet)
+    assert valid.plan is not None, valid.problems
+    planned = [item["address"] for item in managed(valid.plan)]
+    dots, expected = [], {}
+    for path, (address, _) in given.items():
+        for name in [name for name in planned if without_index(name) == address]:
+            dots += [dot for dot in dots_for(library, V7, name) if dot.control == path.parent.parent.name]
+            expected[dots[-1].id] = "holds" if path.parent.name.startswith("pass") else "open"
+    assert len(expected) == len(paths)
+    checked = await check(docker, library, V7, intent(), tuple(dots), valid.code, valid.plan, quiet)
+    assert {item.dot: item.state for item in checked.judged.dots} == expected
+    for item in checked.judged.dots:
+        assert item.state == "holds" or any(part.result == "fail" for part in item.evidence), item.dot
 
 
 @pytest.mark.parametrize("keeps", [True, False])

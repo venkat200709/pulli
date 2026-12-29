@@ -3,7 +3,7 @@ resource "aws_s3_bucket" "logs" {
 }
 
 resource "aws_kms_key" "logs" {
-  description         = "Encrypts the logs bucket"
+  description         = "Encrypts the bucket"
   enable_key_rotation = true
 }
 

@@ -18,6 +18,6 @@ Date: 29 December 2026. Status: accepted.
 | Package | Advisories | Why it does not reach Pulli |
 |---|---|---|
 | chromadb 1.5.9 | CVE-2026-45829, 45830, 45831, 45833 | All four are in the Chroma server. Pulli uses the library inside one process and starts no server |
-| orjson 3.13.0 | CVE-2026-111182, 111186, 111189, 120506 | Only Chroma uses it, for the control library, which is part of this repository |
+| orjson 3.13.0 | CVE-2026-111182, 111186, 111189, 120506 | Only Chroma's server and the clients that talk to it use it. Pulli starts neither |
 
 Look at both again when a new release comes out.

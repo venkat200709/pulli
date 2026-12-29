@@ -122,8 +122,11 @@ services:
   model:
     image: ollama/ollama:0.40.26@sha256:668c3d617fb5909328accbb74eb435e2fde5573a6b8227636c6d90fa0abf52b5
     deploy: { replicas: "${PULLI_LOCAL_MODEL:-1}" }
-    entrypoint: ["ollama", "pull", "${PULLI_MODEL:-qwen2.5-coder:7b}"]
-    environment: { OLLAMA_HOST: "http://ollama:11434" }
+    entrypoint: ["sh", "-c", "ollama show $$MODEL >/dev/null 2>&1 || ollama pull $$MODEL"]
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+      MODEL: ${PULLI_MODEL:-qwen2.5-coder:7b}
+    restart: on-failure:5
     depends_on:
       ollama: { condition: service_healthy }
 

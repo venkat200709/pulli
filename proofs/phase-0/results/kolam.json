@@ -1,0 +1,30 @@
+{
+  "ok": true,
+  "drawn": [
+    {
+      "label": "1 of 3 checks is open",
+      "arcs": 8
+    },
+    {
+      "label": "All 3 checks hold",
+      "arcs": 12
+    },
+    {
+      "label": "All 6 checks hold",
+      "arcs": 24
+    },
+    {
+      "label": "3 of 24 checks are open",
+      "arcs": 84
+    },
+    {
+      "label": "All 24 checks hold",
+      "arcs": 96
+    },
+    {
+      "label": "1 of 60 checks is open",
+      "arcs": 236
+    }
+  ],
+  "errors": []
+}

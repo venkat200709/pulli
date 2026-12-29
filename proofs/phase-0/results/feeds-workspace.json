@@ -1,0 +1,62 @@
+{
+  "fetched": "2026-12-29T09:05:01+00:00",
+  "where": "project workspace",
+  "feeds": {
+    "aws-bulletins": {
+      "url": "https://aws.amazon.com/security/security-bulletins/rss/feed/",
+      "ok": true,
+      "status": 200,
+      "seconds": 0.22,
+      "bytes": 36413,
+      "items": 26,
+      "newest": "CVE-2026-158040 - Code execution via loading of bundled precompiled classes in Amazon Deep Java Library",
+      "published": "Tue, 22 Dec 2026 20:08:42 +0000",
+      "conditional_request": 304
+    },
+    "checkov": {
+      "url": "https://pypi.org/pypi/checkov/json",
+      "ok": true,
+      "status": 200,
+      "seconds": 0.2,
+      "bytes": 5880564,
+      "newest": "3.4.20",
+      "published": "2026-12-28T14:16:59.411392Z",
+      "conditional_request": 304
+    },
+    "aws-provider": {
+      "url": "https://api.github.com/repos/hashicorp/terraform-provider-aws/releases/latest",
+      "ok": false,
+      "status": 403,
+      "seconds": 0.11
+    },
+    "prowler-controls": {
+      "url": "https://raw.githubusercontent.com/prowler-cloud/prowler/master/prowler/compliance/aws/cis_7.0_aws.json",
+      "ok": true,
+      "status": 200,
+      "seconds": 0.43,
+      "bytes": 500100,
+      "newest": "CIS Amazon Web Services Foundations Benchmark v7.1.0",
+      "items": 94,
+      "conditional_request": 304
+    },
+    "security-hub-controls": {
+      "url": "https://docs.aws.amazon.com/securityhub/latest/userguide/cis-aws-foundations-benchmark.md",
+      "ok": true,
+      "status": 200,
+      "seconds": 0.36,
+      "bytes": 36563,
+      "newest": "CIS v5.0.0",
+      "items": 38,
+      "conditional_request": 304
+    },
+    "pull-requests": {
+      "url": "https://api.github.com/repos/venkat200709/pulli/pulls?state=all",
+      "ok": true,
+      "status": 200,
+      "seconds": 0.41,
+      "bytes": 34217,
+      "items": 2,
+      "conditional_request": 304
+    }
+  }
+}

@@ -1,0 +1,42 @@
+benchmarks:
+  cis-aws-7.1.0:
+    title: CIS AWS Foundations Benchmark v7.1.0
+    default: true
+    link: https://www.cisecurity.org/benchmark/amazon_web_services
+  cis-aws-5.0.0:
+    title: CIS AWS Foundations Benchmark v5.0.0
+    default: false
+    link: https://www.cisecurity.org/benchmark/amazon_web_services
+
+controls:
+  - slug: s3-block-public-access
+    summary: The bucket turns on all four public access blocks, so no ACL or policy can open it to the internet.
+    numbers:
+      cis-aws-7.1.0: 3.1.4
+      cis-aws-5.0.0: 2.1.4
+    seen_in:
+      security_hub: [S3.1, S3.8]
+      prowler: [s3_bucket_level_public_access_block, s3_account_level_public_access_blocks]
+    applies_to: aws_s3_bucket
+    checks:
+      - {tool: checkov, id: CKV2_AWS_6, on: aws_s3_bucket}
+      - {tool: checkov, id: CKV_AWS_53, on: aws_s3_bucket_public_access_block, through: bucket}
+      - {tool: checkov, id: CKV_AWS_54, on: aws_s3_bucket_public_access_block, through: bucket}
+      - {tool: checkov, id: CKV_AWS_55, on: aws_s3_bucket_public_access_block, through: bucket}
+      - {tool: checkov, id: CKV_AWS_56, on: aws_s3_bucket_public_access_block, through: bucket}
+    proposed_by: Claude
+    reviewed_by:
+
+  - slug: s3-require-tls
+    summary: The bucket policy refuses every request that does not arrive over TLS.
+    numbers:
+      cis-aws-7.1.0: 3.1.1
+      cis-aws-5.0.0: 2.1.1
+    seen_in:
+      security_hub: [S3.5]
+      prowler: [s3_bucket_secure_transport_policy]
+    applies_to: aws_s3_bucket
+    checks:
+      - {tool: opa, id: pulli.s3_require_tls, on: aws_s3_bucket}
+    proposed_by: Claude
+    reviewed_by:

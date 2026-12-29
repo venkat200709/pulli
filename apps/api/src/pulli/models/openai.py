@@ -10,6 +10,15 @@ from pulli.models.base import Finished, ModelInfo, ModelUnavailable, Prompt, Pro
 OPTIONS: dict[str, int | float] = {"max_tokens": 3072, "temperature": 0.2, "seed": 7}
 
 
+def closed(schema: Any) -> Any:
+    if isinstance(schema, list):
+        return [closed(item) for item in schema]
+    if not isinstance(schema, dict):
+        return schema
+    inner = {name: closed(value) for name, value in schema.items()}
+    return {**inner, "additionalProperties": False} if schema.get("type") == "object" else inner
+
+
 class OpenAICompatible:
     def __init__(self, url: str, model: str, key: str) -> None:
         self.url = url
@@ -26,7 +35,7 @@ class OpenAICompatible:
             **options,
         }
         if prompt.answer:
-            schema = {"name": prompt.name, "schema": prompt.answer, "strict": True}
+            schema = {"name": prompt.name, "schema": closed(prompt.answer), "strict": True}
             body["response_format"] = {"type": "json_schema", "json_schema": schema}
         return body
 

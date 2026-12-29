@@ -6,6 +6,7 @@ import pytest
 from pulli.benchmark.answers import AnsweredModel, Answers, NotAnswered, question_id
 from pulli.benchmark.code import inputs_without_value, ready_to_plan, region_of, terraform_in
 from pulli.models.base import Finished, ModelUnavailable, Prompt, PromptTooLong
+from pulli.stages.understand import Reading
 
 BUCKET = 'resource "aws_s3_bucket" "logs" {\n  bucket = "logs"\n}\n'
 ASKED = Prompt(name="plain", version="1", system="Write Terraform.", user="A bucket")
@@ -97,3 +98,12 @@ def test_a_hosted_model_is_asked_in_its_own_format(tmp_path: Path) -> None:
     assert [item["role"] for item in body["messages"]] == ["system", "user"]
     assert (body["seed"], body["max_tokens"], body["reasoning_effort"]) == (3, 3072, "low")
     assert "stream" not in body
+
+
+def test_a_strict_host_gets_a_schema_without_open_objects(tmp_path: Path) -> None:
+    asked = ASKED.model_copy(update={"answer": Reading.model_json_schema()})
+    mine = AnsweredModel(Answers(tmp_path), "openai/gpt-oss-120b", 1, hosted=True)
+    schema = mine.body(asked)["response_format"]["json_schema"]["schema"]
+    objects = [schema, *schema["$defs"].values()]
+    assert len(objects) > 1
+    assert all(item["additionalProperties"] is False for item in objects if item["type"] == "object")

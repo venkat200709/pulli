@@ -9,7 +9,9 @@ import {
   groupOf,
   groupSays,
   inside,
+  machinesOf,
   often,
+  onDay,
   percent,
   points,
   ruleWords,
@@ -312,13 +314,8 @@ function Method({ result, group }: Chosen) {
   const lines = [
     ["Model", `${result.model}, ${result.digest?.replace("sha256:", "").slice(0, 12) ?? "no digest"}`],
     ["Runs", `${result.runs.length}, each prompt ${often(result.repeats)} in each of the four ways`],
-    ["Finished", result.finished],
-    [
-      "Written on",
-      Object.entries(result.machines)
-        .map(([machine, count]) => `${machine}, ${count} answers`)
-        .join("; "),
-    ],
+    ["Finished", onDay(result.finished)],
+    ["Written on", machinesOf(result.machines)],
     [
       "Repairs",
       `${result.repairs} tried. ${rejected.length ? `Rejected: ${rejected.join("; ")}` : "None rejected"}`,

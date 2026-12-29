@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import type { Brief } from "@/api/client";
-import { armName, inside, percent, points, sayRun, standingOf } from "./words";
+import { armName, inside, machinesOf, often, onDay, percent, points, sayRun, standingOf } from "./words";
 
 const run: Brief = {
   run: "s3-01-1-plain",
@@ -23,6 +23,12 @@ test("a run says what keeps it from passing", () => {
 test("a run that does not plan is not the same as one that falls short", () => {
   expect(standingOf(run)).toBe("short");
   expect(standingOf({ ...run, valid: false })).toBe("broken");
+});
+
+test("the way it was measured fits into a line", () => {
+  expect(machinesOf({ "4 x EPYC": 3, "4 x Xeon": 2 })).toBe("5 answers, on 2 kinds of processor");
+  expect(machinesOf({ Groq: 4 })).toBe("4 answers, on Groq");
+  expect([often(1), often(3), onDay("2026-12-29")]).toEqual(["once", "3 times", "29 December 2026"]);
 });
 
 test("numbers read the same everywhere", () => {

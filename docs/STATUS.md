@@ -2,7 +2,7 @@
 
 `PULLI_SPEC.md` in this repository is the current spec. The project instructions hold an older copy. Where they differ, follow this repository.
 
-Phases 0 to 3 are done. Phase 0 results are in `docs/decisions/0002-phase-0-results.md`. Phase 1 is one thin slice for S3: request, code, checks, repair and proof, in the Studio. Phase 2 sorts every CIS control, checks 32 of them, builds ten kinds of resources, and catches the hostile cases in `docs/decisions/0010-hostile-input.md`. Phase 3 is the full Studio in `docs/decisions/0011-full-studio.md`: replay, changes, map, runs, controls, sharing, and Terraform that somebody already has. The weaknesses of all three are in `docs/REVIEW.md`. Phase 4, the benchmark, is next.
+Phases 0 to 4 are done. Phase 0 results are in `docs/decisions/0002-phase-0-results.md`. Phase 1 is one thin slice for S3: request, code, checks, repair and proof, in the Studio. Phase 2 sorts every CIS control, checks 32 of them, builds ten kinds of resources, and catches the hostile cases in `docs/decisions/0010-hostile-input.md`. Phase 3 is the full Studio in `docs/decisions/0011-full-studio.md`: replay, changes, map, runs, controls, sharing, and Terraform that somebody already has. Phase 4 is the benchmark in `docs/decisions/0012-benchmark.md`: 70 requests, four ways to use one model, one judge, and a page that shows every run. The weaknesses of all phases are in `docs/REVIEW.md`. Phase 5 is next.
 
 ## Phase commits
 
@@ -72,7 +72,10 @@ Slow 4G and a processor slowed four times, on a phone-sized page, 29 December 20
 
 ## Next
 
-1. Phase 4 runs the benchmark in a separate public repository, approved by Venkatesan on 29 December 2026. It holds only the prompts, the runner and the results. Create it private when phase 4 starts, then ask Venkatesan to switch it to public. The approval does not cover `pulli` itself or the public test repository for the gate in phase 6.
+1. The benchmark goes on with two more models: `mimo-v2.6:9b`, a newer one that fits the laptop, and `gpt-oss-120b`, a hosted one. Their answers are written in `pulli-benchmark`. Until both are in, do not change controls, patterns, prompts, the reading of a request or the judge. The results then choose the default model.
+2. Phase 5, live: signals, re-checking and watch. It can start now, because it changes none of the parts above.
+
+`pulli-benchmark` is public, approved by Venkatesan on 29 December 2026. The approval does not cover `pulli` itself or the public test repository for the gate in phase 6.
 
 ## Open items
 

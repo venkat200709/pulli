@@ -36,6 +36,15 @@ After that, the prompts, the pipeline and the judge stay as they are until every
 
 The runs of the held-out prompts were read only after this freeze. Whoever changes Pulli because of what they show needs a new set of held-out prompts for the next benchmark.
 
+## What came out with qwen2.5-coder:7b
+
+The numbers are in the README and on the page. This is how we read them.
+
+- The tested files that Pulli shows the model make the difference. Telling the model to follow CIS does not, because its interval of the difference holds zero.
+- The repairs add next to nothing with this model. The first draft already holds, and where it does not, most repairs did not plan. Repairs are for code that Pulli did not write, which phase 6 measures.
+- On IaC-Eval, Pulli is better at being secure and worse at holding everything asked for. It builds ten kinds of resources, and those prompts ask for more. This is the first thing to improve after the plan is done.
+- Pulli never wrote a password into a file. The model alone did in every group of prompts.
+
 ## The judge
 
 | Decision | Reason | What would change it |

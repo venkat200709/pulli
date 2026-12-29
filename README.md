@@ -50,6 +50,10 @@ With `qwen2.5-coder:7b`, each prompt 3 times, finished on 2026-12-29, 840 runs i
 | Pulli after its repairs | **75 %** (55 to 95) | **87 %** (73 to 97) | **20 %** (5 to 40) |
 <!-- numbers:end -->
 
+- Pulli's tested files make the difference. With this model the repairs add next to nothing, because the first draft already holds.
+- On the public prompts Pulli does less well. It builds a fixed set of parts and says what it leaves out, so the model alone gives people what they asked for more often there. Most of those files leave checks open.
+- The judge knows the controls that Pulli checks, and no others.
+
 The page Benchmarks shows every single run, also the failed ones. [How it is measured](benchmark/README.md) says what the judge can and cannot see.
 
 ## Work on it

@@ -22,9 +22,9 @@ export const inside = (name: string) =>
 
 export const armGets: Record<Arm, string> = {
   plain: "The model gets the request and the rules for one Terraform file.",
-  told: "The model gets the same, and the instruction to follow the CIS benchmark.",
+  told: "The model also gets the instruction to follow the CIS benchmark.",
   retrieved: "The model gets Pulli's controls and tested Terraform. Nothing is repaired.",
-  repaired: "The same draft, after Pulli's repairs.",
+  repaired: "The first draft, after Pulli repaired what was open.",
 };
 
 export const groupName: Record<string, string> = {
@@ -70,6 +70,15 @@ export const points = (value: number) => {
   const whole = Math.round(value * 100);
   return whole > 0 ? `+${whole}` : whole < 0 ? `−${-whole}` : "0";
 };
+
+const day = new Intl.DateTimeFormat("en-GB", { dateStyle: "long", timeZone: "UTC" });
+export const onDay = (date: string) => day.format(new Date(`${date}T00:00:00Z`));
+
+export function machinesOf(counts: Result["machines"]): string {
+  const names = Object.keys(counts);
+  const answers = Object.values(counts).reduce((sum, count) => sum + count, 0);
+  return `${answers} answers, on ${names.length === 1 ? names[0] : `${names.length} kinds of processor`}`;
+}
 
 export const often = (count: number) => (count === 1 ? "once" : `${count} times`);
 

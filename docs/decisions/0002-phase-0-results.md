@@ -61,7 +61,9 @@ Estimate: about 30 hours in this workspace, for 50 prompts, four arms and three 
 | With retrieval and repair | The same, plus three rounds of 1,500 in and 300 out | 385 s |
 | Checking | Six checks at 19 s | 115 s for each set of four arms |
 
-That is too slow here, because the workspace stops when a chat goes quiet. Private GitHub runners have 2 CPUs and a monthly allowance that this would use up. Standard runners for public repositories are free, have 4 CPUs and 16 GB, and can share the runs between parallel jobs. The best free way is a public benchmark repository that holds only the prompts, the runner and the results. Venkatesan must approve it before phase 4.
+That is too slow here, because the workspace stops when a chat goes quiet. Private GitHub runners have 2 CPUs and a monthly allowance that this would use up. Standard runners for public repositories are free, have 4 CPUs and 16 GB, and can share the runs between parallel jobs. The best free way is a public benchmark repository that holds only the prompts, the runner and the results. Venkatesan approved this on 29 December 2026.
+
+The workspace can only create private repositories. In phase 4, create it private, check that it holds nothing else, and ask Venkatesan to switch it to public.
 
 ## Terraform's licence
 

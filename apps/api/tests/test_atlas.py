@@ -1,6 +1,9 @@
 from typing import Any
 
+import pytest
+
 from pulli.atlas import atlas
+from pulli.rights import MANAGED
 from tests.builders import bucket, dot, key, key_arn, plan, resource
 from tests.test_jobs import INTERNET, NETWORK, group, policy, rule
 
@@ -71,6 +74,59 @@ def test_every_way_from_the_internet_to_stored_data_is_found() -> None:
     }
 
 
+def _with_rights(given: Item) -> list[Item]:
+    return [given if item["address"] == "aws_iam_role_policy.web" else item for item in shop()]
+
+
+@pytest.mark.parametrize(
+    ("given", "says"),
+    [
+        (
+            resource("aws_iam_role_policy_attachment.web", role="web", policy_arn=f"{MANAGED}AmazonS3FullAccess"),
+            "reads and writes",
+        ),
+        (
+            resource("aws_iam_role_policy_attachment.web", role="web", policy_arn=f"{MANAGED}AmazonS3ReadOnlyAccess"),
+            "reads",
+        ),
+        (
+            resource(
+                "aws_iam_role_policy.web",
+                role="web",
+                policy=policy(
+                    {
+                        "Effect": "Allow",
+                        "Action": "s3:GetObject",
+                        "Resource": "*",
+                        "Condition": {"Bool": {"aws:SecureTransport": "true"}},
+                    }
+                ),
+            ),
+            "reads",
+        ),
+        (
+            resource(
+                "aws_iam_role_policy.web",
+                role="web",
+                policy=policy({"Effect": "Allow", "NotAction": "iam:*", "Resource": "*"}),
+            ),
+            "reads and writes",
+        ),
+        (
+            resource(
+                "aws_iam_role_policy_attachment.web", role="web", policy_arn=f"{MANAGED}AmazonSSMManagedInstanceCore"
+            ),
+            None,
+        ),
+    ],
+)
+def test_the_map_shows_every_right_that_could_be_used(given: Item, says: str | None) -> None:
+    drawn = atlas(plan(*_with_rights(given)), ())
+    found = {way.says for way in drawn.ways if way.target == "aws_s3_bucket.files"}
+    assert found == ({says} if says else set())
+    assert (("internet", "aws_instance.web", "aws_s3_bucket.files") in drawn.exposed) == bool(says)
+
+
 def test_a_server_without_an_address_leaves_no_way_in() -> None:
     assert atlas(plan(*shop(public=False)), ()).exposed == ()
 
@@ -115,3 +171,24 @@ def test_checks_on_folded_resources_count_for_their_owner() -> None:
 def test_a_service_that_pulli_does_not_know_is_still_on_the_map() -> None:
     drawn = atlas(plan(resource("aws_sqs_queue.jobs"), resource("aws_sqs_queue_policy.jobs", queue_url="jobs")), ())
     assert drawn.places[0].address == "aws_sqs_queue.jobs"
+
+
+def test_services_whose_ways_cannot_be_read_are_named() -> None:
+    drawn = atlas(plan(bucket("files"), resource("aws_lb.front"), resource("aws_sqs_queue.jobs")), ())
+    assert drawn.exposed == ()
+    assert drawn.unread == ("aws_lb.front",)
+    assert atlas(plan(*shop()), ()).unread == ()
+
+
+def test_a_bucket_that_names_the_role_of_a_server_is_reached_by_it() -> None:
+    arn = "arn:aws:iam::000000000000:role/web"
+    lets_in = policy(
+        {"Effect": "Allow", "Principal": {"AWS": arn}, "Action": "s3:Get*", "Resource": "arn:aws:s3:::files/*"}
+    )
+    stack = [
+        {**item, "values": {**item["values"], "arn": arn}} if item["address"] == "aws_iam_role.web" else item
+        for item in shop()
+        if item["address"] != "aws_iam_role_policy.web"
+    ]
+    drawn = atlas(plan(*stack, resource("aws_s3_bucket_policy.files", bucket="files", policy=lets_in)), ())
+    assert ("aws_instance.web", "reads") in {(way.source, way.says) for way in drawn.ways}

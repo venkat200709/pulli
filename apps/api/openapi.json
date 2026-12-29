@@ -1080,6 +1080,13 @@
             },
             "type": "array",
             "title": "Ajar"
+          },
+          "unread": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Unread"
           }
         },
         "additionalProperties": false,
@@ -1088,7 +1095,8 @@
           "places",
           "ways",
           "exposed",
-          "ajar"
+          "ajar",
+          "unread"
         ],
         "title": "Atlas"
       },

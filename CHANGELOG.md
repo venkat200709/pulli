@@ -18,3 +18,4 @@
 - The full list of controls with both versions, and a search over everything with Ctrl+K.
 - Servers may use the buckets of their stack, and the page lets you choose which server reaches which database.
 - One command that starts everything with Docker Compose.
+- A benchmark of four ways to use the same model on 70 requests, with a page that shows every run, and a judge that is tested with a good answer to each of our own 50.

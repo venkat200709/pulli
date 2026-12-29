@@ -51,6 +51,9 @@ A new workspace starts empty: start `dockerd`, then run `scripts/build-images.sh
 | `uv run pytest -m "not sandbox and not solutions"`, in `apps/api` | Tests without Docker. They need Postgres on port 55432, password `pulli` |
 | `uv run pytest -m sandbox`, in `apps/api` | Tests with the real tools in the sandbox |
 | `uv run python -m tests.recorded.again http://127.0.0.1:11434`, in `apps/api` | Runs every recorded request again, asks the model only where a prompt changed, and removes answers nobody uses. About 35 minutes for all, with nothing else running, and 8 when few prompts changed. Asks the model for a second and third answer only when a repair is needed |
+| `uv run pytest -m solutions -n 4`, in `apps/api` | Holds a good answer to each benchmark prompt against the judge. About six minutes |
+| `uv run python -m pulli.benchmark advance --work <folder> --batches ../../../pulli-benchmark/batches --batch <name>`, in `apps/api` | Takes the benchmark as far as the answers go, and writes the questions that are still open as a new batch. Push the batch, let the workflow there answer it, pull, and run it again |
+| `uv run python -m pulli.benchmark show` and `publish`, in `apps/api` | Print the numbers so far, and write the result files and the README's numbers |
 | `scripts/scan.sh` | Lists what the images contain and looks for known holes |
 | `scripts/sandbox.sh check <folder>` | Plans and checks one stack, prints JSON |
 

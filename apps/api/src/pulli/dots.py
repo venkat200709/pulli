@@ -55,7 +55,8 @@ def dots_for(library: Library, benchmark: str, address: str) -> list[Dot]:
 
 
 def fixed(library: Library, benchmark: str, intent: IntentSpec) -> tuple[Dot, ...]:
-    return tuple(dot for address in intent.addresses for dot in dots_for(library, benchmark, address))
+    addresses = [name for part in intent.resources for name in library.patterns.addresses(intent, part)]
+    return tuple(dot for address in dict.fromkeys(addresses) for dot in dots_for(library, benchmark, address))
 
 
 def newcomers(library: Library, benchmark: str, plan: Plan, known: Iterable[Dot]) -> tuple[Dot, ...]:

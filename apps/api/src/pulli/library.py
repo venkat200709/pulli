@@ -7,6 +7,7 @@ import yaml
 from pydantic import Field
 
 from pulli import hcl
+from pulli.patterns import Patterns
 from pulli.shapes import Frozen
 
 
@@ -54,6 +55,7 @@ class Library:
         self.controls = {item["slug"]: Control(**item) for item in mapping["controls"]}
         self.not_visible = tuple(Unchecked(**item) for item in mapping["not_visible"])
         self.not_covered = tuple(Unchecked(**item) for item in mapping["not_covered"])
+        self.patterns = Patterns(home / "patterns")
 
     @cached_property
     def default_benchmark(self) -> str:
@@ -67,6 +69,7 @@ class Library:
     def version(self) -> str:
         parts = [(self.home / "mapping.yaml").read_text(), *self.policies.values()]
         parts += [self.snippet(slug, "logs") for slug in sorted(self.controls)]
+        parts += [path.read_text() for path in sorted(self.patterns.home.glob("*/*.tf"))]
         return hashlib.sha256("\n".join(parts).encode()).hexdigest()[:12]
 
     def for_type(self, kind: str, benchmark: str) -> list[Control]:
@@ -78,14 +81,8 @@ class Library:
 
     def snippet(self, slug: str, name: str) -> str:
         control = self.controls[slug]
-        return self._example(self.home / "fixtures" / slug / control.snippet / "main.tf", control.applies_to, name)
-
-    def job_snippet(self, kind: str, name: str) -> str:
-        return self._example(self.home / "jobs" / kind / "main.tf", ("aws_s3_bucket",), name)
-
-    @staticmethod
-    def _example(path: Path, kinds: tuple[str, ...], name: str) -> str:
-        blocks = hcl.blocks(path.read_text())
+        kinds = control.applies_to
+        blocks = hcl.blocks((self.home / "fixtures" / slug / control.snippet / "main.tf").read_text())
         example = next(block.labels[1] for block in blocks if block.labels[0] in kinds)
         shown = [block for block in blocks if block.address != f"aws_s3_bucket.{example}"]
         text = "\n\n".join(block.text for block in shown)

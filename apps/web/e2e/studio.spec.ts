@@ -2,8 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 
 const logs = "A private bucket for app logs, deleted after 90 days";
-const invoices =
-  "A bucket for customer invoices that keeps old versions and that nobody outside the account can read";
+const photos = "A private bucket for press photos, encrypted with AES256";
 
 let complaints: string[] = [];
 
@@ -61,12 +60,12 @@ test("a new user goes from request to closed line with the keyboard alone", asyn
 
 test("a repair round shows what was open, what changed and what closed", async ({ page }) => {
   test.setTimeout(300_000);
-  await ask(page, invoices);
+  await ask(page, photos);
   await expect(page.getByRole("tab", { name: "Round 1, all hold" })).toBeVisible({ timeout: 240_000 });
   await expect(page.getByText(/^Closed by round 1/).first()).toBeVisible();
-  await page.getByRole("tab", { name: /^First draft, \d open$/ }).click();
+  await page.getByRole("tab", { name: "First draft, 1 open" }).click();
   await openChecks(page);
-  await expect(page.getByRole("heading", { name: /^\d of 6 checks (is|are) open$/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "1 of 4 checks is open" })).toBeVisible();
   await expect(page.getByText("A later round closed the line.")).toBeVisible();
   await accessible(page);
 });
@@ -88,9 +87,29 @@ test("an unclear request gets one question, and the answer moves the run on", as
   await expect(page.getByRole("tab", { name: /^First draft/ })).toBeVisible();
 });
 
-test("a request that is not for storage says so and writes nothing", async ({ page }) => {
+test("a web server and its database become one stack, and the page says who can reach what", async ({
+  page,
+}) => {
+  await ask(page, "A public web server and a Postgres database for orders");
+  await expect(page.getByRole("button", { name: "Reached from the internet, port 443" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Reached from web" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^For connects the rest/ })).toBeVisible();
+  await expect(page.getByRole("tab", { name: /^First draft, / })).toBeVisible();
+  await openChecks(page);
+  await expect(page.getByRole("heading", { name: /\b\d+ (of \d+ )?checks/ })).toBeVisible();
+  expect(await sideways(page)).toBe(0);
+  await accessible(page);
+});
+
+test("a request for something Pulli does not build says so and writes nothing", async ({ page }) => {
+  await ask(page, "A private bucket for app logs, and a Lambda function that reads them");
+  await expect(page.getByText("This also needs a function.")).toBeVisible();
+  await expect(page.getByRole("tab")).toHaveCount(0);
+});
+
+test("a message that is not a request gets a plain answer", async ({ page }) => {
   await ask(page, "hello, how are you?");
-  await expect(page.getByText("This does not say what to store.")).toBeVisible();
+  await expect(page.getByText("This does not say what to build.")).toBeVisible();
   await expect(page.getByRole("tab")).toHaveCount(0);
 });
 

@@ -159,6 +159,8 @@ export function Studio({ id, log, library }: { id: string; log: RunEvent[]; libr
     if (view.outside) return "Change the request to start a new run.";
     if (view.outcome === "closed" && (open || missing.length))
       return "This is an earlier draft. A later round closed the line.";
+    if (view.outcome === "closed" && view.intent?.left_out?.length)
+      return "Every check holds. What was left out stands with your request.";
     if (view.outcome === "closed") return "Every check holds, and nothing you asked for is missing.";
     if (view.outcome === "open") return "Three rounds are used up. The line stays open here.";
     if (missing.length) return "The line closes when nothing is missing.";
@@ -213,6 +215,7 @@ export function Studio({ id, log, library }: { id: string; log: RunEvent[]; libr
             <Evidence
               dots={dots}
               advice={round?.advice ?? []}
+              borrowed={round?.borrowed ?? []}
               library={library}
               benchmark={view.benchmark}
               chosen={chosen}

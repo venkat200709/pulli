@@ -7,7 +7,7 @@ import httpx
 
 from pulli.models.base import Finished, ModelInfo, ModelUnavailable, Prompt, PromptTooLong
 
-OPTIONS: dict[str, int | float] = {"max_tokens": 2048, "temperature": 0.2, "seed": 7}
+OPTIONS: dict[str, int | float] = {"max_tokens": 3072, "temperature": 0.2, "seed": 7}
 
 
 class OpenAICompatible:

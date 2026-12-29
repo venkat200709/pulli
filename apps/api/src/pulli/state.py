@@ -26,6 +26,8 @@ class Round(BaseModel):
     judged: Judged | None = None
     newcomers: tuple[Dot, ...] = ()
     newcomer_results: tuple[DotResult, ...] = ()
+    keys_from_outside: tuple[str, ...] = ()
+    buckets_from_outside: tuple[str, ...] = ()
     accepted: bool | None = None
     reasons: tuple[Reason, ...] = ()
 
@@ -92,6 +94,8 @@ def apply(state: RunState, payload: ev.Payload) -> RunState:
             item = _round(state, payload.round)
             item.judged, item.findings = payload.judged, payload.findings
             item.newcomers, item.newcomer_results = payload.newcomers, payload.newcomer_results
+            item.keys_from_outside = payload.keys_from_outside
+            item.buckets_from_outside = payload.buckets_from_outside
         case ev.RoundSettled():
             item = _round(state, payload.round)
             item.accepted, item.reasons = payload.accepted, payload.reasons

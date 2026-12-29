@@ -13,9 +13,8 @@ from pulli.jobs import missing_from_source
 from pulli.journal import Journal
 from pulli.library import Library
 from pulli.models.base import Model, ModelUnavailable, PromptTooLong
-from pulli.prompting import CodeStream
 from pulli.repair_rule import Problem, reasons_to_reject
-from pulli.sandbox import Sandbox, SandboxUnavailable
+from pulli.sandbox import Sandbox, SandboxUnavailable, ToolFault
 from pulli.screen import screen
 from pulli.seal import Kolam
 from pulli.stages.check import check
@@ -94,7 +93,7 @@ class Pipeline:
             await self._add(ev.ControlsFound(records=records, library=library.version, dots=dots))
 
     async def _show(self, text: str) -> None:
-        self._pending += self._stream.take(text)
+        self._pending += text
         if self._pending and time.monotonic() - self._sent >= BATCH_SECONDS:
             await self._flush()
 
@@ -108,7 +107,7 @@ class Pipeline:
         number = rounds[-1].number if rounds and rounds[-1].code is None else len(rounds)
         async with self._stage("repair" if number else "generate", number):
             await self._add(ev.CodeStarted(round=number))
-            self._stream, self._pending = CodeStream(), ""
+            self._pending = ""
             code, use, problems = await write(self.tools.model, self.tools.library, self.state, self._show)
             await self._flush()
             await self._add(ev.CodeWritten(round=number, code=code, use=use))
@@ -157,6 +156,8 @@ class Pipeline:
                     newcomer_results=result.newcomer_results,
                     advice=result.advice,
                     findings=kept,
+                    keys_from_outside=result.keys_from_outside,
+                    buckets_from_outside=result.buckets_from_outside,
                 )
             )
 
@@ -239,7 +240,14 @@ class Pipeline:
             )
         except PromptTooLong:
             await self._add(
-                ev.RunFailed(message="This request does not fit the model", next_step="Ask for fewer buckets at once.")
+                ev.RunFailed(message="This request does not fit the model", next_step="Ask for fewer things at once.")
+            )
+        except ToolFault as error:
+            await self._add(
+                ev.RunFailed(
+                    message=str(error),
+                    next_step="The fault is in Pulli, not in the code. Continue to try again, or change the request.",
+                )
             )
         except SandboxUnavailable as error:
             await self._add(ev.RunFailed(message=str(error), next_step="Check that Docker is running, then continue."))

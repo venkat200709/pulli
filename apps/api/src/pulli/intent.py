@@ -5,10 +5,26 @@ from pydantic import Field, model_validator
 
 from pulli.shapes import Frozen
 
+DATABASE_PORTS = {"postgres": 5432, "mysql": 3306, "mariadb": 3306}
+FOLDER_PORT = 2049
+
+Name = Annotated[str, Field(pattern=r"^[a-z][a-z0-9_]{0,39}$")]
+Region = Annotated[str, Field(pattern=r"^[a-z]{2}(-[a-z]+)+-\d$")]
+Account = Annotated[str, Field(pattern=r"^\d{12}$")]
+Days = Annotated[int, Field(ge=1, le=36500)]
+Engine = Literal["postgres", "mysql", "mariadb"]
+
 
 class Sensitivity(StrEnum):
     INTERNAL = "internal"
     CONFIDENTIAL = "confidential"
+
+
+class StaysPrivate(Frozen):
+    kind: Literal["stays_private"] = "stays_private"
+
+    def __str__(self) -> str:
+        return "keep everyone on the internet out"
 
 
 class KeepsVersions(Frozen):
@@ -20,7 +36,7 @@ class KeepsVersions(Frozen):
 
 class ExpiresAfter(Frozen):
     kind: Literal["expires_after"] = "expires_after"
-    days: int = Field(ge=1, le=36500)
+    days: Days
 
     def __str__(self) -> str:
         return f"delete objects after {self.days} days"
@@ -28,7 +44,7 @@ class ExpiresAfter(Frozen):
 
 class ExpiresEverything(Frozen):
     kind: Literal["expires_everything"] = "expires_everything"
-    days: int = Field(ge=1, le=36500)
+    days: Days
 
     def __str__(self) -> str:
         return f"delete objects after {self.days} days, and old versions {self.days} days after they are replaced"
@@ -41,21 +57,163 @@ class OwnKey(Frozen):
         return "use its own KMS key"
 
 
-Job = Annotated[KeepsVersions | ExpiresAfter | ExpiresEverything | OwnKey, Field(discriminator="kind")]
-Name = Annotated[str, Field(pattern=r"^[a-z][a-z0-9_]{0,39}$")]
-Region = Annotated[str, Field(pattern=r"^[a-z]{2}(-[a-z]+)+-\d$")]
+class SharedWith(Frozen):
+    kind: Literal["shared_with"] = "shared_with"
+    accounts: tuple[Account, ...]
+
+    def __str__(self) -> str:
+        return f"let AWS account {' and '.join(self.accounts)} read its objects, and use its own KMS key for that"
 
 
-class Required(Frozen):
-    type: Literal["aws_s3_bucket"] = "aws_s3_bucket"
+class ReceivesAccessLogs(Frozen):
+    kind: Literal["receives_access_logs"] = "receives_access_logs"
+
+    def __str__(self) -> str:
+        return "let S3 write access logs to it, which rules out a KMS key"
+
+
+class RunsEngine(Frozen):
+    kind: Literal["runs_engine"] = "runs_engine"
+    engine: Engine
+
+    def __str__(self) -> str:
+        return f"run {self.engine}"
+
+
+class ServesWeb(Frozen):
+    kind: Literal["serves_web"] = "serves_web"
+
+    def __str__(self) -> str:
+        return "answer HTTPS from the internet"
+
+
+class StaysInside(Frozen):
+    kind: Literal["stays_inside"] = "stays_inside"
+
+    def __str__(self) -> str:
+        return "stay unreachable from the internet"
+
+
+class ReachedByServers(Frozen):
+    kind: Literal["reached_by_servers"] = "reached_by_servers"
+    port: int
+    servers: tuple[Name, ...]
+
+    def __str__(self) -> str:
+        servers = " and ".join(f"aws_instance.{name}" for name in self.servers)
+        return f"accept connections on port {self.port} from {servers} and not from the internet"
+
+
+class ReachedFromNetwork(Frozen):
+    kind: Literal["reached_from_network"] = "reached_from_network"
+    port: int
+
+    def __str__(self) -> str:
+        return f"accept connections on port {self.port} from inside its network and not from the internet"
+
+
+class RecordsCalls(Frozen):
+    kind: Literal["records_calls"] = "records_calls"
+
+    def __str__(self) -> str:
+        return "record to a bucket and with a key that CloudTrail is allowed to use"
+
+
+class GrantsRights(Frozen):
+    kind: Literal["grants_rights"] = "grants_rights"
+
+    def __str__(self) -> str:
+        return "have a policy that allows what it is for"
+
+
+Job = Annotated[
+    StaysPrivate
+    | KeepsVersions
+    | ExpiresAfter
+    | ExpiresEverything
+    | OwnKey
+    | SharedWith
+    | ReceivesAccessLogs
+    | RunsEngine
+    | ServesWeb
+    | StaysInside
+    | ReachedByServers
+    | ReachedFromNetwork
+    | RecordsCalls
+    | GrantsRights,
+    Field(discriminator="kind"),
+]
+
+
+class Duty(Frozen):
+    address: str
+    job: Job
+
+
+class Part(Frozen):
     name: Name
     purpose: str = Field(max_length=120)
-    keeps_versions: bool = False
-    expires_after_days: int | None = Field(default=None, ge=1, le=36500)
 
     @property
     def address(self) -> str:
-        return f"{self.type}.{self.name}"
+        return f"{type(self).model_fields['type'].default}.{self.name}"
+
+
+class Bucket(Part):
+    type: Literal["aws_s3_bucket"] = "aws_s3_bucket"
+    keeps_versions: bool = False
+    expires_after_days: Days | None = None
+    own_key: bool = False
+    read_by: tuple[Account, ...] = ()
+    receives_access_logs: bool = False
+
+
+class Trail(Part):
+    type: Literal["aws_cloudtrail"] = "aws_cloudtrail"
+    keeps_versions: bool = False
+    expires_after_days: Days | None = None
+
+
+class Database(Part):
+    type: Literal["aws_db_instance"] = "aws_db_instance"
+    engine: Engine = "postgres"
+    own_key: bool = False
+
+
+class Folder(Part):
+    type: Literal["aws_efs_file_system"] = "aws_efs_file_system"
+    own_key: bool = False
+
+
+class Server(Part):
+    type: Literal["aws_instance"] = "aws_instance"
+    open_to_internet: bool = False
+
+
+class Network(Part):
+    type: Literal["aws_vpc"] = "aws_vpc"
+
+
+class Key(Part):
+    type: Literal["aws_kms_key"] = "aws_kms_key"
+
+
+class Role(Part):
+    type: Literal["aws_iam_role"] = "aws_iam_role"
+
+
+class Group(Part):
+    type: Literal["aws_iam_group"] = "aws_iam_group"
+
+
+class PasswordPolicy(Part):
+    type: Literal["aws_iam_account_password_policy"] = "aws_iam_account_password_policy"
+
+
+Required = Annotated[
+    Bucket | Trail | Database | Folder | Server | Network | Key | Role | Group | PasswordPolicy,
+    Field(discriminator="type"),
+]
 
 
 class Assumption(Frozen):
@@ -63,35 +221,75 @@ class Assumption(Frozen):
     because: str
 
 
+def _kept(address: str, part: Bucket | Trail) -> list[Duty]:
+    jobs: list[Job] = [StaysPrivate()]
+    if part.keeps_versions:
+        jobs.append(KeepsVersions())
+    if part.expires_after_days:
+        expires = ExpiresEverything if part.keeps_versions else ExpiresAfter
+        jobs.append(expires(days=part.expires_after_days))
+    return [Duty(address=address, job=job) for job in jobs]
+
+
 class IntentSpec(Frozen):
     title: str = Field(pattern=r"^[a-z0-9]([a-z0-9-]{0,38}[a-z0-9])?$")
-    resources: tuple[Required, ...] = Field(min_length=1, max_length=5)
+    resources: tuple[Required, ...] = Field(min_length=1, max_length=8)
     sensitivity: Sensitivity
     exposure: Literal["private"] = "private"
     region: Region
     assumptions: tuple[Assumption, ...] = ()
+    left_out: tuple[str, ...] = Field(default=(), max_length=8)
+    named_buckets: tuple[str, ...] = Field(default=(), max_length=16)
 
     @model_validator(mode="after")
     def names_are_unique(self) -> Self:
-        if len({item.address for item in self.resources}) != len(self.resources):
+        if len({item.name for item in self.resources}) != len(self.resources):
             raise ValueError("two resources share a name")
         return self
 
     @property
-    def addresses(self) -> tuple[str, ...]:
-        keys = self.resources if self.sensitivity is Sensitivity.CONFIDENTIAL else ()
-        return (*(item.address for item in self.resources), *(f"aws_kms_key.{item.name}" for item in keys))
+    def network(self) -> str:
+        return next((item.name for item in self.resources if isinstance(item, Network)), "main")
 
-    def jobs(self, resource: Required) -> tuple[Job, ...]:
-        jobs: list[Job] = []
-        if resource.keeps_versions:
-            jobs.append(KeepsVersions())
-        if resource.expires_after_days:
-            expires = ExpiresEverything if resource.keeps_versions else ExpiresAfter
-            jobs.append(expires(days=resource.expires_after_days))
-        if self.sensitivity is Sensitivity.CONFIDENTIAL:
-            jobs.append(OwnKey())
-        return tuple(jobs)
+    def was_added(self, part: Required) -> bool:
+        return isinstance(part, Network) and any(item.field == part.name for item in self.assumptions)
+
+    def _reached(self, port: int) -> Job:
+        servers = tuple(item.name for item in self.resources if isinstance(item, Server))
+        return ReachedByServers(port=port, servers=servers) if servers else ReachedFromNetwork(port=port)
+
+    def _own_key(self, part: Bucket | Database | Folder) -> list[Job]:
+        return [OwnKey()] if part.own_key or self.sensitivity is Sensitivity.CONFIDENTIAL else []
+
+    def has_own_key(self, part: Bucket) -> bool:
+        return bool(part.read_by or self._own_key(part)) and not part.receives_access_logs
+
+    def _jobs(self, part: Required) -> list[Job]:
+        match part:
+            case Bucket(receives_access_logs=True):
+                return [ReceivesAccessLogs()]
+            case Bucket(read_by=accounts) if accounts:
+                return [SharedWith(accounts=accounts)]
+            case Bucket():
+                return self._own_key(part)
+            case Database():
+                port = DATABASE_PORTS[part.engine]
+                return [RunsEngine(engine=part.engine), self._reached(port), *self._own_key(part)]
+            case Folder():
+                return [self._reached(FOLDER_PORT), *self._own_key(part)]
+            case Server():
+                return [ServesWeb() if part.open_to_internet else StaysInside()]
+            case Trail():
+                return [RecordsCalls()]
+            case Role() | Group():
+                return [GrantsRights()]
+            case _:
+                return []
+
+    def duties(self, part: Required) -> tuple[Duty, ...]:
+        own = [Duty(address=part.address, job=job) for job in self._jobs(part)]
+        kept = _kept(f"aws_s3_bucket.{part.name}", part) if isinstance(part, Bucket | Trail) else []
+        return (*kept, *own)
 
 
 class Choice(Frozen):

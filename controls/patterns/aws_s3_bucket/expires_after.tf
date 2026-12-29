@@ -1,7 +1,3 @@
-resource "aws_s3_bucket" "logs" {
-  bucket_prefix = "app-logs-"
-}
-
 resource "aws_s3_bucket_lifecycle_configuration" "logs" {
   bucket = aws_s3_bucket.logs.id
 
@@ -13,10 +9,6 @@ resource "aws_s3_bucket_lifecycle_configuration" "logs" {
 
     expiration {
       days = 30
-    }
-
-    noncurrent_version_expiration {
-      noncurrent_days = 30
     }
   }
 }

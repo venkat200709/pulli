@@ -8,13 +8,42 @@ import { Frame } from "./frame";
 import { Kolam } from "./kolam";
 import { Notice } from "./notice";
 import { RequestBox } from "./request-box";
+import { Section } from "./section";
 import { StateMark } from "./state-mark";
 
 const examples = [
   "A private bucket for app logs, deleted after 90 days",
-  "A bucket for customer invoices that keeps old versions and that nobody outside the account can read",
-  "Storage in Mumbai for patient scans, and a second bucket for the reports written about them",
+  "A public web server and a Postgres database for orders",
+  "Record every API call in this account and keep the records for a year",
 ];
+
+const services: [string, string[]][] = [
+  ["S3 buckets", ["aws_s3_bucket"]],
+  ["EC2 servers", ["aws_instance", "aws_ebs_volume", "aws_security_group"]],
+  ["RDS databases", ["aws_db_instance"]],
+  ["EFS shared folders", ["aws_efs_file_system"]],
+  ["VPC networks", ["aws_vpc"]],
+  ["IAM rights", ["aws_iam_role", "aws_iam_user", "aws_iam_account_password_policy"]],
+  ["KMS keys", ["aws_kms_key"]],
+  ["CloudTrail audit trails", ["aws_cloudtrail"]],
+];
+
+type Control = Library["controls"][number];
+
+function Checks({ controls, benchmark }: { controls: Control[]; benchmark: string }) {
+  return controls.map((control) => (
+    <li key={control.slug} className="grid grid-cols-[auto_1fr_auto] gap-x-3 py-3">
+      <span className="pt-1">
+        <StateMark state="unproven" />
+      </span>
+      <span>
+        <span className="block font-semibold">{control.title}</span>
+        <span className="block text-small text-muted">{control.summary}</span>
+      </span>
+      <span className="code pt-1 text-[13px] text-muted">{control.numbers[benchmark]}</span>
+    </li>
+  ));
+}
 
 function useHealth(initial: Health | null) {
   const [health, setHealth] = useState(initial);
@@ -38,9 +67,9 @@ export function Composer({ library, health }: { library: Library; health: Health
   const [sending, setSending] = useState(false);
   const { ready, message } = useHealth(health);
   const box = useRef<HTMLTextAreaElement>(null);
-  const controls = library.controls.filter(
-    (control) => benchmark in control.numbers && control.applies_to.includes("aws_s3_bucket"),
-  );
+  const controls = library.controls.filter((control) => benchmark in control.numbers);
+  const about = (types: string[]) =>
+    controls.filter((control) => control.applies_to.some((type) => types.includes(type)));
 
   useEffect(() => box.current?.focus({ preventScroll: true }), []);
 
@@ -59,7 +88,7 @@ export function Composer({ library, health }: { library: Library; health: Health
   };
 
   const dots = controls.map((control) => ({ id: control.slug, state: "unproven" as const }));
-  const text = `${controls.length} checks for every bucket`;
+  const text = `${controls.length} CIS controls to check`;
   return (
     <Frame
       strip={{ drawing: <Kolam small run="start" dots={dots} />, text }}
@@ -70,31 +99,22 @@ export function Composer({ library, health }: { library: Library; health: Health
           </div>
           <h2 className="wide text-title">{text}</h2>
           <p className="mt-2 mb-6 text-muted">
-            Each dot is one CIS control on one bucket. A dot that holds earns its piece of the line. When all
-            of them hold, the line closes.
+            Your request brings the ones that concern what it builds. Each dot is one control on one resource.
+            A dot that holds earns its piece of the line. When all of them hold, the line closes.
           </p>
-          <ul>
-            {controls.map((control) => (
-              <li
-                key={control.slug}
-                className="grid grid-cols-[auto_1fr_auto] gap-x-3 border-t border-rule py-3"
-              >
-                <span className="pt-1">
-                  <StateMark state="unproven" />
-                </span>
-                <span>
-                  <span className="block font-semibold">{control.title}</span>
-                  <span className="block text-small text-muted">{control.summary}</span>
-                </span>
-                <span className="code pt-1 text-[13px] text-muted">{control.numbers[benchmark]}</span>
-              </li>
-            ))}
-          </ul>
+          {services.map(([name, types]) => {
+            const found = about(types);
+            return found.length ? (
+              <Section key={name} title={name} count={found.length}>
+                <Checks controls={found} benchmark={benchmark} />
+              </Section>
+            ) : null;
+          })}
         </>
       }
     >
       <div className="flex grow flex-col px-5 pb-16 sm:px-8 wide:px-14">
-        <h1 className="mb-3 text-muted">What should AWS store for you?</h1>
+        <h1 className="mb-3 text-muted">What do you need on AWS?</h1>
         <RequestBox
           ref={box}
           value={request}
@@ -144,7 +164,8 @@ export function Composer({ library, health }: { library: Library; health: Health
             ))}
           </ul>
           <p className="border-t border-rule pt-3 text-small text-muted">
-            Pulli builds S3 storage so far. It says so when a request needs more than that.
+            Pulli builds S3, EC2, RDS, EFS, VPC, IAM, KMS and CloudTrail. It says so when a request needs more
+            than that.
           </p>
         </section>
       </div>

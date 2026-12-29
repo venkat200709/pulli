@@ -1,10 +1,30 @@
 import re
-from typing import Literal
+from itertools import chain, count
+from typing import Any, Literal
 
 from pydantic import BaseModel, ValidationError
 
 from pulli.events import IntentAsked, IntentOutside, IntentRead
-from pulli.intent import Assumption, Choice, IntentSpec, Outside, Question, Required, Sensitivity
+from pulli.intent import (
+    Assumption,
+    Bucket,
+    Choice,
+    Database,
+    Engine,
+    Folder,
+    Group,
+    IntentSpec,
+    Key,
+    Network,
+    Outside,
+    PasswordPolicy,
+    Question,
+    Required,
+    Role,
+    Sensitivity,
+    Server,
+    Trail,
+)
 from pulli.models.base import Model, ModelUnavailable
 from pulli.prompting import ask, prompt, quoted
 
@@ -27,23 +47,60 @@ PLACES = {
     "us-west-1": "california",
     "us-west-2": "oregon",
 }
-OTHER_SERVICES = {
-    "a database": "postgres(?:ql)?|mysql|mariadb|aurora|rds|dynamodb|database",
-    "a server": "ec2|servers?|virtual machines?|vms?|containers?|ecs|eks|kubernetes",
-    "a network": "vpc|subnets?|load balancers?|vpn|network",
-    "a function": "lambda|functions?",
-    "a queue": "sqs|sns|queues?|kafka|kinesis",
-    "a website": "website|site|cloudfront|cdn",
-    "an audit trail": "cloudtrail|audit trail|api calls?",
+BUILT = {
+    "server": "ec2|servers?|web ?sites?|web ?apps?|virtual machines?|vms?|instances?|machines?|hosts?|bastion",
+    "database": "postgres(?:ql)?|mysql|mariadb|rds|databases?|db",
+    "network": "vpcs?|networks?|subnets?",
+    "shared_folder": "efs|nfs|file ?systems?|folders?|drives?|shar(?:ed?|ing) (?:the )?(?:files?|storage)",
+    "audit_trail": "cloudtrail|audit(?:ing|ed)?|trails?|api (?:calls?|activity)|who did what",
+    "encryption_key": "kms|keys?",
+    "role": "roles?|permissions?|rights|access",
+    "group": "groups?|teams?|people|staff|colleagues|analysts|developers|engineers",
+    "password_policy": "passwords?",
 }
+NOT_BUILT = {
+    "a function": "lambda|functions?|serverless",
+    "a queue": "sqs|sns|queues?|kafka|kinesis|rabbitmq",
+    "a content delivery network": "cloudfront|cdn|static (?:web)?sites?",
+    "a load balancer": "load balancers?|alb|nlb",
+    "containers": "containers?|docker|ecs|eks|fargate|kubernetes|k8s",
+    "a cache": "redis|memcached|elasticache|cache",
+    "a search index": "opensearch|elasticsearch",
+    "an API gateway": "api gateway",
+    "a VPN": "vpn",
+    "a data warehouse": "redshift|data warehouse",
+}
+OTHER_ENGINES = {
+    "a DynamoDB table": "dynamodb",
+    "an Aurora cluster": "aurora",
+    "an Oracle database": "oracle",
+    "a SQL Server database": "sql server|mssql",
+    "a MongoDB database": "mongo(?:db)?|documentdb",
+}
+ENGINES: dict[Engine, str] = {"postgres": "postgres(?:ql)?", "mysql": "mysql", "mariadb": "mariadb"}
+BUILDS = "S3, EC2, RDS, EFS, VPC, IAM, KMS and CloudTrail"
+ENCRYPTED = r"own[^.,;]{0,20} key|encrypt[^.;]*\bkeys?\b|customer[- ]managed"
+ACCESS_LOGS = r"(?:s3|bucket|server) (?:server )?access logs?\b"
+RECORDS = r"trails?\b|audit|cloudtrail|api (?:calls?|activity)"
+WEB = r"web|sites?\b|https?\b|public|internet|visitors|online|browser"
+REMOTE = r"ssh|rdp|remote (?:desktop|work|access|login)"
+REMOTE_CLOSED = "CIS lets nobody on the internet reach SSH or remote desktop, so the server stays closed."
 VERSIONS = r"version|history|undo|previous|restor|recover|roll ?back|overwrit"
 KEPT = r"(?:never|nothing|not|don't|no)\b[^.,;]*\b(?:delet|expir|remov)|forever\b|indefinitely\b|permanently\b"
 PRIVATE_MATTERS = (
     "invoices?|payments?|payroll|salar(?:y|ies)|tax|bank|financ|medical|patients?|health|passports?|identity|"
     "personal|legal|contracts?|confidential|sensitive"
 )
+NUMBERS = {"a": 1, "an": 1, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "ten": 10}
+DAYS = {"day": 1, "week": 7, "month": 30, "year": 365}
+EXISTING = r"\b(?:the|this|that|our|my|its|their|existing)\s+(?:[\w-]+\s+){0,3}?buckets?\b"
+BUCKET_NAME = r"[a-z0-9][a-z0-9.-]*[a-z0-9]"
+BESIDE_BUCKET = (
+    rf"\bbuckets?\s+(?:(?:named|called)\s+)?[\"'`]?({BUCKET_NAME})",
+    rf"({BUCKET_NAME})[\"'`]?\s+buckets?\b",
+)
 PERIOD = r"\b(?:day|week|month|year)s?\b"
-CONFIDENTIAL_BECAUSE = "The files sound like personal or business records."
+CONFIDENTIAL_BECAUSE = "This sounds like personal or business records."
 INTERNAL_BECAUSE = "Nothing in the request sounds personal or financial."
 EXPOSURE = Question(
     id="exposure",
@@ -54,28 +111,59 @@ EXPOSURE = Question(
     ),
 )
 PUBLIC = Outside(
-    needs=("a website",),
+    needs=("a content delivery network",),
     message=(
         "Files that anyone can read need a content delivery network in front of a private bucket. "
-        "Pulli builds only S3 storage so far. Ask for private storage to continue."
+        "Pulli does not build that yet. Ask for private storage to continue."
     ),
 )
-NOTHING = Outside(needs=(), message="This does not say what to store. Describe the files and who uses them.")
+NOTHING = Outside(
+    needs=(), message=f"This does not say what to build. Pulli builds {BUILDS}. Describe what you need and who uses it."
+)
+PLACED = (Server, Database, Folder)
+STORES = (Bucket, Database, Folder)
+NETWORK_ADDED = "Servers, databases and shared folders need a network, so Pulli adds its own tested one."
+SERVER_RIGHTS = "rights of the server on the bucket"
+MOST = 8
+ACCOUNT_WIDE = "account"
+TOO_MANY = Outside(
+    needs=(),
+    message=f"This asks for more than {MOST} things at once. Ask for them in smaller stacks, one after the other.",
+)
 
 
-class Bucket(BaseModel):
+class Storage(BaseModel):
     name: str
     purpose: str
     keeps_old_versions: bool | None
     deletes_after_days: int | None
+    read_by_accounts: list[str]
+
+
+class Thing(BaseModel):
+    kind: Literal[
+        "server",
+        "database",
+        "network",
+        "shared_folder",
+        "audit_trail",
+        "encryption_key",
+        "role",
+        "group",
+        "password_policy",
+        "something_else",
+    ]
+    name: str
+    purpose: str
+    open_to_internet: bool
 
 
 class Reading(BaseModel):
     stack_name: str
-    buckets: list[Bucket]
-    readers: Literal["everyone", "only_us", "not_said"]
+    buckets: list[Storage]
+    others: list[Thing]
+    readers: Literal["everyone", "named_others", "only_us", "not_said"]
     sensitivity: Literal["internal", "confidential"]
-    other_services: list[str]
 
 
 def _slug(text: str, joiner: str, limit: int) -> str:
@@ -93,70 +181,233 @@ def region_in(request: str) -> str | None:
     return next((code for code, names in PLACES.items() if _says(request, rf"(?:{names})\b")), None)
 
 
-def _other_services(request: str, claimed: list[str]) -> tuple[str, ...]:
-    said = " ".join(claimed).lower().replace("_", " ")
-    mentioned = [name for name, words in OTHER_SERVICES.items() if _says(request, rf"(?:{words})\b")]
-    known = mentioned if any(_says(said, OTHER_SERVICES[name]) for name in mentioned) else []
-    unknown = [
-        item.lower()
-        for item in claimed
-        if not any(_says(item, words) for words in OTHER_SERVICES.values())
-        and any(len(word) > 3 and word in request.lower() for word in item.lower().split())
-        and not _says(item, "s3|storage|bucket|file|encrypt|kms|key|access|polic|version|log")
+def days_in(request: str) -> int | None:
+    said = "|".join(NUMBERS)
+    found = re.search(rf"\b(\d{{1,5}}|{said})[ -](day|week|month|year)s?\b", request, re.IGNORECASE)
+    if found is None:
+        return None
+    number = NUMBERS.get(found[1].lower()) or int(found[1])
+    return number * DAYS[found[2].lower()]
+
+
+def _word(request: str, words: str) -> bool:
+    return _says(request, rf"(?:{words})\b")
+
+
+def _not_built(request: str, things: list[Thing]) -> tuple[str, ...]:
+    needs: list[str] = []
+    for thing in things:
+        said = f"{thing.name} {thing.purpose}".replace("_", " ")
+        if thing.kind == "database" and not any(_word(request, words) for words in ENGINES.values()):
+            needs += [name for name, words in OTHER_ENGINES.items() if _word(request, words)]
+        if thing.kind == "something_else" or not _word(request, BUILT[thing.kind]):
+            named = {**NOT_BUILT, **OTHER_ENGINES}
+            needs += [name for name, words in named.items() if _word(request, words) and _word(said, words)]
+    return tuple(dict.fromkeys(needs))
+
+
+def _left_out(request: str, things: list[Thing], built: tuple[Required, ...]) -> tuple[str, ...]:
+    dropped = [item for item in things if item.kind == "something_else" or not _word(request, BUILT[item.kind])]
+    others = [re.sub(r"[_\W]+", " ", item.name).strip().lower() for item in dropped]
+    known = {word for part in built for word in f"{part.name} {part.purpose}".replace("_", " ").lower().split()}
+    said = [
+        name for name in others if any(word not in known and _word(request, re.escape(word)) for word in name.split())
     ]
-    return tuple(dict.fromkeys([*known, *unknown]))
+    if {Server, Bucket} <= {type(part) for part in built}:
+        said.insert(0, SERVER_RIGHTS)
+    return tuple(dict.fromkeys(name[:40] for name in said))[:MOST]
 
 
-def _resources(request: str, buckets: list[Bucket]) -> tuple[tuple[Required, ...], list[Assumption]]:
-    found: dict[str, Required] = {}
-    assumed: list[Assumption] = []
-    for bucket in buckets[:5]:
-        name = _slug(bucket.name, "_", 40) or "files"
-        if name in found:
-            name = f"{name[:37]}_{len(found) + 1}"
-        versions = bool(bucket.keeps_old_versions) and _says(request, VERSIONS)
-        days = bucket.deletes_after_days if re.search(PERIOD, request, re.IGNORECASE) else None
+class _Stack:
+    def __init__(self, request: str) -> None:
+        self.request = request
+        self.parts: list[Required] = []
+        self.assumed: list[Assumption] = []
+
+    def assume(self, field: str, because: str) -> None:
+        self.assumed.append(Assumption(field=field, because=because))
+
+    def name(self, wanted: str, otherwise: str) -> str:
+        name = _slug(wanted, "_", 40) or otherwise
+        taken = {ACCOUNT_WIDE, *(part.name for part in self.parts)}
+        others = (f"{name[:37]}_{number}" for number in count(2))
+        return next(item for item in chain((name,), others) if item not in taken)
+
+    def _purpose(self, text: str, name: str) -> str:
+        return text.strip()[:120] or name.replace("_", " ")
+
+    def _kept(self, name: str, item: Storage) -> dict[str, Any]:
+        versions = bool(item.keeps_old_versions) and _says(self.request, VERSIONS)
+        days = item.deletes_after_days if re.search(PERIOD, self.request, re.IGNORECASE) else None
         days = days if days and 1 <= days <= 36500 else None
-        found[name] = Required(
-            name=name, purpose=bucket.purpose.strip()[:120] or name, keeps_versions=versions, expires_after_days=days
-        )
         if not versions:
-            assumed.append(Assumption(field=f"{name}.keeps_versions", because="You did not ask for old versions."))
-        if days is None and not _says(request, KEPT):
-            assumed.append(
-                Assumption(field=f"{name}.expires_after_days", because="You did not say how long to keep files.")
+            self.assume(f"{name}.keeps_versions", "You did not ask for old versions.")
+        if days is None and not _says(self.request, KEPT):
+            self.assume(f"{name}.expires_after_days", "You did not say how long to keep files.")
+        return {"keeps_versions": versions, "expires_after_days": days}
+
+    def store(self, item: Storage, own_key: bool) -> None:
+        name = self.name(item.name, "files")
+        accounts = tuple(dict.fromkeys(number for number in item.read_by_accounts if self._account(number)))
+        about = f"{item.name} {item.purpose}".replace("_", " ")
+        logs = _says(self.request, ACCESS_LOGS) and _says(about, "logs?") and not accounts
+        self.parts.append(
+            Bucket(
+                name=name,
+                purpose=self._purpose(item.purpose, name),
+                own_key=own_key,
+                read_by=accounts,
+                receives_access_logs=logs,
+                **self._kept(name, item),
             )
-    return tuple(found.values()), assumed
+        )
+
+    def _account(self, number: str) -> bool:
+        return re.fullmatch(r"\d{12}", number) is not None and number in self.request
+
+    def _database(self, name: str, purpose: str, own_key: bool) -> Database:
+        named: list[Engine] = [engine for engine, words in ENGINES.items() if _word(self.request, words)]
+        if not named:
+            self.assume(f"{name}.engine", "You did not name a database engine.")
+        fits: list[Engine] = [engine for engine in named if engine in purpose.lower()]
+        engine: Engine = "postgres"
+        for found in (*fits, *named)[:1]:
+            engine = found
+        return Database(name=name, purpose=purpose, engine=engine, own_key=own_key)
+
+    def _server(self, name: str, purpose: str, claimed: bool) -> Server:
+        opened = claimed and _says(self.request, WEB)
+        if not opened and _word(self.request, REMOTE):
+            self.assume(f"{name}.open_to_internet", REMOTE_CLOSED)
+        elif not opened and not _word(self.request, "private|internal"):
+            self.assume(f"{name}.open_to_internet", "You did not say that people on the internet use it.")
+        return Server(name=name, purpose=purpose, open_to_internet=opened)
+
+    def add(self, thing: Thing, own_key: bool, records: Storage | None) -> None:
+        name = self.name(thing.name, thing.kind)
+        purpose = self._purpose(thing.purpose, name)
+        match thing.kind:
+            case "server":
+                self.parts.append(self._server(name, purpose, thing.open_to_internet))
+            case "database":
+                self.parts.append(self._database(name, purpose, own_key))
+            case "shared_folder":
+                self.parts.append(Folder(name=name, purpose=purpose, own_key=own_key))
+            case "network":
+                self.parts.append(Network(name=name, purpose=purpose))
+            case "audit_trail":
+                kept = records or Storage(
+                    name=name,
+                    purpose="",
+                    keeps_old_versions=None,
+                    deletes_after_days=days_in(self.request),
+                    read_by_accounts=[],
+                )
+                self.parts.append(Trail(name=name, purpose=purpose, **self._kept(name, kept)))
+            case "encryption_key":
+                self.parts.append(Key(name=name, purpose=purpose))
+            case "role":
+                self.parts.append(Role(name=name, purpose=purpose))
+            case "group":
+                self.parts.append(Group(name=name, purpose=purpose))
+            case "password_policy":
+                self.parts.append(PasswordPolicy(name=ACCOUNT_WIDE, purpose=purpose))
+            case "something_else":
+                return
+
+    def complete(self) -> tuple[Required, ...]:
+        if any(isinstance(part, PLACED) for part in self.parts) and not any(
+            isinstance(part, Network) for part in self.parts
+        ):
+            name = self.name("main", "main")
+            self.parts.append(Network(name=name, purpose="connects the rest of this stack"))
+            self.assume(name, NETWORK_ADDED)
+        return tuple(sorted(self.parts, key=lambda part: not isinstance(part, Network)))
+
+
+def _wanted(request: str, things: list[Thing]) -> list[Thing]:
+    named = [item for item in things if item.kind != "something_else" and _word(request, BUILT[item.kind])]
+    once = {"audit_trail", "password_policy", "network"}
+    return [item for at, item in enumerate(named) if item.kind not in once or item.kind not in kinds_of(named[:at])]
+
+
+def kinds_of(things: list[Thing]) -> set[str]:
+    return {item.kind for item in things}
+
+
+def _only_mentioned(request: str, things: list[Thing]) -> bool:
+    named = len(re.findall(r"\bbuckets?\b", request, re.IGNORECASE))
+    return bool({"role", "group"} & kinds_of(things)) and 0 < named == len(re.findall(EXISTING, request, re.IGNORECASE))
+
+
+def _named_buckets(request: str) -> tuple[str, ...]:
+    beside = [name for pattern in BESIDE_BUCKET for name in re.findall(pattern, request.lower())]
+    joined = re.findall(r"\b[a-z0-9]+(?:[.-][a-z0-9]+)+\b", request.lower())
+    return tuple(dict.fromkeys(name for name in (*beside, *joined) if 3 <= len(name) <= 63))[:16]
+
+
+def _built(request: str, reading: Reading) -> _Stack:
+    stack, things, buckets = _Stack(request), _wanted(request, reading.others), list(reading.buckets)
+    if _only_mentioned(request, things):
+        buckets = []
+    records = None
+    if "audit_trail" in kinds_of(things):
+        about = [item for item in buckets if _says(f"{item.name} {item.purpose}".replace("_", " "), RECORDS)]
+        records = about[0] if about else None
+        buckets = [item for item in buckets if item not in about]
+    stores = bool(buckets) or bool({"database", "shared_folder"} & kinds_of(things))
+    own_key = _says(request, ENCRYPTED) and stores
+    for item in buckets:
+        stack.store(item, own_key)
+    for item in things:
+        if not (own_key and item.kind == "encryption_key"):
+            stack.add(item, own_key, records)
+    return stack
+
+
+def _exposure(stack: _Stack, readers: str) -> None:
+    buckets = [part for part in stack.parts if isinstance(part, Bucket)]
+    if not buckets or any(part.read_by for part in buckets):
+        return
+    if readers == "not_said":
+        stack.assume("exposure", "You did not say who reads the files.")
+    if readers == "named_others" and not any(isinstance(part, Role | Group) for part in stack.parts):
+        stack.assume(
+            "exposure",
+            "You named who reads the files. Pulli can let another AWS account in when you give its 12-digit number.",
+        )
 
 
 def interpret(request: str, reading: Reading, default_region: str) -> IntentRead | IntentAsked | IntentOutside:
-    needs = _other_services(request, reading.other_services)
-    if needs:
+    if needs := _not_built(request, reading.others):
         listed = " and ".join(filter(None, [", ".join(needs[:-1]), needs[-1]]))
-        message = (
-            f"This also needs {listed}. Pulli builds only S3 storage so far. Ask for the storage alone to continue."
-        )
+        message = f"This also needs {listed}. Pulli builds {BUILDS} so far. Ask for those alone to continue."
         return IntentOutside(outside=Outside(needs=needs, message=message))
-    if not reading.buckets:
+    stack = _built(request, reading)
+    resources = stack.complete()
+    if not resources:
         return IntentOutside(outside=NOTHING)
-    resources, assumed = _resources(request, reading.buckets)
+    if len(resources) > MOST:
+        return IntentOutside(outside=TOO_MANY)
+    _exposure(stack, reading.readers)
     region = region_in(request)
+    first: list[Assumption] = []
     if region is None:
-        assumed.insert(0, Assumption(field="region", because="You did not name a region."))
+        first.append(Assumption(field="region", because="You did not name a region."))
     confidential = reading.sensitivity == "confidential" or _says(request, PRIVATE_MATTERS)
-    if not _says(request, "confidential|sensitive"):
+    if not _says(request, "confidential|sensitive") and any(isinstance(part, STORES) for part in resources):
         because = CONFIDENTIAL_BECAUSE if confidential else INTERNAL_BECAUSE
-        assumed.insert(1 if region is None else 0, Assumption(field="sensitivity", because=because))
-    if reading.readers == "not_said":
-        assumed.append(Assumption(field="exposure", because="You did not say who reads the files."))
+        first.append(Assumption(field="sensitivity", because=because))
     intent = IntentSpec(
-        title=_slug(reading.stack_name, "-", 40) or "storage",
+        title=_slug(reading.stack_name, "-", 40) or "stack",
         resources=resources,
         sensitivity=Sensitivity.CONFIDENTIAL if confidential else Sensitivity.INTERNAL,
         region=region or default_region,
-        assumptions=tuple(assumed),
+        assumptions=(*first, *stack.assumed),
+        left_out=_left_out(request, reading.others, resources),
+        named_buckets=_named_buckets(request),
     )
-    if reading.readers == "everyone":
+    if reading.readers == "everyone" and any(isinstance(part, Bucket) for part in resources):
         return IntentAsked(question=EXPOSURE, draft=intent)
     return IntentRead(intent=intent)
 

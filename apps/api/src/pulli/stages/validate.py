@@ -4,9 +4,10 @@ from pulli import hcl
 from pulli.intent import IntentSpec
 from pulli.plan import Plan
 from pulli.repair_rule import Problem
-from pulli.sandbox import OnStep, Sandbox, SandboxTimeout
+from pulli.sandbox import OnStep, Sandbox, SandboxTimeout, ToolFault
 from pulli.shapes import Frozen
 
+ABOUT_THE_CODE = {"limits", "init", "validate", "plan"}
 SETTINGS = """terraform {{
   required_version = ">= 1.9"
 
@@ -62,7 +63,6 @@ async def validate(sandbox: Sandbox, intent: IntentSpec, code: str, on_step: OnS
     if result["ok"]:
         return Validated(code=result["files"]["main.tf"], plan=result["plan"], problems=())
     problems = tuple(_problem(item) for item in result["problems"][:5])
-    fallback = Problem(
-        stage="validate", summary=f"terraform {result['failed_stage']} failed", detail=result["error"][-800:]
-    )
-    return Validated(code=code, plan=None, problems=problems or (fallback,))
+    if result["failed_stage"] not in ABOUT_THE_CODE or not problems:
+        raise ToolFault(f"Pulli could not plan this code, at {result['failed_stage']}: {result['error'][-300:]}")
+    return Validated(code=code, plan=None, problems=problems)

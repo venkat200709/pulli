@@ -13,12 +13,19 @@ from pulli.seal import Kolam
 from pulli.stages.retrieve import Index
 from tests.builders import bucket, finding, plan, resource
 
+BUCKET = {
+    "name": "logs",
+    "purpose": "app logs",
+    "keeps_old_versions": None,
+    "deletes_after_days": None,
+    "read_by_accounts": [],
+}
 READING = {
     "stack_name": "app logs",
-    "buckets": [{"name": "logs", "purpose": "app logs", "keeps_old_versions": None, "deletes_after_days": None}],
+    "buckets": [BUCKET],
+    "others": [],
     "readers": "only_us",
     "sensitivity": "internal",
-    "other_services": [],
 }
 TOOLS = {"terraform": "test", "checkov": "test"}
 

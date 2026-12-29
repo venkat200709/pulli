@@ -74,7 +74,8 @@ class Index:
 def retrieve(index: Index, request: str, intent: IntentSpec, benchmark: str) -> tuple[Match, ...]:
     best: dict[str, Match] = {}
     purposes = " ".join(item.purpose for item in intent.resources)
-    for kind in sorted({address.split(".")[0] for address in intent.addresses}):
+    addresses = {name for part in intent.resources for name in index.library.patterns.addresses(intent, part)}
+    for kind in sorted({address.split(".")[0] for address in addresses}):
         for match in index.search(f"{request} {purposes} {intent.sensitivity}", kind, benchmark):
             best[match.control] = match
     return tuple(sorted(best.values(), key=lambda match: (-match.score, match.control)))

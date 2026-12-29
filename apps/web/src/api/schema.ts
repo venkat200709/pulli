@@ -214,6 +214,40 @@ export interface components {
             /** Link */
             link: string;
         };
+        /** Bucket */
+        Bucket: {
+            /** Name */
+            name: string;
+            /** Purpose */
+            purpose: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "aws_s3_bucket";
+            /**
+             * Keeps Versions
+             * @default false
+             */
+            keeps_versions: boolean;
+            /** Expires After Days */
+            expires_after_days?: number | null;
+            /**
+             * Own Key
+             * @default false
+             */
+            own_key: boolean;
+            /**
+             * Read By
+             * @default []
+             */
+            read_by: string[];
+            /**
+             * Receives Access Logs
+             * @default false
+             */
+            receives_access_logs: boolean;
+        };
         /** Check */
         Check: {
             /**
@@ -255,6 +289,16 @@ export interface components {
             advice: components["schemas"]["Advice"][];
             /** Findings */
             findings: string;
+            /**
+             * Keys From Outside
+             * @default []
+             */
+            keys_from_outside: string[];
+            /**
+             * Buckets From Outside
+             * @default []
+             */
+            buckets_from_outside: string[];
         };
         /** CodeDelta */
         CodeDelta: {
@@ -338,6 +382,29 @@ export interface components {
             /** Id */
             id: string;
         };
+        /** Database */
+        Database: {
+            /** Name */
+            name: string;
+            /** Purpose */
+            purpose: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "aws_db_instance";
+            /**
+             * Engine
+             * @default postgres
+             * @enum {string}
+             */
+            engine: "postgres" | "mysql" | "mariadb";
+            /**
+             * Own Key
+             * @default false
+             */
+            own_key: boolean;
+        };
         /** Dot */
         Dot: {
             /** Id */
@@ -409,6 +476,35 @@ export interface components {
             /** Says */
             says?: string | null;
         };
+        /** Folder */
+        Folder: {
+            /** Name */
+            name: string;
+            /** Purpose */
+            purpose: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "aws_efs_file_system";
+            /**
+             * Own Key
+             * @default false
+             */
+            own_key: boolean;
+        };
+        /** Group */
+        Group: {
+            /** Name */
+            name: string;
+            /** Purpose */
+            purpose: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "aws_iam_group";
+        };
         /** Health */
         Health: {
             /** Database */
@@ -471,7 +567,7 @@ export interface components {
             /** Title */
             title: string;
             /** Resources */
-            resources: components["schemas"]["Required"][];
+            resources: (components["schemas"]["Bucket"] | components["schemas"]["Trail"] | components["schemas"]["Database"] | components["schemas"]["Folder"] | components["schemas"]["Server"] | components["schemas"]["Network"] | components["schemas"]["Key"] | components["schemas"]["Role"] | components["schemas"]["Group"] | components["schemas"]["PasswordPolicy"])[];
             sensitivity: components["schemas"]["Sensitivity"];
             /**
              * Exposure
@@ -486,6 +582,16 @@ export interface components {
              * @default []
              */
             assumptions: components["schemas"]["Assumption"][];
+            /**
+             * Left Out
+             * @default []
+             */
+            left_out: string[];
+            /**
+             * Named Buckets
+             * @default []
+             */
+            named_buckets: string[];
         };
         /** Judged */
         Judged: {
@@ -499,6 +605,18 @@ export interface components {
             resources: string[];
             /** Losses */
             losses: components["schemas"]["Loss"][];
+        };
+        /** Key */
+        Key: {
+            /** Name */
+            name: string;
+            /** Purpose */
+            purpose: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "aws_kms_key";
         };
         /** LibraryControl */
         LibraryControl: {
@@ -566,6 +684,18 @@ export interface components {
             /** Seconds */
             seconds: number;
         };
+        /** Network */
+        Network: {
+            /** Name */
+            name: string;
+            /** Purpose */
+            purpose: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "aws_vpc";
+        };
         /** NewRun */
         NewRun: {
             /** Request */
@@ -579,6 +709,18 @@ export interface components {
             needs: string[];
             /** Message */
             message: string;
+        };
+        /** PasswordPolicy */
+        PasswordPolicy: {
+            /** Name */
+            name: string;
+            /** Purpose */
+            purpose: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "aws_iam_account_password_policy";
         };
         /** Problem */
         Problem: {
@@ -654,29 +796,21 @@ export interface components {
             /** Next Step */
             next_step: string;
         };
-        /** Required */
-        Required: {
-            /**
-             * Type
-             * @default aws_s3_bucket
-             * @constant
-             */
-            type: "aws_s3_bucket";
+        /** Revision */
+        Revision: {
+            intent: components["schemas"]["IntentSpec"];
+        };
+        /** Role */
+        Role: {
             /** Name */
             name: string;
             /** Purpose */
             purpose: string;
             /**
-             * Keeps Versions
-             * @default false
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
              */
-            keeps_versions: boolean;
-            /** Expires After Days */
-            expires_after_days?: number | null;
-        };
-        /** Revision */
-        Revision: {
-            intent: components["schemas"]["IntentSpec"];
+            type: "aws_iam_role";
         };
         /** RoundSettled */
         RoundSettled: {
@@ -737,6 +871,23 @@ export interface components {
          * @enum {string}
          */
         Sensitivity: "internal" | "confidential";
+        /** Server */
+        Server: {
+            /** Name */
+            name: string;
+            /** Purpose */
+            purpose: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "aws_instance";
+            /**
+             * Open To Internet
+             * @default false
+             */
+            open_to_internet: boolean;
+        };
         /** StageFinished */
         StageFinished: {
             /**
@@ -782,6 +933,25 @@ export interface components {
             step: string;
             /** Seconds */
             seconds: number;
+        };
+        /** Trail */
+        Trail: {
+            /** Name */
+            name: string;
+            /** Purpose */
+            purpose: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "aws_cloudtrail";
+            /**
+             * Keeps Versions
+             * @default false
+             */
+            keeps_versions: boolean;
+            /** Expires After Days */
+            expires_after_days?: number | null;
         };
         /** Unchecked */
         Unchecked: {

@@ -1,6 +1,6 @@
 from pulli import hcl
 from pulli.intent import ExpiresAfter, IntentSpec, Job, KeepsVersions, OwnKey, Required
-from pulli.plan import Plan, attached, first, managed, written
+from pulli.plan import Plan, Resource, attached, first, managed, written
 from pulli.shapes import Frozen
 
 
@@ -14,8 +14,12 @@ class Loss(Frozen):
         return f"{self.resource} is missing" if self.job == "exists" else f"{self.resource} does not {self.does}"
 
 
+def _bucket(plan: Plan, address: str) -> Resource:
+    return next((item["values"] for item in managed(plan) if item["address"] == address), {})
+
+
 def _versions(plan: Plan, address: str) -> bool:
-    return any(
+    return first(_bucket(plan, address).get("versioning")).get("enabled") is True or any(
         first(item["values"].get("versioning_configuration")).get("status") == "Enabled"
         for item in attached(plan, "aws_s3_bucket_versioning", "bucket", address)
     )
@@ -23,28 +27,33 @@ def _versions(plan: Plan, address: str) -> bool:
 
 def _covers_everything(rule: dict[str, object]) -> bool:
     given = first(rule.get("filter"))
-    return not rule.get("prefix") and not any(value for value in given.values())
+    return not rule.get("prefix") and not rule.get("tags") and not any(value for value in given.values())
 
 
 def _expires(plan: Plan, address: str, days: int) -> bool:
-    return any(
-        rule.get("status") == "Enabled"
-        and first(rule.get("expiration")).get("days") == days
-        and _covers_everything(rule)
+    beside = [
+        rule
         for item in attached(plan, "aws_s3_bucket_lifecycle_configuration", "bucket", address)
         for rule in item["values"].get("rule") or []
+        if rule.get("status") == "Enabled"
+    ]
+    inside = [rule for rule in _bucket(plan, address).get("lifecycle_rule") or [] if rule.get("enabled") is True]
+    return any(
+        first(rule.get("expiration")).get("days") == days and _covers_everything(rule) for rule in beside + inside
     )
 
 
 def _own_key(plan: Plan, address: str) -> bool:
     keys = {item["address"] for item in managed(plan) if item["type"] == "aws_kms_key"}
-    expressions = written(plan)
-    for item in attached(plan, "aws_s3_bucket_server_side_encryption_configuration", "bucket", address):
-        for rule in expressions.get(item["address"], {}).get("rule", []):
-            for default in rule.get("apply_server_side_encryption_by_default", []):
-                if keys & set(default.get("kms_master_key_id", {}).get("references", [])):
-                    return True
-    return False
+    expressions, kind = written(plan), "aws_s3_bucket_server_side_encryption_configuration"
+    beside = [expressions.get(item["address"], {}) for item in attached(plan, kind, "bucket", address)]
+    inside = expressions.get(address, {}).get("server_side_encryption_configuration", [])
+    return any(
+        keys & set(default.get("kms_master_key_id", {}).get("references", []))
+        for encryption in beside + inside
+        for rule in encryption.get("rule", [])
+        for default in rule.get("apply_server_side_encryption_by_default", [])
+    )
 
 
 def does(job: Job, plan: Plan, address: str) -> bool:

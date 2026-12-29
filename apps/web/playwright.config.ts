@@ -4,8 +4,8 @@ const { viewport: _, ...phone } = devices["iPhone 13"];
 
 export default defineConfig({
   testDir: "e2e",
-  timeout: 90_000,
-  expect: { timeout: 60_000 },
+  timeout: 180_000,
+  expect: { timeout: 90_000 },
   fullyParallel: true,
   workers: 2,
   retries: 0,

@@ -8,7 +8,7 @@ import { type Intent, type Library, type Refusal, Refused, type RunEvent, send }
 import { changedLines } from "@/run/lines";
 import { marksFor } from "@/run/marks";
 import { useRun } from "@/run/use-run";
-import { dotsIn, headline, type Round, type RunView, roundName, roundNote } from "@/run/view";
+import { dotsIn, headline, missingIn, type Round, type RunView, roundName, roundNote } from "@/run/view";
 import { Button, primary } from "./button";
 import { Evidence } from "./evidence";
 import { Facts } from "./facts";
@@ -16,6 +16,7 @@ import { Frame } from "./frame";
 import { Kolam } from "./kolam";
 import { Notice } from "./notice";
 import { RequestBox } from "./request-box";
+import { StateMark } from "./state-mark";
 import { Status } from "./status";
 
 const CodeView = dynamic(() => import("./code-view"), { ssr: false });
@@ -121,6 +122,7 @@ export function Studio({ id, log, library }: { id: string; log: RunEvent[]; libr
     () => (base && round?.code ? changedLines(base, round.code) : new Set<number>()),
     [base, round?.code],
   );
+  const missing = missingIn(view, round);
   const marks = useMemo(() => marksFor(dots, round, view, changed), [dots, round, view, changed]);
   const lit = useMemo(() => {
     if (line) return new Set([line]);
@@ -150,16 +152,16 @@ export function Studio({ id, log, library }: { id: string; log: RunEvent[]; libr
     attempt(() => send(`runs/${id}/answer`, { question, choice }), false);
 
   const edited = request.trim() !== view.request;
-  const said = view.outside ? "No checks to run" : headline(dots);
+  const said = view.outside ? "No checks to run" : headline(dots, missing);
   const open = dots.filter((dot) => dot.state === "open").length;
   const waiting = dots.length > 0 && dots.every((dot) => dot.state === "unproven");
   const explained = (() => {
     if (view.outside) return "Change the request to start a new run.";
-    if (view.outcome === "closed") return "The line is closed. This stack may pass the gate.";
-    if (view.outcome === "open")
-      return open
-        ? "Three rounds are used up. The line stays open here."
-        : "The checks hold, but the stack does not do everything you asked for.";
+    if (view.outcome === "closed" && (open || missing.length))
+      return "This is an earlier draft. A later round closed the line.";
+    if (view.outcome === "closed") return "Every check holds, and nothing you asked for is missing.";
+    if (view.outcome === "open") return "Three rounds are used up. The line stays open here.";
+    if (missing.length) return "The line closes when nothing is missing.";
     if (waiting || open) return `The line closes when all ${dots.length} hold.`;
     return "The checks are chosen from your request before any code is written.";
   })();
@@ -191,6 +193,21 @@ export function Studio({ id, log, library }: { id: string; log: RunEvent[]; libr
             </h2>
             <p className="mt-1 mb-6 text-muted">{explained}</p>
           </div>
+          {missing.length > 0 && (
+            <ul aria-label="Missing from your request" className="mb-6 space-y-2">
+              {missing.map((loss) => (
+                <li key={`${loss.resource} ${loss.job}`} className="grid grid-cols-[auto_1fr] gap-x-3">
+                  <span className="pt-1">
+                    <StateMark state="open" />
+                  </span>
+                  <span>
+                    <span className="code text-[13px]">{loss.resource}</span>{" "}
+                    {loss.job === "exists" ? "is missing" : `does not ${loss.does}`}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
           {round?.joined && <p className="mb-4 text-small">{round.joined}</p>}
           {dots.length > 0 && (
             <Evidence

@@ -46,6 +46,19 @@ def test_what_was_said_is_not_an_assumption() -> None:
     )
 
 
+@pytest.mark.parametrize(
+    ("words", "assumes"),
+    [
+        ("nothing is ever deleted", False),
+        ("do not delete anything", False),
+        ("keep them forever", False),
+        ("nobody outside may read them, delete old ones", True),
+    ],
+)
+def test_files_that_must_stay_are_not_an_assumption(words: str, assumes: bool) -> None:
+    assert ("logs.expires_after_days" in assumed(f"A bucket for app logs, {words}")) == assumes
+
+
 @pytest.mark.parametrize("words", ["customer invoices", "patient scans", "payroll exports"])
 def test_private_matters_are_confidential_even_when_the_model_misses_it(words: str) -> None:
     assert spec(f"A bucket for {words}", sensitivity="internal").sensitivity == "confidential"

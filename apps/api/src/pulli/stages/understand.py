@@ -37,6 +37,7 @@ OTHER_SERVICES = {
     "an audit trail": "cloudtrail|audit trail|api calls?",
 }
 VERSIONS = r"version|history|undo|previous|restor|recover|roll ?back|overwrit"
+KEPT = r"(?:never|nothing|not|don't|no)\b[^.,;]*\b(?:delet|expir|remov)|forever\b|indefinitely\b|permanently\b"
 PRIVATE_MATTERS = (
     "invoices?|payments?|payroll|salar(?:y|ies)|tax|bank|financ|medical|patients?|health|passports?|identity|"
     "personal|legal|contracts?|confidential|sensitive"
@@ -121,7 +122,7 @@ def _resources(request: str, buckets: list[Bucket]) -> tuple[tuple[Required, ...
         )
         if not versions:
             assumed.append(Assumption(field=f"{name}.keeps_versions", because="You did not ask for old versions."))
-        if days is None:
+        if days is None and not _says(request, KEPT):
             assumed.append(
                 Assumption(field=f"{name}.expires_after_days", because="You did not say how long to keep files.")
             )

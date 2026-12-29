@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import type { Judged, Payload, RunEvent } from "@/api/client";
 import { marksFor } from "./marks";
-import { closedBy, dotsIn, headline, next, project, roundNote } from "./view";
+import { closedBy, dotsIn, headline, missingIn, next, project, roundNote } from "./view";
 
 const dot = (id: string) => ({
   id,
@@ -11,8 +11,9 @@ const dot = (id: string) => ({
   number: "1.1",
   implied: false,
 });
-const judged = (states: Record<string, "holds" | "open">) =>
+const judged = (states: Record<string, "holds" | "open">, losses: unknown[] = []) =>
   ({
+    losses,
     dots: Object.entries(states).map(([id, state]) => ({ dot: id, state, evidence: [] })),
   }) as unknown as Judged;
 
@@ -88,7 +89,7 @@ describe("what a round shows", () => {
     const view = project("k7m2-9xqp", log(...start));
     const dots = dotsIn(view, undefined);
     expect(dots.map((item) => item.state)).toEqual(["unproven", "unproven"]);
-    expect(headline(dots)).toBe("2 checks to pass");
+    expect(headline(dots, [])).toBe("2 checks to pass");
   });
 
   test("a round that is still being written shows the last proven state", () => {
@@ -97,7 +98,7 @@ describe("what a round shows", () => {
       log(...start, ...draft, ...repair(true, { a: "holds", b: "holds" }).slice(0, 2)),
     );
     const dots = dotsIn(view, view.rounds[1]);
-    expect(headline(dots)).toBe("1 of 2 checks is open");
+    expect(headline(dots, [])).toBe("1 of 2 checks is open");
     expect(closedBy(view, view.rounds[1] as never).size).toBe(0);
   });
 
@@ -105,8 +106,23 @@ describe("what a round shows", () => {
     const view = project("k7m2-9xqp", log(...start, ...draft, ...repair(true, { a: "holds", b: "holds" })));
     expect(view.current).toBe(1);
     expect([...closedBy(view, view.rounds[1] as never)]).toEqual(["b"]);
-    expect(headline(dotsIn(view, view.rounds[1]))).toBe("All 2 checks hold");
+    expect(headline(dotsIn(view, view.rounds[1]), [])).toBe("All 2 checks hold");
     expect(view.rounds.map(roundNote)).toEqual(["1 open", "all hold"]);
+  });
+
+  test("a part of the request that is missing is never called all hold", () => {
+    const loss = {
+      resource: "aws_s3_bucket.logs",
+      job: "expires_after",
+      does: "delete objects after 90 days",
+    };
+    const checked = { ...draft[6], judged: judged({ a: "holds", b: "holds" }, [loss]) };
+    const view = project("k7m2-9xqp", log(...start, ...draft.slice(0, 6), checked));
+    const [round] = view.rounds;
+    expect(roundNote(round as never)).toBe("1 part missing");
+    expect(headline(dotsIn(view, round), missingIn(view, round))).toBe(
+      "The checks hold, but 1 part of your request is missing",
+    );
   });
 
   test("a rejected round leaves the last proven code in place and closes nothing", () => {

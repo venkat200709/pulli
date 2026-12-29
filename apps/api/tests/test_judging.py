@@ -93,6 +93,19 @@ def test_versions_must_be_on_for_the_right_bucket() -> None:
     ]
 
 
+def test_jobs_written_inside_the_bucket_block_count() -> None:
+    rule = {"enabled": True, "expiration": [{"days": 30}], "prefix": "", "tags": None}
+    whole = bucket(versioning=[{"enabled": True}], lifecycle_rule=[rule])
+    encryption = {"kms_master_key_id": {"references": ["aws_kms_key.logs.arn", "aws_kms_key.logs"]}}
+    whole["written"]["expressions"]["server_side_encryption_configuration"] = [
+        {"rule": [{"apply_server_side_encryption_by_default": [encryption]}]}
+    ]
+    spec = intent(keeps_versions=True, expires_after_days=30, sensitivity=Sensitivity.CONFIDENTIAL)
+    assert missing(spec, whole, resource("aws_kms_key.logs")) == []
+    part = bucket(versioning=[{"enabled": False}], lifecycle_rule=[{**rule, "tags": {"kind": "tmp"}}])
+    assert missing(spec, part) == ["keeps_versions", "expires_after", "own_key"]
+
+
 def test_deletion_must_cover_every_object_after_the_right_number_of_days() -> None:
     def with_rule(**changes: object) -> list[str]:
         rule = {"status": "Enabled", "expiration": [{"days": 30}], "filter": [{"prefix": ""}], **changes}

@@ -1,0 +1,9 @@
+services:
+  ollama:
+    image: pulli/app:local
+    command: ["python", "/recorded/ollama.py", "--host", "0.0.0.0", "--port", "11434", "--delay", "0.01"]
+    volumes: !override ["./apps/api/tests/recorded:/recorded:ro"]
+    healthcheck: { test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:11434/api/tags')"] }
+  model:
+    image: pulli/app:local
+    entrypoint: ["true"]

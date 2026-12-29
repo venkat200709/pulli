@@ -408,6 +408,8 @@ export interface components {
             result: "pass" | "fail" | "skip" | "missing";
             /** Line */
             line?: number | null;
+            /** Says */
+            says?: string | null;
         };
         /** Health */
         Health: {

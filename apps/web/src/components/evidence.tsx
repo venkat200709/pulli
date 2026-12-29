@@ -68,6 +68,7 @@ function Row({ dot, library, chosen, onChoose, onLine }: RowProps) {
               >
                 <span>
                   <span className="code text-[13px]">{item.check}</span> {resultWord[item.result]}
+                  {item.says && <span className="block text-muted">{item.says}</span>}
                 </span>
                 {item.line && (
                   <button

@@ -24,6 +24,7 @@ class Evidence(Frozen):
     resource: str
     result: Literal["pass", "fail", "skip", "missing"]
     line: int | None = None
+    says: str | None = None
 
 
 class DotResult(Frozen):
@@ -69,9 +70,11 @@ def _targets(check: Check, address: str, plan: Plan) -> list[str]:
     return [item["address"] for item in attached(plan, check.resource, check.through, address)]
 
 
-def _line(check: Check, address: str, target: str, plan: Plan, code: dict[str, hcl.Block]) -> int | None:
-    homes = [target]
-    if check.written_in:
+def _line(
+    check: Check, address: str, where: str | None, target: str, plan: Plan, code: dict[str, hcl.Block]
+) -> int | None:
+    homes = [where or target]
+    if check.written_in and not where:
         homes = [item["address"] for item in attached(plan, check.written_in, "bucket", address)]
         homes += [
             name
@@ -93,9 +96,10 @@ def _evidence(
         Evidence(
             tool=check.tool,
             check=check.id,
-            resource=target,
+            resource=item.get("where") or target,
             result=item["result"],
-            line=_line(check, address, target, plan, code),
+            line=_line(check, address, item.get("where"), target, plan, code),
+            says=None if item["result"] == "pass" else item.get("message") or item.get("name"),
         )
         for target in _targets(check, address, plan)
         for item in findings
@@ -106,7 +110,7 @@ def _evidence(
         check=check.id,
         resource=address,
         result="missing",
-        line=_line(check, address, address, plan, code),
+        line=_line(check, address, None, address, plan, code),
     )
     return found or [missing]
 

@@ -17,35 +17,39 @@ function doing(stage: NonNullable<RunView["stage"]>): string {
   }[stage.name];
 }
 
-function Seconds({ since }: { since: string }) {
+const asksModel = new Set(["understand", "generate", "repair"]);
+const SLOW_AFTER = 20;
+
+function useSeconds(since: string | undefined) {
   const [now, setNow] = useState<number | null>(null);
   useEffect(() => {
-    setNow(Date.now());
-    const timer = setInterval(() => setNow(Date.now()), 1000);
+    if (!since) return;
+    const tick = () => setNow(Date.now());
+    tick();
+    const timer = setInterval(tick, 1000);
     return () => clearInterval(timer);
-  }, []);
-  if (!now) return null;
-  return (
-    <span className="tabular-nums">, {Math.max(0, Math.round((now - Date.parse(since)) / 1000))} s</span>
-  );
+  }, [since]);
+  return since && now ? Math.max(0, Math.round((now - Date.parse(since)) / 1000)) : null;
 }
 
 export function Status({ view, connected }: { view: RunView; connected: boolean }) {
+  const { stage } = view;
+  const seconds = useSeconds(stage?.at);
   if (view.ended || view.question || view.failed) return null;
-  const text = view.stage
-    ? doing(view.stage)
-    : view.seq > 1
-      ? "Moving to the next stage"
-      : "Waiting for a free worker";
+  const text = stage ? doing(stage) : view.seq > 1 ? "Moving to the next stage" : "Waiting for a free worker";
+  const slow = connected && stage && asksModel.has(stage.name) && (seconds ?? 0) >= SLOW_AFTER;
   return (
-    <p className="flex items-center gap-2.5 text-small text-repair">
-      <span className="busy size-2 rounded-full bg-repair" />
-      <span role="status">{connected ? text : "Connection lost. Trying again"}</span>
-      {connected && view.stage && (
-        <span aria-hidden="true" className="-ml-2.5">
-          <Seconds key={view.stage.at} since={view.stage.at} />
-        </span>
-      )}
-    </p>
+    <div className="text-small">
+      <p className="flex items-center gap-2.5 text-repair">
+        <span className="busy size-2 rounded-full bg-repair" />
+        <span role="status">{connected ? text : "Connection lost. Trying again"}</span>
+        {connected && seconds !== null && (
+          <span aria-hidden="true" className="-ml-2.5 tabular-nums">
+            , {seconds} s
+          </span>
+        )}
+      </p>
+      {slow && <p className="text-muted">The model can take minutes on a computer without a graphics card</p>}
+    </div>
   );
 }

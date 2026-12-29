@@ -65,8 +65,8 @@ controls:
 
   - slug: s3-no-public-principal
     title: Name who may use it
-    summary: No statement in the bucket policy allows everyone, unless a condition limits it to a known account, organisation or network. Add an Allow statement only when the request names who needs access.
-    when_open: The bucket policy lets anyone in.
+    summary: No statement in the bucket policy, or in the policy of its key, allows everyone, unless a condition limits it to a known account, organisation or network. Add an Allow statement only when the request names who needs access. A key without a policy of its own is already limited to this account.
+    when_open: The bucket policy, or the policy of its key, lets anyone in.
     numbers:
       cis-aws-7.1.0: "2.21"
     seen_in:
@@ -76,6 +76,7 @@ controls:
     snippet: pass-only-denies
     checks:
       - {tool: opa, id: pulli.s3_no_public_principal, resource: aws_s3_bucket, written_in: aws_s3_bucket_policy, line: Principal}
+      - {tool: opa, id: pulli.s3_key_no_public_principal, resource: aws_s3_bucket, line: Principal}
     proposed_by: Claude
     reviewed_by:
 

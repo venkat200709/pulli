@@ -18,3 +18,4 @@ playwright-report/
 .hypothesis/
 next-env.d.ts
 *.tsbuildinfo
+sbom/

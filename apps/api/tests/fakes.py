@@ -60,7 +60,7 @@ class FakeSandbox:
                 "summary": "Unsupported argument",
                 "detail": "BROKEN",
                 "file": "main.tf",
-                "line": 2,
+                "line": code.count("\n", 0, code.find("BROKEN")) + 1,
                 "block": None,
             }
             return {"ok": False, "failed_stage": "validate", "error": "", "problems": [problem]}
@@ -69,7 +69,8 @@ class FakeSandbox:
             if block.kind != "resource":
                 continue
             kind, name = block.labels
-            items.append(bucket(name) if kind == "aws_s3_bucket" else resource(block.address, to(name)))
+            values = {"versioning_configuration": [{"status": "Enabled"}]} if kind.endswith("_versioning") else {}
+            items.append(bucket(name) if kind == "aws_s3_bucket" else resource(block.address, to(name), **values))
         return {"ok": True, "files": {"main.tf": code}, "plan": plan(*items)}
 
     def _findings(self, code: str) -> dict[str, Any]:
@@ -85,6 +86,11 @@ class FakeSandbox:
                 policy = texts.get(f"aws_s3_bucket_policy.{name}", "")
                 opa.append(finding("pulli.s3_require_tls", address, _result("TLS" in policy), "opa"))
                 opa.append(finding("pulli.s3_no_public_principal", address, _result("PUBLIC" not in policy), "opa"))
+                key = f"aws_kms_key.{name}"
+                shared = finding(
+                    "pulli.s3_key_no_public_principal", address, _result("PUBLIC" not in texts.get(key, ""))
+                )
+                opa.append({**shared, "tool": "opa", **({"where": key} if shared["result"] == "fail" else {})})
             if kind == "aws_s3_bucket_public_access_block":
                 checks = ("CKV_AWS_53", "CKV_AWS_54", "CKV_AWS_55", "CKV_AWS_56")
                 on_plan += [finding(check, address, _result("OFF" not in texts[address])) for check in checks]
@@ -128,9 +134,15 @@ class Bench:
         tools = Tools(model, sandbox or FakeSandbox(), self.library, self.index, self.kolam, "us-east-1")
         return Pipeline(tools, journal)
 
-    async def run(self, *answers: str | Exception, sandbox: Any = None) -> tuple[Any, MemoryJournal, FakeModel]:
-        model, journal = FakeModel(json.dumps(READING), *answers), MemoryJournal("run-1")
-        await journal.append(ev.RunCreated(request="A bucket for app logs", benchmark="cis-aws-7.1.0"))
+    async def run(
+        self,
+        *answers: str | Exception,
+        sandbox: Any = None,
+        request: str = "A bucket for app logs",
+        reading: dict[str, Any] = READING,
+    ) -> tuple[Any, MemoryJournal, FakeModel]:
+        model, journal = FakeModel(json.dumps(reading), *answers), MemoryJournal("run-1")
+        await journal.append(ev.RunCreated(request=request, benchmark="cis-aws-7.1.0"))
         return await self.pipeline(model, journal, sandbox).run(), journal, model
 
 

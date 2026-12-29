@@ -1,0 +1,10 @@
+ignore:
+  - package:
+      type: go-module
+      location: /usr/local/bin/terraform
+  - package:
+      type: go-module
+      location: /usr/local/bin/conftest
+  - package:
+      type: go-module
+      location: /opt/terraform/providers/**

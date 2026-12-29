@@ -48,7 +48,7 @@ A new workspace starts empty: start `dockerd`, then run `scripts/build-images.sh
 | `pnpm speed`, in `apps/web` | Measures the speed bars of section 12 on a slowed phone. Let the example requests for logs and for a web server with Postgres close once before |
 | `pnpm check` and `pnpm test`, in `apps/web` | Lints, checks types and runs unit tests |
 | `pnpm types`, in `apps/web` | Writes the API types again after `uv run python -m pulli.api.export openapi.json` in `apps/api` |
-| `uv run pytest -m "not sandbox"`, in `apps/api` | Tests without Docker. They need Postgres on port 55432, password `pulli` |
+| `uv run pytest -m "not sandbox and not solutions"`, in `apps/api` | Tests without Docker. They need Postgres on port 55432, password `pulli` |
 | `uv run pytest -m sandbox`, in `apps/api` | Tests with the real tools in the sandbox |
 | `uv run python -m tests.recorded.again http://127.0.0.1:11434`, in `apps/api` | Runs every recorded request again, asks the model only where a prompt changed, and removes answers nobody uses. About 35 minutes for all, with nothing else running, and 8 when few prompts changed. Asks the model for a second and third answer only when a repair is needed |
 | `scripts/scan.sh` | Lists what the images contain and looks for known holes |

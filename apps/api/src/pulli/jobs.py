@@ -113,20 +113,20 @@ def keys_from_outside(plan: Plan) -> tuple[str, ...]:
     return tuple(name for name in found if any(_key_values(plan, name)) and not keys_of(plan, name))
 
 
-def _key_policies(plan: Plan, address: str) -> list[rights.Statement]:
+def key_policies(plan: Plan, address: str) -> list[rights.Statement]:
     found = keys_of(plan, address)
     found |= {name for alias in found for name in linked(plan, alias, "target_key_id")}
     keys = [item for item in managed(plan) if item["address"] in found and item["type"] == "aws_kms_key"]
     return [text for item in keys for text in rights.written_for(plan, item, "aws_kms_key_policy.key_id")]
 
 
-def _bucket_policies(plan: Plan, address: str) -> list[rights.Statement]:
+def bucket_policies(plan: Plan, address: str) -> list[rights.Statement]:
     items = [item for item in managed(plan) if item["address"] == address]
     return [text for item in items for text in rights.written_for(plan, item, "aws_s3_bucket_policy.bucket")]
 
 
 def _shared(plan: Plan, address: str, accounts: tuple[str, ...]) -> bool:
-    bucket, key = _bucket_policies(plan, address), _key_policies(plan, address)
+    bucket, key = bucket_policies(plan, address), key_policies(plan, address)
     return all(
         rights.lets(bucket, account, "s3:GetObject") and rights.lets(key, account, "kms:Decrypt")
         for account in accounts
@@ -144,12 +144,12 @@ def _without_key(plan: Plan, address: str) -> bool:
 def _records(plan: Plan, address: str) -> bool:
     buckets = [name for name in linked(plan, address, "s3_bucket_name") if name.startswith("aws_s3_bucket.")]
     writes = any(
-        rights.lets(_bucket_policies(plan, name), CLOUDTRAIL, "s3:PutObject")
-        and rights.lets(_bucket_policies(plan, name), CLOUDTRAIL, "s3:GetBucketAcl")
+        rights.lets(bucket_policies(plan, name), CLOUDTRAIL, "s3:PutObject")
+        and rights.lets(bucket_policies(plan, name), CLOUDTRAIL, "s3:GetBucketAcl")
         for name in buckets
     )
     key = values_of(plan, address).get("kms_key_id")
-    return writes and (not key or rights.lets(_key_policies(plan, address), CLOUDTRAIL, "kms:GenerateDataKey"))
+    return writes and (not key or rights.lets(key_policies(plan, address), CLOUDTRAIL, "kms:GenerateDataKey"))
 
 
 def _private(plan: Plan, address: str, findings: Sequence[dict[str, Any]]) -> bool:
@@ -186,7 +186,7 @@ def does(job: Job, plan: Plan, address: str, findings: Sequence[dict[str, Any]] 
         case SharedWith(accounts=accounts):
             return _shared(plan, address, accounts)
         case ReceivesAccessLogs():
-            written = rights.lets(_bucket_policies(plan, address), ACCESS_LOGS, "s3:PutObject")
+            written = rights.lets(bucket_policies(plan, address), ACCESS_LOGS, "s3:PutObject")
             return written and _without_key(plan, address)
         case RunsEngine(engine=engine):
             return values_of(plan, address).get("engine") == engine

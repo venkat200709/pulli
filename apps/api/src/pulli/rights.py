@@ -10,7 +10,12 @@ Statement = dict[str, Any]
 OFFLINE_ACCOUNT = "000000000000"
 COGNITO = "cognito-identity.amazonaws.com"
 JUDGED_BY_CONTROLS = {"aws_s3_bucket", "aws_s3_bucket_policy", "aws_kms_key", "aws_kms_key_policy"}
-ATTACHMENTS = ("aws_iam_role_policy_attachment.role", "aws_iam_group_policy_attachment.group")
+ATTACHMENTS = (
+    "aws_iam_role_policy_attachment.role",
+    "aws_iam_group_policy_attachment.group",
+    "aws_iam_policy_attachment.roles",
+    "aws_iam_policy_attachment.groups",
+)
 INLINE = ("aws_iam_role_policy.role", "aws_iam_group_policy.group")
 MANAGED = "arn:aws:iam::aws:policy/"
 EVERY_FILE = {"AdministratorAccess", "PowerUserAccess", "AmazonS3FullAccess"}
@@ -45,7 +50,7 @@ def _names(statement: Statement, who: str) -> bool:
 
 
 def lets(given: Iterable[Statement], who: str, action: str) -> bool:
-    about = [item for item in given if _covers(item, action)]
+    about = [item for item in given if names_action(item, action)]
     allowed = any(item.get("Effect") == "Allow" and _names(item, who) for item in about)
     return allowed and not any(
         item.get("Effect") == "Deny"
@@ -55,16 +60,16 @@ def lets(given: Iterable[Statement], who: str, action: str) -> bool:
     )
 
 
-def _covers(statement: Statement, action: str) -> bool:
+def names_action(statement: Statement, action: str) -> bool:
     return any(fnmatchcase(action.lower(), str(name).lower()) for name in _many(statement.get("Action")))
 
 
-def _texts(value: Any) -> Iterator[str]:
+def texts_in(value: Any) -> Iterator[str]:
     if isinstance(value, str):
         yield value
     elif isinstance(value, dict | list):
         for inner in value.values() if isinstance(value, dict) else value:
-            yield from _texts(inner)
+            yield from texts_in(inner)
 
 
 def _signed_in_elsewhere(statement: Statement) -> Iterator[str]:
@@ -100,7 +105,7 @@ def strangers(plan: Plan, known: Iterable[str]) -> list[tuple[str, str]]:
     found = [
         (item["address"], who)
         for item in managed(plan)
-        for text in _texts(item["values"])
+        for text in texts_in(item["values"])
         for statement in statements(text)
         if statement.get("Effect") == "Allow"
         for who in _strangers(statement, ours)
@@ -109,7 +114,7 @@ def strangers(plan: Plan, known: Iterable[str]) -> list[tuple[str, str]]:
     return list(dict.fromkeys(found))
 
 
-def _granted(plan: Plan, address: str) -> Iterator[Statement]:
+def granted_to(plan: Plan, address: str) -> Iterator[Statement]:
     for inline in values_of(plan, address).get("inline_policy") or []:
         yield from statements(inline.get("policy"))
     for place in INLINE:
@@ -124,7 +129,7 @@ def _granted(plan: Plan, address: str) -> Iterator[Statement]:
 
 
 def _bucket_arns(plan: Plan, address: str) -> list[str]:
-    allowed = [item for item in _granted(plan, address) if item.get("Effect") == "Allow"]
+    allowed = [item for item in granted_to(plan, address) if item.get("Effect") == "Allow"]
     given = [text for item in allowed for text in map(str, _many(item.get("Resource")))]
     return [found[0] for text in given if (found := re.match(r"arn:[^:]*:s3:::[^/]*", text))]
 
@@ -144,9 +149,9 @@ def opens(plan: Plan, address: str, key: str, action: str = "kms:Decrypt") -> bo
     arn = str(values_of(plan, key).get("arn"))
     return any(
         item.get("Effect") == "Allow"
-        and _covers(item, action)
+        and names_action(item, action)
         and any(fnmatchcase(arn, str(text)) for text in _many(item.get("Resource")))
-        for item in _granted(plan, address)
+        for item in granted_to(plan, address)
     )
 
 
@@ -156,19 +161,19 @@ def roles_of(plan: Plan, server: str) -> list[str]:
 
 
 def may(plan: Plan, address: str, action: str, target: str) -> bool:
-    about = [item for item in _granted(plan, address) if _covers(item, action)]
+    about = [item for item in granted_to(plan, address) if names_action(item, action)]
     named = [item for item in about if any(fnmatchcase(target, str(text)) for text in _many(item.get("Resource")))]
     allowed = any(item.get("Effect") == "Allow" and not item.get("Condition") for item in named)
     return allowed and not any(item.get("Effect") == "Deny" for item in named)
 
 
-def _managed_by_aws(plan: Plan, address: str) -> set[str]:
+def managed_by_aws(plan: Plan, address: str) -> set[str]:
     arns = [str(item["values"].get("policy_arn")) for place in ATTACHMENTS for item in attached(plan, place, address)]
     arns += map(str, values_of(plan, address).get("managed_policy_arns") or [])
     return {arn.removeprefix(MANAGED) for arn in arns if arn.startswith(MANAGED)}
 
 
-def _touches(statement: Statement, action: str, target: str) -> bool:
+def touches(statement: Statement, action: str, target: str) -> bool:
     def listed(name: str, wanted: str) -> bool:
         return any(fnmatchcase(wanted.lower(), str(text).lower()) for text in _many(statement.get(name)))
 
@@ -177,7 +182,7 @@ def _touches(statement: Statement, action: str, target: str) -> bool:
 
 
 def might(plan: Plan, address: str, action: str, bucket: str) -> bool:
-    if _managed_by_aws(plan, address) & MANAGED_RIGHTS.get(action, set()):
+    if managed_by_aws(plan, address) & MANAGED_RIGHTS.get(action, set()):
         return True
     values, item = values_of(plan, address), next(item for item in managed(plan) if item["address"] == bucket)
     ours = [
@@ -186,7 +191,7 @@ def might(plan: Plan, address: str, action: str, bucket: str) -> bool:
         if statement.get("Effect") == "Allow" and values.get("arn") and _names_role(statement, str(values["arn"]))
     ]
     target = f"{item['values'].get('arn')}/any-file"
-    about = [found for found in (*_granted(plan, address), *ours) if _touches(found, action, target)]
+    about = [found for found in (*granted_to(plan, address), *ours) if touches(found, action, target)]
     shut = any(found.get("Effect") == "Deny" and not found.get("Condition") for found in about)
     return any(found.get("Effect") == "Allow" for found in about) and not shut
 
@@ -197,6 +202,6 @@ def _names_role(statement: Statement, arn: str) -> bool:
 
 
 def grants_something(plan: Plan, address: str) -> bool:
-    return bool(_managed_by_aws(plan, address)) or any(
-        item.get("Effect") == "Allow" for item in _granted(plan, address)
+    return bool(managed_by_aws(plan, address)) or any(
+        item.get("Effect") == "Allow" for item in granted_to(plan, address)
     )

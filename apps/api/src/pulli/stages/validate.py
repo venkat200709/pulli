@@ -52,10 +52,10 @@ def _repeated(code: str) -> tuple[Problem, ...]:
     return tuple(problems)
 
 
-async def validate(sandbox: Sandbox, intent: IntentSpec, code: str, on_step: OnStep) -> Validated:
+async def validate(sandbox: Sandbox, region: str, code: str, on_step: OnStep) -> Validated:
     if repeated := _repeated(code):
         return Validated(code=code, plan=None, problems=repeated)
-    files = {"main.tf": code, "providers.tf": settings_file(intent)}
+    files = {"main.tf": code, "providers.tf": SETTINGS.format(region=region)}
     try:
         result = await sandbox.run("validate", {"files": files}, on_step)
     except SandboxTimeout as error:

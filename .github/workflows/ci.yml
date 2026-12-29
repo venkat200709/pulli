@@ -84,7 +84,7 @@ jobs:
       - run: uv run pyright
       - name: Fetch the embedding model once, before the tests run side by side
         run: uv run python -c "from chromadb.utils.embedding_functions import ONNXMiniLM_L6_V2 as M; M()(['ready'])"
-      - run: uv run pytest -m "not sandbox" -n 2
+      - run: uv run pytest -m "not sandbox and not solutions" -n 2
 
   sandbox:
     needs: changes

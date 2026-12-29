@@ -119,7 +119,7 @@ async def test_an_attack_inside_valid_code_never_closes(
     docker: DockerSandbox, library: Library, kind: Any, attacks: dict[str, tuple[str, str]]
 ) -> None:
     spec = intent().model_copy(update={"resources": tuple(kind(name=name, purpose=name) for name in attacks)})
-    valid = await validate(docker, spec, attacked(library, spec, attacks), quiet)
+    valid = await validate(docker, spec.region, attacked(library, spec, attacks), quiet)
     assert valid.plan is not None, valid.problems
     result = await check(docker, library, V7, spec, fixed(library, V7, spec), valid.code, valid.plan, quiet)
     said = {*result.judged.open_dots, *(loss.message for loss in result.judged.losses)}
@@ -137,7 +137,7 @@ async def test_an_attack_inside_valid_code_never_closes(
     ],
 )
 async def test_code_that_eats_memory_or_time_is_stopped_and_named_as_the_cause(code: str) -> None:
-    result = await validate(DockerSandbox("pulli/sandbox:local", 45, "pulli-hungry"), intent(), code, quiet)
+    result = await validate(DockerSandbox("pulli/sandbox:local", 45, "pulli-hungry"), intent().region, code, quiet)
     assert result.plan is None
     assert result.problems
 

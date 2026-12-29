@@ -554,6 +554,88 @@
         }
       }
     },
+    "/api/benchmarks": {
+      "get": {
+        "summary": "Benchmarks",
+        "operationId": "benchmarks_api_benchmarks_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Result"
+                  },
+                  "type": "array",
+                  "title": "Response Benchmarks Api Benchmarks Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/benchmarks/{name}/{run}": {
+      "get": {
+        "summary": "Benchmark Run",
+        "operationId": "benchmark_run_api_benchmarks__name___run__get",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9.-]{0,60}$",
+              "title": "Name"
+            }
+          },
+          {
+            "name": "run",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9.-]{0,60}$",
+              "title": "Run"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BenchmarkRun"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        }
+      }
+    },
     "/api/runs/{run}/log": {
       "get": {
         "summary": "Run Log",
@@ -1029,6 +1111,96 @@
         ],
         "title": "Answer"
       },
+      "ArmNumbers": {
+        "properties": {
+          "arm": {
+            "type": "string",
+            "enum": [
+              "plain",
+              "told",
+              "retrieved",
+              "repaired"
+            ],
+            "title": "Arm"
+          },
+          "runs": {
+            "type": "integer",
+            "title": "Runs"
+          },
+          "passed": {
+            "$ref": "#/components/schemas/Span"
+          },
+          "valid": {
+            "$ref": "#/components/schemas/Span"
+          },
+          "secure": {
+            "$ref": "#/components/schemas/Span"
+          },
+          "intact": {
+            "$ref": "#/components/schemas/Span"
+          },
+          "open_checks": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Open Checks"
+          },
+          "checks": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checks"
+          },
+          "secrets": {
+            "type": "integer",
+            "title": "Secrets"
+          },
+          "cut_off": {
+            "type": "integer",
+            "title": "Cut Off"
+          },
+          "output_tokens": {
+            "type": "number",
+            "title": "Output Tokens"
+          },
+          "prompt_tokens": {
+            "type": "number",
+            "title": "Prompt Tokens"
+          },
+          "model_seconds": {
+            "type": "number",
+            "title": "Model Seconds"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "arm",
+          "runs",
+          "passed",
+          "valid",
+          "secure",
+          "intact",
+          "open_checks",
+          "checks",
+          "secrets",
+          "cut_off",
+          "output_tokens",
+          "prompt_tokens",
+          "model_seconds"
+        ],
+        "title": "ArmNumbers"
+      },
       "Assumption": {
         "properties": {
           "field": {
@@ -1100,6 +1272,129 @@
         ],
         "title": "Atlas"
       },
+      "Attempt": {
+        "properties": {
+          "run": {
+            "type": "string",
+            "title": "Run"
+          },
+          "case": {
+            "type": "string",
+            "title": "Case"
+          },
+          "group": {
+            "type": "string",
+            "title": "Group"
+          },
+          "service": {
+            "type": "string",
+            "title": "Service"
+          },
+          "arm": {
+            "type": "string",
+            "enum": [
+              "plain",
+              "told",
+              "retrieved",
+              "repaired"
+            ],
+            "title": "Arm"
+          },
+          "repeat": {
+            "type": "integer",
+            "title": "Repeat"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "digest": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Digest"
+          },
+          "verdict": {
+            "$ref": "#/components/schemas/Verdict"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "prompt_tokens": {
+            "type": "integer",
+            "title": "Prompt Tokens"
+          },
+          "output_tokens": {
+            "type": "integer",
+            "title": "Output Tokens"
+          },
+          "model_seconds": {
+            "type": "number",
+            "title": "Model Seconds"
+          },
+          "check_seconds": {
+            "type": "number",
+            "title": "Check Seconds"
+          },
+          "cut_off": {
+            "type": "boolean",
+            "title": "Cut Off"
+          },
+          "answers": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Answers"
+          },
+          "refused": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refused"
+          },
+          "turns": {
+            "items": {
+              "$ref": "#/components/schemas/Turn"
+            },
+            "type": "array",
+            "title": "Turns",
+            "default": []
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "run",
+          "case",
+          "group",
+          "service",
+          "arm",
+          "repeat",
+          "model",
+          "digest",
+          "verdict",
+          "code",
+          "prompt_tokens",
+          "output_tokens",
+          "model_seconds",
+          "check_seconds",
+          "cut_off",
+          "answers"
+        ],
+        "title": "Attempt"
+      },
       "Baseline": {
         "properties": {
           "resources": {
@@ -1156,6 +1451,96 @@
           "link"
         ],
         "title": "Benchmark"
+      },
+      "BenchmarkRun": {
+        "properties": {
+          "request": {
+            "type": "string",
+            "title": "Request"
+          },
+          "attempt": {
+            "$ref": "#/components/schemas/Attempt"
+          },
+          "lacks": {
+            "items": {
+              "$ref": "#/components/schemas/Lack"
+            },
+            "type": "array",
+            "title": "Lacks",
+            "description": "What the request asked for and the plan does not show, in words"
+          },
+          "titles": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Titles",
+            "description": "The name of each control that is open"
+          }
+        },
+        "type": "object",
+        "required": [
+          "request",
+          "attempt",
+          "lacks",
+          "titles"
+        ],
+        "title": "BenchmarkRun"
+      },
+      "Brief": {
+        "properties": {
+          "run": {
+            "type": "string",
+            "title": "Run"
+          },
+          "case": {
+            "type": "string",
+            "title": "Case"
+          },
+          "arm": {
+            "type": "string",
+            "enum": [
+              "plain",
+              "told",
+              "retrieved",
+              "repaired"
+            ],
+            "title": "Arm"
+          },
+          "repeat": {
+            "type": "integer",
+            "title": "Repeat"
+          },
+          "passed": {
+            "type": "boolean",
+            "title": "Passed"
+          },
+          "valid": {
+            "type": "boolean",
+            "title": "Valid"
+          },
+          "open": {
+            "type": "integer",
+            "title": "Open"
+          },
+          "missing": {
+            "type": "integer",
+            "title": "Missing"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "run",
+          "case",
+          "arm",
+          "repeat",
+          "passed",
+          "valid",
+          "open",
+          "missing"
+        ],
+        "title": "Brief"
       },
       "Bucket": {
         "properties": {
@@ -1220,6 +1605,35 @@
           "purpose"
         ],
         "title": "Bucket"
+      },
+      "CaseView": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "group": {
+            "type": "string",
+            "title": "Group"
+          },
+          "service": {
+            "type": "string",
+            "title": "Service"
+          },
+          "request": {
+            "type": "string",
+            "title": "Request"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "group",
+          "service",
+          "request"
+        ],
+        "title": "CaseView"
       },
       "Check": {
         "properties": {
@@ -1627,6 +2041,56 @@
           "purpose"
         ],
         "title": "Database"
+      },
+      "Difference": {
+        "properties": {
+          "better": {
+            "type": "string",
+            "enum": [
+              "plain",
+              "told",
+              "retrieved",
+              "repaired"
+            ],
+            "title": "Better"
+          },
+          "than": {
+            "type": "string",
+            "enum": [
+              "plain",
+              "told",
+              "retrieved",
+              "repaired"
+            ],
+            "title": "Than"
+          },
+          "points": {
+            "$ref": "#/components/schemas/Span"
+          },
+          "cases_won": {
+            "type": "integer",
+            "title": "Cases Won"
+          },
+          "cases_lost": {
+            "type": "integer",
+            "title": "Cases Lost"
+          },
+          "cases_tied": {
+            "type": "integer",
+            "title": "Cases Tied"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "better",
+          "than",
+          "points",
+          "cases_won",
+          "cases_lost",
+          "cases_tied"
+        ],
+        "title": "Difference"
       },
       "Dot": {
         "properties": {
@@ -2180,6 +2644,41 @@
         ],
         "title": "Group"
       },
+      "GroupNumbers": {
+        "properties": {
+          "group": {
+            "type": "string",
+            "title": "Group"
+          },
+          "cases": {
+            "type": "integer",
+            "title": "Cases"
+          },
+          "arms": {
+            "items": {
+              "$ref": "#/components/schemas/ArmNumbers"
+            },
+            "type": "array",
+            "title": "Arms"
+          },
+          "differences": {
+            "items": {
+              "$ref": "#/components/schemas/Difference"
+            },
+            "type": "array",
+            "title": "Differences"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "group",
+          "cases",
+          "arms",
+          "differences"
+        ],
+        "title": "GroupNumbers"
+      },
       "Health": {
         "properties": {
           "database": {
@@ -2541,6 +3040,27 @@
         ],
         "title": "Key"
       },
+      "Lack": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "says": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Says"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "says"
+        ],
+        "title": "Lack"
+      },
       "LibraryControl": {
         "properties": {
           "slug": {
@@ -2883,6 +3403,30 @@
           "request"
         ],
         "title": "NewRun"
+      },
+      "OpenCheck": {
+        "properties": {
+          "number": {
+            "type": "string",
+            "title": "Number"
+          },
+          "control": {
+            "type": "string",
+            "title": "Control"
+          },
+          "resource": {
+            "type": "string",
+            "title": "Resource"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "number",
+          "control",
+          "resource"
+        ],
+        "title": "OpenCheck"
       },
       "Outside": {
         "properties": {
@@ -3296,6 +3840,146 @@
         ],
         "title": "Refusal"
       },
+      "Rejection": {
+        "properties": {
+          "rule": {
+            "type": "string",
+            "title": "Rule"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "rule",
+          "count"
+        ],
+        "title": "Rejection"
+      },
+      "Result": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "digest": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Digest"
+          },
+          "finished": {
+            "type": "string",
+            "title": "Finished"
+          },
+          "repeats": {
+            "type": "integer",
+            "title": "Repeats"
+          },
+          "options": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "number"
+                }
+              ]
+            },
+            "type": "object",
+            "title": "Options"
+          },
+          "library": {
+            "type": "string",
+            "title": "Library"
+          },
+          "prompts": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Prompts"
+          },
+          "machines": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Machines",
+            "description": "Which processors wrote the answers, and how many each"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source",
+            "description": "The commit with every question and answer, word for word"
+          },
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/GroupNumbers"
+            },
+            "type": "array",
+            "title": "Groups"
+          },
+          "repairs": {
+            "type": "integer",
+            "title": "Repairs"
+          },
+          "repairs_rejected": {
+            "items": {
+              "$ref": "#/components/schemas/Rejection"
+            },
+            "type": "array",
+            "title": "Repairs Rejected"
+          },
+          "cases": {
+            "items": {
+              "$ref": "#/components/schemas/CaseView"
+            },
+            "type": "array",
+            "title": "Cases"
+          },
+          "runs": {
+            "items": {
+              "$ref": "#/components/schemas/Brief"
+            },
+            "type": "array",
+            "title": "Runs"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "model",
+          "digest",
+          "finished",
+          "repeats",
+          "options",
+          "library",
+          "prompts",
+          "machines",
+          "source",
+          "groups",
+          "repairs",
+          "repairs_rejected",
+          "cases",
+          "runs"
+        ],
+        "title": "Result"
+      },
       "Revision": {
         "properties": {
           "intent": {
@@ -3633,6 +4317,30 @@
         ],
         "title": "SharedWith"
       },
+      "Span": {
+        "properties": {
+          "value": {
+            "type": "number",
+            "title": "Value"
+          },
+          "low": {
+            "type": "number",
+            "title": "Low"
+          },
+          "high": {
+            "type": "number",
+            "title": "High"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "value",
+          "low",
+          "high"
+        ],
+        "title": "Span"
+      },
       "StageFinished": {
         "properties": {
           "type": {
@@ -3865,6 +4573,89 @@
         ],
         "title": "Trail"
       },
+      "Turn": {
+        "properties": {
+          "number": {
+            "type": "integer",
+            "title": "Number"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "valid": {
+            "type": "boolean",
+            "title": "Valid"
+          },
+          "open": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Open"
+          },
+          "lost": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lost"
+          },
+          "problems": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Problems",
+            "default": []
+          },
+          "accepted": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accepted"
+          },
+          "rules": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Rules",
+            "default": []
+          },
+          "reasons": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Reasons",
+            "default": []
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "number",
+          "code",
+          "valid",
+          "open",
+          "lost"
+        ],
+        "title": "Turn"
+      },
       "Unchecked": {
         "properties": {
           "slug": {
@@ -3905,6 +4696,122 @@
           "why"
         ],
         "title": "Unchecked"
+      },
+      "UnmetNeed": {
+        "properties": {
+          "need": {
+            "type": "integer",
+            "title": "Need"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "unmet": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Unmet"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "need",
+          "kind",
+          "unmet"
+        ],
+        "title": "UnmetNeed"
+      },
+      "Verdict": {
+        "properties": {
+          "valid": {
+            "type": "boolean",
+            "title": "Valid"
+          },
+          "why": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "no_code",
+                  "not_allowed",
+                  "not_valid",
+                  "needs_lookup",
+                  "tool_fault"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Why"
+          },
+          "says": {
+            "type": "string",
+            "title": "Says",
+            "default": ""
+          },
+          "dots": {
+            "type": "integer",
+            "title": "Dots",
+            "default": 0
+          },
+          "open": {
+            "items": {
+              "$ref": "#/components/schemas/OpenCheck"
+            },
+            "type": "array",
+            "title": "Open",
+            "default": []
+          },
+          "missing": {
+            "items": {
+              "$ref": "#/components/schemas/UnmetNeed"
+            },
+            "type": "array",
+            "title": "Missing",
+            "default": []
+          },
+          "failed_requirements": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Failed Requirements",
+            "default": []
+          },
+          "resources": {
+            "type": "integer",
+            "title": "Resources",
+            "default": 0
+          },
+          "advice": {
+            "type": "integer",
+            "title": "Advice",
+            "default": 0
+          },
+          "holds_a_secret": {
+            "type": "boolean",
+            "title": "Holds A Secret",
+            "default": false
+          },
+          "stand_ins": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Stand Ins",
+            "default": []
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "valid"
+        ],
+        "title": "Verdict"
       },
       "Way": {
         "properties": {

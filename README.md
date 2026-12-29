@@ -40,7 +40,7 @@ You can also give it Terraform that you already have, under "Check your own Terr
 | What | Command |
 |---|---|
 | Start with recorded model answers, in seconds | `docker compose -f compose.yaml -f compose.recorded.yaml up --build` |
-| API and pipeline tests, in `apps/api` | `uv run pytest -m "not sandbox"`, and `uv run pytest -m sandbox` |
+| API and pipeline tests, in `apps/api` | `uv run pytest -m "not sandbox and not solutions"`, and `uv run pytest -m sandbox` |
 | Web checks and tests, in `apps/web` | `pnpm check`, `pnpm test` |
 | Browser journeys, in `apps/web`, with the recorded start | `pnpm journey` |
 

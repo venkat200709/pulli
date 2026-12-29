@@ -57,7 +57,7 @@ async def test_every_control_holds_and_opens_on_its_own_fixtures(
 ) -> None:
     paths = [path for path in FIXTURES if path.parent.parent.name.startswith(f"{service}-")]
     given = {path: distinct(path, library) for path in paths}
-    valid = await validate(docker, intent(), "\n".join(code for _, code in given.values()), quiet)
+    valid = await validate(docker, intent().region, "\n".join(code for _, code in given.values()), quiet)
     assert valid.plan is not None, valid.problems
     planned = [item["address"] for item in managed(valid.plan)]
     dots, expected = [], {}
@@ -112,7 +112,7 @@ async def test_the_patterns_close_every_dot_and_do_every_job(
     docker: DockerSandbox, library: Library, stack: str, benchmark: str
 ) -> None:
     spec = intent().model_copy(update={"resources": STACKS[stack]})
-    valid = await validate(docker, spec, library.patterns.stack(spec), quiet)
+    valid = await validate(docker, spec.region, library.patterns.stack(spec), quiet)
     assert valid.plan is not None, valid.problems
     dots = fixed(library, benchmark, spec)
     checked = await check(docker, library, benchmark, spec, dots, valid.code, valid.plan, quiet)
@@ -139,7 +139,7 @@ async def test_the_same_code_in_a_loop_gets_the_same_result(
 ) -> None:
     spec = intent().model_copy(update={"resources": STACKS[stack]})
     code = repeated(library.patterns.stack(spec), how, index)
-    valid = await validate(docker, spec, code, quiet)
+    valid = await validate(docker, spec.region, code, quiet)
     assert valid.plan is not None, valid.problems
     checked = await check(docker, library, V7, spec, (), valid.code, valid.plan, quiet)
     assert any(dot.resource.endswith(index) for dot in checked.newcomers)
@@ -155,7 +155,7 @@ async def test_the_same_code_in_a_loop_gets_the_same_result(
     ],
 )
 async def test_an_error_names_its_line(docker: DockerSandbox, code: str, summary: str, line: int) -> None:
-    result = await validate(docker, intent(), code, quiet)
+    result = await validate(docker, intent().region, code, quiet)
     assert result.plan is None
     assert (result.problems[0].summary, result.problems[0].line) == (summary, line)
 
@@ -166,7 +166,7 @@ async def test_steps_are_reported_as_they_finish_and_code_comes_back_formatted(d
     async def note(step: str, seconds: float) -> None:
         seen.append(step)
 
-    result = await validate(docker, intent(), SECURE.replace("  block_public_acls ", " block_public_acls"), note)
+    result = await validate(docker, intent().region, SECURE.replace("  block_public_acls ", " block_public_acls"), note)
     assert result.code == SECURE
     assert seen[:2] == ["fmt", "init"]
     assert set(seen) == {"fmt", "init", "validate", "plan", "show", "resolve"}

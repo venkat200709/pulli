@@ -21,7 +21,7 @@ class Checked(Frozen):
     buckets_from_outside: tuple[str, ...]
 
 
-def _merged(on_plan: Iterable[Finding], on_source: Iterable[Finding]) -> list[Finding]:
+def merged(on_plan: Iterable[Finding], on_source: Iterable[Finding]) -> list[Finding]:
     planned = list(on_plan)
     known = {key(item) for item in planned}
     return planned + [item for item in on_source if key(item) not in known]
@@ -38,7 +38,7 @@ def assess(
     tools: dict[str, str],
     baseline: Baseline | None = None,
 ) -> Checked:
-    findings = _merged(result["plan"] + result["opa"], result["source"])
+    findings = merged(result["plan"] + result["opa"], result["source"])
     evidence = result["plan"] + result["opa"]
     joining = newcomers(library, benchmark, plan, dots)
     return Checked(

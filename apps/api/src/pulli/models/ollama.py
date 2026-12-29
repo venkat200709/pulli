@@ -15,6 +15,16 @@ class Ollama:
         self.url = url
         self.model = model
 
+    def body(self, prompt: Prompt, options: dict[str, int | float]) -> dict[str, Any]:
+        body: dict[str, Any] = {
+            "model": self.model,
+            "system": prompt.system,
+            "prompt": prompt.user,
+            "truncate": False,
+            "options": options,
+        }
+        return {**body, "format": prompt.answer} if prompt.answer else body
+
     def _client(self) -> httpx.AsyncClient:
         return httpx.AsyncClient(base_url=self.url, timeout=httpx.Timeout(10, read=600), trust_env=False)
 
@@ -30,15 +40,7 @@ class Ollama:
         return ModelInfo(name=self.model, digest=digest, options=OPTIONS)
 
     async def stream(self, prompt: Prompt) -> AsyncIterator[str | Finished]:
-        body: dict[str, Any] = {
-            "model": self.model,
-            "system": prompt.system,
-            "prompt": prompt.user,
-            "truncate": False,
-            "options": OPTIONS,
-        }
-        if prompt.answer:
-            body["format"] = prompt.answer
+        body = self.body(prompt, OPTIONS)
         started, text = time.monotonic(), ""
         try:
             async with self._client() as client, client.stream("POST", "/api/generate", json=body) as response:

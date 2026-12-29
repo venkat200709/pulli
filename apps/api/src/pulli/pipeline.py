@@ -141,7 +141,7 @@ class Pipeline:
         item, intent = self.state.last, self.state.intent
         assert item.code is not None and intent is not None
         async with self._stage("validate", item.number):
-            result = await validate(self.tools.sandbox, intent, tidy(item.code), self._tool)
+            result = await validate(self.tools.sandbox, intent.region, tidy(item.code), self._tool)
             plan = await self.journal.keep(_packed(result.plan)) if result.plan else None
             await self._add(ev.CodeValidated(round=item.number, code=result.code, plan=plan, problems=result.problems))
 

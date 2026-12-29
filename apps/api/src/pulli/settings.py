@@ -13,6 +13,7 @@ class Settings(BaseSettings):
     database_url: str = "postgresql+psycopg://pulli:pulli@127.0.0.1:5432/pulli"
     controls_dir: Path = ROOT / "controls"
     kolam_dir: Path = ROOT / "packages/kolam"
+    results_dir: Path = ROOT / "benchmark/results"
     default_region: str = "us-east-1"
 
     model_host: Literal["ollama", "openai"] = "ollama"

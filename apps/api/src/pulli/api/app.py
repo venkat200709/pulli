@@ -12,6 +12,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, StringConstraints
 
 from pulli import events as ev
+from pulli.api.benchmarks import results
 from pulli.api.guard import guard, refused
 from pulli.api.reading import here, listing, reading, shared
 from pulli.api.site import Refusal, RunId, Services, Site, conflict, state_of
@@ -276,6 +277,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return Created(id=run)
 
     app.include_router(listing)
+    app.include_router(results)
     app.include_router(reading(here, "/api/runs/{run}"))
     app.include_router(reading(shared, "/api/shared/{token}", "shared_"))
     return app

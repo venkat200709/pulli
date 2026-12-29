@@ -9,6 +9,7 @@ from pydantic import BaseModel
 from pulli import assembly
 from pulli.api.guard import Limit
 from pulli.api.hub import Hub
+from pulli.benchmark.results import Results
 from pulli.library import Library
 from pulli.models.base import Model
 from pulli.queue import queue
@@ -31,6 +32,7 @@ class Services:
         self.jobs: App = queue(settings.psycopg_url)
         self.hub = Hub(settings.psycopg_url)
         self.library = Library(settings.controls_dir)
+        self.results = Results(settings.results_dir)
         self.model: Model = assembly.model(settings)
         self.limit = Limit(settings.runs_per_minute)
 

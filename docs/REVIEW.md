@@ -2,6 +2,38 @@
 
 Weaknesses found by using Pulli as its three users: an engineer, a review panel and a recruiter. Worst first. Each entry says what was seen, not what was expected.
 
+## Phase 2, 29 December 2026
+
+Pulli ran on requests that the model had not seen, and its Terraform was read line by line.
+
+### Found and fixed
+
+| # | What was wrong | How it was seen | What changed |
+|---|---|---|---|
+| 1 | A group got rights on a bucket name that does not exist. Every check held, and the group could have read nothing | A real run: a bucket for sales reports and a group that reads it | Rights must point at a bucket of the stack or at one the request names, and also at its key. The model sees the right address in its example |
+| 2 | For a server with a database, the model wrote the server and forgot its firewall, its role and most of the network. Two repairs did not bring them back | The first real run beyond storage | The model gets one whole tested file for each part and returns it whole. A network that nobody asked for comes from Pulli |
+| 3 | The model changed finished files: it let in an invented account, and wrote a key policy open to everyone | Real runs for logs, invoices and contracts. The checks caught all of them | It sees the numbers of the controls and not their texts, which read like orders |
+| 4 | Two servers that "share a folder" got no folder, and nothing said so | A real run | More words count, and the page names whatever was left out |
+| 5 | A bucket that the request only mentions was built again | A real run: a role for an existing bucket | A bucket that belongs to somebody already is not built. The page says that it is not part of the stack |
+| 6 | A private server could still be reached through a second network card, an extra firewall or a default public address | Reading the check against the ways into a server | Each of them now opens the line, with tests |
+| 7 | A condition that matches everybody counted as a limit, and a role could be used by every GitHub user | Writing policies as an attacker would | Wildcards and variables no longer count, and an open sign-in provider is a stranger |
+| 8 | Any comment in Terraform was refused as a hidden block, since phase 1 | A property test with ordinary comments | Comments are allowed. Orders to a checker are still refused |
+| 9 | A script or a failed test that had drawn a seal never returned. The worker was not affected: it stops in under a second | A small script that did not return, and then timing the worker | The drawing engine is closed when the process ends, with a test |
+| 10 | Code that needs too much memory looked like a fault in Docker | A plan with a very large count | The run names the cause, and the model gets it as a problem to fix |
+| 11 | A setting that the stack has, encryption, was listed as left out, and a closed line said that nothing was missing beside a list of what was left out | Looking at the screenshots of a finished run | Words that belong to a part do not count, and the sentence points at the list |
+
+### Still open
+
+| # | Weakness | Plan |
+|---|---|---|
+| 1 | A server gets no rights on a bucket in the same stack. The page says so, but many requests need it | Phase 3 |
+| 2 | Nobody has reviewed the control mappings. The page says so beside each check | Venkatesan and Neethivendhan |
+| 3 | Every server in a stack may reach every database and folder in it | Phase 3, as a fact that can be changed |
+| 4 | When a request asks for something that a control forbids, such as AES256 instead of a managed key, the repair undoes it. The page shows the open check and its repair, but does not say that the request was overruled | Phase 3 |
+| 5 | A stack of five parts takes nine minutes on a computer without a graphics card | Phase 4 measures it, also with a hosted model |
+| 6 | The start-up script of a server is not read | Phase 7, with the threat model |
+| 7 | Terraform, its providers and Conftest are built with an older Go that has known holes. No newer releases exist yet. The sandbox has no network | Take new releases when they come |
+
 ## Phase 1, 29 December 2026
 
 ### Found and fixed
@@ -26,10 +58,10 @@ Weaknesses found by using Pulli as its three users: an engineer, a review panel 
 | # | Weakness | Plan |
 |---|---|---|
 | 1 | Nobody has reviewed the control mappings. The page says so beside each check | Venkatesan and Neethivendhan |
-| 2 | With benchmark v5.0.0 no control covers public principals, so an open key policy shows up only as advice | Phase 2 |
-| 3 | A request that names who may read the files, such as another account, is not tracked as a requirement | Phase 2 |
-| 4 | A bucket that receives S3 access logs cannot use a KMS key as its default, and Pulli does not ask about that | Phase 2 |
-| 5 | A fault in our own tools during validation is reported as a fault in the code | Phase 2 |
+| 2 | With benchmark v5.0.0 no control covers public principals, so an open key policy shows up only as advice | Fixed in phase 2 |
+| 3 | A request that names who may read the files, such as another account, is not tracked as a requirement | Fixed in phase 2 |
+| 4 | A bucket that receives S3 access logs cannot use a KMS key as its default, and Pulli does not ask about that | Fixed in phase 2 |
+| 5 | A fault in our own tools during validation is reported as a fault in the code | Fixed in phase 2 |
 | 6 | Terraform, its providers and Conftest are built with an older Go that has known holes. No newer releases exist yet. The sandbox has no network | Take new releases when they come |
-| 7 | A bucket can use a key from outside the stack. Pulli cannot read the policy of that key, and does not say so | Phase 2 |
+| 7 | A bucket can use a key from outside the stack. Pulli cannot read the policy of that key, and does not say so | Fixed in phase 2 |
 | 8 | The grain on the line is an SVG filter, not the WebGL layer from the spec | Phase 8, with the landing page |

@@ -2,7 +2,7 @@
 
 `PULLI_SPEC.md` in this repository is the current spec. The project instructions hold an older copy. Where they differ, follow this repository.
 
-Phases 0 and 1 are done. Phase 0 results are in `docs/decisions/0002-phase-0-results.md`. Phase 1 is one thin slice for S3: request, code, checks, repair and proof, in the Studio. Its weaknesses are in `docs/REVIEW.md`. Phase 2 is next.
+Phases 0, 1 and 2 are done. Phase 0 results are in `docs/decisions/0002-phase-0-results.md`. Phase 1 is one thin slice for S3: request, code, checks, repair and proof, in the Studio. Phase 2 sorts every CIS control, checks 32 of them, builds ten kinds of resources, and catches the hostile cases in `docs/decisions/0010-hostile-input.md`. The weaknesses of both are in `docs/REVIEW.md`. Phase 3, the full Studio, is next.
 
 ## Phase commits
 
@@ -11,7 +11,8 @@ Tags cannot be pushed from the workspace, because GitHub access here refuses the
 | Phase | Commit on `main` |
 |---|---|
 | 0 | `52cb057f2581ce11d1fb0cad6b0397a1fbdc1e84` |
-| 1 | The merge of pull request 10 |
+| 1 | `06abd4926959bdfb45bddca98999dd974d2874b7` |
+| 2 | The merge of pull request 12 |
 
 ## What the workspace can run
 
@@ -26,7 +27,7 @@ Checked on 29 December 2026 in the project workspace: 4 cores, 15 GB of memory.
 | Docker Compose 5.8.1 | Starts all of Pulli with images from `scripts/build-images.sh`. A plain `docker compose build` fails here, because downloads need the workspace proxy |
 | Terraform 1.17.3, AWS provider 6.75.0, Checkov 3.4.20, Conftest 0.71.1 | Work inside the sandbox image |
 | AWS Emulator 1.0.1425 | Works, built from the AWS package |
-| Ollama 0.40.26 with `qwen2.5-coder:7b` | Works in its official container, about 5.5 tokens a second |
+| Ollama 0.40.26 with `qwen2.5-coder:7b` | Works in its official container, 3 to 6 tokens a second. Nothing else may run beside it: with the sandbox tests next to it, it wrote less than one token a second |
 | Provider releases, GitHub API | Blocked here, works in GitHub Actions |
 | Workflow artifacts | Blocked here. Print results to the job log |
 | GitHub container registry | Blocked here. Docker Hub works |
@@ -47,13 +48,13 @@ A new workspace starts empty: start `dockerd`, then run `scripts/build-images.sh
 | `pnpm types`, in `apps/web` | Writes the API types again after `uv run python -m pulli.api.export openapi.json` in `apps/api` |
 | `uv run pytest -m "not sandbox"`, in `apps/api` | Tests without Docker. They need Postgres on port 55432, password `pulli` |
 | `uv run pytest -m sandbox`, in `apps/api` | Tests with the real tools in the sandbox |
-| `uv run python -m tests.recorded.again http://127.0.0.1:11434`, in `apps/api` | Runs every recorded request again, asks the model only where a prompt changed, and removes answers nobody uses. About 20 minutes for all |
+| `uv run python -m tests.recorded.again http://127.0.0.1:11434`, in `apps/api` | Runs every recorded request again, asks the model only where a prompt changed, and removes answers nobody uses. About 35 minutes for all, with nothing else running. Asks the model for a second and third answer only when a repair is needed |
 | `scripts/scan.sh` | Lists what the images contain and looks for known holes |
 | `scripts/sandbox.sh check <folder>` | Plans and checks one stack, prints JSON |
 
 ## Next
 
-1. Phase 2: the full control library, the repair rule and the hostile tests. Start with a plan in `docs/decisions/`, and take in the open points of `docs/REVIEW.md` that name phase 2.
+1. Phase 3: the full Studio, with rounds, replay, map, runs, controls, pasted `.tf` files, phone layout and both themes. Start with a plan in `docs/decisions/`, and take in the open points of `docs/REVIEW.md` that name phase 3. Submitted files need their own hostile cases.
 2. Phase 4 runs the benchmark in a separate public repository, approved by Venkatesan on 29 December 2026. It holds only the prompts, the runner and the results. Create it private when phase 4 starts, then ask Venkatesan to switch it to public. The approval does not cover `pulli` itself or the public test repository for the gate in phase 6.
 
 ## Open items

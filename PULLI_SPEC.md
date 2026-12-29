@@ -1,6 +1,6 @@
 # Build Pulli
 
-This is the full specification. In the first session, save it as `PULLI_SPEC.md` in the repo root, the attached image as `docs/pulli-look.png`, and the attached generator `kolam.js` (or `kolam.txt`) as `packages/kolam/kolam.js`. If either attachment is missing, ask me for it. Re-read this spec at the start of every phase. Where it and your usual habits disagree, follow the spec.
+This is the full specification. The copy in the repository, `PULLI_SPEC.md`, is always the current one. The Claude project instructions hold an older copy: where the two differ, follow the repository. The approved image is `docs/pulli-look.png` and the generator is `packages/kolam/kolam.js`. Re-read this spec at the start of every phase. Where it and your usual habits disagree, follow the spec.
 
 The repository is `venkat200709/pulli`. It is private and already connected.
 
@@ -23,7 +23,13 @@ Work to the standard of a principal engineer whose customers will audit this cod
 
 "Pulli" (புள்ளி) is Tamil for dot. A sikku kolam starts as a grid of dots; one line then loops around every dot and closes on itself. It is drawn on the doorstep, the threshold of the house.
 
-Pulli works the same way. Each check that applies to a stack is a dot. A check that holds earns its piece of the line. A failing check leaves a gap. When all of them hold, the line closes and the stack may pass the gate. If the world changes later and a check stops holding, the line opens again.
+Pulli works the same way. Each dot is one CIS control on one resource, for example "Block Public Access on the orders bucket". A dot that holds earns its piece of the line. A failing one leaves a gap. When all of them hold, the line closes and the stack may pass the gate. If the world changes later and one stops holding, the line opens again.
+
+Where this spec talks about a check in the interface, it means one of these dots. The rules for them:
+- A dot holds only when every tool check mapped to that control holds on that resource.
+- Fix the set of dots from the `IntentSpec` before code generation starts, so the drawing does not change during a round.
+- If a repair adds a resource, its dots join at the start of the next round, never mid-round. Say why they appeared, and count them at the gate.
+- Tool checks with no CIS control behind them, such as enhanced monitoring, appear separately as advice. They never become dots and never block the gate. The approved image was drawn before this rule, so its count of 24 is not a target.
 
 This drawing is the live progress view, the status, the report seal, the pull request image and the app icon. Spend the design effort there and keep everything around it quiet.
 
@@ -33,22 +39,22 @@ Credit the practice on the About page: kolam is a living art, drawn mostly by wo
 
 ## 3. Where you are working
 
-You are working in chats inside a Claude project. Check what the workspace can do before you plan, and record it in `docs/STATUS.md`. When last checked, it had Python, Node, Postgres 16, Chrome and Playwright, and could reach PyPI and npm. It had no running Docker, no Terraform and no Ollama, and their download sites were blocked.
+You are working in chats inside a Claude project. Check what the workspace can do before you plan, and keep the current answer in `docs/STATUS.md`.
 
 Prove each kind of work where it can really run:
 
 | Work | Where |
 |---|---|
-| Web app, API, database, Checkov, unit tests, screenshots | This workspace |
-| Terraform plans, OPA, containers, the emulator, full end-to-end tests | GitHub Actions |
-| Local model runs, the benchmark, the final look on a real screen | My laptop, through one script you write, with results committed to the repo |
+| Everything that can run here: app, API, database, Checkov, Terraform, containers, the emulator, screenshots, local model runs | This workspace |
+| The same container work again, from a clean machine, and anything this workspace cannot reach | GitHub Actions |
 
-- My laptop runs Windows. Every command you give me must work in Command Prompt, with Docker Desktop and Ollama installed.
-- If tools for my computer are connected, you may use them for the last row. Ask for the folder first.
+- Do not plan any step that needs my laptop. Run the model in this workspace. If a download site is blocked, first look for an official source that is already allowed. If there is none, give me one complete list of sites to allow, once, with the exact place to add them.
+- In phase 0, measure the model's real speed here and work out how long the full benchmark would take. If it is too slow, propose the best free way to run it before phase 4.
+- I may run Pulli on my own Windows laptop later, so the finished product must start there with one command.
 - Never report something as working unless it ran in one of these places. Say which one.
-- GitHub is the source of truth, because each chat has its own workspace. Start every session by cloning. End it by pushing a feature branch and opening a pull request for us to review.
+- GitHub is the source of truth, because each chat has its own workspace. Start every session by cloning. End it with all work merged into `main` and nothing left only in the workspace.
 - The free GitHub plan has a limited number of Actions minutes for private repositories. Cache well, run only the jobs a change needs, and tell me if we are using them quickly.
-- End every session by updating `docs/STATUS.md`: what works, what was proven and where, what is next, and the exact commands for anything I must run.
+- End every session by updating `docs/STATUS.md`: what works, what was proven and where, and what is next.
 - If GitHub is not connected, stop and ask me to connect it.
 
 ## 4. The pipeline
@@ -67,7 +73,7 @@ Every stage is a typed function with its own tests, and every stage writes event
 ### The repair rule
 Accept a repair only if all three are true:
 - It validates.
-- No check that held now fails.
+- No tool check that held now fails. This includes advice that has no CIS control behind it.
 - Every resource required by the `IntentSpec` still exists and still does its job.
 
 Otherwise discard it and record why. The third condition matters because the easiest way for a model to pass a check is to delete the resource or suppress the check. Show rejected repairs in the interface, for example: "Round 2 rejected: it deleted the log bucket".
@@ -122,14 +128,14 @@ Deploy an accepted stack to a local AWS emulator and watch it for drift, meaning
 
 Your training data may be out of date. Check current documentation before using a library or tool, and record the versions you pin.
 
-- **CIS AWS Foundations Benchmark:** v7.0.0 is current. Our college proposal names v5.0.0. Treat the benchmark as versioned data and support both, with v7.0.0 as default. Control numbers change between versions, so key our records by our own stable slug.
-- **Control text is licensed.** Never commit the CIS PDF or its wording. Store the control number, our own summary and a link. I will keep the PDF in a git-ignored `private/` folder.
-- **Checkov does not give you the CIS mapping.** Its `benchmarks` field came back empty in our test of 3.4.20. Build and own `controls/mapping.yaml`. Cross-check it against AWS Security Hub's published v5.0.0 list and Prowler's open-source v7.0.0 mapping. Every entry needs one failing and one passing Terraform fixture that run in CI, and a `reviewed_by` field that one of us fills in.
+- **CIS AWS Foundations Benchmark:** v7.1.0 is current, checked on 29 December 2026. Our college proposal names v5.0.0. Treat the benchmark as versioned data and support both, with v7.1.0 as default. Control numbers change between versions, so key our records by our own stable slug.
+- **Control text is licensed.** Never commit the CIS PDF or its wording. Store the control number, our own summary and a link. Work from the public Security Hub and Prowler lists, so I do not have to download anything. If the PDF is ever used, it stays in the git-ignored `private/` folder.
+- **Checkov does not give you the CIS mapping.** Its `benchmarks` field came back empty in our test of 3.4.20. Build and own `controls/mapping.yaml`. Cross-check it against AWS Security Hub's published v5.0.0 list and Prowler's open-source v7.1.0 mapping. Every entry needs one failing and one passing Terraform fixture that run in CI, a `proposed_by` field, and a `reviewed_by` field. You fill in `proposed_by`. Only Venkatesan or Neethivendhan may be named in `reviewed_by`, and only after they have really reviewed it. Leave it empty until then. An empty field does not block the build, but the Controls screen shows "Not yet reviewed by a person".
 - **`checkov:skip` comments hide failures.** We confirmed this. That is why stage 4 rejects them.
 - **Offline plan:** use dummy credentials with the AWS provider's `skip_*` settings. Where a stack needs data sources, use `terraform test` with `mock_provider "aws" {}`. Prove this in phase 0.
 - **Terraform's licence is not a standard open-source one.** Check its terms for a hosted service. Keep the binary behind an adapter so OpenTofu can replace it.
 - **Ollama can silently cut long prompts.** Set `num_ctx` explicitly and fail loudly if a prompt will not fit.
-- **The core path must run on a 16 GB laptop with Docker and no paid account.** Check my laptop's real memory in phase 0 and tell me if it is too small.
+- **The core path must run on a 16 GB laptop with Docker and no paid account.** Measure the memory it really uses.
 
 ### Keys and environment
 - The core path needs no keys. Features that need one stay hidden until it is set.
@@ -156,6 +162,7 @@ Your training data may be out of date. Check current documentation before using 
 
 **Gate**
 - A GitHub Action that checks Terraform in a pull request, comments with the seal and the open checks, uploads SARIF, and blocks the merge while the line is open.
+- The free GitHub plan cannot block merges or accept SARIF uploads on a private repository. Save SARIF as a build file until Pulli is public, and prove merge blocking in a public test repository.
 - Treat pull request code as hostile: use `pull_request`, never `pull_request_target`, and expose no secrets.
 
 **Workspace:** members and roles, exceptions waiting for approval, the audit log, connected repositories, one outgoing webhook for notifications, and data export and deletion.
@@ -236,7 +243,8 @@ Build these into the work from phase 1. Do not leave them for the end.
 
 **Process**
 - Short branches, small pull requests with a template, Conventional Commits, semantic versions, a changelog and tagged releases.
-- We review and merge; you never merge your own work. Give us the exact branch protection settings, and say which need a paid or student GitHub plan while the repository is private.
+- You open, review and merge your own pull requests. Merge only when every CI job passes and you have re-read the full diff as a strict reviewer and fixed what you found. Never merge red, skip a test or weaken one to get it through.
+- Tag `main` at the end of each phase, so any phase can be restored.
 - A one-page product brief, an architecture page with diagrams, decision records and generated API documentation. A new developer goes from clone to running in 15 minutes.
 
 **Access and audit**
@@ -286,13 +294,13 @@ Build these into the work from phase 1. Do not leave them for the end.
 
 Finish each phase before starting the next. A smaller finished product beats a larger broken one. Phases 0 to 5 are the course submission. Phases 6 to 8 turn it into a portfolio product. If time runs short, stop at the end of a phase, never in the middle.
 
-0. **Prove the risky parts.** An offline plan inside the sandbox, one Checkov result mapped to a CIS control, the kolam on screen, each live feed fetched once, one S3 bucket deployed to the emulator and its drift detected and re-checked, and five real prompts through the model on my laptop. *Done when* a decision record states what worked, where, and with what timings.
+0. **Prove the risky parts.** An offline plan inside the sandbox, one Checkov result mapped to a CIS control, the kolam on screen, each live feed fetched once, one S3 bucket deployed to the emulator and its drift detected and re-checked, and five real prompts through the model in this workspace. Count how many dots an S3-only stack and a full stack really get. *Done when* a decision record states what worked, where, and with what timings.
 1. **One thin slice.** S3 only, all eight stages, in the real Studio design, with CI, scanning, tracing and the event log in place. *Done when* a new user goes from request to closed line without help.
 2. **Full control library, repair rule and hostile tests.** *Done when* every mapped check has both fixtures passing and every hostile case is caught.
 3. **Full Studio.** Rounds, replay, map, runs, controls, phone layout, both themes. *Done when* the section 12 bars are met and measured.
 4. **Benchmark.** *Done when* all four arms have run and the page shows real results.
 5. **Live.** Signals, re-checking and watch. *Done when* a real feed item appears by itself, a version change re-checks saved stacks, and making a bucket public opens the line within 30 seconds.
-6. **Gate, CLI, MCP and exports.** *Done when* a real pull request in a test repository is blocked, repaired and merged.
+6. **Gate, CLI, MCP and exports.** Ask me before creating the public test repository. *Done when* a real pull request there is blocked, repaired and merged.
 7. **Production readiness.** The rest of section 11. *Done when* the role tests, restore test, load test and rollback have all been run and recorded.
 8. **Landing page, public demo and documentation.** The demo plays recorded real runs, labelled as recorded, and allows a limited number of live ones. *Done when* a stranger understands the product within a minute, and a fresh clone starts with one command.
 
@@ -305,9 +313,26 @@ At the end of every phase, before you call it done:
 3. Fix them, then review again from the start. Stop when a complete pass finds nothing you would raise.
 4. Do one last pass looking only for things to remove.
 
-Then report briefly: what works, where it was proven, what you measured and how, and what is still weak.
+Then report in at most ten lines: what works, where it was proven, what you measured and how, and what is still weak. Do not wait for an answer. Start the next phase.
 
-Make ordinary decisions yourself and record the important ones. You may push feature branches to our private repository. Ask first before spending money, deploying publicly, making the repository public, deleting data, or changing a decision in this spec. If something here turns out to be wrong or impossible, say so with evidence and propose the closest alternative.
+### Who does what
+You do all the work: planning, code, tests, reviews, merges, fixes and documentation. Never hand me a task that you can do yourself. Do not ask me to approve plans, review code or run commands.
+
+Make decisions yourself and record the important ones in `docs/decisions/`. If something in this spec turns out to be wrong or impossible, choose the closest alternative that keeps its intent, update the spec in the same pull request, and mention it in the phase report.
+
+Stop and ask me only for:
+- Spending money or using a paid plan.
+- Signing in, creating an account, or adding a key. I do those myself, and never in chat.
+- Allowing a blocked website.
+- Creating any public repository, deploying publicly, or making this one public.
+- Deleting data that git cannot restore.
+- Dropping a phase, or a feature named in this spec.
+
+When you need one of these, ask in one short message with the exact clicks, and keep working on everything that does not depend on it.
+
+When a chat is getting long, finish the current piece, merge it, update `docs/STATUS.md`, and tell me to open a new chat in this project and send `continue`.
+
+Before the course review, write `docs/VIVA.md`: the 25 questions a panel is most likely to ask, with answers in plain English that point to our real code and results.
 
 ## 15. Final reminder
 
@@ -322,6 +347,4 @@ Then give me the steps: repository Settings > General > Danger Zone > Change vis
 
 ## 16. Start
 
-If `docs/STATUS.md` does not exist in the repository, start with phase 0. Reply first with what this workspace can and cannot run, your plan for the phase, and anything in this spec you think is a mistake. Wait for my yes before building.
-
-If it exists, read it and continue from there.
+Read `docs/STATUS.md` and continue from there, without waiting for approval.

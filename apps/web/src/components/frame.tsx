@@ -14,6 +14,7 @@ const places = [
   { href: "/", name: "New request" },
   { href: "/runs", name: "Runs" },
   { href: "/controls", name: "Controls" },
+  { href: "/benchmarks", name: "Benchmarks" },
 ];
 
 function Menu() {
@@ -38,12 +39,15 @@ function Menu() {
     setOpen(true);
   };
   return (
-    <nav aria-label="Main" className="flex grow items-center justify-end gap-5 text-small sm:gap-7">
+    <nav
+      aria-label="Main"
+      className="flex grow items-center justify-end gap-3.5 text-small max-sm:dense sm:gap-7"
+    >
       {places.map(({ href, name }) => (
         <Link
           key={href}
           href={href}
-          aria-current={here === href ? "page" : undefined}
+          aria-current={here === href || (href !== "/" && here.startsWith(`${href}/`)) ? "page" : undefined}
           className={`${textual} aria-[current]:font-semibold ${href === "/" ? "max-sm:hidden" : ""}`}
         >
           {name}
@@ -81,7 +85,7 @@ export function Frame({ children, strip, border, name = "Checks", closing, share
   return (
     <div className="flex min-h-dvh flex-col wide:grid wide:grid-cols-[minmax(0,65fr)_minmax(0,35fr)]">
       <div className="flex min-w-0 grow flex-col">
-        <header className="flex items-center justify-between gap-6 px-5 pt-8 pb-8 sm:px-8 wide:px-14 wide:pt-7 wide:pb-12">
+        <header className="flex items-center justify-between gap-4 px-5 pt-8 sm:gap-6 pb-8 sm:px-8 wide:px-14 wide:pt-7 wide:pb-12">
           {shared ? (
             <>
               <Mark />

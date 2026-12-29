@@ -225,7 +225,7 @@ async def test_the_site_shows_every_run_and_says_when_there_is_none(tmp_path: Pa
         assert [item["run"] for item in listed["runs"]] == [f"a-1-{arm}" for arm in ARMS]
         run = (await site.get("/api/benchmarks/fake/a-1-plain")).json()
         assert run["request"] == "A bucket"
-        assert run["lacks"] == [{"kind": "aws_s3_bucket", "says": ["does not keep old versions"]}]
+        assert run["lacks"] == [{"need": 0, "kind": "aws_s3_bucket", "says": ["does not keep old versions"]}]
         assert (await site.get("/api/benchmarks/fake/..%2Fsecret")).status_code in {404, 422}
 
 

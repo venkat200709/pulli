@@ -36,6 +36,7 @@ function Search({ onClose }: { onClose: () => void }) {
         go("Check your own Terraform", "/check"),
         go("Runs", "/runs"),
         go("Controls", "/controls"),
+        go("Benchmarks", "/benchmarks"),
         { name: theme.name, run: theme.change },
       ],
     },

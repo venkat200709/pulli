@@ -12,6 +12,7 @@ Name = Annotated[str, Path(pattern=r"^[a-z0-9][a-z0-9.-]{0,60}$")]
 
 
 class Lack(BaseModel):
+    need: int
     kind: str
     says: list[str]
 
@@ -42,6 +43,9 @@ async def benchmark_run(name: Name, run: Name, given: Site) -> BenchmarkRun:
     return BenchmarkRun(
         request=next(case.request for case in given.results.found[name].cases if case.id == record.case),
         attempt=record,
-        lacks=[Lack(kind=item.kind, says=[SAID[name] for name in item.unmet]) for item in record.verdict.missing],
+        lacks=[
+            Lack(need=item.need, kind=item.kind, says=[SAID[name] for name in item.unmet])
+            for item in record.verdict.missing
+        ],
         titles={item.control: controls[item.control].title for item in record.verdict.open if item.control in controls},
     )

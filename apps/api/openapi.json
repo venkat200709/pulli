@@ -3042,6 +3042,10 @@
       },
       "Lack": {
         "properties": {
+          "need": {
+            "type": "integer",
+            "title": "Need"
+          },
           "kind": {
             "type": "string",
             "title": "Kind"
@@ -3056,6 +3060,7 @@
         },
         "type": "object",
         "required": [
+          "need",
           "kind",
           "says"
         ],

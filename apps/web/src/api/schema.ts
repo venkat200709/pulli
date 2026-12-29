@@ -1056,6 +1056,8 @@ export interface components {
         };
         /** Lack */
         Lack: {
+            /** Need */
+            need: number;
             /** Kind */
             kind: string;
             /** Says */

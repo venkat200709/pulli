@@ -20,6 +20,12 @@ export type RunList = Schemas["RunList"];
 export type Library = Schemas["LibraryView"];
 export type Health = Schemas["Health"];
 export type Refusal = Schemas["Refusal"];
+export type Result = Schemas["Result"];
+export type GroupNumbers = Schemas["GroupNumbers"];
+export type ArmNumbers = Schemas["ArmNumbers"];
+export type Brief = Schemas["Brief"];
+export type BenchmarkRun = Schemas["BenchmarkRun"];
+export type Turn = Schemas["Turn"];
 
 export class Refused extends Error {
   constructor(readonly refusal: Refusal) {

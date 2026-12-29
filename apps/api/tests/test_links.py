@@ -1,3 +1,4 @@
+import re
 from typing import Any
 
 import pytest
@@ -35,6 +36,18 @@ def test_counted_resources_are_told_apart() -> None:
         plan(*buckets, policy), {**{name: {} for name in names}, "aws_s3_bucket_policy.p": {"bucket": ids[1]}}
     )
     assert links(built) == {"aws_s3_bucket_policy.p": {"bucket": ["aws_s3_bucket.b[1]"]}}
+
+
+def test_a_drawn_name_is_one_that_every_service_takes() -> None:
+    pet = planned("random_pet.suffix", {"length": 2}, {"id": True}, {})
+    text = planned("random_string.suffix", {"length": 8}, {"id": True, "result": True}, {})
+    zones = planned("random_shuffle.z", {"input": ["a", "b", "c"], "result_count": 2}, {"id": True, "result": True}, {})
+    port = planned("random_integer.port", {"min": 8000, "max": 9000}, {"id": True, "result": True}, {})
+    found = stand_ins(plan(pet, text, zones, port), "us-east-1")
+    assert re.fullmatch(r"[a-z][a-z0-9]{7}", found["random_pet.suffix"]["id"])
+    assert found["random_string.suffix"]["result"] != found["random_pet.suffix"]["id"]
+    assert found["random_shuffle.z"] == {"result": ["a", "b"]}
+    assert found["random_integer.port"] == {"result": 8000}
 
 
 def test_a_made_up_value_never_becomes_evidence() -> None:

@@ -46,6 +46,11 @@ def test_what_was_said_is_not_an_assumption() -> None:
     )
 
 
+@pytest.mark.parametrize("words", ["customer invoices", "patient scans", "payroll exports"])
+def test_private_matters_are_confidential_even_when_the_model_misses_it(words: str) -> None:
+    assert spec(f"A bucket for {words}", sensitivity="internal").sensitivity == "confidential"
+
+
 def test_a_job_the_request_never_mentions_is_dropped() -> None:
     found = spec("A bucket for app logs", bucket={"keeps_old_versions": True, "deletes_after_days": 30})
     assert (found.resources[0].keeps_versions, found.resources[0].expires_after_days) == (False, None)

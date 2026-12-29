@@ -55,6 +55,8 @@ class DockerSandbox:
                 "--name",
                 name,
                 *LIMITS,
+                "--env",
+                f"PULLI_SECONDS={self.seconds + 5}",
                 self.image,
                 mode,
                 stdin=pipe,

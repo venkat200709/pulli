@@ -2,6 +2,7 @@ import json
 import os
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import time
@@ -359,6 +360,7 @@ STAGES = {"check": check, "validate": validate, "judge": judge, "deploy": deploy
 
 
 def main(mode):
+    signal.alarm(int(os.environ.get("PULLI_SECONDS", "300")))
     os.environ.setdefault("AWS_REGION", "us-east-1")
     log = Log()
     started = time.monotonic()

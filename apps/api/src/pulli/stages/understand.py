@@ -37,7 +37,13 @@ OTHER_SERVICES = {
     "an audit trail": "cloudtrail|audit trail|api calls?",
 }
 VERSIONS = r"version|history|undo|previous|restor|recover|roll ?back|overwrit"
+PRIVATE_MATTERS = (
+    "invoices?|payments?|payroll|salar(?:y|ies)|tax|bank|financ|medical|patients?|health|passports?|identity|"
+    "personal|legal|contracts?|confidential|sensitive"
+)
 PERIOD = r"\b(?:day|week|month|year)s?\b"
+CONFIDENTIAL_BECAUSE = "The files sound like personal or business records."
+INTERNAL_BECAUSE = "Nothing in the request sounds personal or financial."
 EXPOSURE = Question(
     id="exposure",
     text="Should people on the internet be able to read these files without signing in?",
@@ -136,19 +142,16 @@ def interpret(request: str, reading: Reading, default_region: str) -> IntentRead
     region = region_in(request)
     if region is None:
         assumed.insert(0, Assumption(field="region", because="You did not name a region."))
+    confidential = reading.sensitivity == "confidential" or _says(request, PRIVATE_MATTERS)
     if not _says(request, "confidential|sensitive"):
-        because = (
-            "The files sound like personal or business records."
-            if reading.sensitivity == "confidential"
-            else ("Nothing in the request sounds personal or financial.")
-        )
+        because = CONFIDENTIAL_BECAUSE if confidential else INTERNAL_BECAUSE
         assumed.insert(1 if region is None else 0, Assumption(field="sensitivity", because=because))
     if reading.readers == "not_said":
         assumed.append(Assumption(field="exposure", because="You did not say who reads the files."))
     intent = IntentSpec(
         title=_slug(reading.stack_name, "-", 40) or "storage",
         resources=resources,
-        sensitivity=Sensitivity(reading.sensitivity),
+        sensitivity=Sensitivity.CONFIDENTIAL if confidential else Sensitivity.INTERNAL,
         region=region or default_region,
         assumptions=tuple(assumed),
     )

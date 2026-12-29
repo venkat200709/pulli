@@ -1,6 +1,5 @@
 import hashlib
 import secrets
-from collections.abc import Sequence
 from datetime import datetime
 from typing import Any, ClassVar
 
@@ -74,6 +73,10 @@ class BlobRow(Base):
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
 
 
+class OutOfDate(Exception):
+    pass
+
+
 def new_id() -> str:
     letters = "".join(secrets.choice(ALPHABET) for _ in range(8))
     return f"{letters[:4]}-{letters[4:]}"
@@ -103,10 +106,6 @@ class Store:
         async with self.session() as session:
             return await session.get(RunRow, run)
 
-    async def recent(self, limit: int) -> Sequence[RunRow]:
-        async with self.session() as session:
-            return (await session.scalars(select(RunRow).order_by(RunRow.created_at.desc()).limit(limit))).all()
-
     async def events(self, run: str, after: int = 0) -> list[ev.Event]:
         async with self.session() as session:
             rows = await session.scalars(
@@ -114,9 +113,11 @@ class Store:
             )
             return [_event(row) for row in rows]
 
-    async def _append(self, session: AsyncSession, run: str, payload: ev.Payload) -> ev.Event:
+    async def _append(self, session: AsyncSession, run: str, payload: ev.Payload, after: int | None = None) -> ev.Event:
         await session.execute(select(RunRow.id).where(RunRow.id == run).with_for_update())
         last = await session.scalar(select(func.max(EventRow.seq)).where(EventRow.run == run))
+        if after is not None and last != after:
+            raise OutOfDate(run)
         row = EventRow(run=run, seq=(last or 0) + 1, type=payload.type, payload=payload.model_dump(mode="json"))
         session.add(row)
         await session.flush()
@@ -128,9 +129,9 @@ class Store:
         await session.refresh(row, ["at"])
         return _event(row)
 
-    async def append(self, run: str, payload: ev.Payload) -> ev.Event:
+    async def append(self, run: str, payload: ev.Payload, after: int | None = None) -> ev.Event:
         async with self.session.begin() as session:
-            return await self._append(session, run, payload)
+            return await self._append(session, run, payload, after)
 
     async def keep(self, run: str, body: bytes) -> str:
         digest = hashlib.sha256(body).hexdigest()

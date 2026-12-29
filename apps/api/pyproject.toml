@@ -46,7 +46,7 @@ select = ["E", "F", "I", "UP", "B", "SIM", "RUF", "C4", "PTH", "S", "ASYNC", "N"
 ignore = ["RUF001", "S101", "N818"]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["S"]
+"tests/**" = ["S", "ASYNC110"]
 "src/pulli/sandbox.py" = ["S108"]
 
 [tool.pyright]
@@ -61,6 +61,6 @@ reportUnknownLambdaType = false
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
-addopts = "-q --strict-markers"
+addopts = "-q --strict-markers --dist loadgroup"
 markers = ["sandbox: needs Docker and the sandbox image", "database: needs Postgres"]
 testpaths = ["tests"]

@@ -6,6 +6,7 @@ from pulli.plan import Plan, attached, linked, managed, values_of
 from pulli.shapes import Frozen
 
 WEB = 443
+WAYS_OUT = {"aws_internet_gateway", "aws_nat_gateway", "aws_egress_only_internet_gateway"}
 
 
 class Opening(Frozen):
@@ -109,9 +110,8 @@ def _has_address(plan: Plan, address: str) -> bool:
     return given is True or bool(beside) or (given is None and by_default)
 
 
-def _online(plan: Plan, address: str) -> bool:
-    subnets = linked(plan, address, "subnet_id")
-    places = [item for name in subnets for item in attached(plan, "aws_route_table_association.subnet_id", name)]
+def _leads_out(plan: Plan, subnet: str) -> bool:
+    places = attached(plan, "aws_route_table_association.subnet_id", subnet)
     tables = [name for item in places for name in linked(plan, item["address"], "route_table_id")]
     gateways = {item["address"] for item in managed(plan) if item["type"] == "aws_internet_gateway"}
     routes = [name for table in tables for name in linked(plan, table, "route.gateway_id")]
@@ -119,6 +119,21 @@ def _online(plan: Plan, address: str) -> bool:
         for item in attached(plan, "aws_route.route_table_id", table):
             routes += linked(plan, item["address"], "gateway_id")
     return bool(gateways & set(routes))
+
+
+def _online(plan: Plan, address: str) -> bool:
+    return any(_leads_out(plan, subnet) for subnet in linked(plan, address, "subnet_id"))
+
+
+def has_subnets(plan: Plan, network: str, public: int, private: int, zones: int) -> bool:
+    found = attached(plan, "aws_subnet.vpc_id", network)
+    online = sum(_leads_out(plan, item["address"]) for item in found)
+    used = {str(item["values"].get("availability_zone")) for item in found}
+    return online >= public and len(found) - online >= private and len(used) >= zones
+
+
+def is_isolated(plan: Plan) -> bool:
+    return not any(item["type"] in WAYS_OUT for item in managed(plan))
 
 
 def _reachable(plan: Plan, address: str) -> bool:

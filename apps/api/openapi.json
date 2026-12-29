@@ -1111,6 +1111,28 @@
         ],
         "title": "Answer"
       },
+      "ArchivesAfter": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "archives_after",
+            "title": "Kind",
+            "default": "archives_after"
+          },
+          "days": {
+            "type": "integer",
+            "maximum": 36500.0,
+            "minimum": 1.0,
+            "title": "Days"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "days"
+        ],
+        "title": "ArchivesAfter"
+      },
       "ArmNumbers": {
         "properties": {
           "arm": {
@@ -1577,6 +1599,19 @@
               }
             ],
             "title": "Expires After Days"
+          },
+          "archives_after_days": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 36500.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Archives After Days"
           },
           "own_key": {
             "type": "boolean",
@@ -2211,6 +2246,9 @@
                 "$ref": "#/components/schemas/ExpiresEverything"
               },
               {
+                "$ref": "#/components/schemas/ArchivesAfter"
+              },
+              {
                 "$ref": "#/components/schemas/OwnKey"
               },
               {
@@ -2244,6 +2282,18 @@
                 "$ref": "#/components/schemas/RecordsCalls"
               },
               {
+                "$ref": "#/components/schemas/HasSubnets"
+              },
+              {
+                "$ref": "#/components/schemas/StaysIsolated"
+              },
+              {
+                "$ref": "#/components/schemas/HasAlias"
+              },
+              {
+                "$ref": "#/components/schemas/OpensTo"
+              },
+              {
                 "$ref": "#/components/schemas/GrantsRights"
               }
             ],
@@ -2251,10 +2301,14 @@
             "discriminator": {
               "propertyName": "kind",
               "mapping": {
+                "archives_after": "#/components/schemas/ArchivesAfter",
                 "expires_after": "#/components/schemas/ExpiresAfter",
                 "expires_everything": "#/components/schemas/ExpiresEverything",
                 "grants_rights": "#/components/schemas/GrantsRights",
+                "has_alias": "#/components/schemas/HasAlias",
+                "has_subnets": "#/components/schemas/HasSubnets",
                 "keeps_versions": "#/components/schemas/KeepsVersions",
+                "opens_to": "#/components/schemas/OpensTo",
                 "own_key": "#/components/schemas/OwnKey",
                 "reached_by_servers": "#/components/schemas/ReachedByServers",
                 "reached_from_network": "#/components/schemas/ReachedFromNetwork",
@@ -2265,6 +2319,7 @@
                 "serves_web": "#/components/schemas/ServesWeb",
                 "shared_with": "#/components/schemas/SharedWith",
                 "stays_inside": "#/components/schemas/StaysInside",
+                "stays_isolated": "#/components/schemas/StaysIsolated",
                 "stays_private": "#/components/schemas/StaysPrivate",
                 "stores_files": "#/components/schemas/StoresFiles"
               }
@@ -2679,6 +2734,57 @@
         ],
         "title": "GroupNumbers"
       },
+      "HasAlias": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "has_alias",
+            "title": "Kind",
+            "default": "has_alias"
+          },
+          "alias": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9/_-]{0,199}$",
+            "title": "Alias"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "alias"
+        ],
+        "title": "HasAlias"
+      },
+      "HasSubnets": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "has_subnets",
+            "title": "Kind",
+            "default": "has_subnets"
+          },
+          "public": {
+            "type": "integer",
+            "title": "Public"
+          },
+          "private": {
+            "type": "integer",
+            "title": "Private"
+          },
+          "zones": {
+            "type": "integer",
+            "title": "Zones"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "public",
+          "private",
+          "zones"
+        ],
+        "title": "HasSubnets"
+      },
       "Health": {
         "properties": {
           "database": {
@@ -3030,6 +3136,27 @@
             "const": "aws_kms_key",
             "title": "Type",
             "default": "aws_kms_key"
+          },
+          "alias": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9/_-]{0,199}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alias"
+          },
+          "used_by": {
+            "items": {
+              "type": "string",
+              "pattern": "^\\d{12}$"
+            },
+            "type": "array",
+            "title": "Used By",
+            "default": []
           }
         },
         "additionalProperties": false,
@@ -3373,6 +3500,21 @@
             "const": "aws_vpc",
             "title": "Type",
             "default": "aws_vpc"
+          },
+          "subnets": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Subnets"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "isolated": {
+            "type": "boolean",
+            "title": "Isolated",
+            "default": false
           }
         },
         "additionalProperties": false,
@@ -3432,6 +3574,30 @@
           "resource"
         ],
         "title": "OpenCheck"
+      },
+      "OpensTo": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "opens_to",
+            "title": "Kind",
+            "default": "opens_to"
+          },
+          "accounts": {
+            "items": {
+              "type": "string",
+              "pattern": "^\\d{12}$"
+            },
+            "type": "array",
+            "title": "Accounts"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "accounts"
+        ],
+        "title": "OpensTo"
       },
       "Outside": {
         "properties": {
@@ -4434,6 +4600,19 @@
         "type": "object",
         "title": "StaysInside"
       },
+      "StaysIsolated": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "stays_isolated",
+            "title": "Kind",
+            "default": "stays_isolated"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "StaysIsolated"
+      },
       "StaysPrivate": {
         "properties": {
           "kind": {
@@ -4502,6 +4681,34 @@
           "files"
         ],
         "title": "Submission"
+      },
+      "Subnets": {
+        "properties": {
+          "public": {
+            "type": "integer",
+            "maximum": 6.0,
+            "minimum": 1.0,
+            "title": "Public",
+            "default": 1
+          },
+          "private": {
+            "type": "integer",
+            "maximum": 6.0,
+            "minimum": 2.0,
+            "title": "Private",
+            "default": 2
+          },
+          "zones": {
+            "type": "integer",
+            "maximum": 3.0,
+            "minimum": 2.0,
+            "title": "Zones",
+            "default": 2
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "Subnets"
       },
       "ToolFinished": {
         "properties": {

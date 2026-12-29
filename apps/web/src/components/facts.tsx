@@ -151,6 +151,7 @@ type PartProps<P extends Part> = {
   part: P;
   servers: string[];
   buckets: string[];
+  online: boolean;
   because: (name: string) => string | undefined;
   onChange: ((name: string, change: Partial<P>) => void) | undefined;
 };
@@ -212,13 +213,40 @@ function ReachedFact({ part, servers, because, onChange }: PartProps<Reached>) {
   );
 }
 
-function PartFacts({ part, servers, buckets, because, onChange }: PartProps<Part>) {
-  const shared = { servers, buckets, because, onChange };
+type NetworkPart = Extract<Part, { type: "aws_vpc" }>;
+
+function NetworkFacts({ part, online, because }: PartProps<NetworkPart>) {
+  const alone = part.isolated && !online;
+  const { public: open = 1, private: closed = 2, zones = 2 } = part.subnets ?? {};
+  return (
+    <>
+      <Fact name="For" value={part.purpose} because={because("")} />
+      {part.subnets && (
+        <Fact
+          name="Subnets"
+          value={`${alone ? "" : `${open} public and `}${closed} private in ${zones} zones`}
+          because={undefined}
+        />
+      )}
+      {alone && <Fact name="Internet" value="no way in or out" because={undefined} />}
+    </>
+  );
+}
+
+function PartFacts({ part, servers, buckets, online, because, onChange }: PartProps<Part>) {
+  const shared = { servers, buckets, online, because, onChange };
   switch (part.type) {
     case "aws_s3_bucket":
       return (
         <>
           <KeptFacts part={part} {...shared} />
+          {part.archives_after_days ? (
+            <Fact
+              name="Moves to Glacier"
+              value={`after ${part.archives_after_days} days`}
+              because={undefined}
+            />
+          ) : null}
           {part.read_by?.length ? (
             <Fact name="Also read by" value={`account ${part.read_by.join(" and ")}`} because={undefined} />
           ) : null}
@@ -277,6 +305,18 @@ function PartFacts({ part, servers, buckets, because, onChange }: PartProps<Part
               onPick={onChange && ((stores_in) => onChange("stores_in", { stores_in }))}
             />
           )}
+        </>
+      );
+    case "aws_vpc":
+      return <NetworkFacts part={part} {...shared} />;
+    case "aws_kms_key":
+      return (
+        <>
+          <Fact name="For" value={part.purpose} because={because("")} />
+          {part.alias && <Fact name="Alias" value={part.alias} because={undefined} />}
+          {part.used_by?.length ? (
+            <Fact name="Also used by" value={`account ${part.used_by.join(" and ")}`} because={undefined} />
+          ) : null}
         </>
       );
     default:
@@ -370,6 +410,7 @@ export function Facts({ intent, given, onRevise }: Props) {
             part={part}
             servers={named("aws_instance")}
             buckets={named("aws_s3_bucket")}
+            online={intent.resources.some((item) => item.type === "aws_instance" && item.open_to_internet)}
             because={(name) => because(name ? `${part.name}.${name}` : part.name)}
             onChange={change(part)}
           />

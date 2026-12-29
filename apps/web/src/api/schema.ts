@@ -371,6 +371,16 @@ export interface components {
             /** Choice */
             choice: string;
         };
+        /** ArchivesAfter */
+        ArchivesAfter: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "archives_after";
+            /** Days */
+            days: number;
+        };
         /** ArmNumbers */
         ArmNumbers: {
             /**
@@ -539,6 +549,8 @@ export interface components {
             keeps_versions: boolean;
             /** Expires After Days */
             expires_after_days?: number | null;
+            /** Archives After Days */
+            archives_after_days?: number | null;
             /**
              * Own Key
              * @default false
@@ -790,7 +802,7 @@ export interface components {
             /** Address */
             address: string;
             /** Job */
-            job: components["schemas"]["StaysPrivate"] | components["schemas"]["KeepsVersions"] | components["schemas"]["ExpiresAfter"] | components["schemas"]["ExpiresEverything"] | components["schemas"]["OwnKey"] | components["schemas"]["SharedWith"] | components["schemas"]["ReceivesAccessLogs"] | components["schemas"]["RunsEngine"] | components["schemas"]["ServesWeb"] | components["schemas"]["StaysInside"] | components["schemas"]["ReachedByServers"] | components["schemas"]["ReachedFromNetwork"] | components["schemas"]["StoresFiles"] | components["schemas"]["ReachesStorage"] | components["schemas"]["RecordsCalls"] | components["schemas"]["GrantsRights"];
+            job: components["schemas"]["StaysPrivate"] | components["schemas"]["KeepsVersions"] | components["schemas"]["ExpiresAfter"] | components["schemas"]["ExpiresEverything"] | components["schemas"]["ArchivesAfter"] | components["schemas"]["OwnKey"] | components["schemas"]["SharedWith"] | components["schemas"]["ReceivesAccessLogs"] | components["schemas"]["RunsEngine"] | components["schemas"]["ServesWeb"] | components["schemas"]["StaysInside"] | components["schemas"]["ReachedByServers"] | components["schemas"]["ReachedFromNetwork"] | components["schemas"]["StoresFiles"] | components["schemas"]["ReachesStorage"] | components["schemas"]["RecordsCalls"] | components["schemas"]["HasSubnets"] | components["schemas"]["StaysIsolated"] | components["schemas"]["HasAlias"] | components["schemas"]["OpensTo"] | components["schemas"]["GrantsRights"];
         };
         /** Event */
         Event: {
@@ -925,6 +937,30 @@ export interface components {
             /** Differences */
             differences: components["schemas"]["Difference"][];
         };
+        /** HasAlias */
+        HasAlias: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "has_alias";
+            /** Alias */
+            alias: string;
+        };
+        /** HasSubnets */
+        HasSubnets: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "has_subnets";
+            /** Public */
+            public: number;
+            /** Private */
+            private: number;
+            /** Zones */
+            zones: number;
+        };
         /** Health */
         Health: {
             /** Database */
@@ -1053,6 +1089,13 @@ export interface components {
              * @enum {string}
              */
             type: "aws_kms_key";
+            /** Alias */
+            alias?: string | null;
+            /**
+             * Used By
+             * @default []
+             */
+            used_by: string[];
         };
         /** Lack */
         Lack: {
@@ -1175,6 +1218,12 @@ export interface components {
              * @enum {string}
              */
             type: "aws_vpc";
+            subnets?: components["schemas"]["Subnets"] | null;
+            /**
+             * Isolated
+             * @default false
+             */
+            isolated: boolean;
         };
         /** NewRun */
         NewRun: {
@@ -1191,6 +1240,16 @@ export interface components {
             control: string;
             /** Resource */
             resource: string;
+        };
+        /** OpensTo */
+        OpensTo: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "opens_to";
+            /** Accounts */
+            accounts: string[];
         };
         /** Outside */
         Outside: {
@@ -1617,6 +1676,14 @@ export interface components {
              */
             kind: "stays_inside";
         };
+        /** StaysIsolated */
+        StaysIsolated: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "stays_isolated";
+        };
         /** StaysPrivate */
         StaysPrivate: {
             /**
@@ -1646,6 +1713,24 @@ export interface components {
              * @default true
              */
             repair: boolean;
+        };
+        /** Subnets */
+        Subnets: {
+            /**
+             * Public
+             * @default 1
+             */
+            public: number;
+            /**
+             * Private
+             * @default 2
+             */
+            private: number;
+            /**
+             * Zones
+             * @default 2
+             */
+            zones: number;
         };
         /** ToolFinished */
         ToolFinished: {

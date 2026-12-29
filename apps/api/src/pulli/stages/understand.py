@@ -27,6 +27,7 @@ from pulli.intent import (
 )
 from pulli.models.base import Model, ModelUnavailable
 from pulli.prompting import ask, prompt, quoted
+from pulli.stages import details
 
 PLACES = {
     "ap-northeast-1": "tokyo|japan",
@@ -55,7 +56,7 @@ BUILT = {
     "audit_trail": "cloudtrail|audit(?:ing|ed)?|trails?|api (?:calls?|activity)|who did what",
     "encryption_key": "kms|keys?",
     "role": "roles?|permissions?|rights|access",
-    "group": "groups?|teams?|people|staff|colleagues|analysts|developers|engineers",
+    "group": "(?<!security )(?<!subnet )(?<!log )groups?|teams?|people|staff|colleagues|analysts|developers|engineers",
     "password_policy": "passwords?",
 }
 NOT_BUILT = {
@@ -92,8 +93,6 @@ PRIVATE_MATTERS = (
     "invoices?|payments?|payroll|salar(?:y|ies)|tax|bank|financ|medical|patients?|health|passports?|identity|"
     "personal|legal|contracts?|confidential|sensitive"
 )
-NUMBERS = {"a": 1, "an": 1, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "ten": 10}
-DAYS = {"day": 1, "week": 7, "month": 30, "year": 365}
 EXISTING = r"\b(?:the|this|that|our|my|its|their|existing)\s+(?:[\w-]+\s+){0,3}?buckets?\b"
 BUCKET_NAME = r"[a-z0-9][a-z0-9.-]*[a-z0-9]"
 BESIDE_BUCKET = (
@@ -138,7 +137,7 @@ AGAINST_CHECKS = (
     (Bucket, r"aes[- ]?256|sse-s3", "AES256 instead of a KMS key"),
 )
 DENIED = r"(?:\bnot|n't|\bnever)\b[^.,;]*$"
-MOST = 8
+MOST, MOST_DAYS = 8, 36500
 ACCOUNT_WIDE = "account"
 TOO_MANY = Outside(
     needs=(),
@@ -195,15 +194,6 @@ def region_in(request: str) -> str | None:
     return next((code for code, names in PLACES.items() if _says(request, rf"(?:{names})\b")), None)
 
 
-def days_in(request: str) -> int | None:
-    said = "|".join(NUMBERS)
-    found = re.search(rf"\b(\d{{1,5}}|{said})[ -](day|week|month|year)s?\b", request, re.IGNORECASE)
-    if found is None:
-        return None
-    number = NUMBERS.get(found[1].lower()) or int(found[1])
-    return number * DAYS[found[2].lower()]
-
-
 def _word(request: str, words: str) -> bool:
     return _says(request, rf"(?:{words})\b")
 
@@ -238,10 +228,15 @@ def _left_out(request: str, things: list[Thing], built: tuple[Required, ...]) ->
     dropped = [item for item in things if item.kind == "something_else" or not _word(request, BUILT[item.kind])]
     others = [re.sub(r"[_\W]+", " ", item.name).strip().lower() for item in dropped]
     known = {word for part in built for word in f"{part.name} {part.purpose}".replace("_", " ").lower().split()}
+    if any(isinstance(part, Bucket) and part.archives_after_days for part in built):
+        known |= {"glacier", "archive"}
     said = [
         name for name in others if any(word not in known and _word(request, re.escape(word)) for word in name.split())
     ]
-    return tuple(dict.fromkeys(name[:40] for name in (*_refused(request, built), *said)))[:MOST]
+    known_gaps = [*_refused(request, built), *details.not_covered(request, built)]
+    covered = " ".join(known_gaps).lower()
+    said = [name for name in said if not any(word in covered for word in name.split())]
+    return tuple(dict.fromkeys(name[:40] for name in (*known_gaps, *said)))[:MOST]
 
 
 class _Stack:
@@ -309,6 +304,14 @@ class _Stack:
             self.assume(f"{name}.open_to_internet", "You did not say that people on the internet use it.")
         return Server(name=name, purpose=purpose, open_to_internet=opened)
 
+    def _network(self, name: str, purpose: str) -> Network:
+        asked, alone = details.subnets_in(self.request), details.isolated(self.request)
+        return Network(name=name, purpose=purpose, subnets=asked, isolated=alone)
+
+    def _alias(self) -> str | None:
+        name = details.alias_in(self.request)
+        return None if name is None or name.lower().startswith("aws/") else name[:200]
+
     def add(self, thing: Thing, own_key: bool, records: Storage | None) -> None:
         name = self.name(thing.name, thing.kind)
         purpose = self._purpose(thing.purpose, name)
@@ -320,18 +323,19 @@ class _Stack:
             case "shared_folder":
                 self.parts.append(Folder(name=name, purpose=purpose, own_key=own_key))
             case "network":
-                self.parts.append(Network(name=name, purpose=purpose))
+                self.parts.append(self._network(name, purpose))
             case "audit_trail":
                 kept = records or Storage(
                     name=name,
                     purpose="",
                     keeps_old_versions=None,
-                    deletes_after_days=days_in(self.request),
+                    deletes_after_days=details.period(self.request),
                     read_by_accounts=[],
                 )
                 self.parts.append(Trail(name=name, purpose=purpose, **self._kept(name, kept)))
             case "encryption_key":
-                self.parts.append(Key(name=name, purpose=purpose))
+                first = not any(isinstance(part, Key) for part in self.parts)
+                self.parts.append(Key(name=name, purpose=purpose, alias=self._alias() if first else None))
             case "role":
                 self.parts.append(Role(name=name, purpose=purpose))
             case "group":
@@ -351,13 +355,31 @@ class _Stack:
             if isinstance(part, Database | Folder) and len(servers) > 1:
                 self.assume(f"{part.name}.reached_by", EVERY_SERVER)
 
+    def _archive(self) -> None:
+        days = details.archived_after(self.request)
+        places = [at for at, part in enumerate(self.parts) if isinstance(part, Bucket | Trail)]
+        if days is None or len(places) != 1 or not isinstance(bucket := self.parts[places[0]], Bucket):
+            return
+        if 1 <= days < (bucket.expires_after_days or MOST_DAYS):
+            self.parts[places[0]] = bucket.model_copy(update={"archives_after_days": days})
+
+    def _open_key(self) -> None:
+        readers = {account for part in self.parts if isinstance(part, Bucket) for account in part.read_by}
+        others = dict.fromkeys(re.findall(r"(?<!\d)\d{12}(?!\d)", self.request))
+        named = tuple(account for account in others if account not in readers)
+        keys = [at for at, part in enumerate(self.parts) if isinstance(part, Key)]
+        if keys and named:
+            self.parts[keys[0]] = self.parts[keys[0]].model_copy(update={"used_by": named})
+
     def complete(self) -> tuple[Required, ...]:
         self._connect()
+        self._archive()
+        self._open_key()
         if any(isinstance(part, PLACED) for part in self.parts) and not any(
             isinstance(part, Network) for part in self.parts
         ):
             name = self.name("main", "main")
-            self.parts.append(Network(name=name, purpose="connects the rest of this stack"))
+            self.parts.append(self._network(name, "connects the rest of this stack"))
             self.assume(name, NETWORK_ADDED)
         return tuple(sorted(self.parts, key=lambda part: not isinstance(part, Network)))
 
@@ -365,7 +387,31 @@ class _Stack:
 def _wanted(request: str, things: list[Thing]) -> list[Thing]:
     named = [item for item in things if item.kind != "something_else" and _word(request, BUILT[item.kind])]
     once = {"audit_trail", "password_policy", "network"}
-    return [item for at, item in enumerate(named) if item.kind not in once or item.kind not in kinds_of(named[:at])]
+    kept = [item for at, item in enumerate(named) if item.kind not in once or item.kind not in kinds_of(named[:at])]
+    return _as_many_as_asked(request, _without_replicas(kept))
+
+
+def _with_missed_rights(request: str, things: list[Thing]) -> list[Thing]:
+    kinds = kinds_of(things)
+    missed = [
+        Thing.model_validate({"kind": kind, "name": name, "purpose": purpose or name, "open_to_internet": False})
+        for kind, name, purpose in details.rights_in(request)
+        if kind not in kinds
+    ]
+    return [*things, *missed]
+
+
+def _without_replicas(things: list[Thing]) -> list[Thing]:
+    kept = [item for item in things if item.kind != "database" or not details.is_replica(f"{item.name} {item.purpose}")]
+    return kept if "database" in kinds_of(kept) else things
+
+
+def _as_many_as_asked(request: str, things: list[Thing]) -> list[Thing]:
+    def copies(item: Thing) -> int:
+        alone = sum(other.kind == item.kind for other in things) == 1
+        return min(details.how_many(request, item.kind), MOST + 1) if alone else 1
+
+    return [item for item in things for _ in range(copies(item))]
 
 
 def kinds_of(things: list[Thing]) -> set[str]:
@@ -384,7 +430,8 @@ def _named_buckets(request: str) -> tuple[str, ...]:
 
 
 def _built(request: str, reading: Reading) -> _Stack:
-    stack, things, buckets = _Stack(request), _wanted(request, reading.others), list(reading.buckets)
+    stack, buckets = _Stack(request), list(reading.buckets)
+    things = _with_missed_rights(request, _wanted(request, reading.others))
     if _only_mentioned(request, things):
         buckets = []
     records = None
@@ -392,7 +439,7 @@ def _built(request: str, reading: Reading) -> _Stack:
         about = [item for item in buckets if _says(f"{item.name} {item.purpose}".replace("_", " "), RECORDS)]
         records = about[0] if about else None
         buckets = [item for item in buckets if item not in about]
-    stores = bool(buckets) or bool({"database", "shared_folder"} & kinds_of(things))
+    stores = bool(buckets) or bool({"database", "shared_folder", "audit_trail"} & kinds_of(things))
     own_key = _says(request, ENCRYPTED) and stores
     for item in buckets:
         stack.store(item, own_key)

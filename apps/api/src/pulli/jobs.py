@@ -3,6 +3,7 @@ from typing import Any
 
 from pulli import hcl, reach, rights
 from pulli.intent import (
+    ArchivesAfter,
     Baseline,
     Bucket,
     Duty,
@@ -10,9 +11,13 @@ from pulli.intent import (
     ExpiresEverything,
     GrantsRights,
     Group,
+    HasAlias,
+    HasSubnets,
     IntentSpec,
     Job,
     KeepsVersions,
+    Key,
+    OpensTo,
     OwnKey,
     ReachedByServers,
     ReachedFromNetwork,
@@ -24,6 +29,7 @@ from pulli.intent import (
     ServesWeb,
     SharedWith,
     StaysInside,
+    StaysIsolated,
     StaysPrivate,
     StoresFiles,
 )
@@ -59,7 +65,7 @@ def _covers_everything(rule: dict[str, object]) -> bool:
     return not rule.get("prefix") and not rule.get("tags") and not any(value for value in given.values())
 
 
-def _deletion_rules(plan: Plan, address: str) -> list[dict[str, object]]:
+def _rules_for_everything(plan: Plan, address: str) -> list[dict[str, Any]]:
     beside = [
         rule
         for item in attached(plan, "aws_s3_bucket_lifecycle_configuration.bucket", address)
@@ -71,20 +77,36 @@ def _deletion_rules(plan: Plan, address: str) -> list[dict[str, object]]:
 
 
 def _expires(plan: Plan, address: str, days: int) -> bool:
-    return any(first(rule.get("expiration")).get("days") == days for rule in _deletion_rules(plan, address))
+    return any(first(rule.get("expiration")).get("days") == days for rule in _rules_for_everything(plan, address))
 
 
 def expiry_days(plan: Plan, address: str) -> list[int]:
-    found = [first(rule.get("expiration")).get("days") for rule in _deletion_rules(plan, address)]
+    found = [first(rule.get("expiration")).get("days") for rule in _rules_for_everything(plan, address)]
     return [int(days) for days in found if days]
 
 
 def _forgets(plan: Plan, address: str, days: int) -> bool:
-    old = [first(rule.get("noncurrent_version_expiration")) for rule in _deletion_rules(plan, address)]
+    old = [first(rule.get("noncurrent_version_expiration")) for rule in _rules_for_everything(plan, address)]
     return any(
         days in (item.get("noncurrent_days"), item.get("days")) and not item.get("newer_noncurrent_versions")
         for item in old
     )
+
+
+def _archives(plan: Plan, address: str, days: int) -> bool:
+    steps = [step for rule in _rules_for_everything(plan, address) for step in rule.get("transition") or []]
+    return any(step.get("days") == days and step.get("storage_class") == "GLACIER" for step in steps)
+
+
+def _has_alias(plan: Plan, key: str, alias: str) -> bool:
+    names = [item["values"].get("name") for item in attached(plan, "aws_kms_alias.target_key_id", key)]
+    return f"alias/{alias}" in names
+
+
+def _opens_to(plan: Plan, key: str, accounts: tuple[str, ...]) -> bool:
+    item = next(found for found in managed(plan) if found["address"] == key)
+    policy = rights.written_for(plan, item, "aws_kms_key_policy.key_id")
+    return all(rights.lets(policy, account, action) for account in accounts for action in KEY_ACTIONS)
 
 
 def keys_of(plan: Plan, address: str) -> set[str]:
@@ -181,6 +203,8 @@ def does(job: Job, plan: Plan, address: str, findings: Sequence[dict[str, Any]] 
             return _expires(plan, address, days)
         case ExpiresEverything(days=days):
             return _expires(plan, address, days) and _forgets(plan, address, days)
+        case ArchivesAfter(days=days):
+            return _archives(plan, address, days)
         case OwnKey():
             return bool(keys_of(plan, address))
         case SharedWith(accounts=accounts):
@@ -204,6 +228,14 @@ def does(job: Job, plan: Plan, address: str, findings: Sequence[dict[str, Any]] 
             return all(reach.stores_files_from(plan, address, f"aws_instance.{name}") for name in servers)
         case RecordsCalls():
             return _records(plan, address)
+        case HasSubnets(public=public, private=private, zones=zones):
+            return reach.has_subnets(plan, address, public, private, zones)
+        case StaysIsolated():
+            return reach.is_isolated(plan)
+        case OpensTo(accounts=accounts):
+            return _opens_to(plan, address, accounts)
+        case HasAlias(alias=alias):
+            return _has_alias(plan, address, alias)
         case GrantsRights():
             return rights.grants_something(plan, address)
 
@@ -259,6 +291,7 @@ def losses(
     found = [missing(address) for address in wanted if address not in present]
     found += _unmet([*duties, *(baseline.duties if baseline else ())], present, plan, findings)
     named = [account for item in intent.resources if isinstance(item, Bucket) for account in item.read_by]
+    named += [account for item in intent.resources if isinstance(item, Key) for account in item.used_by]
     for address, who in rights.strangers(plan, [*named, *(baseline.accounts if baseline else ())]):
         found.append(
             Loss(resource=address, job=f"lets in {who}", does=f"keep out {who}, whom the request does not name")

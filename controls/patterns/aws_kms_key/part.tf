@@ -1,5 +1,5 @@
 resource "aws_kms_key" "signing" {
-  description             = "Encrypts the signing data"
+  description             = "Key for signing"
   enable_key_rotation     = true
   deletion_window_in_days = 30
 }

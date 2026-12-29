@@ -18,6 +18,7 @@ from pulli.intent import (
     Required,
     Role,
     Server,
+    Subnets,
     Trail,
 )
 from pulli.library import Library
@@ -97,6 +98,20 @@ STACKS: dict[str, tuple[Required, ...]] = {
         Bucket(name="scans", purpose="scans", own_key=True),
         Role(name="importer", purpose="adds scans"),
         Group(name="doctors", purpose="read scans"),
+    ),
+    "details": (
+        Network(name="office", purpose="the office", subnets=Subnets(public=3, private=4, zones=3)),
+        Bucket(name="dumps", purpose="dumps", archives_after_days=45, expires_after_days=730),
+        Bucket(name="films", purpose="films", archives_after_days=10, keeps_versions=True, own_key=True),
+        Server(name="web", purpose="the site", open_to_internet=True),
+        Key(name="secrets", purpose="encrypts secrets", alias="app/secrets"),
+        Key(name="backups", purpose="shares backups", used_by=("111111111111", "222222222222")),
+    ),
+    "isolated": (
+        Network(name="vault", purpose="the vault", isolated=True, subnets=Subnets(private=3, zones=3)),
+        Bucket(name="ledgers", purpose="ledgers"),
+        Server(name="books", purpose="keeps the books", stores_in=("ledgers",)),
+        Database(name="entries", purpose="entries"),
     ),
     "alone": (
         Network(name="main", purpose="holds the rest"),

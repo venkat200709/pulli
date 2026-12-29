@@ -9,6 +9,7 @@ import {
   groupOf,
   groupSays,
   inside,
+  often,
   percent,
   points,
   ruleWords,
@@ -303,13 +304,14 @@ function Method({ result, group }: Chosen) {
     return { id: item.id, state: all ? ("holds" as const) : ("open" as const) };
   });
   const held = dots.filter((dot) => dot.state === "holds").length;
-  const said = `${held} of ${dots.length} prompts pass in all ${result.repeats} runs`;
+  const runs = result.repeats === 1 ? "their run" : `all ${result.repeats} runs`;
+  const said = `${held} of ${dots.length} prompts pass in ${runs}`;
   const rejected = result.repairs_rejected.map(
     ({ rule, count }) => `${ruleWords[rule] ?? rule}, ${count} ${count === 1 ? "time" : "times"}`,
   );
   const lines = [
     ["Model", `${result.model}, ${result.digest?.replace("sha256:", "").slice(0, 12) ?? "no digest"}`],
-    ["Runs", `${result.runs.length}, each prompt ${result.repeats} times in each of the four ways`],
+    ["Runs", `${result.runs.length}, each prompt ${often(result.repeats)} in each of the four ways`],
     ["Finished", result.finished],
     [
       "Written on",

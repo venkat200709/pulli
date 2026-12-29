@@ -24,10 +24,14 @@ def _cell(item: Span) -> str:
     return f"**{item.value * 100:.0f} %** ({item.low * 100:.0f} to {item.high * 100:.0f})"
 
 
+def _often(count: int) -> str:
+    return "once" if count == 1 else f"{count} times"
+
+
 def _table(result: Result) -> list[str]:
     groups = [group for name in GROUPS for group in result.groups if group.group == name]
     lines = [
-        f"With `{result.model}`, finished on {result.finished}, "
+        f"With `{result.model}`, each prompt {_often(result.repeats)}, finished on {result.finished}, "
         f"{len(result.runs)} runs in [`benchmark/results/{result.name}`](benchmark/results/{result.name}/result.json):",
         "",
         "| | " + " | ".join(f"{group.cases} prompts {PROMPTS[group.group]}" for group in groups) + " |",

@@ -21,8 +21,8 @@ export const inside = (name: string) =>
   /^(Model|Told)/.test(name) ? name[0]?.toLowerCase() + name.slice(1) : name;
 
 export const armGets: Record<Arm, string> = {
-  plain: "The model gets the request and nothing else.",
-  told: "The model gets the request and the instruction to follow the CIS benchmark.",
+  plain: "The model gets the request and the rules for one Terraform file.",
+  told: "The model gets the same, and the instruction to follow the CIS benchmark.",
   retrieved: "The model gets Pulli's controls and tested Terraform. Nothing is repaired.",
   repaired: "The same draft, after Pulli's repairs.",
 };
@@ -70,6 +70,8 @@ export const points = (value: number) => {
   const whole = Math.round(value * 100);
   return whole > 0 ? `+${whole}` : whole < 0 ? `−${-whole}` : "0";
 };
+
+export const often = (count: number) => (count === 1 ? "once" : `${count} times`);
 
 export const percent = (value: number) => `${Math.round(value * 100)} %`;
 

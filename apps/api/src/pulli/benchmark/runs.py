@@ -263,16 +263,16 @@ class Bench:
     def _path(self, case: Case, repeat: int, arm: Arm) -> Path:
         return self.home / "records" / f"{case.id}-{repeat}-{arm}.json"
 
-    async def work(self, case: Case, repeat: int, limit: asyncio.Semaphore) -> int:
+    async def work(self, case: Case, repeat: int, limit: asyncio.Semaphore, only: str | None = None) -> int:
         (self.home / "records").mkdir(parents=True, exist_ok=True)
         waiting = 0
         for arm in ("plain", "told"):
-            if self._path(case, repeat, arm).exists():
+            if only == "pulli" or self._path(case, repeat, arm).exists():
                 continue
             async with limit:
                 record = await self.alone(case, arm, repeat)
             waiting += self._write(case, repeat, [record] if record else None)
-        if not self._path(case, repeat, "repaired").exists():
+        if only != "alone" and not self._path(case, repeat, "repaired").exists():
             async with limit:
                 records = await self.with_pulli(case, repeat)
             waiting += self._write(case, repeat, records)

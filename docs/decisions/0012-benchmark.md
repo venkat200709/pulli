@@ -34,6 +34,8 @@ All prompts were answered once before the real runs, and only the answers to the
 
 After that, the prompts, the pipeline and the judge stay as they are until every run is done. The numbers of the 30 open prompts are kinder to Pulli because of this pass. The held-out prompts and those of IaC-Eval are the fair ones.
 
+The runs of the held-out prompts were read only after this freeze. Whoever changes Pulli because of what they show needs a new set of held-out prompts for the next benchmark.
+
 ## The judge
 
 | Decision | Reason | What would change it |

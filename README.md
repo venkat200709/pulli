@@ -37,7 +37,7 @@ You can also give it Terraform that you already have, under "Check your own Terr
 
 ## Does it help
 
-The same requests go to the same model in four ways, three times each. A run passes when its Terraform plans, every check that applies holds, and everything the request names is there. The share of runs that pass, with its 95 % interval:
+The same requests go to the same model in four ways. A run passes when its Terraform plans, every check that applies holds, and everything the request names is there. The share of runs that pass, with its 95 % interval:
 
 <!-- numbers:start -->
 The benchmark has not been run on this version.

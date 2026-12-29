@@ -61,7 +61,7 @@ async def advance(given: argparse.Namespace) -> None:
     chosen = _chosen(given)
     limit = asyncio.Semaphore(given.parallel)
     waiting = await asyncio.gather(
-        *(bench.work(case, repeat, limit) for repeat in range(1, given.repeats + 1) for case in chosen)
+        *(bench.work(case, repeat, limit, given.half) for repeat in range(1, given.repeats + 1) for case in chosen)
     )
     count = answers.write_batch(given.batch) if given.batch else len(answers.open)
     print(f"{sum(waiting)} runs wait for answers, {count} new questions, {len(_records(work))} records")
@@ -107,6 +107,7 @@ def main() -> None:
     parser.add_argument("--hosted", action="store_true", help="ask for the OpenAI format instead of the one of Ollama")
     parser.add_argument("--repeats", type=int, default=3)
     parser.add_argument("--parallel", type=int, default=4)
+    parser.add_argument("--half", choices=["alone", "pulli"], help="run only the arms without Pulli, or only its own")
     parser.add_argument("--only")
     parser.add_argument("--group", choices=GROUPS)
     parser.add_argument("--name")

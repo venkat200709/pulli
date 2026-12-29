@@ -65,9 +65,9 @@ Every stage is a typed function with its own tests, and every stage writes event
 2. **Retrieve.** Hybrid keyword and vector search over the control library, filtered by the resource types in the spec. Each record holds the control number per benchmark version, our own one-sentence summary, the mapped checks and one compliant snippet.
 3. **Generate.** The code LLM writes Terraform using those records. Stream it.
 4. **Screen.** Parse the HCL before any tool runs it. Reject providers off the allowlist, `external` and `http` data sources, provisioners, remote modules, hard-coded secrets and any `checkov:skip` comment.
-5. **Validate.** `terraform fmt`, `init` from a local provider mirror, `validate`, then an offline plan exported as JSON.
+5. **Validate.** `terraform fmt`, `init` from a local provider mirror, `validate`, then an offline plan exported as JSON with its unknown values resolved (section 6).
 6. **Check.** Checkov and OPA/Conftest on the source and the plan, mapped to CIS controls.
-7. **Repair.** Send back only the failing resource, its failed checks and their control records. Maximum three rounds.
+7. **Repair.** Send back only the failing resource, its failed checks and their control records. Maximum three rounds. When the Terraform is not valid, send back the validation error and the block it names instead. That uses up a round, and its tab says "Did not validate".
 8. **Prove.** Build the report, the seal and the evidence bundle.
 
 ### The repair rule
@@ -132,9 +132,12 @@ Your training data may be out of date. Check current documentation before using 
 - **Control text is licensed.** Never commit the CIS PDF or its wording. Store the control number, our own summary and a link. Work from the public Security Hub and Prowler lists, so I do not have to download anything. If the PDF is ever used, it stays in the git-ignored `private/` folder.
 - **Checkov does not give you the CIS mapping.** Its `benchmarks` field came back empty in our test of 3.4.20. Build and own `controls/mapping.yaml`. Cross-check it against AWS Security Hub's published v5.0.0 list and Prowler's open-source v7.1.0 mapping. Every entry needs one failing and one passing Terraform fixture that run in CI, a `proposed_by` field, and a `reviewed_by` field. You fill in `proposed_by`. Only Venkatesan or Neethivendhan may be named in `reviewed_by`, and only after they have really reviewed it. Leave it empty until then. An empty field does not block the build, but the Controls screen shows "Not yet reviewed by a person".
 - **`checkov:skip` comments hide failures.** We confirmed this. That is why stage 4 rejects them.
-- **Offline plan:** use dummy credentials with the AWS provider's `skip_*` settings. Where a stack needs data sources, use `terraform test` with `mock_provider "aws" {}`. Prove this in phase 0.
+- **Offline plan:** use dummy credentials with the AWS provider's `skip_*` settings. Proven in phase 0, with two additions recorded in `docs/decisions/0002-phase-0-results.md`:
+  - `mock_provider "aws" {}` returns empty lists, so a stack that picks a zone or an image fails. A small server inside the sandbox answers the common read-only lookups instead, and refuses the rest by name.
+  - A plan hides any value built from an ARN, such as most bucket policies. Resolve these with `terraform test` and `override_resource`, and copy back only the values that the code itself sets.
 - **Terraform's licence is not a standard open-source one.** Check its terms for a hosted service. Keep the binary behind an adapter so OpenTofu can replace it.
-- **Ollama can silently cut long prompts.** Set `num_ctx` explicitly and fail loudly if a prompt will not fit.
+- **Ollama can silently cut long prompts.** Set `num_ctx` explicitly and send `truncate: false`, so a prompt that does not fit is refused.
+- **A fixed seed does not repeat a model run exactly.** Store every output with the run. Replays read the stored output and never call the model again.
 - **The core path must run on a 16 GB laptop with Docker and no paid account.** Measure the memory it really uses.
 
 ### Keys and environment

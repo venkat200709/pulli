@@ -2,7 +2,7 @@
 
 `PULLI_SPEC.md` in this repository is the current spec. The project instructions hold an older copy. Where they differ, follow this repository.
 
-Phase 0, prove the risky parts. The plan was approved on 29 December 2026 with the decisions in `docs/decisions/0001-phase-0-plan.md`. Nothing is built yet.
+Phase 0 is done. Results and timings are in `docs/decisions/0002-phase-0-results.md`. Phase 1 is next.
 
 ## What the workspace can run
 
@@ -10,26 +10,32 @@ Checked on 29 December 2026 in the project workspace: 4 cores, 15 GB of memory.
 
 | Tool or source | Result |
 |---|---|
-| Python 3.13.18, Node 22.24.0, pnpm 10.28.0, uv 0.11.32 | Installed |
-| Postgres 16.16 | Client and server files installed, server not started |
-| Chromium and Playwright | Installed, not exercised yet |
-| Docker 29.10.2 | Starts by hand with `dockerd`. A container ran with no network, a read-only filesystem, a non-root user and memory and CPU limits |
-| Terraform 1.17.3 | Downloaded from releases.hashicorp.com and ran `version` |
-| Terraform AWS provider 6.75.0 | Downloaded, no plan run yet |
-| Checkov 3.4.20 | Installed from PyPI and ran `--version` |
-| Ollama | Not installed, ollama.com is blocked |
-| AWS Emulator package, downloads.aws.com | Reachable since Venkatesan allowed it, not downloaded or run yet |
-| AWS bulletins feed, aws.amazon.com | Reachable since Venkatesan allowed it |
-| Provider releases, GitHub API | Blocked in the workspace, which can use only this repository |
+| Python 3.13.18, Node 22.24.0, pnpm 10.28.0, uv 0.11.32 | Work |
+| Postgres 16.16 | Client and server files installed, server not started yet |
+| Chromium and Playwright | Work |
+| Docker 29.10.2 | Works after starting `dockerd` by hand |
+| Terraform 1.17.3, AWS provider 6.75.0, Checkov 3.4.20, Conftest 0.71.1 | Work inside the sandbox image |
+| AWS Emulator 1.0.1425 | Works, built from the AWS package |
+| Ollama 0.40.26 with `qwen2.5-coder:7b` | Works in its official container, about 5.5 tokens a second |
+| Provider releases, GitHub API | Blocked here, works in GitHub Actions |
+| Workflow artifacts | Blocked here. Print results to the job log |
 
-## What was proven
+A new workspace starts empty. `scripts/build-images.sh` rebuilds both images in about three minutes.
 
-- `packages/kolam/kolam.js`, in the workspace: 2,000 patterns (1 to 80 dots, 25 seeds each) were all one closed line with four arcs per dot.
+## Commands
+
+| Command | What it does |
+|---|---|
+| `scripts/build-images.sh` | Builds the sandbox and emulator images |
+| `scripts/sandbox.sh check <folder>` | Plans and checks one stack, prints JSON |
+| `python proofs/phase-0/checks.py out.json "where"` | Runs every fixture, stack and hostile case |
+| `python proofs/phase-0/drift.py out.json "where"` | Runs the deploy, open, notice and put-back loop |
+| `node --test "packages/**/*.test.js"` | Tests the kolam generator |
 
 ## Next
 
-1. Build the phase 0 proofs, including the model, in the workspace. Repeat the container work in GitHub Actions.
-2. Write the decision record, tag the phase, and go straight on to phase 1.
+1. Phase 1: S3 only, all eight stages, in the real Studio design.
+2. Before phase 4: Venkatesan approves a public benchmark repository, or another way to run about 30 hours of model time.
 
 ## Open items
 

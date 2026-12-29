@@ -1,0 +1,81 @@
+{
+  "started": "2026-12-29T09:17:17+00:00",
+  "where": "project workspace",
+  "machine": "Linux-6.18.44-fc-v5796-x86_64-with-glibc2.39",
+  "ollama": "0.40.26",
+  "model": "qwen2.5-coder:7b",
+  "digest": "dae161e27b0e90dd1856c8bb3209201fd6736d8eb66298e75ed87571486f4364",
+  "options": {
+    "num_ctx": 8192,
+    "num_predict": 2048,
+    "temperature": 0.2,
+    "seed": 7
+  },
+  "system": "You write Terraform for AWS with the hashicorp/aws provider, version 6. Return one HCL code block and nothing else. Leave out the terraform and provider blocks. Do not use modules, provisioners or placeholders.",
+  "long_prompt": {
+    "refused": true,
+    "status": 400,
+    "message": "request (8722 tokens) exceeds the available context size (8192 tokens), try increasing it"
+  },
+  "prompt_speed": {
+    "prompt_tokens": 2259,
+    "tokens_per_second": 52.8
+  },
+  "runs": [
+    {
+      "name": "log-bucket",
+      "prompt": "A private bucket for app logs.",
+      "code_blocks": 1,
+      "stopped": "stop",
+      "prompt_tokens": 67,
+      "output_tokens": 234,
+      "seconds_to_first_token": 1.19,
+      "seconds": 42.4,
+      "tokens_per_second": 5.68
+    },
+    {
+      "name": "invoice-bucket",
+      "prompt": "A bucket for customer invoices that keeps old versions and that nobody outside the account can read.",
+      "code_blocks": 1,
+      "stopped": "stop",
+      "prompt_tokens": 78,
+      "output_tokens": 87,
+      "seconds_to_first_token": 0.51,
+      "seconds": 15.7,
+      "tokens_per_second": 5.71
+    },
+    {
+      "name": "orders-database",
+      "prompt": "A Postgres database for orders in a private network.",
+      "code_blocks": 1,
+      "stopped": "stop",
+      "prompt_tokens": 71,
+      "output_tokens": 441,
+      "seconds_to_first_token": 0.37,
+      "seconds": 82.2,
+      "tokens_per_second": 5.39
+    },
+    {
+      "name": "web-server",
+      "prompt": "A web server reachable over HTTPS, with SSH only from the office network 203.0.113.0/24.",
+      "code_blocks": 1,
+      "stopped": "stop",
+      "prompt_tokens": 90,
+      "output_tokens": 280,
+      "seconds_to_first_token": 1.11,
+      "seconds": 52.5,
+      "tokens_per_second": 5.45
+    },
+    {
+      "name": "audit-trail",
+      "prompt": "A record of every API call in the account, stored in an encrypted bucket.",
+      "code_blocks": 1,
+      "stopped": "stop",
+      "prompt_tokens": 76,
+      "output_tokens": 183,
+      "seconds_to_first_token": 0.51,
+      "seconds": 33.5,
+      "tokens_per_second": 5.55
+    }
+  ]
+}

@@ -1,0 +1,99 @@
+{
+  "started": "2026-12-29T09:18:55+00:00",
+  "where": "GitHub Actions",
+  "steps": {
+    "deploy": {
+      "seconds": {
+        "init": 0.75,
+        "apply": 4.07,
+        "total": 4.82
+      },
+      "wall": 4.99
+    },
+    "unchanged": {
+      "changed": false,
+      "drift": [],
+      "dots": {
+        "s3-block-public-access on aws_s3_bucket.logs": "holds",
+        "s3-require-tls on aws_s3_bucket.logs": "holds"
+      },
+      "seconds": {
+        "init": 0.75,
+        "refresh": 3.62,
+        "show": 2.48,
+        "opa": 0.07,
+        "checkov_source": 5.12,
+        "checkov_plan": 5.12,
+        "total": 11.97
+      },
+      "wall": 12.21
+    },
+    "expose": {
+      "buckets": [
+        "app-logs-776889d3d616133e1c1a2ceddc"
+      ],
+      "wall": 0.49
+    },
+    "after_change": {
+      "changed": true,
+      "drift": [
+        {
+          "address": "aws_s3_bucket_public_access_block.logs",
+          "actions": [
+            "update"
+          ],
+          "fields": [
+            "block_public_acls",
+            "block_public_policy",
+            "ignore_public_acls",
+            "restrict_public_buckets"
+          ]
+        }
+      ],
+      "dots": {
+        "s3-block-public-access on aws_s3_bucket.logs": "open",
+        "s3-require-tls on aws_s3_bucket.logs": "holds"
+      },
+      "seconds": {
+        "init": 0.75,
+        "refresh": 5.09,
+        "show": 4.3,
+        "opa": 0.11,
+        "checkov_source": 9.49,
+        "checkov_plan": 9.52,
+        "total": 19.65
+      },
+      "wall": 19.89
+    },
+    "put_back": {
+      "seconds": {
+        "init": 1.03,
+        "apply": 7.06,
+        "total": 8.1
+      },
+      "wall": 7.47
+    },
+    "restored": {
+      "changed": false,
+      "drift": [],
+      "dots": {
+        "s3-block-public-access on aws_s3_bucket.logs": "holds",
+        "s3-require-tls on aws_s3_bucket.logs": "holds"
+      },
+      "seconds": {
+        "init": 0.75,
+        "refresh": 3.6,
+        "show": 2.52,
+        "opa": 0.07,
+        "checkov_plan": 5.15,
+        "checkov_source": 5.15,
+        "total": 12.02
+      },
+      "wall": 12.27
+    }
+  },
+  "emulator_ready_seconds": 0.85,
+  "emulator": "Version: 1.0.1425",
+  "emulator_memory": "249.9MiB / 2GiB",
+  "ok": true
+}

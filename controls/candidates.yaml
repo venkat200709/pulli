@@ -1,0 +1,40 @@
+aws_s3_bucket:
+  - {slug: s3-block-public-access, cis-aws-7.1.0: "3.1.4", cis-aws-5.0.0: "2.1.4"}
+  - {slug: s3-require-tls, cis-aws-7.1.0: "3.1.1", cis-aws-5.0.0: "2.1.1"}
+  - {slug: s3-encrypt-with-managed-key, cis-aws-7.1.0: "3.1.5"}
+  - {slug: s3-no-public-principal, cis-aws-7.1.0: "2.21"}
+aws_db_instance:
+  - {slug: rds-encrypt-storage, cis-aws-7.1.0: "3.2.1", cis-aws-5.0.0: "2.2.1"}
+  - {slug: rds-minor-upgrades, cis-aws-7.1.0: "3.2.2", cis-aws-5.0.0: "2.2.2"}
+  - {slug: rds-not-public, cis-aws-7.1.0: "3.2.3", cis-aws-5.0.0: "2.2.3"}
+  - {slug: rds-multi-az, cis-aws-7.1.0: "3.2.4", cis-aws-5.0.0: "2.2.4"}
+  - {slug: rds-deletion-protection, cis-aws-7.1.0: "3.2.5"}
+aws_instance:
+  - {slug: ec2-imdsv2, cis-aws-7.1.0: "6.7", cis-aws-5.0.0: "5.7"}
+  - {slug: ec2-instance-role, cis-aws-7.1.0: "2.16", cis-aws-5.0.0: "1.17"}
+  - {slug: ec2-encrypt-volumes, cis-aws-7.1.0: "6.1.1", cis-aws-5.0.0: "5.1.1"}
+aws_security_group:
+  - {slug: sg-no-admin-ports-ipv4, cis-aws-7.1.0: "6.3", cis-aws-5.0.0: "5.3"}
+  - {slug: sg-no-admin-ports-ipv6, cis-aws-7.1.0: "6.4", cis-aws-5.0.0: "5.4"}
+  - {slug: sg-no-public-cifs, cis-aws-7.1.0: "6.1.2", cis-aws-5.0.0: "5.1.2"}
+aws_network_acl:
+  - {slug: nacl-no-admin-ports, cis-aws-7.1.0: "6.2", cis-aws-5.0.0: "5.2"}
+aws_vpc:
+  - {slug: vpc-flow-logs, cis-aws-7.1.0: "4.7", cis-aws-5.0.0: "3.7"}
+  - {slug: vpc-closed-default-group, cis-aws-7.1.0: "6.5", cis-aws-5.0.0: "5.5"}
+aws_iam_policy:
+  - {slug: iam-no-full-admin, cis-aws-7.1.0: "2.14", cis-aws-5.0.0: "1.15"}
+aws_iam_role_policy:
+  - {slug: iam-no-full-admin, cis-aws-7.1.0: "2.14", cis-aws-5.0.0: "1.15"}
+aws_kms_key:
+  - {slug: kms-rotate-keys, cis-aws-7.1.0: "4.6", cis-aws-5.0.0: "3.6"}
+  - {slug: kms-no-public-principal, cis-aws-7.1.0: "2.21"}
+aws_cloudtrail:
+  - {slug: cloudtrail-all-regions, cis-aws-7.1.0: "4.1", cis-aws-5.0.0: "3.1"}
+  - {slug: cloudtrail-validate-logs, cis-aws-7.1.0: "4.2", cis-aws-5.0.0: "3.2"}
+  - {slug: cloudtrail-log-bucket-access, cis-aws-7.1.0: "4.4", cis-aws-5.0.0: "3.4"}
+  - {slug: cloudtrail-encrypt-with-kms, cis-aws-7.1.0: "4.5", cis-aws-5.0.0: "3.5"}
+  - {slug: cloudtrail-object-writes, cis-aws-7.1.0: "4.8", cis-aws-5.0.0: "3.8"}
+  - {slug: cloudtrail-object-reads, cis-aws-7.1.0: "4.9", cis-aws-5.0.0: "3.9"}
+aws_efs_file_system:
+  - {slug: efs-encrypt, cis-aws-7.1.0: "3.3.1", cis-aws-5.0.0: "2.3.1"}

@@ -45,6 +45,15 @@ provider "aws" {
 """
 
 
+TOO_LARGE = {
+    "summary": "The code needs more memory than the tools may use",
+    "detail": "Look for a very large count, for_each or generated text.",
+    "file": None,
+    "line": None,
+    "block": None,
+}
+
+
 class StageFailed(Exception):
     def __init__(self, stage, detail, problems=()):
         super().__init__(detail)
@@ -62,6 +71,8 @@ class Log:
         done = subprocess.run(args, cwd=WORK if WORK.exists() else WORK.parent, capture_output=True, text=True)
         self.seconds[stage] = round(time.monotonic() - started, 2)
         print(json.dumps({"step": stage, "seconds": self.seconds[stage]}), file=sys.stderr, flush=True)
+        if done.returncode == -signal.SIGKILL:
+            raise StageFailed("limits", f"{stage} was stopped", [TOO_LARGE])
         if done.returncode not in ok:
             raise StageFailed(stage, (done.stderr or done.stdout)[-6000:], problems(done.stdout))
         return done

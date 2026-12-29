@@ -5,6 +5,7 @@ from collections.abc import Awaitable, Callable
 from typing import Any, Literal, Protocol
 
 Mode = Literal["validate", "judge"]
+KILLED = 137
 OnStep = Callable[[str, float], Awaitable[None]]
 
 LIMITS = (
@@ -17,6 +18,10 @@ LIMITS = (
 
 
 class SandboxUnavailable(Exception):
+    pass
+
+
+class ToolFault(Exception):
     pass
 
 
@@ -79,6 +84,8 @@ class DockerSandbox:
             if process.returncode is None:
                 await self._kill(name)
                 await process.wait()
+        if process.returncode == KILLED:
+            raise SandboxTimeout("The tools were stopped, because the code needed more memory than they may use")
         if not output:
             raise SandboxUnavailable(said.strip() or f"The sandbox ended with code {process.returncode}")
         return json.loads(output)

@@ -96,6 +96,21 @@ def blocks(text: str) -> list[Block]:
     return found
 
 
+def without_comments(text: str) -> str:
+    kept: list[str] = []
+    at = 0
+    while at < len(text):
+        end = _skip(text, at)
+        if end == at:
+            end = at + 1
+        elif text[at] in "#/":
+            at = end
+            continue
+        kept.append(text[at:end])
+        at = end
+    return re.sub(r"[ \t]+$", "", "".join(kept), flags=re.MULTILINE)
+
+
 def without(text: str, unwanted: list[Block]) -> str:
     for block in sorted(unwanted, key=lambda block: block.start, reverse=True):
         text = text[: block.start].rstrip() + "\n\n" + text[block.end :].lstrip()

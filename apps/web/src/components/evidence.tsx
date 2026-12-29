@@ -1,0 +1,166 @@
+"use client";
+
+import { type ReactNode, useState } from "react";
+import type { Advice, Library } from "@/api/client";
+import type { Shown } from "@/run/view";
+import { StateMark, stateWord } from "./state-mark";
+
+const resultWord = { pass: "passes", fail: "fails", skip: "was skipped", missing: "gave no result" } as const;
+
+export function Section({ title, count, children }: { title: string; count: number; children: ReactNode }) {
+  return (
+    <details className="group border-t border-rule">
+      <summary className="flex list-none items-baseline justify-between py-3 text-small text-muted">
+        <span>
+          {title}, {count}
+        </span>
+        <span aria-hidden="true" className="transition-transform duration-150 group-open:rotate-45">
+          +
+        </span>
+      </summary>
+      <ul className="pb-4">{children}</ul>
+    </details>
+  );
+}
+
+type RowProps = {
+  dot: Shown;
+  library: Library;
+  chosen: boolean;
+  onChoose: () => void;
+  onLine: (line: number) => void;
+};
+
+function Row({ dot, library, chosen, onChoose, onLine }: RowProps) {
+  const control = library.controls.find((item) => item.slug === dot.control);
+  return (
+    <li className="border-t border-rule">
+      <button
+        type="button"
+        aria-expanded={chosen}
+        onClick={onChoose}
+        className="grid w-full grid-cols-[auto_1fr_auto] items-start gap-x-3 py-3 text-left"
+      >
+        <span className="pt-1">
+          <StateMark state={dot.state} />
+        </span>
+        <span>
+          <span className="block font-semibold">{dot.title}</span>
+          <span className="block text-small text-muted">
+            {dot.state === "open" ? (
+              control?.when_open
+            ) : (
+              <span className="code text-[13px]">{dot.resource}</span>
+            )}
+          </span>
+        </span>
+        <span className="code pt-1 text-[13px] text-muted">{dot.number}</span>
+      </button>
+      {chosen && (
+        <div className="pb-4 pl-7 text-small">
+          <p>{control?.summary}</p>
+          {dot.state === "open" && <p className="code mt-1 text-[13px] text-muted">{dot.resource}</p>}
+          <ul className="mt-3 space-y-1">
+            {dot.evidence.map((item) => (
+              <li
+                key={`${item.check}@${item.resource}`}
+                className="dense flex items-baseline justify-between gap-3"
+              >
+                <span>
+                  <span className="code text-[13px]">{item.check}</span> {resultWord[item.result]}
+                </span>
+                {item.line && (
+                  <button
+                    type="button"
+                    onClick={() => onLine(item.line ?? 1)}
+                    className="underline underline-offset-4"
+                  >
+                    line {item.line}
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+          <p className="mt-3 text-muted">
+            {control?.reviewed_by
+              ? `Mapping reviewed by ${control.reviewed_by}`
+              : "Mapping not yet reviewed by a person"}
+          </p>
+        </div>
+      )}
+    </li>
+  );
+}
+
+type Props = {
+  dots: Shown[];
+  advice: Advice[];
+  library: Library;
+  benchmark: string;
+  chosen: string | null;
+  onChoose: (dot: string | null) => void;
+  onLine: (line: number) => void;
+};
+
+export function Evidence({ dots, advice, library, benchmark, chosen, onChoose, onLine }: Props) {
+  const [all, setAll] = useState(false);
+  const order = { open: 0, unproven: 1, holds: 2 };
+  const sorted = [...dots].sort((one, other) => order[one.state] - order[other.state]);
+  const listed = all || sorted.length <= 8 ? sorted : sorted.slice(0, 8);
+  const hidden = library.not_visible.filter((item) => benchmark in item.numbers);
+  return (
+    <div>
+      <ul aria-label="Checks">
+        {listed.map((dot) => (
+          <Row
+            key={dot.id}
+            dot={dot}
+            library={library}
+            chosen={chosen === dot.id}
+            onChoose={() => onChoose(chosen === dot.id ? null : dot.id)}
+            onLine={onLine}
+          />
+        ))}
+      </ul>
+      {listed.length < sorted.length && (
+        <button
+          type="button"
+          onClick={() => setAll(true)}
+          className="w-full border-t border-rule py-3 text-left underline underline-offset-4"
+        >
+          Show {sorted.length - listed.length} more
+        </button>
+      )}
+      <Section title={stateWord.hidden} count={hidden.length}>
+        {hidden.map((item) => (
+          <li key={item.slug} className="grid grid-cols-[auto_1fr_auto] gap-x-3 py-2 text-small">
+            <span className="pt-0.5">
+              <StateMark state="hidden" />
+            </span>
+            <span>
+              {item.title}
+              <span className="block text-muted">{item.why}</span>
+            </span>
+            <span className="code text-[13px] text-muted">{item.numbers[benchmark]}</span>
+          </li>
+        ))}
+      </Section>
+      {advice.length > 0 && (
+        <Section title="Advice that never blocks" count={advice.length}>
+          {advice.map((item) => (
+            <li
+              key={`${item.check}@${item.resource}`}
+              className="dense grid grid-cols-[1fr_auto] gap-x-3 py-2 text-small"
+            >
+              <span>
+                {item.name}
+                <span className="code block text-[13px] text-muted">{item.resource}</span>
+              </span>
+              <span className="code text-[13px] text-muted">{item.check}</span>
+            </li>
+          ))}
+        </Section>
+      )}
+    </div>
+  );
+}

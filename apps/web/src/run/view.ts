@@ -1,0 +1,214 @@
+import type {
+  Advice,
+  Dot,
+  DotResult,
+  Intent,
+  Judged,
+  Outside,
+  Payload,
+  Problem,
+  Question,
+  RunEvent,
+} from "@/api/client";
+
+type Of<T extends Payload["type"]> = Extract<Payload, { type: T }>;
+
+export type Round = {
+  number: number;
+  base: number;
+  text: string;
+  code: string | null;
+  problems: Problem[];
+  judged: Judged | null;
+  joining: DotResult[];
+  advice: Advice[];
+  accepted: boolean | null;
+  reasons: string[];
+  joined: string | null;
+};
+
+export type RunView = {
+  id: string;
+  seq: number;
+  request: string;
+  benchmark: string;
+  intent: Intent | null;
+  question: Question | null;
+  outside: Outside | null;
+  dots: Dot[];
+  rounds: Round[];
+  current: number;
+  stage: { name: Of<"stage.started">["stage"]; round: number; at: string } | null;
+  proven: boolean;
+  outcome: Of<"run.finished">["outcome"] | null;
+  failed: Of<"run.failed"> | null;
+  started: string;
+  ended: string | null;
+};
+
+export function empty(id: string): RunView {
+  return {
+    id,
+    seq: 0,
+    request: "",
+    benchmark: "",
+    intent: null,
+    question: null,
+    outside: null,
+    dots: [],
+    rounds: [],
+    current: 0,
+    stage: null,
+    proven: false,
+    outcome: null,
+    failed: null,
+    started: "",
+    ended: null,
+  };
+}
+
+function inRound(view: RunView, number: number, change: (round: Round) => Partial<Round>): RunView {
+  const rounds = view.rounds.map((round) =>
+    round.number === number ? { ...round, ...change(round) } : round,
+  );
+  return { ...view, rounds };
+}
+
+function begin(view: RunView, number: number): RunView {
+  const fresh: Round = {
+    number,
+    base: view.current,
+    text: "",
+    code: null,
+    problems: [],
+    judged: null,
+    joining: [],
+    advice: [],
+    accepted: null,
+    reasons: [],
+    joined: null,
+  };
+  return { ...view, rounds: [...view.rounds.filter((round) => round.number !== number), fresh] };
+}
+
+function join(view: RunView, payload: Of<"dots.joined">): RunView {
+  const next = inRound(view, payload.round, ({ judged, joining }) => ({
+    judged: judged && { ...judged, dots: [...judged.dots, ...joining] },
+    joining: [],
+    joined: payload.reason,
+  }));
+  return { ...next, dots: [...view.dots, ...payload.dots] };
+}
+
+function settle(view: RunView, payload: Of<"round.settled">): RunView {
+  const next = inRound(view, payload.round, () => ({
+    accepted: payload.accepted,
+    reasons: payload.reasons.map((reason) => reason.message),
+  }));
+  return payload.accepted ? { ...next, current: payload.round } : next;
+}
+
+function apply(view: RunView, payload: Payload, at: string): RunView {
+  switch (payload.type) {
+    case "run.created": {
+      const { request, benchmark, intent } = payload;
+      return { ...view, request, benchmark, intent: intent ?? null, started: at };
+    }
+    case "stage.started":
+      return { ...view, stage: { name: payload.stage, round: payload.round, at } };
+    case "stage.finished":
+      return { ...view, stage: null };
+    case "intent.read":
+      return { ...view, intent: payload.intent };
+    case "intent.asked":
+      return { ...view, question: payload.question };
+    case "intent.answered":
+      return { ...view, question: null };
+    case "intent.outside":
+      return { ...view, outside: payload.outside, stage: null, ended: at };
+    case "controls.found":
+      return { ...view, dots: payload.dots };
+    case "dots.joined":
+      return join(view, payload);
+    case "code.started":
+      return begin(view, payload.round);
+    case "code.delta":
+      return inRound(view, payload.round, ({ text }) => ({ text: text + payload.text }));
+    case "code.written":
+      return inRound(view, payload.round, () => ({ code: payload.code }));
+    case "code.screened":
+      return inRound(view, payload.round, () => ({ problems: payload.problems }));
+    case "code.validated":
+      return inRound(view, payload.round, () => ({ code: payload.code, problems: payload.problems }));
+    case "code.checked": {
+      const { judged, advice, newcomer_results } = payload;
+      return inRound(view, payload.round, () => ({ judged, advice, joining: newcomer_results }));
+    }
+    case "round.settled":
+      return settle(view, payload);
+    case "proof.built":
+      return { ...view, proven: true };
+    case "run.finished":
+      return { ...view, outcome: payload.outcome, stage: null, ended: at };
+    case "run.failed":
+      return { ...view, failed: payload, stage: null };
+    default:
+      return view;
+  }
+}
+
+export function next(view: RunView, event: RunEvent): RunView {
+  if (event.seq <= view.seq) return view;
+  return { ...apply({ ...view, failed: null }, event.payload, event.at), seq: event.seq };
+}
+
+export function project(id: string, events: RunEvent[]): RunView {
+  return events.reduce(next, empty(id));
+}
+
+export type State = "holds" | "open" | "unproven";
+export type Shown = Dot & { state: State; evidence: DotResult["evidence"] };
+
+function judgedFor(view: RunView, round: Round | undefined): Judged | null {
+  if (!round || round.judged) return round?.judged ?? null;
+  if (round.number === round.base) return null;
+  return view.rounds.find((item) => item.number === round.base)?.judged ?? null;
+}
+
+export function dotsIn(view: RunView, round: Round | undefined): Shown[] {
+  const results = new Map(judgedFor(view, round)?.dots.map((result) => [result.dot, result]));
+  return view.dots.map((dot) => {
+    const result = results.get(dot.id);
+    return { ...dot, state: result?.state ?? "unproven", evidence: result?.evidence ?? [] };
+  });
+}
+
+export function headline(dots: Shown[]): string {
+  const total = dots.length;
+  const count = (state: State) => dots.filter((dot) => dot.state === state).length;
+  if (!total) return "No checks yet";
+  if (count("unproven") === total) return `${total} checks to pass`;
+  if (!count("open")) return `All ${total} checks hold`;
+  return `${count("open")} of ${total} checks ${count("open") === 1 ? "is" : "are"} open`;
+}
+
+export function roundName(number: number): string {
+  return number ? `Round ${number}` : "First draft";
+}
+
+export function roundNote(round: Round): string {
+  if (round.accepted === false) return "rejected";
+  if (round.problems.some((problem) => problem.stage === "screen")) return "refused";
+  if (round.problems.length) return "did not validate";
+  if (!round.judged) return "";
+  const open = round.judged.dots.filter((dot) => dot.state === "open").length;
+  return open ? `${open} open` : "all hold";
+}
+
+export function closedBy(view: RunView, round: Round): Set<string> {
+  if (!round.number || !round.judged || round.accepted === false) return new Set();
+  const holding = (judged: Judged | null | undefined) =>
+    (judged?.dots ?? []).filter((dot) => dot.state === "holds").map((dot) => dot.dot);
+  const before = new Set(holding(view.rounds.find((item) => item.number === round.base)?.judged));
+  return new Set(holding(round.judged).filter((dot) => !before.has(dot)));
+}

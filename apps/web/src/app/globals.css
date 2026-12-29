@@ -1,0 +1,248 @@
+@import "tailwindcss" source("../");
+
+@font-face {
+  font-family: "Anek Tamil";
+  font-weight: 100 800;
+  font-stretch: 75% 125%;
+  font-display: swap;
+  src: url("@fontsource-variable/anek-tamil/files/anek-tamil-tamil-wdth-normal.woff2") format("woff2");
+  unicode-range: U+964-965, U+B82-BFA, U+200C-200D, U+20B9, U+25CC;
+}
+
+:root {
+  --body: #f6f1f3;
+  --body-deep: #ffffff;
+  --body-raised: #ebe2e5;
+  --border: #00343a;
+  --text: #24070f;
+  --muted: #6b4450;
+  --holds: #00636a;
+  --open: #8a4b00;
+  --repair: #961e82;
+  --rule: #24070f26;
+  --code-word: #8a2f78;
+  --code-string: #7a4a12;
+  --code-value: #1f5d60;
+  --ground: var(--body);
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --body: #36091a;
+    --body-deep: #27050f;
+    --body-raised: #4a1226;
+    --text: #f8eef1;
+    --muted: #d9bac4;
+    --holds: #3fd6cb;
+    --open: #ffb52e;
+    --repair: #f58be0;
+    --rule: #f8eef126;
+    --code-word: #f3b3e6;
+    --code-string: #f7d08f;
+    --code-value: #a5e6df;
+    color-scheme: dark;
+  }
+}
+
+[data-theme="dark"] {
+  --body: #36091a;
+  --body-deep: #27050f;
+  --body-raised: #4a1226;
+  --text: #f8eef1;
+  --muted: #d9bac4;
+  --holds: #3fd6cb;
+  --open: #ffb52e;
+  --repair: #f58be0;
+  --rule: #f8eef126;
+  --code-word: #f3b3e6;
+  --code-string: #f7d08f;
+  --code-value: #a5e6df;
+  color-scheme: dark;
+}
+
+.on-border {
+  --text: #f8eef1;
+  --muted: #a9cfd1;
+  --holds: #3fd6cb;
+  --open: #ffb52e;
+  --repair: #f58be0;
+  --rule: #f8eef12e;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-*: initial;
+  --color-body: var(--body);
+  --color-deep: var(--body-deep);
+  --color-raised: var(--body-raised);
+  --color-border: var(--border);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-holds: var(--holds);
+  --color-open: var(--open);
+  --color-repair: var(--repair);
+  --color-rule: var(--rule);
+  --color-transparent: transparent;
+
+  --font-sans: var(--font-anek), "Anek Tamil", system-ui, sans-serif;
+  --font-mono: var(--font-martian), ui-monospace, monospace;
+
+  --text-*: initial;
+  --text-small: 15px;
+  --text-small--line-height: 1.4;
+  --text-base: 17px;
+  --text-base--line-height: 1.45;
+  --text-lead: 18px;
+  --text-lead--line-height: 1.4;
+  --text-title: 24px;
+  --text-title--line-height: 1.25;
+  --text-large: 32px;
+  --text-large--line-height: 1.15;
+  --text-display: 40px;
+  --text-display--line-height: 1.1;
+
+  --radius-*: initial;
+  --radius: 4px;
+  --breakpoint-*: initial;
+  --breakpoint-sm: 600px;
+  --breakpoint-wide: 900px;
+}
+
+@utility wide {
+  font-stretch: 112%;
+  font-weight: 600;
+}
+
+@utility dense {
+  font-stretch: 88%;
+}
+
+@utility code {
+  font-family: var(--font-mono);
+  font-stretch: 87%;
+}
+
+@layer base {
+  html {
+    background: var(--body);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 17px;
+    line-height: 1.45;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    min-height: 100dvh;
+  }
+
+  button,
+  select,
+  summary {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--text);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  .teeth {
+    position: absolute;
+    inset-block: 0;
+    left: -1px;
+    width: 18px;
+    background: var(--ground);
+    mask: conic-gradient(from 232.6deg at 100% 50%, #000 74.8deg, transparent 0) 0 0 / 18px 26px repeat-y;
+  }
+
+  .teeth-below {
+    position: absolute;
+    inset-inline: 0;
+    bottom: -9px;
+    height: 10px;
+    background: var(--border);
+    mask: conic-gradient(from -41deg at 50% 100%, #000 82deg, transparent 0) 0 0 / 18px 10px repeat-x;
+    transform: scaleY(-1);
+  }
+
+  .arc {
+    stroke-dasharray: 1.2 2;
+    stroke-dashoffset: 1.6;
+    transition: stroke-dashoffset 60ms linear calc((3 - var(--turn)) * 60ms);
+  }
+
+  .arc[data-on] {
+    stroke-dashoffset: 0;
+    transition: stroke-dashoffset 105ms linear calc(var(--wait, 0ms) + var(--turn) * 105ms);
+  }
+
+  .light {
+    opacity: 0;
+    stroke-dasharray: 0.1 0.9;
+    stroke-dashoffset: 1;
+  }
+
+  .silk {
+    position: absolute;
+    inset: 0;
+    background: #6d1330;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  [data-closing] .light {
+    animation: light 1.8s ease-in-out 0.5s;
+  }
+
+  [data-closing] .silk {
+    animation: silk 2.4s ease-in-out 0.4s;
+  }
+
+  .busy {
+    animation: busy 1.2s ease-in-out infinite;
+  }
+}
+
+@keyframes light {
+  0% {
+    opacity: 0;
+    stroke-dashoffset: 1;
+  }
+  8%,
+  92% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes silk {
+  50% {
+    opacity: 0.7;
+  }
+}
+
+@keyframes busy {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

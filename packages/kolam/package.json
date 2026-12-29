@@ -4,7 +4,13 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./kolam.js",
-    "./seed": "./seed.js"
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./kolam.js"
+    },
+    "./seed": {
+      "types": "./seed.d.ts",
+      "default": "./seed.js"
+    }
   }
 }

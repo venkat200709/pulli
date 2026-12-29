@@ -8,11 +8,15 @@ from typing import Any, TypedDict
 from langgraph.graph import END, START, StateGraph
 
 from pulli import events as ev
-from pulli.dots import fixed
+from pulli.dots import fixed, newcomers
+from pulli.intake import MAX_CHECKS, read
+from pulli.intent import Outside
 from pulli.jobs import missing_from_source
 from pulli.journal import Journal
 from pulli.library import Library
 from pulli.models.base import Model, ModelUnavailable, PromptTooLong
+from pulli.observed import observe
+from pulli.plan import Plan
 from pulli.repair_rule import Problem, reasons_to_reject
 from pulli.sandbox import Sandbox, SandboxUnavailable, ToolFault
 from pulli.screen import screen
@@ -69,7 +73,9 @@ class Pipeline:
     async def understand(self) -> None:
         async with self._stage("understand"):
             choice = self.state.answers.get("exposure")
-            if choice and self.state.draft:
+            if self.state.given:
+                await self._add(ev.IntentRead(intent=read(self.state.given, self.tools.default_region)))
+            elif choice and self.state.draft:
                 await self._add(answered(self.state.draft, choice))
             else:
                 await self._add(await understand(self.tools.model, self.state.request, self.tools.default_region))
@@ -77,8 +83,12 @@ class Pipeline:
     async def retrieve(self) -> None:
         intent = self.state.intent
         assert intent is not None
+        library, benchmark = self.tools.library, self.state.benchmark
+        plan = await self._plan(self.state.last.plan) if intent.declared else None
+        dots = fixed(library, benchmark, intent) if plan is None else newcomers(library, benchmark, plan, ())
+        kinds = {dot.resource.split(".")[0] for dot in dots}
+        about = self.state.request if plan is None else f"{self.state.request} {' '.join(sorted(kinds))}"
         async with self._stage("retrieve"):
-            library, benchmark = self.tools.library, self.state.benchmark
             records = tuple(
                 ev.Record(
                     control=match.control,
@@ -87,10 +97,12 @@ class Pipeline:
                     summary=library.controls[match.control].summary,
                     score=match.score,
                 )
-                for match in retrieve(self.tools.index, self.state.request, intent, benchmark)
+                for match in retrieve(self.tools.index, about, intent, kinds, benchmark)
             )
-            dots = fixed(library, benchmark, intent)
-            await self._add(ev.ControlsFound(records=records, library=library.version, dots=dots))
+            baseline = observe(plan) if plan else None
+            await self._add(ev.ControlsFound(records=records, library=library.version, dots=dots, baseline=baseline))
+            if len(dots) > MAX_CHECKS:
+                await self._add(ev.IntentOutside(outside=_too_large(len(dots))))
 
     async def _show(self, text: str) -> None:
         self._pending += text
@@ -132,11 +144,15 @@ class Pipeline:
             plan = await self.journal.keep(_packed(result.plan)) if result.plan else None
             await self._add(ev.CodeValidated(round=item.number, code=result.code, plan=plan, problems=result.problems))
 
+    async def _plan(self, digest: str | None) -> Plan:
+        assert digest is not None
+        return json.loads(await self.journal.fetch(digest))
+
     async def check(self) -> None:
         item, intent = self.state.last, self.state.intent
         assert item.code is not None and item.plan is not None and intent is not None
         async with self._stage("check", item.number):
-            plan = json.loads(await self.journal.fetch(item.plan))
+            plan = await self._plan(item.plan)
             result = await check(
                 self.tools.sandbox,
                 self.tools.library,
@@ -146,6 +162,7 @@ class Pipeline:
                 item.code,
                 plan,
                 self._tool,
+                self.state.baseline,
             )
             kept = await self.journal.keep(_packed({"findings": result.findings, "tools": result.tools}))
             await self._add(
@@ -240,7 +257,10 @@ class Pipeline:
             )
         except PromptTooLong:
             await self._add(
-                ev.RunFailed(message="This request does not fit the model", next_step="Ask for fewer things at once.")
+                ev.RunFailed(
+                    message="This does not fit the model",
+                    next_step="Check fewer files at once." if self.state.given else "Ask for fewer things at once.",
+                )
             )
         except ToolFault as error:
             await self._add(
@@ -252,6 +272,11 @@ class Pipeline:
         except SandboxUnavailable as error:
             await self._add(ev.RunFailed(message=str(error), next_step="Check that Docker is running, then continue."))
         return self.state
+
+
+def _too_large(count: int) -> Outside:
+    message = f"This code gets {count} checks, and Pulli draws at most {MAX_CHECKS}. Check it in smaller parts."
+    return Outside(needs=(), message=message)
 
 
 def _packed(value: Any) -> bytes:

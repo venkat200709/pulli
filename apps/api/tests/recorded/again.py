@@ -6,10 +6,10 @@ from dataclasses import replace
 
 from pulli import events as ev
 from pulli.assembly import tools
-from pulli.journal import MemoryJournal
 from pulli.models.ollama import Ollama
 from pulli.pipeline import Pipeline, Tools
 from pulli.settings import Settings
+from tests.journal import MemoryJournal
 from tests.recorded.ollama import ANSWERS, Recorded, serve
 
 LOGS = "A private bucket for app logs, deleted after 90 days"
@@ -21,6 +21,7 @@ REQUESTS = (
     "Keep our scanned contracts in Frankfurt. Old versions must stay, and nothing is ever deleted",
     "A private bucket for press photos, encrypted with AES256",
     "A public web server and a Postgres database for orders",
+    "A public web server that keeps customer uploads in a private bucket",
     "Record every API call in this account and keep the records for a year",
     "A private bucket for app logs, and a Lambda function that reads them",
     "hello, how are you?",

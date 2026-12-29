@@ -5,7 +5,7 @@ from pulli.events import ModelUse
 from pulli.intent import IntentSpec, Required
 from pulli.jobs import Loss
 from pulli.library import Library
-from pulli.models.base import Model, Prompt
+from pulli.models.base import Model, Prompt, PromptTooLong
 from pulli.patterns import Pattern
 from pulli.plan import without_index
 from pulli.prompting import CodeStream, ask, code_in, prompt, quoted, total
@@ -42,7 +42,7 @@ def _described(intent: IntentSpec, part: Required) -> str:
 
 
 def _wanted(intent: IntentSpec) -> str:
-    return "\n".join(_described(intent, part) for part in intent.resources)
+    return "\n".join([*(_described(intent, part) for part in intent.resources), *(f"- {it}" for it in intent.declared)])
 
 
 def _shown(patterns: Iterable[Pattern]) -> list[str]:
@@ -89,7 +89,7 @@ def _to_fix(state: RunState, standing: Round) -> dict[str, list[str]]:
                 f"CIS {dot.number}, {dot.title}, is open: {'; '.join(failed)}."
             )
     for loss in standing.judged.losses:
-        problems.setdefault(loss.resource, []).append(f"{loss.message}. It must {loss.does}.")
+        problems.setdefault(without_index(loss.resource), []).append(f"{loss.message}. It must {loss.does}.")
     return problems
 
 
@@ -112,7 +112,7 @@ def _near(standing: Round, resource: str) -> list[hcl.Block]:
     failing = {
         without_index(item.resource)
         for result in standing.judged.dots
-        if result.dot.endswith(f"@{resource}")
+        if without_index(result.dot.split("@", 1)[1]) == resource
         for item in result.evidence
         if item.result != "pass"
     }
@@ -173,7 +173,7 @@ def _duties_lost(library: Library, intent: IntentSpec, lost: tuple[Loss, ...]) -
     return _shown(item for item in _patterns(library, intent) if item.title in titles)
 
 
-def repair_prompt(library: Library, state: RunState) -> Prompt:
+def repair_prompt(library: Library, state: RunState, most: int | None = None) -> Prompt:
     intent, standing = state.intent, state.standing
     assert intent is not None and standing.code is not None
     to_fix = _to_fix(state, standing)
@@ -183,13 +183,14 @@ def repair_prompt(library: Library, state: RunState) -> Prompt:
     else:
         opened = set(standing.judged.open_dots)
         open_dots = {dot.id: dot.control for dot in state.dots or () if dot.id in opened}
-        for resource, texts in to_fix.items():
+        for resource, texts in list(to_fix.items())[:most]:
             name = resource.split(".")[-1]
             near = "\n\n".join(block.text for block in _near(standing, resource))
             parts.append(f"## {resource}\n{_as_data(near)}" if near else f"## {resource}")
             parts.append("Problems:\n" + "\n".join(f"- {text}" for text in texts))
             if near:
-                slugs = [slug for dot, slug in open_dots.items() if dot.endswith(f"@{resource}")]
+                about = (dot for dot in open_dots if without_index(dot.split("@", 1)[1]) == resource)
+                slugs = dict.fromkeys(open_dots[dot] for dot in about)
                 parts += _records(library, slugs, state.benchmark, name)
         parts += _shown(_absent(library, intent, standing.code, to_fix))
         parts += _duties_lost(library, intent, standing.judged.losses)
@@ -222,6 +223,17 @@ async def _asked(model: Model, given: Prompt, show: Show) -> tuple[str, ModelUse
 
     finished, use = await ask(model, given, pass_on)
     return _usable(code_in(finished.text)), use
+
+
+async def _repair(model: Model, library: Library, state: RunState, show: Show) -> tuple[str, ModelUse]:
+    most = len(_to_fix(state, state.standing))
+    while True:
+        try:
+            return await _asked(model, repair_prompt(library, state, most), show)
+        except PromptTooLong:
+            if most <= 1 or state.standing.judged is None:
+                raise
+            most //= 2
 
 
 async def _first_draft(model: Model, library: Library, state: RunState, show: Show) -> tuple[str, ModelUse]:
@@ -257,7 +269,7 @@ async def write(
     if not state.rounds or state.last.number == 0:
         code, use = await _first_draft(model, library, state, show)
         return code, use, () if hcl.blocks(code) else (NO_CODE,)
-    answer, use = await _asked(model, repair_prompt(library, state), show)
+    answer, use = await _repair(model, library, state, show)
     problems = () if hcl.blocks(answer) else (NO_CODE,)
     standing = state.standing
     assert standing.code is not None

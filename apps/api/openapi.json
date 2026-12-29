@@ -98,10 +98,137 @@
         "summary": "Create Run",
         "operationId": "create_run_api_runs_post",
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/NewRun"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Created"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        }
+      },
+      "get": {
+        "summary": "List Runs",
+        "operationId": "list_runs_api_runs_get",
+        "parameters": [
+          {
+            "name": "words",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 200,
+              "default": "",
+              "title": "Words"
+            }
+          },
+          {
+            "name": "found",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "closed",
+                    "open",
+                    "unfinished"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Found"
+            }
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[a-z2-9]{4}-[a-z2-9]{4}$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Before"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 24,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunList"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        }
+      }
+    },
+    "/api/runs/check": {
+      "post": {
+        "summary": "Check Code",
+        "operationId": "check_code_api_runs_check_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Submission"
               }
             }
           },
@@ -127,6 +254,46 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/runs/{run}/repair": {
+      "post": {
+        "summary": "Repair Run",
+        "operationId": "repair_run_api_runs__run__repair_post",
+        "parameters": [
+          {
+            "name": "run",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z2-9]{4}-[a-z2-9]{4}$",
+              "title": "Run"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Created"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
           }
         }
       }
@@ -271,10 +438,126 @@
         }
       }
     },
+    "/api/runs/{run}/share": {
+      "get": {
+        "summary": "Read Share",
+        "operationId": "read_share_api_runs__run__share_get",
+        "parameters": [
+          {
+            "name": "run",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z2-9]{4}-[a-z2-9]{4}$",
+              "title": "Run"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Share"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        }
+      },
+      "post": {
+        "summary": "Share Run",
+        "operationId": "share_run_api_runs__run__share_post",
+        "parameters": [
+          {
+            "name": "run",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z2-9]{4}-[a-z2-9]{4}$",
+              "title": "Run"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Share"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        }
+      },
+      "delete": {
+        "summary": "Stop Sharing",
+        "operationId": "stop_sharing_api_runs__run__share_delete",
+        "parameters": [
+          {
+            "name": "run",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z2-9]{4}-[a-z2-9]{4}$",
+              "title": "Run"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Share"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        }
+      }
+    },
     "/api/runs/{run}/log": {
       "get": {
         "summary": "Run Log",
-        "operationId": "run_log_api_runs__run__log_get",
+        "operationId": "run_log",
         "parameters": [
           {
             "name": "run",
@@ -297,7 +580,7 @@
                   "items": {
                     "$ref": "#/components/schemas/Event"
                   },
-                  "title": "Response Run Log Api Runs  Run  Log Get"
+                  "title": "Response Run Log"
                 }
               }
             }
@@ -318,7 +601,7 @@
     "/api/runs/{run}/stream": {
       "get": {
         "summary": "Run Stream",
-        "operationId": "run_stream_api_runs__run__stream_get",
+        "operationId": "run_stream",
         "parameters": [
           {
             "name": "run",
@@ -376,11 +659,22 @@
         }
       }
     },
-    "/api/runs/{run}/{kept}": {
+    "/api/runs/{run}/map/{number}": {
       "get": {
-        "summary": "Download",
-        "operationId": "download_api_runs__run___kept__get",
+        "summary": "Run Map",
+        "operationId": "run_map",
         "parameters": [
+          {
+            "name": "number",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "maximum": 9,
+              "minimum": 0,
+              "title": "Number"
+            }
+          },
           {
             "name": "run",
             "in": "path",
@@ -390,7 +684,37 @@
               "pattern": "^[a-z2-9]{4}-[a-z2-9]{4}$",
               "title": "Run"
             }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Atlas"
+                }
+              }
+            }
           },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        }
+      }
+    },
+    "/api/runs/{run}/{kept}": {
+      "get": {
+        "summary": "Download",
+        "operationId": "download",
+        "parameters": [
           {
             "name": "kept",
             "in": "path",
@@ -402,6 +726,223 @@
               ],
               "type": "string",
               "title": "Kept"
+            }
+          },
+          {
+            "name": "run",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z2-9]{4}-[a-z2-9]{4}$",
+              "title": "Run"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        }
+      }
+    },
+    "/api/shared/{token}/log": {
+      "get": {
+        "summary": "Shared Run Log",
+        "operationId": "shared_run_log",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[\\w-]{32}$",
+              "title": "Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Event"
+                  },
+                  "title": "Response Shared Run Log"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        }
+      }
+    },
+    "/api/shared/{token}/stream": {
+      "get": {
+        "summary": "Run Stream",
+        "operationId": "shared_run_stream",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[\\w-]{32}$",
+              "title": "Token"
+            }
+          },
+          {
+            "name": "after",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "After"
+            }
+          },
+          {
+            "name": "last-event-id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Last-Event-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        }
+      }
+    },
+    "/api/shared/{token}/map/{number}": {
+      "get": {
+        "summary": "Run Map",
+        "operationId": "shared_run_map",
+        "parameters": [
+          {
+            "name": "number",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "maximum": 9,
+              "minimum": 0,
+              "title": "Number"
+            }
+          },
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[\\w-]{32}$",
+              "title": "Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Atlas"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        }
+      }
+    },
+    "/api/shared/{token}/{kept}": {
+      "get": {
+        "summary": "Download",
+        "operationId": "shared_download",
+        "parameters": [
+          {
+            "name": "kept",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "evidence.zip",
+                "report.json"
+              ],
+              "type": "string",
+              "title": "Kept"
+            }
+          },
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[\\w-]{32}$",
+              "title": "Token"
             }
           }
         ],
@@ -506,6 +1047,75 @@
           "because"
         ],
         "title": "Assumption"
+      },
+      "Atlas": {
+        "properties": {
+          "places": {
+            "items": {
+              "$ref": "#/components/schemas/Place"
+            },
+            "type": "array",
+            "title": "Places"
+          },
+          "ways": {
+            "items": {
+              "$ref": "#/components/schemas/Way"
+            },
+            "type": "array",
+            "title": "Ways"
+          },
+          "exposed": {
+            "items": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "type": "array",
+            "title": "Exposed"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "places",
+          "ways",
+          "exposed"
+        ],
+        "title": "Atlas"
+      },
+      "Baseline": {
+        "properties": {
+          "resources": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Resources"
+          },
+          "duties": {
+            "items": {
+              "$ref": "#/components/schemas/Duty"
+            },
+            "type": "array",
+            "title": "Duties"
+          },
+          "accounts": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Accounts"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "resources",
+          "duties",
+          "accounts"
+        ],
+        "title": "Baseline"
       },
       "Benchmark": {
         "properties": {
@@ -911,6 +1521,16 @@
             },
             "type": "array",
             "title": "Dots"
+          },
+          "baseline": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Baseline"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "additionalProperties": false,
@@ -967,6 +1587,21 @@
             "type": "boolean",
             "title": "Own Key",
             "default": false
+          },
+          "reached_by": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_]{0,39}$"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reached By"
           }
         },
         "additionalProperties": false,
@@ -1074,6 +1709,95 @@
           "reason"
         ],
         "title": "DotsJoined"
+      },
+      "Duty": {
+        "properties": {
+          "address": {
+            "type": "string",
+            "title": "Address"
+          },
+          "job": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/StaysPrivate"
+              },
+              {
+                "$ref": "#/components/schemas/KeepsVersions"
+              },
+              {
+                "$ref": "#/components/schemas/ExpiresAfter"
+              },
+              {
+                "$ref": "#/components/schemas/ExpiresEverything"
+              },
+              {
+                "$ref": "#/components/schemas/OwnKey"
+              },
+              {
+                "$ref": "#/components/schemas/SharedWith"
+              },
+              {
+                "$ref": "#/components/schemas/ReceivesAccessLogs"
+              },
+              {
+                "$ref": "#/components/schemas/RunsEngine"
+              },
+              {
+                "$ref": "#/components/schemas/ServesWeb"
+              },
+              {
+                "$ref": "#/components/schemas/StaysInside"
+              },
+              {
+                "$ref": "#/components/schemas/ReachedByServers"
+              },
+              {
+                "$ref": "#/components/schemas/ReachedFromNetwork"
+              },
+              {
+                "$ref": "#/components/schemas/StoresFiles"
+              },
+              {
+                "$ref": "#/components/schemas/ReachesStorage"
+              },
+              {
+                "$ref": "#/components/schemas/RecordsCalls"
+              },
+              {
+                "$ref": "#/components/schemas/GrantsRights"
+              }
+            ],
+            "title": "Job",
+            "discriminator": {
+              "propertyName": "kind",
+              "mapping": {
+                "expires_after": "#/components/schemas/ExpiresAfter",
+                "expires_everything": "#/components/schemas/ExpiresEverything",
+                "grants_rights": "#/components/schemas/GrantsRights",
+                "keeps_versions": "#/components/schemas/KeepsVersions",
+                "own_key": "#/components/schemas/OwnKey",
+                "reached_by_servers": "#/components/schemas/ReachedByServers",
+                "reached_from_network": "#/components/schemas/ReachedFromNetwork",
+                "reaches_storage": "#/components/schemas/ReachesStorage",
+                "receives_access_logs": "#/components/schemas/ReceivesAccessLogs",
+                "records_calls": "#/components/schemas/RecordsCalls",
+                "runs_engine": "#/components/schemas/RunsEngine",
+                "serves_web": "#/components/schemas/ServesWeb",
+                "shared_with": "#/components/schemas/SharedWith",
+                "stays_inside": "#/components/schemas/StaysInside",
+                "stays_private": "#/components/schemas/StaysPrivate",
+                "stores_files": "#/components/schemas/StoresFiles"
+              }
+            }
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "address",
+          "job"
+        ],
+        "title": "Duty"
       },
       "Event": {
         "properties": {
@@ -1248,6 +1972,69 @@
         ],
         "title": "Evidence"
       },
+      "ExpiresAfter": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "expires_after",
+            "title": "Kind",
+            "default": "expires_after"
+          },
+          "days": {
+            "type": "integer",
+            "maximum": 36500.0,
+            "minimum": 1.0,
+            "title": "Days"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "days"
+        ],
+        "title": "ExpiresAfter"
+      },
+      "ExpiresEverything": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "expires_everything",
+            "title": "Kind",
+            "default": "expires_everything"
+          },
+          "days": {
+            "type": "integer",
+            "maximum": 36500.0,
+            "minimum": 1.0,
+            "title": "Days"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "days"
+        ],
+        "title": "ExpiresEverything"
+      },
+      "File": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "text"
+        ],
+        "title": "File"
+      },
       "Folder": {
         "properties": {
           "name": {
@@ -1270,6 +2057,21 @@
             "type": "boolean",
             "title": "Own Key",
             "default": false
+          },
+          "reached_by": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_]{0,39}$"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reached By"
           }
         },
         "additionalProperties": false,
@@ -1279,6 +2081,61 @@
           "purpose"
         ],
         "title": "Folder"
+      },
+      "Given": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "repair": {
+            "type": "boolean",
+            "title": "Repair"
+          },
+          "files": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Files",
+            "default": [
+              "main.tf"
+            ]
+          },
+          "settings": {
+            "type": "string",
+            "title": "Settings",
+            "default": ""
+          },
+          "masked": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Masked",
+            "default": []
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "repair"
+        ],
+        "title": "Given"
+      },
+      "GrantsRights": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "grants_rights",
+            "title": "Kind",
+            "default": "grants_rights"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "GrantsRights"
       },
       "Group": {
         "properties": {
@@ -1518,8 +2375,8 @@
             },
             "type": "array",
             "maxItems": 8,
-            "minItems": 1,
-            "title": "Resources"
+            "title": "Resources",
+            "default": []
           },
           "sensitivity": {
             "$ref": "#/components/schemas/Sensitivity"
@@ -1560,13 +2417,20 @@
             "maxItems": 16,
             "title": "Named Buckets",
             "default": []
+          },
+          "declared": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Declared",
+            "default": []
           }
         },
         "additionalProperties": false,
         "type": "object",
         "required": [
           "title",
-          "resources",
           "sensitivity",
           "region"
         ],
@@ -1620,6 +2484,19 @@
           "losses"
         ],
         "title": "Judged"
+      },
+      "KeepsVersions": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "keeps_versions",
+            "title": "Kind",
+            "default": "keeps_versions"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "KeepsVersions"
       },
       "Key": {
         "properties": {
@@ -1687,6 +2564,20 @@
             "type": "array",
             "title": "Checks"
           },
+          "seen_in": {
+            "additionalProperties": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "type": "object",
+            "title": "Seen In"
+          },
+          "proposed_by": {
+            "type": "string",
+            "title": "Proposed By"
+          },
           "reviewed_by": {
             "anyOf": [
               {
@@ -1708,6 +2599,8 @@
           "numbers",
           "applies_to",
           "checks",
+          "seen_in",
+          "proposed_by",
           "reviewed_by"
         ],
         "title": "LibraryControl"
@@ -1761,6 +2654,75 @@
           "not_covered"
         ],
         "title": "LibraryView"
+      },
+      "Listed": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "request": {
+            "type": "string",
+            "title": "Request"
+          },
+          "benchmark": {
+            "type": "string",
+            "title": "Benchmark"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "outcome": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outcome"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "states": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "holds",
+                "open",
+                "unproven"
+              ]
+            },
+            "type": "array",
+            "title": "States"
+          },
+          "missing": {
+            "type": "integer",
+            "title": "Missing"
+          },
+          "round": {
+            "type": "integer",
+            "title": "Round"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "request",
+          "benchmark",
+          "status",
+          "outcome",
+          "created_at",
+          "states",
+          "missing",
+          "round"
+        ],
+        "title": "Listed"
       },
       "Loss": {
         "properties": {
@@ -1922,6 +2884,19 @@
         ],
         "title": "Outside"
       },
+      "OwnKey": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "own_key",
+            "title": "Kind",
+            "default": "own_key"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "OwnKey"
+      },
       "PasswordPolicy": {
         "properties": {
           "name": {
@@ -1948,6 +2923,59 @@
           "purpose"
         ],
         "title": "PasswordPolicy"
+      },
+      "Place": {
+        "properties": {
+          "address": {
+            "type": "string",
+            "title": "Address"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "network": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Network"
+          },
+          "stores": {
+            "type": "boolean",
+            "title": "Stores",
+            "default": false
+          },
+          "holds": {
+            "type": "integer",
+            "title": "Holds",
+            "default": 0
+          },
+          "open": {
+            "type": "integer",
+            "title": "Open",
+            "default": 0
+          },
+          "parts": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Parts",
+            "default": []
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "address",
+          "kind"
+        ],
+        "title": "Place"
       },
       "Problem": {
         "properties": {
@@ -2067,6 +3095,88 @@
         ],
         "title": "Question"
       },
+      "ReachedByServers": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "reached_by_servers",
+            "title": "Kind",
+            "default": "reached_by_servers"
+          },
+          "port": {
+            "type": "integer",
+            "title": "Port"
+          },
+          "servers": {
+            "items": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "type": "array",
+            "title": "Servers"
+          },
+          "kept_out": {
+            "items": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "type": "array",
+            "title": "Kept Out",
+            "default": []
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "port",
+          "servers"
+        ],
+        "title": "ReachedByServers"
+      },
+      "ReachedFromNetwork": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "reached_from_network",
+            "title": "Kind",
+            "default": "reached_from_network"
+          },
+          "port": {
+            "type": "integer",
+            "title": "Port"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "port"
+        ],
+        "title": "ReachedFromNetwork"
+      },
+      "ReachesStorage": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "reaches_storage",
+            "title": "Kind",
+            "default": "reaches_storage"
+          },
+          "servers": {
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]{0,39}$"
+            },
+            "type": "array",
+            "title": "Servers"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "servers"
+        ],
+        "title": "ReachesStorage"
+      },
       "Reason": {
         "properties": {
           "rule": {
@@ -2085,6 +3195,19 @@
           "message"
         ],
         "title": "Reason"
+      },
+      "ReceivesAccessLogs": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "receives_access_logs",
+            "title": "Kind",
+            "default": "receives_access_logs"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ReceivesAccessLogs"
       },
       "Record": {
         "properties": {
@@ -2119,6 +3242,19 @@
           "score"
         ],
         "title": "Record"
+      },
+      "RecordsCalls": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "records_calls",
+            "title": "Kind",
+            "default": "records_calls"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "RecordsCalls"
       },
       "Refusal": {
         "properties": {
@@ -2246,6 +3382,16 @@
                 "type": "null"
               }
             ]
+          },
+          "given": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Given"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "additionalProperties": false,
@@ -2306,6 +3452,59 @@
         ],
         "title": "RunFinished"
       },
+      "RunList": {
+        "properties": {
+          "runs": {
+            "items": {
+              "$ref": "#/components/schemas/Listed"
+            },
+            "type": "array",
+            "title": "Runs"
+          },
+          "next": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next"
+          }
+        },
+        "type": "object",
+        "required": [
+          "runs",
+          "next"
+        ],
+        "title": "RunList"
+      },
+      "RunsEngine": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "runs_engine",
+            "title": "Kind",
+            "default": "runs_engine"
+          },
+          "engine": {
+            "type": "string",
+            "enum": [
+              "postgres",
+              "mysql",
+              "mariadb"
+            ],
+            "title": "Engine"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "engine"
+        ],
+        "title": "RunsEngine"
+      },
       "Sensitivity": {
         "type": "string",
         "enum": [
@@ -2336,6 +3535,15 @@
             "type": "boolean",
             "title": "Open To Internet",
             "default": false
+          },
+          "stores_in": {
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]{0,39}$"
+            },
+            "type": "array",
+            "title": "Stores In",
+            "default": []
           }
         },
         "additionalProperties": false,
@@ -2345,6 +3553,63 @@
           "purpose"
         ],
         "title": "Server"
+      },
+      "ServesWeb": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "serves_web",
+            "title": "Kind",
+            "default": "serves_web"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ServesWeb"
+      },
+      "Share": {
+        "properties": {
+          "token": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Token"
+          }
+        },
+        "type": "object",
+        "required": [
+          "token"
+        ],
+        "title": "Share"
+      },
+      "SharedWith": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "shared_with",
+            "title": "Kind",
+            "default": "shared_with"
+          },
+          "accounts": {
+            "items": {
+              "type": "string",
+              "pattern": "^\\d{12}$"
+            },
+            "type": "array",
+            "title": "Accounts"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "accounts"
+        ],
+        "title": "SharedWith"
       },
       "StageFinished": {
         "properties": {
@@ -2420,6 +3685,88 @@
           "round"
         ],
         "title": "StageStarted"
+      },
+      "StaysInside": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "stays_inside",
+            "title": "Kind",
+            "default": "stays_inside"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "StaysInside"
+      },
+      "StaysPrivate": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "stays_private",
+            "title": "Kind",
+            "default": "stays_private"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "StaysPrivate"
+      },
+      "StoresFiles": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "stores_files",
+            "title": "Kind",
+            "default": "stores_files"
+          },
+          "buckets": {
+            "items": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "type": "array",
+            "title": "Buckets"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "buckets"
+        ],
+        "title": "StoresFiles"
+      },
+      "Submission": {
+        "properties": {
+          "files": {
+            "items": {
+              "$ref": "#/components/schemas/File"
+            },
+            "type": "array",
+            "title": "Files"
+          },
+          "benchmark": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Benchmark"
+          },
+          "repair": {
+            "type": "boolean",
+            "title": "Repair",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "files"
+        ],
+        "title": "Submission"
       },
       "ToolFinished": {
         "properties": {
@@ -2536,6 +3883,41 @@
           "why"
         ],
         "title": "Unchecked"
+      },
+      "Way": {
+        "properties": {
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "target": {
+            "type": "string",
+            "title": "Target"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "reach",
+              "rights",
+              "key",
+              "records"
+            ],
+            "title": "Kind"
+          },
+          "says": {
+            "type": "string",
+            "title": "Says"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "source",
+          "target",
+          "kind",
+          "says"
+        ],
+        "title": "Way"
       }
     }
   }

@@ -20,6 +20,13 @@ class Sensitivity(StrEnum):
     CONFIDENTIAL = "confidential"
 
 
+Label = Annotated[str, Field(max_length=200)]
+
+
+def _servers(names: tuple[str, ...]) -> list[str]:
+    return [f"aws_instance.{name}" for name in names]
+
+
 class StaysPrivate(Frozen):
     kind: Literal["stays_private"] = "stays_private"
 
@@ -97,11 +104,13 @@ class StaysInside(Frozen):
 class ReachedByServers(Frozen):
     kind: Literal["reached_by_servers"] = "reached_by_servers"
     port: int
-    servers: tuple[Name, ...]
+    servers: tuple[Label, ...]
+    kept_out: tuple[Label, ...] = ()
 
     def __str__(self) -> str:
-        servers = " and ".join(f"aws_instance.{name}" for name in self.servers)
-        return f"accept connections on port {self.port} from {servers} and not from the internet"
+        servers = " and ".join(_servers(self.servers))
+        others = "".join(f" or {name}" for name in _servers(self.kept_out))
+        return f"accept connections on port {self.port} from {servers} and not from the internet{others}"
 
 
 class ReachedFromNetwork(Frozen):
@@ -110,6 +119,22 @@ class ReachedFromNetwork(Frozen):
 
     def __str__(self) -> str:
         return f"accept connections on port {self.port} from inside its network and not from the internet"
+
+
+class StoresFiles(Frozen):
+    kind: Literal["stores_files"] = "stores_files"
+    buckets: tuple[Label, ...]
+
+    def __str__(self) -> str:
+        return f"read and write files in {' and '.join(f'aws_s3_bucket.{name}' for name in self.buckets)}"
+
+
+class ReachesStorage(Frozen):
+    kind: Literal["reaches_storage"] = "reaches_storage"
+    servers: tuple[Name, ...]
+
+    def __str__(self) -> str:
+        return f"let {' and '.join(_servers(self.servers))} reach S3"
 
 
 class RecordsCalls(Frozen):
@@ -139,6 +164,8 @@ Job = Annotated[
     | StaysInside
     | ReachedByServers
     | ReachedFromNetwork
+    | StoresFiles
+    | ReachesStorage
     | RecordsCalls
     | GrantsRights,
     Field(discriminator="kind"),
@@ -178,16 +205,19 @@ class Database(Part):
     type: Literal["aws_db_instance"] = "aws_db_instance"
     engine: Engine = "postgres"
     own_key: bool = False
+    reached_by: tuple[Name, ...] | None = None
 
 
 class Folder(Part):
     type: Literal["aws_efs_file_system"] = "aws_efs_file_system"
     own_key: bool = False
+    reached_by: tuple[Name, ...] | None = None
 
 
 class Server(Part):
     type: Literal["aws_instance"] = "aws_instance"
     open_to_internet: bool = False
+    stores_in: tuple[Name, ...] = ()
 
 
 class Network(Part):
@@ -233,19 +263,40 @@ def _kept(address: str, part: Bucket | Trail) -> list[Duty]:
 
 class IntentSpec(Frozen):
     title: str = Field(pattern=r"^[a-z0-9]([a-z0-9-]{0,38}[a-z0-9])?$")
-    resources: tuple[Required, ...] = Field(min_length=1, max_length=8)
+    resources: tuple[Required, ...] = Field(default=(), max_length=8)
     sensitivity: Sensitivity
     exposure: Literal["private"] = "private"
     region: Region
     assumptions: tuple[Assumption, ...] = ()
     left_out: tuple[str, ...] = Field(default=(), max_length=8)
     named_buckets: tuple[str, ...] = Field(default=(), max_length=16)
+    declared: tuple[str, ...] = ()
 
     @model_validator(mode="after")
     def names_are_unique(self) -> Self:
+        if not self.resources and not self.declared:
+            raise ValueError("a stack needs at least one resource")
         if len({item.name for item in self.resources}) != len(self.resources):
             raise ValueError("two resources share a name")
         return self
+
+    @model_validator(mode="after")
+    def names_belong_to_the_stack(self) -> Self:
+        for item in self.resources:
+            chosen = item.reached_by if isinstance(item, Database | Folder) else None
+            if chosen is not None and (not chosen or not set(chosen) <= set(self.servers)):
+                raise ValueError("only servers of this stack can reach it, and at least one must")
+            if isinstance(item, Server) and not set(item.stores_in) <= {part.name for part in self.storage}:
+                raise ValueError("a server can store files only in a bucket of this stack")
+        return self
+
+    @property
+    def servers(self) -> tuple[str, ...]:
+        return tuple(item.name for item in self.resources if isinstance(item, Server))
+
+    @property
+    def storage(self) -> tuple[Bucket, ...]:
+        return tuple(item for item in self.resources if isinstance(item, Bucket) and not item.receives_access_logs)
 
     @property
     def network(self) -> str:
@@ -254,9 +305,12 @@ class IntentSpec(Frozen):
     def was_added(self, part: Required) -> bool:
         return isinstance(part, Network) and any(item.field == part.name for item in self.assumptions)
 
-    def _reached(self, port: int) -> Job:
-        servers = tuple(item.name for item in self.resources if isinstance(item, Server))
-        return ReachedByServers(port=port, servers=servers) if servers else ReachedFromNetwork(port=port)
+    def _reached(self, part: Database | Folder, port: int) -> Job:
+        if not self.servers:
+            return ReachedFromNetwork(port=port)
+        chosen = part.reached_by or self.servers
+        kept_out = tuple(name for name in self.servers if name not in chosen)
+        return ReachedByServers(port=port, servers=chosen, kept_out=kept_out)
 
     def _own_key(self, part: Bucket | Database | Folder) -> list[Job]:
         return [OwnKey()] if part.own_key or self.sensitivity is Sensitivity.CONFIDENTIAL else []
@@ -274,11 +328,15 @@ class IntentSpec(Frozen):
                 return self._own_key(part)
             case Database():
                 port = DATABASE_PORTS[part.engine]
-                return [RunsEngine(engine=part.engine), self._reached(port), *self._own_key(part)]
+                return [RunsEngine(engine=part.engine), self._reached(part, port), *self._own_key(part)]
             case Folder():
-                return [self._reached(FOLDER_PORT), *self._own_key(part)]
+                return [self._reached(part, FOLDER_PORT), *self._own_key(part)]
             case Server():
-                return [ServesWeb() if part.open_to_internet else StaysInside()]
+                files = [StoresFiles(buckets=part.stores_in)] if part.stores_in else []
+                return [ServesWeb() if part.open_to_internet else StaysInside(), *files]
+            case Network():
+                stores = tuple(item.name for item in self.resources if isinstance(item, Server) and item.stores_in)
+                return [ReachesStorage(servers=stores)] if stores else []
             case Trail():
                 return [RecordsCalls()]
             case Role() | Group():
@@ -290,6 +348,12 @@ class IntentSpec(Frozen):
         own = [Duty(address=part.address, job=job) for job in self._jobs(part)]
         kept = _kept(f"aws_s3_bucket.{part.name}", part) if isinstance(part, Bucket | Trail) else []
         return (*kept, *own)
+
+
+class Baseline(Frozen):
+    resources: tuple[str, ...]
+    duties: tuple[Duty, ...]
+    accounts: tuple[str, ...]
 
 
 class Choice(Frozen):

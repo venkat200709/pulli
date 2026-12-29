@@ -1,0 +1,10 @@
+{
+  "model": "qwen2.5-coder:7b",
+  "digest": "dae161e27b0e90dd1856c8bb3209201fd6736d8eb66298e75ed87571486f4364",
+  "prompt": "<request>\nA public web server that keeps customer uploads in a private bucket\n</request>",
+  "response": "{\n  \"stack_name\": \"public_web_server\",\n  \"buckets\": [\n    {\n      \"name\": \"customer_uploads\",\n      \"purpose\": \"customer uploads\",\n      \"keeps_old_versions\": false,\n      \"deletes_after_days\": null,\n      \"read_by_accounts\": []\n    }\n  ],\n  \"others\": [\n    {\n      \"kind\": \"server\",\n      \"name\": \"web\",\n      \"purpose\": \"public web server\",\n      \"open_to_internet\": true\n    }\n  ],\n  \"readers\": \"everyone\",\n  \"sensitivity\": \"internal\"\n}",
+  "done_reason": "stop",
+  "prompt_eval_count": 520,
+  "eval_count": 125,
+  "total_duration": 51675266653
+}

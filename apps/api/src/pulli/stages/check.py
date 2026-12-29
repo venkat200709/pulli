@@ -1,7 +1,7 @@
 from collections.abc import Iterable
 
 from pulli.dots import Advice, Dot, DotResult, Finding, advice, judge, newcomers
-from pulli.intent import IntentSpec
+from pulli.intent import Baseline, IntentSpec
 from pulli.jobs import buckets_from_outside, keys_from_outside, losses
 from pulli.library import Library
 from pulli.plan import Plan
@@ -36,12 +36,15 @@ def assess(
     plan: Plan,
     result: dict[str, list[Finding]],
     tools: dict[str, str],
+    baseline: Baseline | None = None,
 ) -> Checked:
     findings = _merged(result["plan"] + result["opa"], result["source"])
     evidence = result["plan"] + result["opa"]
     joining = newcomers(library, benchmark, plan, dots)
     return Checked(
-        judged=judged(judge(library, dots, plan, evidence, code), findings, plan, losses(intent, plan, evidence)),
+        judged=judged(
+            judge(library, dots, plan, evidence, code), findings, plan, losses(intent, plan, evidence, baseline)
+        ),
         newcomers=joining,
         newcomer_results=judge(library, joining, plan, evidence, code),
         advice=advice(library, benchmark, findings, code),
@@ -61,9 +64,10 @@ async def check(
     code: str,
     plan: Plan,
     on_step: OnStep,
+    baseline: Baseline | None = None,
 ) -> Checked:
     given = {"files": {"main.tf": code}, "policies": library.policies, "plan": plan}
     result = await sandbox.run("judge", given, on_step)
     if not result["ok"]:
         raise ToolFault(f"Pulli could not run its checks, at {result['failed_stage']}: {result['error'][-300:]}")
-    return assess(library, benchmark, intent, dots, code, plan, result["findings"], result["tools"])
+    return assess(library, benchmark, intent, dots, code, plan, result["findings"], result["tools"], baseline)

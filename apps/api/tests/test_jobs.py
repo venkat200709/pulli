@@ -170,10 +170,16 @@ def rule(name: str, to: str, port: int, **values: Any) -> Item:
     return resource(f"aws_vpc_security_group_ingress_rule.{name}", security_group_id=f"sg-{to}", **given)
 
 
-def database(*rules: Item, engine: str = "postgres", servers: tuple[str, ...] = ("web",)) -> list[str]:
+def database(
+    *rules: Item,
+    engine: str = "postgres",
+    servers: tuple[str, ...] = ("web",),
+    reached_by: tuple[str, ...] | None = None,
+) -> list[str]:
     parts = [Server(name=name, purpose="app") for name in servers]
+    orders = Database(name="orders", purpose="orders", reached_by=reached_by)
     found = missing(
-        spec_of(Network(name="main", purpose="net"), *parts, Database(name="orders", purpose="orders")),
+        spec_of(Network(name="main", purpose="net"), *parts, orders),
         resource("aws_vpc.main", cidr_block=NETWORK),
         *(
             resource(f"aws_instance.{name}", vpc_security_group_ids=[f"sg-{name}"], associate_public_ip_address=False)
@@ -212,6 +218,17 @@ def test_every_server_must_reach_the_database_on_the_right_engine() -> None:
     opened = rule("a", "orders", 5432, referenced_security_group_id="sg-web")
     assert database(opened, servers=("web", "jobs")) == ["reached_by_servers"]
     assert database(opened, engine="mysql") == ["runs_engine"]
+
+
+def test_a_server_that_is_kept_out_must_not_reach_the_database() -> None:
+    web, jobs = (rule(name, "orders", 5432, referenced_security_group_id=f"sg-{name}") for name in ("web", "jobs"))
+    inside = rule("c", "orders", 5432, cidr_ipv4=NETWORK)
+
+    def lost(*rules: Item) -> list[str]:
+        return database(*rules, servers=("web", "jobs"), reached_by=("web",))
+
+    assert lost(web) == []
+    assert lost(jobs) == lost(web, jobs) == lost(web, inside) == ["reached_by_servers"]
 
 
 def folder(**ingress: Any) -> list[str]:
@@ -388,3 +405,64 @@ def test_a_key_from_outside_the_stack_is_named() -> None:
 
     assert using(key_arn()) == using(None) == ()
     assert using("arn:aws:kms:us-east-1:111122223333:key/shared") == ("aws_s3_bucket.logs",)
+
+
+def storing(*, online: bool = True, tables: tuple[str, ...] = (), service: str = "s3", **given: Any) -> list[str]:
+    actions = given.get("actions", ("s3:GetObject", "s3:PutObject"))
+    file = {"Effect": "Allow", "Action": list(actions), "Resource": given.get("file", "arn:aws:s3:::files/*")}
+    use = {"Effect": "Allow", "Action": ["kms:Decrypt", "kms:GenerateDataKey"], "Resource": key_arn("files")}
+    encryption = {"apply_server_side_encryption_by_default": [{"kms_master_key_id": key_arn("files")}]}
+    return missing(
+        spec_of(
+            Network(name="main", purpose="net"),
+            Bucket(name="files", purpose="files", own_key=True),
+            Server(name="web", purpose="shop", open_to_internet=online, stores_in=("files",)),
+        ),
+        resource("aws_vpc.main", main_route_table_id="rtb-main"),
+        resource("aws_subnet.a", vpc_id="aws_vpc.main"),
+        bucket("files", arn="arn:aws:s3:::files"),
+        key("files"),
+        resource("aws_s3_bucket_server_side_encryption_configuration.a", bucket="files", rule=[encryption]),
+        resource("aws_iam_role.web", name="web"),
+        resource("aws_iam_instance_profile.web", name="web", role="web"),
+        resource("aws_iam_role_policy.a", role="web", policy=policy(file, *([use] if given.get("key", True) else []))),
+        resource(
+            "aws_instance.web",
+            vpc_security_group_ids=["sg-web"],
+            subnet_id="aws_subnet.a",
+            associate_public_ip_address=False,
+            iam_instance_profile="web",
+        ),
+        group("web"),
+        resource(
+            "aws_vpc_endpoint.s3",
+            vpc_id="aws_vpc.main",
+            service_name=f"com.amazonaws.us-east-1.{service}",
+            route_table_ids=list(tables),
+        ),
+    )
+
+
+def test_a_server_that_stores_files_needs_rights_the_key_and_a_way_to_s3() -> None:
+    ways = {"online": False, "tables": ("rtb-main",)}
+    assert storing(**ways) == []
+    assert storing(**ways, actions=("s3:GetObject",)) == ["stores_files"]
+    assert storing(**ways, file="arn:aws:s3:::other/*") == ["stores_files"]
+    assert storing(**ways, key=False) == ["stores_files"]
+    assert storing(online=False) == ["reaches_storage"]
+    assert storing(online=False, tables=("rtb-main",), service="dynamodb") == ["reaches_storage"]
+
+
+def test_a_spec_names_only_its_own_servers_and_buckets() -> None:
+    def refuses(*parts: Required) -> bool:
+        try:
+            IntentSpec.model_validate({**intent().model_dump(), "resources": [part.model_dump() for part in parts]})
+        except ValueError:
+            return True
+        return False
+
+    web = Server(name="web", purpose="shop")
+    assert not refuses(web, Database(name="orders", purpose="orders", reached_by=("web",)))
+    assert refuses(web, Database(name="orders", purpose="orders", reached_by=("jobs",)))
+    assert refuses(web, Folder(name="shared", purpose="files", reached_by=()))
+    assert refuses(Server(name="web", purpose="shop", stores_in=("files",)))

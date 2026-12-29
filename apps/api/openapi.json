@@ -1,0 +1,2136 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Pulli",
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/api/live": {
+      "get": {
+        "summary": "Live",
+        "operationId": "live_api_live_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "boolean"
+                  },
+                  "type": "object",
+                  "title": "Response Live Api Live Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/health": {
+      "get": {
+        "summary": "Health",
+        "operationId": "health_api_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/library": {
+      "get": {
+        "summary": "Library",
+        "operationId": "library_api_library_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/runs": {
+      "post": {
+        "summary": "Create Run",
+        "operationId": "create_run_api_runs_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewRun"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Created"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/runs/{run}/revise": {
+      "post": {
+        "summary": "Revise Run",
+        "operationId": "revise_run_api_runs__run__revise_post",
+        "parameters": [
+          {
+            "name": "run",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z2-9]{4}-[a-z2-9]{4}$",
+              "title": "Run"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Revision"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Created"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        }
+      }
+    },
+    "/api/runs/{run}/answer": {
+      "post": {
+        "summary": "Answer Run",
+        "operationId": "answer_run_api_runs__run__answer_post",
+        "parameters": [
+          {
+            "name": "run",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z2-9]{4}-[a-z2-9]{4}$",
+              "title": "Run"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Answer"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Created"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        }
+      }
+    },
+    "/api/runs/{run}/continue": {
+      "post": {
+        "summary": "Continue Run",
+        "operationId": "continue_run_api_runs__run__continue_post",
+        "parameters": [
+          {
+            "name": "run",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z2-9]{4}-[a-z2-9]{4}$",
+              "title": "Run"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Created"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        }
+      }
+    },
+    "/api/runs/{run}/log": {
+      "get": {
+        "summary": "Run Log",
+        "operationId": "run_log_api_runs__run__log_get",
+        "parameters": [
+          {
+            "name": "run",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z2-9]{4}-[a-z2-9]{4}$",
+              "title": "Run"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Event"
+                  },
+                  "title": "Response Run Log Api Runs  Run  Log Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        }
+      }
+    },
+    "/api/runs/{run}/stream": {
+      "get": {
+        "summary": "Run Stream",
+        "operationId": "run_stream_api_runs__run__stream_get",
+        "parameters": [
+          {
+            "name": "run",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z2-9]{4}-[a-z2-9]{4}$",
+              "title": "Run"
+            }
+          },
+          {
+            "name": "after",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "After"
+            }
+          },
+          {
+            "name": "last-event-id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Last-Event-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        }
+      }
+    },
+    "/api/runs/{run}/{kept}": {
+      "get": {
+        "summary": "Download",
+        "operationId": "download_api_runs__run___kept__get",
+        "parameters": [
+          {
+            "name": "run",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z2-9]{4}-[a-z2-9]{4}$",
+              "title": "Run"
+            }
+          },
+          {
+            "name": "kept",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "evidence.zip",
+                "report.json"
+              ],
+              "type": "string",
+              "title": "Kept"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Advice": {
+        "properties": {
+          "tool": {
+            "type": "string",
+            "title": "Tool"
+          },
+          "check": {
+            "type": "string",
+            "title": "Check"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "resource": {
+            "type": "string",
+            "title": "Resource"
+          },
+          "line": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Line"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "tool",
+          "check",
+          "name",
+          "resource"
+        ],
+        "title": "Advice"
+      },
+      "Answer": {
+        "properties": {
+          "question": {
+            "type": "string",
+            "title": "Question"
+          },
+          "choice": {
+            "type": "string",
+            "title": "Choice"
+          }
+        },
+        "type": "object",
+        "required": [
+          "question",
+          "choice"
+        ],
+        "title": "Answer"
+      },
+      "Assumption": {
+        "properties": {
+          "field": {
+            "type": "string",
+            "title": "Field"
+          },
+          "because": {
+            "type": "string",
+            "title": "Because"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "field",
+          "because"
+        ],
+        "title": "Assumption"
+      },
+      "Benchmark": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "default": {
+            "type": "boolean",
+            "title": "Default"
+          },
+          "link": {
+            "type": "string",
+            "title": "Link"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "title",
+          "default",
+          "link"
+        ],
+        "title": "Benchmark"
+      },
+      "Check": {
+        "properties": {
+          "tool": {
+            "type": "string",
+            "enum": [
+              "checkov",
+              "opa"
+            ],
+            "title": "Tool"
+          },
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "resource": {
+            "type": "string",
+            "title": "Resource"
+          },
+          "through": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Through"
+          },
+          "written_in": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Written In"
+          },
+          "line": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Line"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "tool",
+          "id",
+          "resource"
+        ],
+        "title": "Check"
+      },
+      "Choice": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "label"
+        ],
+        "title": "Choice"
+      },
+      "CodeChecked": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "code.checked",
+            "title": "Type",
+            "default": "code.checked"
+          },
+          "round": {
+            "type": "integer",
+            "title": "Round"
+          },
+          "judged": {
+            "$ref": "#/components/schemas/Judged"
+          },
+          "newcomers": {
+            "items": {
+              "$ref": "#/components/schemas/Dot"
+            },
+            "type": "array",
+            "title": "Newcomers"
+          },
+          "newcomer_results": {
+            "items": {
+              "$ref": "#/components/schemas/DotResult"
+            },
+            "type": "array",
+            "title": "Newcomer Results"
+          },
+          "advice": {
+            "items": {
+              "$ref": "#/components/schemas/Advice"
+            },
+            "type": "array",
+            "title": "Advice"
+          },
+          "findings": {
+            "type": "string",
+            "title": "Findings"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "round",
+          "judged",
+          "newcomers",
+          "newcomer_results",
+          "advice",
+          "findings"
+        ],
+        "title": "CodeChecked"
+      },
+      "CodeDelta": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "code.delta",
+            "title": "Type",
+            "default": "code.delta"
+          },
+          "round": {
+            "type": "integer",
+            "title": "Round"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "round",
+          "text"
+        ],
+        "title": "CodeDelta"
+      },
+      "CodeScreened": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "code.screened",
+            "title": "Type",
+            "default": "code.screened"
+          },
+          "round": {
+            "type": "integer",
+            "title": "Round"
+          },
+          "problems": {
+            "items": {
+              "$ref": "#/components/schemas/Problem"
+            },
+            "type": "array",
+            "title": "Problems"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "round",
+          "problems"
+        ],
+        "title": "CodeScreened"
+      },
+      "CodeStarted": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "code.started",
+            "title": "Type",
+            "default": "code.started"
+          },
+          "round": {
+            "type": "integer",
+            "title": "Round"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "round"
+        ],
+        "title": "CodeStarted"
+      },
+      "CodeValidated": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "code.validated",
+            "title": "Type",
+            "default": "code.validated"
+          },
+          "round": {
+            "type": "integer",
+            "title": "Round"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "plan": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan"
+          },
+          "problems": {
+            "items": {
+              "$ref": "#/components/schemas/Problem"
+            },
+            "type": "array",
+            "title": "Problems"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "round",
+          "code",
+          "plan",
+          "problems"
+        ],
+        "title": "CodeValidated"
+      },
+      "CodeWritten": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "code.written",
+            "title": "Type",
+            "default": "code.written"
+          },
+          "round": {
+            "type": "integer",
+            "title": "Round"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "use": {
+            "$ref": "#/components/schemas/ModelUse"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "round",
+          "code",
+          "use"
+        ],
+        "title": "CodeWritten"
+      },
+      "ControlsFound": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "controls.found",
+            "title": "Type",
+            "default": "controls.found"
+          },
+          "records": {
+            "items": {
+              "$ref": "#/components/schemas/Record"
+            },
+            "type": "array",
+            "title": "Records"
+          },
+          "library": {
+            "type": "string",
+            "title": "Library"
+          },
+          "dots": {
+            "items": {
+              "$ref": "#/components/schemas/Dot"
+            },
+            "type": "array",
+            "title": "Dots"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "records",
+          "library",
+          "dots"
+        ],
+        "title": "ControlsFound"
+      },
+      "Created": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "title": "Created"
+      },
+      "Dot": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "control": {
+            "type": "string",
+            "title": "Control"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "number": {
+            "type": "string",
+            "title": "Number"
+          },
+          "resource": {
+            "type": "string",
+            "title": "Resource"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "control",
+          "title",
+          "number",
+          "resource"
+        ],
+        "title": "Dot"
+      },
+      "DotResult": {
+        "properties": {
+          "dot": {
+            "type": "string",
+            "title": "Dot"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "holds",
+              "open"
+            ],
+            "title": "State"
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/Evidence"
+            },
+            "type": "array",
+            "title": "Evidence"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "dot",
+          "state",
+          "evidence"
+        ],
+        "title": "DotResult"
+      },
+      "DotsJoined": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "dots.joined",
+            "title": "Type",
+            "default": "dots.joined"
+          },
+          "round": {
+            "type": "integer",
+            "title": "Round"
+          },
+          "dots": {
+            "items": {
+              "$ref": "#/components/schemas/Dot"
+            },
+            "type": "array",
+            "title": "Dots"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "round",
+          "dots",
+          "reason"
+        ],
+        "title": "DotsJoined"
+      },
+      "Event": {
+        "properties": {
+          "run": {
+            "type": "string",
+            "title": "Run"
+          },
+          "seq": {
+            "type": "integer",
+            "title": "Seq"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "payload": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/RunCreated"
+              },
+              {
+                "$ref": "#/components/schemas/StageStarted"
+              },
+              {
+                "$ref": "#/components/schemas/StageFinished"
+              },
+              {
+                "$ref": "#/components/schemas/IntentRead"
+              },
+              {
+                "$ref": "#/components/schemas/IntentAsked"
+              },
+              {
+                "$ref": "#/components/schemas/IntentAnswered"
+              },
+              {
+                "$ref": "#/components/schemas/IntentOutside"
+              },
+              {
+                "$ref": "#/components/schemas/ControlsFound"
+              },
+              {
+                "$ref": "#/components/schemas/DotsJoined"
+              },
+              {
+                "$ref": "#/components/schemas/CodeStarted"
+              },
+              {
+                "$ref": "#/components/schemas/CodeDelta"
+              },
+              {
+                "$ref": "#/components/schemas/CodeWritten"
+              },
+              {
+                "$ref": "#/components/schemas/CodeScreened"
+              },
+              {
+                "$ref": "#/components/schemas/ToolFinished"
+              },
+              {
+                "$ref": "#/components/schemas/CodeValidated"
+              },
+              {
+                "$ref": "#/components/schemas/CodeChecked"
+              },
+              {
+                "$ref": "#/components/schemas/RoundSettled"
+              },
+              {
+                "$ref": "#/components/schemas/ProofBuilt"
+              },
+              {
+                "$ref": "#/components/schemas/RunFinished"
+              },
+              {
+                "$ref": "#/components/schemas/RunFailed"
+              }
+            ],
+            "title": "Payload",
+            "discriminator": {
+              "propertyName": "type",
+              "mapping": {
+                "code.checked": "#/components/schemas/CodeChecked",
+                "code.delta": "#/components/schemas/CodeDelta",
+                "code.screened": "#/components/schemas/CodeScreened",
+                "code.started": "#/components/schemas/CodeStarted",
+                "code.validated": "#/components/schemas/CodeValidated",
+                "code.written": "#/components/schemas/CodeWritten",
+                "controls.found": "#/components/schemas/ControlsFound",
+                "dots.joined": "#/components/schemas/DotsJoined",
+                "intent.answered": "#/components/schemas/IntentAnswered",
+                "intent.asked": "#/components/schemas/IntentAsked",
+                "intent.outside": "#/components/schemas/IntentOutside",
+                "intent.read": "#/components/schemas/IntentRead",
+                "proof.built": "#/components/schemas/ProofBuilt",
+                "round.settled": "#/components/schemas/RoundSettled",
+                "run.created": "#/components/schemas/RunCreated",
+                "run.failed": "#/components/schemas/RunFailed",
+                "run.finished": "#/components/schemas/RunFinished",
+                "stage.finished": "#/components/schemas/StageFinished",
+                "stage.started": "#/components/schemas/StageStarted",
+                "tool.finished": "#/components/schemas/ToolFinished"
+              }
+            }
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "run",
+          "seq",
+          "at",
+          "payload"
+        ],
+        "title": "Event"
+      },
+      "Evidence": {
+        "properties": {
+          "tool": {
+            "type": "string",
+            "title": "Tool"
+          },
+          "check": {
+            "type": "string",
+            "title": "Check"
+          },
+          "resource": {
+            "type": "string",
+            "title": "Resource"
+          },
+          "result": {
+            "type": "string",
+            "enum": [
+              "pass",
+              "fail",
+              "skip",
+              "missing"
+            ],
+            "title": "Result"
+          },
+          "line": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Line"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "tool",
+          "check",
+          "resource",
+          "result"
+        ],
+        "title": "Evidence"
+      },
+      "Health": {
+        "properties": {
+          "database": {
+            "type": "boolean",
+            "title": "Database"
+          },
+          "model": {
+            "type": "boolean",
+            "title": "Model"
+          },
+          "model_name": {
+            "type": "string",
+            "title": "Model Name"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message",
+            "description": "What to do when something is not ready"
+          }
+        },
+        "type": "object",
+        "required": [
+          "database",
+          "model",
+          "model_name",
+          "message"
+        ],
+        "title": "Health"
+      },
+      "IntentAnswered": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "intent.answered",
+            "title": "Type",
+            "default": "intent.answered"
+          },
+          "question": {
+            "type": "string",
+            "title": "Question"
+          },
+          "choice": {
+            "type": "string",
+            "title": "Choice"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "question",
+          "choice"
+        ],
+        "title": "IntentAnswered"
+      },
+      "IntentAsked": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "intent.asked",
+            "title": "Type",
+            "default": "intent.asked"
+          },
+          "question": {
+            "$ref": "#/components/schemas/Question"
+          },
+          "draft": {
+            "$ref": "#/components/schemas/IntentSpec"
+          },
+          "use": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ModelUse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "question",
+          "draft"
+        ],
+        "title": "IntentAsked"
+      },
+      "IntentOutside": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "intent.outside",
+            "title": "Type",
+            "default": "intent.outside"
+          },
+          "outside": {
+            "$ref": "#/components/schemas/Outside"
+          },
+          "use": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ModelUse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "outside"
+        ],
+        "title": "IntentOutside"
+      },
+      "IntentRead": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "intent.read",
+            "title": "Type",
+            "default": "intent.read"
+          },
+          "intent": {
+            "$ref": "#/components/schemas/IntentSpec"
+          },
+          "use": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ModelUse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "intent"
+        ],
+        "title": "IntentRead"
+      },
+      "IntentSpec": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "pattern": "^[a-z0-9]([a-z0-9-]{0,38}[a-z0-9])?$",
+            "title": "Title"
+          },
+          "resources": {
+            "items": {
+              "$ref": "#/components/schemas/Required"
+            },
+            "type": "array",
+            "maxItems": 5,
+            "minItems": 1,
+            "title": "Resources"
+          },
+          "sensitivity": {
+            "$ref": "#/components/schemas/Sensitivity"
+          },
+          "exposure": {
+            "type": "string",
+            "const": "private",
+            "title": "Exposure",
+            "default": "private"
+          },
+          "region": {
+            "type": "string",
+            "pattern": "^[a-z]{2}(-[a-z]+)+-\\d$",
+            "title": "Region"
+          },
+          "assumptions": {
+            "items": {
+              "$ref": "#/components/schemas/Assumption"
+            },
+            "type": "array",
+            "title": "Assumptions",
+            "default": []
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "title",
+          "resources",
+          "sensitivity",
+          "region"
+        ],
+        "title": "IntentSpec"
+      },
+      "Judged": {
+        "properties": {
+          "dots": {
+            "items": {
+              "$ref": "#/components/schemas/DotResult"
+            },
+            "type": "array",
+            "title": "Dots"
+          },
+          "held": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Held"
+          },
+          "failed": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Failed"
+          },
+          "resources": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Resources"
+          },
+          "losses": {
+            "items": {
+              "$ref": "#/components/schemas/Loss"
+            },
+            "type": "array",
+            "title": "Losses"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "dots",
+          "held",
+          "failed",
+          "resources",
+          "losses"
+        ],
+        "title": "Judged"
+      },
+      "LibraryControl": {
+        "properties": {
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary"
+          },
+          "when_open": {
+            "type": "string",
+            "title": "When Open"
+          },
+          "numbers": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Numbers"
+          },
+          "applies_to": {
+            "type": "string",
+            "title": "Applies To"
+          },
+          "checks": {
+            "items": {
+              "$ref": "#/components/schemas/Check"
+            },
+            "type": "array",
+            "title": "Checks"
+          },
+          "reviewed_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewed By"
+          }
+        },
+        "type": "object",
+        "required": [
+          "slug",
+          "title",
+          "summary",
+          "when_open",
+          "numbers",
+          "applies_to",
+          "checks",
+          "reviewed_by"
+        ],
+        "title": "LibraryControl"
+      },
+      "LibraryView": {
+        "properties": {
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "default_benchmark": {
+            "type": "string",
+            "title": "Default Benchmark"
+          },
+          "benchmarks": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Benchmark"
+            },
+            "type": "object",
+            "title": "Benchmarks"
+          },
+          "controls": {
+            "items": {
+              "$ref": "#/components/schemas/LibraryControl"
+            },
+            "type": "array",
+            "title": "Controls"
+          },
+          "not_visible": {
+            "items": {
+              "$ref": "#/components/schemas/NotVisible"
+            },
+            "type": "array",
+            "title": "Not Visible"
+          }
+        },
+        "type": "object",
+        "required": [
+          "version",
+          "default_benchmark",
+          "benchmarks",
+          "controls",
+          "not_visible"
+        ],
+        "title": "LibraryView"
+      },
+      "Loss": {
+        "properties": {
+          "resource": {
+            "type": "string",
+            "title": "Resource"
+          },
+          "job": {
+            "type": "string",
+            "title": "Job"
+          },
+          "does": {
+            "type": "string",
+            "title": "Does"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "resource",
+          "job",
+          "does"
+        ],
+        "title": "Loss"
+      },
+      "ModelUse": {
+        "properties": {
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "digest": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Digest"
+          },
+          "prompt": {
+            "type": "string",
+            "title": "Prompt"
+          },
+          "options": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "number"
+                }
+              ]
+            },
+            "type": "object",
+            "title": "Options"
+          },
+          "prompt_tokens": {
+            "type": "integer",
+            "title": "Prompt Tokens"
+          },
+          "output_tokens": {
+            "type": "integer",
+            "title": "Output Tokens"
+          },
+          "seconds": {
+            "type": "number",
+            "title": "Seconds"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "model",
+          "digest",
+          "prompt",
+          "options",
+          "prompt_tokens",
+          "output_tokens",
+          "seconds"
+        ],
+        "title": "ModelUse"
+      },
+      "NewRun": {
+        "properties": {
+          "request": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 8,
+            "title": "Request"
+          },
+          "benchmark": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Benchmark"
+          }
+        },
+        "type": "object",
+        "required": [
+          "request"
+        ],
+        "title": "NewRun"
+      },
+      "NotVisible": {
+        "properties": {
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "why": {
+            "type": "string",
+            "title": "Why"
+          },
+          "numbers": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Numbers"
+          },
+          "applies_to": {
+            "type": "string",
+            "title": "Applies To"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "slug",
+          "title",
+          "why",
+          "numbers",
+          "applies_to"
+        ],
+        "title": "NotVisible"
+      },
+      "Outside": {
+        "properties": {
+          "needs": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Needs"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "needs",
+          "message"
+        ],
+        "title": "Outside"
+      },
+      "Problem": {
+        "properties": {
+          "stage": {
+            "type": "string",
+            "enum": [
+              "model",
+              "screen",
+              "validate"
+            ],
+            "title": "Stage"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary"
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail",
+            "default": ""
+          },
+          "line": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Line"
+          },
+          "block": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Block"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "stage",
+          "summary"
+        ],
+        "title": "Problem"
+      },
+      "ProofBuilt": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "proof.built",
+            "title": "Type",
+            "default": "proof.built"
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "closed",
+              "open",
+              "invalid"
+            ],
+            "title": "Outcome"
+          },
+          "round": {
+            "type": "integer",
+            "title": "Round"
+          },
+          "bundle": {
+            "type": "string",
+            "title": "Bundle"
+          },
+          "report": {
+            "type": "string",
+            "title": "Report"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "outcome",
+          "round",
+          "bundle",
+          "report"
+        ],
+        "title": "ProofBuilt"
+      },
+      "Question": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "choices": {
+            "items": {
+              "$ref": "#/components/schemas/Choice"
+            },
+            "type": "array",
+            "title": "Choices"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "text",
+          "choices"
+        ],
+        "title": "Question"
+      },
+      "Reason": {
+        "properties": {
+          "rule": {
+            "type": "string",
+            "title": "Rule"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "rule",
+          "message"
+        ],
+        "title": "Reason"
+      },
+      "Record": {
+        "properties": {
+          "control": {
+            "type": "string",
+            "title": "Control"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "number": {
+            "type": "string",
+            "title": "Number"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary"
+          },
+          "score": {
+            "type": "number",
+            "title": "Score"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "control",
+          "title",
+          "number",
+          "summary",
+          "score"
+        ],
+        "title": "Record"
+      },
+      "Refusal": {
+        "properties": {
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "next_step": {
+            "type": "string",
+            "title": "Next Step"
+          }
+        },
+        "type": "object",
+        "required": [
+          "message",
+          "next_step"
+        ],
+        "title": "Refusal"
+      },
+      "Required": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "aws_s3_bucket",
+            "title": "Type",
+            "default": "aws_s3_bucket"
+          },
+          "name": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,39}$",
+            "title": "Name"
+          },
+          "purpose": {
+            "type": "string",
+            "maxLength": 120,
+            "title": "Purpose"
+          },
+          "keeps_versions": {
+            "type": "boolean",
+            "title": "Keeps Versions",
+            "default": false
+          },
+          "expires_after_days": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 36500.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires After Days"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "purpose"
+        ],
+        "title": "Required"
+      },
+      "Revision": {
+        "properties": {
+          "intent": {
+            "$ref": "#/components/schemas/IntentSpec"
+          }
+        },
+        "type": "object",
+        "required": [
+          "intent"
+        ],
+        "title": "Revision"
+      },
+      "RoundSettled": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "round.settled",
+            "title": "Type",
+            "default": "round.settled"
+          },
+          "round": {
+            "type": "integer",
+            "title": "Round"
+          },
+          "accepted": {
+            "type": "boolean",
+            "title": "Accepted"
+          },
+          "reasons": {
+            "items": {
+              "$ref": "#/components/schemas/Reason"
+            },
+            "type": "array",
+            "title": "Reasons"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "round",
+          "accepted",
+          "reasons"
+        ],
+        "title": "RoundSettled"
+      },
+      "RunCreated": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "run.created",
+            "title": "Type",
+            "default": "run.created"
+          },
+          "request": {
+            "type": "string",
+            "title": "Request"
+          },
+          "benchmark": {
+            "type": "string",
+            "title": "Benchmark"
+          },
+          "parent": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent"
+          },
+          "intent": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/IntentSpec"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "request",
+          "benchmark"
+        ],
+        "title": "RunCreated"
+      },
+      "RunFailed": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "run.failed",
+            "title": "Type",
+            "default": "run.failed"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "next_step": {
+            "type": "string",
+            "title": "Next Step"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "message",
+          "next_step"
+        ],
+        "title": "RunFailed"
+      },
+      "RunFinished": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "run.finished",
+            "title": "Type",
+            "default": "run.finished"
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "closed",
+              "open",
+              "invalid"
+            ],
+            "title": "Outcome"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "outcome"
+        ],
+        "title": "RunFinished"
+      },
+      "Sensitivity": {
+        "type": "string",
+        "enum": [
+          "internal",
+          "confidential"
+        ],
+        "title": "Sensitivity"
+      },
+      "StageFinished": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "stage.finished",
+            "title": "Type",
+            "default": "stage.finished"
+          },
+          "stage": {
+            "type": "string",
+            "enum": [
+              "understand",
+              "retrieve",
+              "generate",
+              "screen",
+              "validate",
+              "check",
+              "repair",
+              "prove"
+            ],
+            "title": "Stage"
+          },
+          "round": {
+            "type": "integer",
+            "title": "Round"
+          },
+          "seconds": {
+            "type": "number",
+            "title": "Seconds"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "stage",
+          "round",
+          "seconds"
+        ],
+        "title": "StageFinished"
+      },
+      "StageStarted": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "stage.started",
+            "title": "Type",
+            "default": "stage.started"
+          },
+          "stage": {
+            "type": "string",
+            "enum": [
+              "understand",
+              "retrieve",
+              "generate",
+              "screen",
+              "validate",
+              "check",
+              "repair",
+              "prove"
+            ],
+            "title": "Stage"
+          },
+          "round": {
+            "type": "integer",
+            "title": "Round"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "stage",
+          "round"
+        ],
+        "title": "StageStarted"
+      },
+      "ToolFinished": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "tool.finished",
+            "title": "Type",
+            "default": "tool.finished"
+          },
+          "round": {
+            "type": "integer",
+            "title": "Round"
+          },
+          "step": {
+            "type": "string",
+            "title": "Step"
+          },
+          "seconds": {
+            "type": "number",
+            "title": "Seconds"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "round",
+          "step",
+          "seconds"
+        ],
+        "title": "ToolFinished"
+      }
+    }
+  }
+}

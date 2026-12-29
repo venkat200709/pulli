@@ -263,6 +263,14 @@ def test_a_trail_uses_its_own_key_and_no_second_one() -> None:
     assert list(parts("An audit trail, encrypted with a KMS key", *things)) == ["aws_cloudtrail.calls"]
 
 
+def test_a_trail_that_the_model_took_for_a_bucket_is_built_all_the_same() -> None:
+    logs = [{**BUCKET, "name": "cloudtrail_logs", "purpose": "CloudTrail logs"}]
+    assert [item.type for item in spec("CloudTrail for all regions", buckets=logs).resources] == ["aws_cloudtrail"]
+    kept = spec("A bucket for the CloudTrail logs of our group", buckets=logs)
+    assert [item.type for item in kept.resources] == ["aws_s3_bucket"]
+    assert kept.left_out == ("a trail in CloudTrail",)
+
+
 def test_details_reach_the_parts_they_belong_to() -> None:
     bucket = {**BUCKET, "deletes_after_days": 365}
     request = "Logs that move to Glacier after 30 days and are deleted after a year"

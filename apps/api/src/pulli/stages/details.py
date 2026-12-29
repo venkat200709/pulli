@@ -49,6 +49,7 @@ RIGHTS = (
     r"\ban?\s+((?:(?!security|subnet|log|target)[\w-]+\s+){0,2}?)(?:iam\s+)?(group|role)\b"
     r"(?!\s+(?:in|of|model)\b)\s*([^.,;]*)"
 )
+TRAIL = r"\bcloudtrail\b(?!['\"]?s?\s+(?:logs?|files?|records|events?|buckets?)\b)"
 LEAST, MOST_SUBNETS, MOST_ZONES = Subnets(), 6, 3
 STORED, PLACED = (Bucket, Trail), (Server, Database, Folder)
 NOT_BUILT: tuple[tuple[str, str, tuple[type, ...]], ...] = (
@@ -135,6 +136,10 @@ def rights_in(request: str) -> list[tuple[str, str, str]]:
     return [(item[2].lower(), item[1].strip() or item[2].lower(), item[3].strip()) for item in found]
 
 
+def names_a_trail(request: str) -> bool:
+    return re.search(TRAIL, request, re.IGNORECASE) is not None
+
+
 def _asks(request: str, words: str) -> bool:
     return any(
         not re.search(NEGATED, request[: found.start()], re.IGNORECASE)
@@ -170,6 +175,8 @@ def not_covered(request: str, built: Sequence[Required]) -> list[str]:
         found.append("a move to Glacier")
     if _asks(request, r"security groups?\b") and not _has(built, PLACED):
         found.append("a security group of its own")
+    if _asks(request, r"cloudtrail\b") and _has(built, (Bucket,)) and not _has(built, (Trail,)):
+        found.append("a trail in CloudTrail")
     alias = alias_in(request)
     if alias and not any(isinstance(part, Key) and part.alias == alias for part in built):
         found.append(f"the alias {alias}")

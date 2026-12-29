@@ -391,14 +391,17 @@ def _wanted(request: str, things: list[Thing]) -> list[Thing]:
     return _as_many_as_asked(request, _without_replicas(kept))
 
 
-def _with_missed_rights(request: str, things: list[Thing]) -> list[Thing]:
+def _with_missed_parts(request: str, things: list[Thing]) -> list[Thing]:
     kinds = kinds_of(things)
     missed = [
-        Thing.model_validate({"kind": kind, "name": name, "purpose": purpose or name, "open_to_internet": False})
+        (kind, name, purpose or name)
         for kind, name, purpose in details.rights_in(request)
         if kind not in kinds and not (kind == "role" and "server" in kinds)
     ]
-    return [*things, *missed]
+    if "audit_trail" not in kinds and details.names_a_trail(request):
+        missed.append(("audit_trail", "trail", "records every API call"))
+    given = ({"kind": kind, "name": name, "purpose": why, "open_to_internet": False} for kind, name, why in missed)
+    return [*things, *map(Thing.model_validate, given)]
 
 
 def _without_replicas(things: list[Thing]) -> list[Thing]:
@@ -431,7 +434,7 @@ def _named_buckets(request: str) -> tuple[str, ...]:
 
 def _built(request: str, reading: Reading) -> _Stack:
     stack, buckets = _Stack(request), list(reading.buckets)
-    things = _with_missed_rights(request, _wanted(request, reading.others))
+    things = _with_missed_parts(request, _wanted(request, reading.others))
     if _only_mentioned(request, things):
         buckets = []
     records = None

@@ -291,6 +291,31 @@ test("the controls say what is checked, what code cannot show and what is missin
   await accessible(page);
 });
 
+test("the benchmark leads from a number to each run behind it", async ({ page }) => {
+  await page.goto("/benchmarks");
+  await expect(page.getByRole("heading", { name: "Runs that are secure and hold everything" })).toBeVisible();
+  await expect(page.getByText(/^\d+ of 20 prompts pass in all 3 runs$/).first()).toBeAttached();
+  await accessible(page);
+  expect(await sideways(page)).toBe(0);
+  await page.getByRole("link", { name: /^IaC-Eval/ }).click();
+  await expect(page).toHaveURL(/group=iac_eval/);
+  await expect(page.getByText("with its authors' own check")).toBeVisible();
+  const runs = page.getByRole("list", { name: "Every run" });
+  await expect(runs.getByRole("listitem")).toHaveCount(20);
+  await runs
+    .getByRole("link", { name: /Pulli after repairs, run 1/ })
+    .first()
+    .click();
+  await expect(page).toHaveURL(/\/benchmarks\/[a-z0-9.-]+\/iac-\d+-1-repaired$/);
+  await openChecks(page);
+  await expect(page.getByRole("region", { name: "What the judge found" })).toContainText("Tokens");
+  expect(await sideways(page)).toBe(0);
+  await accessible(page);
+  await page.goto("/benchmarks/nobody/s3-01-1-plain");
+  await expect(page.getByRole("heading", { name: "There is no page here" })).toBeVisible();
+  complaints = [];
+});
+
 test("the search opens from anywhere and leads to runs, pages and actions", async ({ page }) => {
   const run = await closed(page, logs);
   await page.goto(`/runs/${run}`);

@@ -95,7 +95,10 @@ def test_versions_must_be_on_for_the_right_bucket() -> None:
 
 def test_jobs_written_inside_the_bucket_block_count() -> None:
     rule = {"enabled": True, "expiration": [{"days": 30}], "prefix": "", "tags": None}
-    whole = bucket(versioning=[{"enabled": True}], lifecycle_rule=[rule])
+    whole = bucket(
+        versioning=[{"enabled": True}],
+        lifecycle_rule=[{**rule, "noncurrent_version_expiration": [{"days": 30}]}],
+    )
     encryption = {"kms_master_key_id": {"references": ["aws_kms_key.logs.arn", "aws_kms_key.logs"]}}
     whole["written"]["expressions"]["server_side_encryption_configuration"] = [
         {"rule": [{"apply_server_side_encryption_by_default": [encryption]}]}
@@ -103,7 +106,7 @@ def test_jobs_written_inside_the_bucket_block_count() -> None:
     spec = intent(keeps_versions=True, expires_after_days=30, sensitivity=Sensitivity.CONFIDENTIAL)
     assert missing(spec, whole, resource("aws_kms_key.logs")) == []
     part = bucket(versioning=[{"enabled": False}], lifecycle_rule=[{**rule, "tags": {"kind": "tmp"}}])
-    assert missing(spec, part) == ["keeps_versions", "expires_after", "own_key"]
+    assert missing(spec, part) == ["keeps_versions", "expires_everything", "own_key"]
 
 
 def test_deletion_must_cover_every_object_after_the_right_number_of_days() -> None:
@@ -116,6 +119,20 @@ def test_deletion_must_cover_every_object_after_the_right_number_of_days() -> No
     assert with_rule(status="Disabled") == ["expires_after"]
     assert with_rule(expiration=[{"days": 31}]) == ["expires_after"]
     assert with_rule(filter=[{"prefix": "tmp/"}]) == ["expires_after"]
+
+
+def test_deletion_of_a_bucket_with_versions_must_reach_the_old_ones() -> None:
+    def with_old(**old: object) -> list[str]:
+        rule = {"status": "Enabled", "expiration": [{"days": 30}], "noncurrent_version_expiration": [old]}
+        kinds = ("aws_s3_bucket_versioning.a", "aws_s3_bucket_lifecycle_configuration.a")
+        versions = resource(kinds[0], to(), versioning_configuration=[{"status": "Enabled"}])
+        spec = intent(keeps_versions=True, expires_after_days=30)
+        return missing(spec, bucket(), versions, resource(kinds[1], to(), rule=[rule]))
+
+    assert with_old(noncurrent_days=30, newer_noncurrent_versions=None) == []
+    assert with_old() == ["expires_everything"]
+    assert with_old(noncurrent_days=90) == ["expires_everything"]
+    assert with_old(noncurrent_days=30, newer_noncurrent_versions=3) == ["expires_everything"]
 
 
 def test_confidential_data_needs_its_own_key() -> None:

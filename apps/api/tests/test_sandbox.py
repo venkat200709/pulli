@@ -64,14 +64,13 @@ async def test_every_control_holds_and_opens_on_its_own_fixtures(docker: DockerS
         assert names == {"pass", "fail"}
 
 
-async def test_every_job_pattern_does_its_job(docker: DockerSandbox, library: Library) -> None:
-    code = "".join(
-        (ROOT / "controls/jobs" / job / "main.tf").read_text() for job in ("keeps_versions", "expires_after")
-    )
-    code = hcl.splice("", code)
-    code = hcl.splice(code, (ROOT / "controls/jobs/own_key/main.tf").read_text())
-    named = Required(name="logs", purpose="logs", keeps_versions=True, expires_after_days=30)
+@pytest.mark.parametrize("keeps", [True, False])
+async def test_every_job_pattern_does_its_job(docker: DockerSandbox, library: Library, keeps: bool) -> None:
+    named = Required(name="logs", purpose="logs", keeps_versions=keeps, expires_after_days=30)
     spec = intent(sensitivity=Sensitivity.CONFIDENTIAL).model_copy(update={"resources": (named,)})
+    code = 'resource "aws_s3_bucket" "logs" {}\n'
+    for job in spec.jobs(named):
+        code = hcl.splice(code, library.job_snippet(job.kind, "logs"))
     valid = await validate(docker, spec, code, quiet)
     assert valid.plan is not None, valid.problems
     assert losses(spec, valid.plan) == ()

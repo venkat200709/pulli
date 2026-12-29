@@ -19,6 +19,7 @@ Weaknesses found by using Pulli as its three users: an engineer, a review panel 
 | 9 | The web image held npm, with 17 serious known holes, and Pulli never uses it | The image scan in CI | npm is not in the image any more |
 | 10 | A policy, key, versioning or deletion rule written inside the bucket block was not seen. A public policy there passed, and versioning there was called missing | Opening an earlier draft, and then reading the rules for what they skip | The rules and the job checks read both places, with three new fixtures that must fail |
 | 11 | An earlier draft with open checks said that every check holds, because the sentence described the whole run | Opening the first draft of a closed run | The sentence describes the draft on screen |
+| 12 | A request to keep old versions and delete everything after a year closed, although the old versions would have stayed for ever | A run with a request the model had not seen, and then reading its Terraform | Such a bucket must also delete old versions, the job check proves it, and the page says how long they are kept |
 
 ### Still open
 

@@ -73,6 +73,11 @@ function Fact({ name, value, because, onSave, children }: FactProps) {
 
 type Props = { intent: Intent; onRevise: (intent: Intent) => void };
 
+function versionsKept({ keeps_versions, expires_after_days }: Required): string {
+  if (!keeps_versions) return "not kept";
+  return expires_after_days ? `kept for ${expires_after_days} days` : "kept";
+}
+
 export function Facts({ intent, onRevise }: Props) {
   const because = (name: string) => intent.assumptions?.find((item) => item.field === name)?.because;
   const revise = (name: string, change: Partial<Intent>) =>
@@ -138,7 +143,7 @@ export function Facts({ intent, onRevise }: Props) {
           )}
           <Fact
             name="Old versions"
-            value={resource.keeps_versions ? "kept" : "not kept"}
+            value={versionsKept(resource)}
             because={because(`${resource.name}.keeps_versions`)}
             onSave={(form) =>
               change(resource, "keeps_versions", { keeps_versions: form.get("versions") === "yes" })

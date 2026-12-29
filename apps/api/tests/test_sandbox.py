@@ -160,6 +160,26 @@ async def test_an_error_names_its_line(docker: DockerSandbox, code: str, summary
     assert (result.problems[0].summary, result.problems[0].line) == (summary, line)
 
 
+async def test_an_error_that_shows_only_once_values_are_known_is_a_fault_of_the_code(docker: DockerSandbox) -> None:
+    code = """resource "aws_ebs_volume" "data" {
+  availability_zone = "us-east-1a"
+  size              = 20
+}
+
+resource "aws_instance" "web" {
+  ami           = "ami-00000000000000000"
+  instance_type = "t3.micro"
+
+  root_block_device {
+    volume_id = aws_ebs_volume.data.id
+  }
+}
+"""
+    result = await validate(docker, intent().region, code, quiet)
+    assert result.plan is None
+    assert [(item.summary, item.line) for item in result.problems] == [("Value for unconfigurable attribute", 11)]
+
+
 async def test_steps_are_reported_as_they_finish_and_code_comes_back_formatted(docker: DockerSandbox) -> None:
     seen: list[str] = []
 

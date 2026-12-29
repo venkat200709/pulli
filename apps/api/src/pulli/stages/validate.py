@@ -7,7 +7,7 @@ from pulli.repair_rule import Problem
 from pulli.sandbox import OnStep, Sandbox, SandboxTimeout, ToolFault
 from pulli.shapes import Frozen
 
-ABOUT_THE_CODE = {"limits", "init", "validate", "plan"}
+ABOUT_THE_CODE = {"limits", "init", "validate", "plan", "resolve"}
 SETTINGS = """terraform {{
   required_version = ">= 1.9"
 

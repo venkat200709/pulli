@@ -17,10 +17,22 @@ Date: 29 December 2026. Status: accepted.
 
 | Decision | Reason | What would change it |
 |---|---|---|
-| The two arms without Pulli get a careful system prompt: version 6 of the provider, one whole file, values for all variables, which providers are allowed | A weak opponent proves nothing. The rules are the ones that Pulli's own prompts have | Nothing planned |
+| The two arms without Pulli get a careful system prompt: version 6 of the provider, one whole file, fixed values instead of variables, only the AWS provider | A weak opponent proves nothing. The rules are the ones that Pulli's own prompts have | Nothing planned |
 | Pulli's first draft and its repaired draft come from one run | The difference between them is the repairs, without the luck of a second draft | Nothing planned |
 | When Pulli asks its question about who reads the files, the answer is "private", except for the prompt that says the files are for everyone. The other arms cannot ask | The question is part of the product. The answer adds nothing that the prompt does not say | Nothing planned |
 | Every arm runs three times on every prompt, with seeds 1, 2 and 3 | One run shows luck. The repeats are averaged for each prompt before anything is compared | More repeats, if the intervals are too wide to say anything |
+
+## The first pass
+
+All prompts were answered once before the real runs, and only the answers to the 30 open prompts were read.
+
+| What it showed | What changed |
+|---|---|
+| Our prompt for the two arms without Pulli asked for a default value in every variable. The 7B model wrote broken Terraform because of it in 17 of 60 answers | Both prompts now ask for fixed values. All their answers were thrown away and asked again |
+| Pulli refused to work with a strict hosted model, failed on names with a random part, and gave up when an error shows only once values are known | Fixed in Pulli, before anything was counted |
+| Pulli passed over a detail of the request in 8 of 30 cases and said nothing | Pulli takes counts, names and periods from the words of the request, builds more of them, and lists the rest as left out |
+
+After that, the prompts, the pipeline and the judge stay as they are until every run is done. The numbers of the 30 open prompts are kinder to Pulli because of this pass. The held-out prompts and those of IaC-Eval are the fair ones.
 
 ## The judge
 

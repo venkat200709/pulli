@@ -7,7 +7,7 @@ Pulli is not a trained model. It is a fixed way of working around one that someb
 | Model as delivered | `qwen2.5-coder:7b` from Alibaba, Q4_K_M, digest `dae161e27b0e`, Apache 2.0. It runs in Ollama on your own computer |
 | Also measured | `mimo-v2.6:9b`, and `gpt-oss-120b` at a host, which the public demo uses |
 | Settings | Temperature 0.2, 8,192 tokens of context, at most 3,072 written, a fixed seed. The same request can still give another text on another computer |
-| What the model does | Reads a request into a form, writes Terraform from tested files, repairs blocks, and sums up a piece of news in one sentence |
+| What the model does | Reads a request into a form, picks what else is asked for from the list of the AWS provider, writes Terraform from tested files, repairs blocks, and sums up a piece of news in one sentence |
 | What it never does | Decide whether a check holds, change the list of checks, run anything, or reach your data |
 | Finding controls | By words and by meaning, with `all-MiniLM-L6-v2`. The index holds the control library and nothing else |
 | Trained on your data | No. Feedback is read by people |

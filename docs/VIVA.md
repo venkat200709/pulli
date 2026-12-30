@@ -25,7 +25,7 @@ An engineer who needs a small, safe piece of AWS and has to show why it is safe.
 Understand, find the controls, write, screen, plan, check, repair at most three times, add what else was asked for, prove. Each step reads the state from the run's event log and adds to it. [Architecture](architecture.md), [`pipeline.py`](../apps/api/src/pulli/pipeline.py).
 
 **7. Where is the AI, and where is it not?**
-The model does four things: it reads the request into a form, writes Terraform, repairs blocks, and sums up news in one sentence. It never decides whether a check holds. That is plain code reading the results of Checkov and OPA. [`verdict.py`](../apps/api/src/pulli/verdict.py), [model card](model-card.md).
+The model does five things: it reads the request into a form, picks what else is asked for from the provider's own list, writes Terraform, repairs blocks, and sums up news in one sentence. It never decides whether a check holds. That is plain code reading the results of Checkov and OPA. [`verdict.py`](../apps/api/src/pulli/verdict.py), [model card](model-card.md).
 
 **8. What is retrieved, and is this RAG?**
 Yes. Controls and tested Terraform are found by words (BM25) and by meaning (embeddings), and the model gets them with the request. Which checks apply is decided by rules, not by the search, because a missed document must not remove a check. [`retrieve.py`](../apps/api/src/pulli/stages/retrieve.py).
@@ -51,7 +51,7 @@ Every tool check behind that control returned a pass for that resource. No resul
 Not alone. That is why 20 prompts were kept aside and read only after everything was frozen, and 20 come from IaC-Eval, which others wrote with their own check. On those Pulli passes 20 % against 10 %, and the two intervals overlap. We show that number beside the good one. [0012](decisions/0012-benchmark.md).
 
 **15. Does the repair loop help?**
-On code that Pulli writes itself, hardly: between nothing and five points. The tested files it starts from do the work. On code that other people wrote it does: 54 of 56 open checks in 16 stacks closed, and 55 after one fix. We had expected the first number to be larger. [Review, phase 4](REVIEW.md).
+On code that Pulli writes itself, hardly: between nothing and five points. The tested files it starts from do the work, and since 0.9.0 they also come back first when a draft of ours is open, without asking the model. On code that other people wrote it does: 54 of 56 open checks in 16 stacks closed, and 55 after one fix. We had expected the first number to be larger. [Review, phase 4](REVIEW.md).
 
 **16. Isn't your judge the same as your checker?**
 It knows the same 32 controls, so it cannot see a hole that none of them covers. It is applied to all four arms alike, it never looks at names, and for the public prompts their own check decides whether the request was met. [`judge.py`](../apps/api/src/pulli/benchmark/judge.py).

@@ -10,7 +10,7 @@ import uvicorn
 from pulli.live.watchroom import RemoteWatchroom
 from pulli.remote import RemoteSandbox
 from pulli.runner import runner
-from pulli.sandbox import Mode, OnStep, SandboxTimeout, SandboxUnavailable
+from pulli.sandbox import DockerSandbox, Mode, OnStep, SandboxTimeout, SandboxUnavailable
 from tests.fakes import CLOSED, FakeSandbox
 from tests.rooms import FakeRoom
 
@@ -101,3 +101,20 @@ async def test_only_a_watch_id_reaches_docker(tmp_path: Path) -> None:
         for name in ("--help", "abcd-2345;id", "pg"):
             with pytest.raises(SandboxUnavailable, match="refused"):
                 await RemoteWatchroom(socket).begin(name)
+
+
+@pytest.mark.parametrize(
+    ("said", "told"),
+    [
+        ("Error response from daemon: No such image: pulli/sandbox:local", "Build pulli/sandbox:local first"),
+        ("Cannot connect to the Docker daemon at unix:///var/run/docker.sock.", "Docker is not answering"),
+    ],
+)
+async def test_a_missing_sandbox_is_told_in_plain_words(monkeypatch: pytest.MonkeyPatch, said: str, told: str) -> None:
+    async def refused(*_: object) -> tuple[int, str, str]:
+        return 1, "", said
+
+    monkeypatch.setattr("pulli.sandbox.docker", refused)
+    with pytest.raises(SandboxUnavailable) as error:
+        await DockerSandbox("pulli/sandbox:local", 1).tools()
+    assert str(error.value) == told

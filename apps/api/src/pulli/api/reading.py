@@ -3,14 +3,17 @@ import json
 from collections.abc import AsyncIterator, Awaitable, Callable
 from datetime import datetime
 from functools import partial
-from typing import Annotated, Literal
+from typing import Annotated, Literal, NamedTuple
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Path, Query, Response
+from fastapi import APIRouter, Depends, Header, HTTPException, Path, Query, Request, Response
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, StringConstraints
 
 from pulli import events as ev
+from pulli.accounts.audit import note
+from pulli.accounts.roles import Seat
 from pulli.actions import rounds_of
+from pulli.api.access import Builder, Reader, anyone, while_allowed
 from pulli.api.site import RunId, Services, Site, conflict, missing, state_of
 from pulli.atlas import Atlas, atlas
 from pulli.exports.sarif import sarif
@@ -78,13 +81,14 @@ def _listed(row: RunRow, standing: Standing) -> Listed:
 
 @listing.get("/api/runs")
 async def list_runs(
+    seat: Reader,
     given: Site,
     words: Annotated[str, StringConstraints(max_length=200)] = "",
     found: Found | None = None,
     before: Annotated[str | None, Query(pattern=RUN_ID)] = None,
     limit: Annotated[int, Query(ge=1, le=100)] = PAGE,
 ) -> RunList:
-    rows = await given.store.runs(words.split()[:8], found, before, limit + 1)
+    rows = await given.store.runs(seat.workspace, words.split()[:8], found, before, limit + 1)
     shown = rows[:limit]
     standings = await given.store.standings([row.id for row in shown])
     return RunList(
@@ -94,32 +98,43 @@ async def list_runs(
 
 
 @listing.get("/api/runs/{run}/share")
-async def read_share(run: RunId, given: Site) -> Share:
+async def read_share(run: RunId, seat: Reader, given: Site) -> Share:
     return Share(token=await given.store.shared_as(run))
 
 
 @listing.post("/api/runs/{run}/share", status_code=201)
-async def share_run(run: RunId, given: Site) -> Share:
+async def share_run(run: RunId, seat: Builder, given: Site) -> Share:
     if await given.store.run(run) is None:
         raise missing()
-    return Share(token=await given.store.share(run))
+    return Share(token=await given.store.share(run, lambda session: note(session, seat, "run.shared", run)))
 
 
 @listing.delete("/api/runs/{run}/share")
-async def stop_sharing(run: RunId, given: Site) -> Share:
-    await given.store.unshare(run)
+async def stop_sharing(run: RunId, seat: Builder, given: Site) -> Share:
+    await given.store.unshare(run, lambda session: note(session, seat, "run.unshared", run))
     return Share(token=None)
 
 
-async def here(run: RunId) -> str:
-    return run
+class Guest(NamedTuple):
+    run: str
+    seat: Seat | None
 
 
-async def shared(token: Annotated[str, Path(pattern=r"^[\w-]{32}$")], given: Site) -> str:
+async def here(run: RunId, seat: Reader) -> Guest:
+    return Guest(run, seat)
+
+
+async def shared(
+    token: Annotated[str, Path(pattern=r"^[\w-]{32}$")], request: Request, given: Site, _: None = Depends(anyone)
+) -> Guest:
+    async def still() -> bool:
+        return await given.store.shared(token) is not None
+
     run = await given.store.shared(token)
     if run is None:
         raise HTTPException(404, {"message": "This link does not work any more", "next_step": "Ask for a new one."})
-    return run
+    request.state.still = still
+    return Guest(run, None)
 
 
 def _drawn(
@@ -135,12 +150,12 @@ def _drawn(
     return pdf(library, found, bundle, code, rounds_of(state))
 
 
-def reading(run_id: Callable[..., Awaitable[str]], prefix: str, named: str = "") -> APIRouter:
+def reading(guest: Callable[..., Awaitable[Guest]], prefix: str, named: str = "") -> APIRouter:
     router = APIRouter(prefix=prefix)
 
     @router.get("/log", name=f"{named}run_log", operation_id=f"{named}run_log")
-    async def run_log(given: Site, run: str = Depends(run_id)) -> list[ev.Event]:
-        events = await given.store.events(run)
+    async def run_log(given: Site, of: Guest = Depends(guest)) -> list[ev.Event]:
+        events = await given.store.events(of.run)
         if not events:
             raise missing()
         return events
@@ -148,24 +163,27 @@ def reading(run_id: Callable[..., Awaitable[str]], prefix: str, named: str = "")
     @router.get("/stream", response_class=StreamingResponse, operation_id=f"{named}run_stream")
     async def run_stream(
         given: Site,
-        run: str = Depends(run_id),
+        request: Request,
+        of: Guest = Depends(guest),
         after: Annotated[int, Query(ge=0)] = 0,
         last_event_id: Annotated[int | None, Header(ge=0)] = None,
     ) -> StreamingResponse:
-        if await given.store.run(run) is None:
+        if await given.store.run(of.run) is None:
             raise missing()
-        lines = _stream(given, run, last_event_id if last_event_id is not None else after)
-        return StreamingResponse(lines, media_type="text/event-stream", headers=LIVE)
+        lines = _stream(given, of.run, last_event_id if last_event_id is not None else after)
+        return StreamingResponse(
+            while_allowed(request.state.still, lines), media_type="text/event-stream", headers=LIVE
+        )
 
     @router.get("/map/{number}", operation_id=f"{named}run_map")
     async def run_map(
-        number: Annotated[int, Path(ge=0, le=9)], response: Response, given: Site, run: str = Depends(run_id)
+        number: Annotated[int, Path(ge=0, le=9)], response: Response, given: Site, of: Guest = Depends(guest)
     ) -> Atlas:
-        state = await state_of(given, run)
+        state = await state_of(given, of.run)
         item = state.rounds[number] if number < len(state.rounds) else None
         if item is None or item.plan is None or item.judged is None:
             raise conflict("There is no map of this round", "Only code that Terraform could plan and check has one.")
-        body = await given.store.fetch(run, item.plan)
+        body = await given.store.fetch(of.run, item.plan)
         if body is None:
             raise missing()
         dots = (*item.judged.dots, *item.newcomer_results)
@@ -173,7 +191,8 @@ def reading(run_id: Callable[..., Awaitable[str]], prefix: str, named: str = "")
         return await asyncio.to_thread(lambda: atlas(json.loads(body), dots))
 
     @router.get("/{kept}", operation_id=f"{named}download")
-    async def download(kept: Export, given: Site, run: str = Depends(run_id)) -> Response:
+    async def download(kept: Export, given: Site, of: Guest = Depends(guest)) -> Response:
+        run = of.run
         events = await given.store.events(run)
         if not events:
             raise missing()
@@ -183,6 +202,9 @@ def reading(run_id: Callable[..., Awaitable[str]], prefix: str, named: str = "")
         bundle, told = [await given.store.fetch(run, digest) for digest in (state.proof.bundle, state.proof.report)]
         if bundle is None or told is None:
             raise missing()
+        row = await given.store.run(run)
+        async with given.store.session.begin() as session:
+            note(session, of.seat or (row.workspace if row else ""), "run.downloaded", run, {"file": kept})
         name, kind = EXPORTS[kept]
         headers = {"Content-Disposition": f'attachment; filename="pulli-{run}{name}"'}
         if kept == "evidence.zip":

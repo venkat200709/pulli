@@ -1,7 +1,7 @@
 from alembic import context
 from sqlalchemy import create_engine
 
-from pulli.live.rows import Base
+from pulli.accounts.rows import Base
 
 
 def ours(name: str | None, kind: str, _: object) -> bool:

@@ -7,8 +7,9 @@ from fastapi import APIRouter, Header, HTTPException, Query, Request
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
+from pulli.api.access import Builder, Reader, while_allowed
 from pulli.api.reading import LIVE, as_line
-from pulli.api.site import Created, RunId, Services, Site, begin, conflict, missing, to_repair, who
+from pulli.api.site import Created, RunId, Services, Site, begin, conflict, missing, to_repair
 from pulli.live.emulators import EmulatorName, chosen, untried
 from pulli.live.events import StackChecked, StackEvent, StackPayload, WatchAsked, WatchEvent
 from pulli.live.matching import About
@@ -119,8 +120,8 @@ def _buckets(log: list[StackEvent]) -> list[str]:
 
 
 @live.get("/api/stacks")
-async def live_view(given: Site) -> LiveView:
-    rows = await given.stacks.all()
+async def live_view(seat: Reader, given: Site) -> LiveView:
+    rows = await given.stacks.all(seat.workspace)
     last = await given.stacks.newest([row.id for row in rows])
     watching = {row.stack: row.id for row in await given.watches.running()}
     known = await given.news.known()
@@ -158,12 +159,12 @@ async def live_view(given: Site) -> LiveView:
 
 
 @live.get("/api/runs/{run}/stack")
-async def read_saved(run: RunId, given: Site) -> Kept:
+async def read_saved(run: RunId, seat: Reader, given: Site) -> Kept:
     return Kept(stack=await given.stacks.saved_as(run))
 
 
 @live.post("/api/runs/{run}/stack", status_code=201)
-async def save_run(run: RunId, given: Site) -> Kept:
+async def save_run(run: RunId, seat: Builder, given: Site) -> Kept:
     if await given.store.run(run) is None:
         raise missing()
     try:
@@ -175,7 +176,7 @@ async def save_run(run: RunId, given: Site) -> Kept:
 
 
 @live.get("/api/stacks/{stack}")
-async def read_stack(stack: RunId, given: Site) -> StackView:
+async def read_stack(stack: RunId, seat: Reader, given: Site) -> StackView:
     row = await _stack(given, stack)
     log = await given.stacks.log(stack)
     watch = next((item.id for item in await given.watches.running() if item.stack == stack), None)
@@ -189,7 +190,7 @@ async def read_stack(stack: RunId, given: Site) -> StackView:
 
 
 @live.delete("/api/stacks/{stack}")
-async def remove_stack(stack: RunId, given: Site) -> Kept:
+async def remove_stack(stack: RunId, seat: Builder, given: Site) -> Kept:
     await given.stacks.remove(stack)
     for row in await given.watches.running():
         if row.stack == stack:
@@ -198,23 +199,23 @@ async def remove_stack(stack: RunId, given: Site) -> Kept:
 
 
 @live.post("/api/stacks/{stack}/check", status_code=202)
-async def check_stack(stack: RunId, given: Site) -> Kept:
+async def check_stack(stack: RunId, seat: Builder, given: Site) -> Kept:
     await _stack(given, stack)
     await enqueue(given.jobs, stack, STACKS)
     return Kept(stack=stack)
 
 
 @live.post("/api/stacks/{stack}/repair", status_code=201)
-async def repair_stack(stack: RunId, request: Request, given: Site) -> Created:
+async def repair_stack(stack: RunId, seat: Builder, given: Site) -> Created:
     row = await _stack(given, stack)
     state = await given.stacks.run_of(row.run)
     if Standing.model_validate(row.standing).closed or not state.standing.code:
         raise conflict("The line of this stack is closed", "Reload the page to see it.")
-    return await begin(given, who(request), to_repair(state, state.standing.code))
+    return await begin(given, seat, to_repair(state, state.standing.code))
 
 
 @live.post("/api/stacks/{stack}/watch", status_code=201)
-async def watch_stack(stack: RunId, given: Site) -> Started:
+async def watch_stack(stack: RunId, seat: Builder, given: Site) -> Started:
     row = await _stack(given, stack)
     if not row.standing["valid"]:
         raise conflict("Terraform does not accept this code any more", "Close its line first, then watch it.")
@@ -237,7 +238,7 @@ async def _watch(given: Services, watch: str) -> WatchRow:
 
 
 @live.post("/api/watches/{watch}/wish", status_code=202)
-async def wish(watch: RunId, said: Wish, given: Site) -> Started:
+async def wish(watch: RunId, said: Wish, seat: Builder, given: Site) -> Started:
     row = await _watch(given, watch)
     if row.ended_at:
         raise conflict("This watch has ended", "Start a new one.")
@@ -248,7 +249,7 @@ async def wish(watch: RunId, said: Wish, given: Site) -> Started:
 
 
 @live.get("/api/watches/{watch}/log")
-async def watch_log(watch: RunId, given: Site) -> list[WatchEvent]:
+async def watch_log(watch: RunId, seat: Reader, given: Site) -> list[WatchEvent]:
     await _watch(given, watch)
     return await given.watches.log(watch)
 
@@ -256,13 +257,15 @@ async def watch_log(watch: RunId, given: Site) -> list[WatchEvent]:
 @live.get("/api/watches/{watch}/stream", response_class=StreamingResponse)
 async def watch_stream(
     watch: RunId,
+    seat: Reader,
+    request: Request,
     given: Site,
     after: Annotated[int, Query(ge=0)] = 0,
     last_event_id: Annotated[int | None, Header(ge=0)] = None,
 ) -> StreamingResponse:
     await _watch(given, watch)
     lines = _stream(given, watch, last_event_id if last_event_id is not None else after)
-    return StreamingResponse(lines, media_type="text/event-stream", headers=LIVE)
+    return StreamingResponse(while_allowed(request.state.still, lines), media_type="text/event-stream", headers=LIVE)
 
 
 async def _stream(given: Services, watch: str, after: int) -> AsyncIterator[str]:

@@ -22,7 +22,7 @@ from pulli.plan import Plan, managed
 from pulli.repair_rule import Judged
 from pulli.shapes import Frozen
 from pulli.state import RunState, fold
-from pulli.store import EventRow, Store
+from pulli.store import EventRow, RunRow, Store
 
 CHECKS = "checks"
 TRY_AGAIN = timedelta(hours=1)
@@ -156,12 +156,14 @@ class Stacks:
         async with self.store.session() as session:
             return await session.scalar(select(StackRow).where(StackRow.id == stack, StackRow.removed_at.is_(None)))
 
-    async def all(self) -> list[StackRow]:
+    async def all(self, workspace: str | None = None) -> list[StackRow]:
         async with self.store.session() as session:
             standing = StackRow.standing
             broken = standing.contains({"valid": False}) | ~standing.contains({"missing": 0})
             closed = case((broken | standing["states"].contains(["open"]), 0), else_=1)
             query = select(StackRow).where(StackRow.removed_at.is_(None))
+            if workspace:
+                query = query.join(RunRow, RunRow.id == StackRow.run).where(RunRow.workspace == workspace)
             return list(await session.scalars(query.order_by(closed, StackRow.checked_at.desc()).limit(200)))
 
     async def log(self, stack: str, after: int = 0) -> list[StackEvent]:

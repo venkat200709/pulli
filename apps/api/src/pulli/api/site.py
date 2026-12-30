@@ -9,7 +9,10 @@ from procrastinate import App
 from pydantic import BaseModel
 
 from pulli import events as ev
-from pulli.api.guard import Limit
+from pulli.accounts.github import GitHub
+from pulli.accounts.people import Accounts
+from pulli.accounts.roles import Seat
+from pulli.api.guard import LOOPBACK, Limit
 from pulli.api.hub import Hub
 from pulli.assembly import model
 from pulli.benchmark.results import Results
@@ -40,10 +43,25 @@ class Created(BaseModel):
     id: str
 
 
+class Unsafe(Exception):
+    pass
+
+
 class Services:
     def __init__(self, settings: Settings) -> None:
+        if not settings.signs_in and settings.public_host not in LOOPBACK:
+            raise Unsafe(
+                f"Without sign-in Pulli answers only at localhost, and PULLI_PUBLIC_URL is {settings.public_url}"
+            )
         self.settings = settings
         self.store = Store(settings.database_url)
+        self.accounts = Accounts(self.store)
+        self.github = GitHub(
+            settings.github_url,
+            settings.github_api,
+            settings.github_client,
+            settings.github_secret.get_secret_value(),
+        )
         self.jobs: App = queue(settings.psycopg_url)
         self.hub = Hub(settings.psycopg_url)
         self.library = Library(settings.controls_dir)
@@ -54,6 +72,8 @@ class Services:
         self.model: Model = model(settings)
         self.drawing = asyncio.Semaphore(1)
         self.limit = Limit(settings.runs_per_minute)
+        self.doors = Limit(20)
+        self.lookups = Limit(20)
 
     @asynccontextmanager
     async def open(self) -> AsyncGenerator[None]:
@@ -84,8 +104,8 @@ async def state_of(given: Services, run: str) -> RunState:
     return fold(run, (event.payload for event in events))
 
 
-async def begin(given: Services, asker: str, created: ev.RunCreated) -> Created:
-    if not given.limit.allows(asker):
+async def begin(given: Services, seat: Seat, created: ev.RunCreated) -> Created:
+    if not given.limit.allows(str(seat.person)):
         raise HTTPException(
             429, {"message": "Too many runs in one minute", "next_step": "Wait a minute, then try again."}
         )
@@ -93,16 +113,12 @@ async def begin(given: Services, asker: str, created: ev.RunCreated) -> Created:
         raise HTTPException(
             422, {"message": "This benchmark version is not known", "next_step": "Pick one from the list."}
         )
-    run = await given.store.create(created)
+    run = await given.store.create(created, seat.workspace, seat.person)
     with within_run(run):
         open_trace(run)
         await enqueue(given.jobs, run)
         log.info("created")
     return Created(id=run)
-
-
-def who(request: Request) -> str:
-    return request.client.host if request.client else "unknown"
 
 
 def to_repair(run: RunState, code: str) -> ev.RunCreated:

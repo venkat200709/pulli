@@ -1,0 +1,167 @@
+import base64
+import json
+import logging
+import re
+import secrets
+from typing import Annotated, Literal
+from urllib.parse import urlencode
+
+from fastapi import APIRouter, HTTPException, Query, Request, Response
+from fastapi.responses import RedirectResponse
+from pydantic import BaseModel, Field, StringConstraints
+
+from pulli.accounts.github import GitHubDown, NotSignedIn
+from pulli.accounts.people import LONGEST, NotInvited, Workspace
+from pulli.accounts.roles import RIGHTS, Right, Role
+from pulli.api.access import OPEN, cookie, person_of, visitor
+from pulli.api.site import Services, Site
+
+log = logging.getLogger("pulli.api")
+
+DOOR_SECONDS = 600
+INSIDE = re.compile(r"/(?![/\\])[^\x00-\x20\\]{0,500}")
+Problem = Literal["not-invited", "refused", "old", "down", "busy"]
+
+
+class Me(BaseModel):
+    sign_in: bool = Field(description="False when this Pulli runs for one person on their own computer")
+    login: str | None
+    name: str | None
+    person: int | None
+    workspace: str | None
+    workspace_name: str | None
+    role: Role | None
+    rights: list[Right]
+    workspaces: list[Workspace]
+
+
+class Turn(BaseModel):
+    workspace: Annotated[str, StringConstraints(max_length=40)]
+
+
+class Leaving(BaseModel):
+    everywhere: bool = False
+
+
+entry = APIRouter(dependencies=OPEN)
+
+
+def _inside(path: str) -> str:
+    return path if INSIDE.fullmatch(path) else "/"
+
+
+def _keep(given: Services, response: Response, name: str, value: str, seconds: int) -> None:
+    secure = given.settings.public_url.startswith("https:")
+    response.set_cookie(
+        cookie(given.settings, name), value, max_age=seconds, path="/", httponly=True, samesite="lax", secure=secure
+    )
+
+
+def _drop(given: Services, response: Response, name: str) -> None:
+    _keep(given, response, name, "", 0)
+
+
+def _back(given: Services) -> str:
+    return f"{given.settings.public_url.rstrip('/')}/api/sign-in/done"
+
+
+def _turned_away(problem: Problem) -> RedirectResponse:
+    return RedirectResponse(f"/sign-in?{urlencode({'problem': problem})}", 303)
+
+
+def _needs_sign_in(given: Services) -> None:
+    if not given.settings.signs_in:
+        raise HTTPException(
+            404, {"message": "Sign-in is off", "next_step": "This Pulli runs for one person on their own computer."}
+        )
+
+
+@entry.get("/api/me")
+async def me(request: Request, given: Site) -> Me:
+    found = await person_of(request, given)
+    seat = None
+    if found:
+        person, chosen = found
+        seat = await given.accounts.seat(person, chosen) or await given.accounts.seat(person, None)
+    signs_in = given.settings.signs_in
+    return Me(
+        sign_in=signs_in,
+        login=seat.login if seat and signs_in else None,
+        name=seat.name if seat and signs_in else None,
+        person=seat.person if seat else None,
+        workspace=seat.workspace if seat else None,
+        workspace_name=seat.workspace_name if seat else None,
+        role=seat.role if seat else None,
+        rights=sorted(RIGHTS[seat.role]) if seat else [],
+        workspaces=await given.accounts.workspaces(seat.person) if seat and signs_in else [],
+    )
+
+
+@entry.get("/api/sign-in", response_class=RedirectResponse, status_code=303)
+async def sign_in(request: Request, given: Site, then: Annotated[str, Query(max_length=600)] = "/") -> Response:
+    _needs_sign_in(given)
+    if not given.doors.allows(visitor(request, given.settings.proxies)):
+        return _turned_away("busy")
+    state, verifier = secrets.token_urlsafe(32), secrets.token_urlsafe(48)
+    kept = base64.urlsafe_b64encode(json.dumps([state, verifier, _inside(then)]).encode()).decode()
+    response = RedirectResponse(given.github.door(_back(given), state, verifier), 303)
+    _keep(given, response, "pulli-door", kept, DOOR_SECONDS)
+    return response
+
+
+def _door(kept: str | None) -> tuple[str, str, str] | None:
+    try:
+        state, verifier, then = json.loads(base64.urlsafe_b64decode(kept or ""))
+    except (ValueError, TypeError):
+        return None
+    return str(state), str(verifier), _inside(str(then))
+
+
+@entry.get("/api/sign-in/done", response_class=RedirectResponse, status_code=303)
+async def signed_in(
+    request: Request,
+    given: Site,
+    code: Annotated[str, Query(max_length=200)] = "",
+    state: Annotated[str, Query(max_length=200)] = "",
+) -> Response:
+    _needs_sign_in(given)
+    door = _door(request.cookies.get(cookie(given.settings, "pulli-door")))
+    if not given.doors.allows(visitor(request, given.settings.proxies)):
+        return _turned_away("busy")
+    if door is None or not state or not secrets.compare_digest(door[0].encode(), state.encode()):
+        return _turned_away("old")
+    try:
+        if not code:
+            raise NotSignedIn
+        profile = await given.github.signed_in(code, _back(given), door[1])
+        token = await given.accounts.sign_in(profile, given.settings.owns_home(profile.login))
+    except NotSignedIn:
+        response = _turned_away("refused")
+    except NotInvited:
+        response = _turned_away("not-invited")
+    except GitHubDown as error:
+        log.warning("GitHub did not help with a sign-in", extra={"fields": {"error": str(error)}})
+        response = _turned_away("down")
+    else:
+        response = RedirectResponse(door[2], 303)
+        _keep(given, response, "pulli", token, int(LONGEST.total_seconds()))
+    _drop(given, response, "pulli-door")
+    return response
+
+
+@entry.post("/api/sign-out")
+async def sign_out(said: Leaving, request: Request, response: Response, given: Site) -> dict[str, bool]:
+    _needs_sign_in(given)
+    if token := request.cookies.get(cookie(given.settings)):
+        await given.accounts.sign_out(token, said.everywhere)
+    _drop(given, response, "pulli")
+    return {"ok": True}
+
+
+@entry.post("/api/me/workspace")
+async def turn_to(said: Turn, request: Request, given: Site) -> dict[str, bool]:
+    found = await person_of(request, given)
+    if found is None or await given.accounts.seat(found[0], said.workspace) is None:
+        raise HTTPException(404, {"message": "You are not in this workspace", "next_step": "Reload the page."})
+    await given.accounts.turn_to(request.cookies.get(cookie(given.settings), ""), said.workspace)
+    return {"ok": True}

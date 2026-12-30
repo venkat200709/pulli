@@ -6,17 +6,20 @@ branch="versions/$1"
 { read -r what && read -r source; } <"$2"
 title="build: raise $what"
 
-if gh pr list --state all --head "$branch" --json title --jq '.[].title' | grep -qxF "$title"; then
+if grep -qxF "$title" <<<"$(gh pr list --state all --head "$branch" --json title --jq '.[].title')"; then
   echo "A pull request for this exists already: $title"
   exit
 fi
 
-git switch --quiet --create "$branch"
-git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
-  commit --quiet --all --message "$title"
-git -c "http.extraHeader=Authorization: Basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 --wrap 0)" \
-  push --quiet --force origin "$branch"
-gh workflow run ci.yml --ref "$branch"
+pushed=$(gh api "repos/$GITHUB_REPOSITORY/commits/$branch" --jq '.commit.message' 2>/dev/null || true)
+if [[ "$pushed" != "$title" ]]; then
+  git switch --quiet --create "$branch"
+  git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+    commit --quiet --all --message "$title"
+  git -c "http.extraHeader=Authorization: Basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 --wrap 0)" \
+    push --quiet --force origin "$branch"
+  gh workflow run ci.yml --ref "$branch"
+fi
 
 body="## What changes
 

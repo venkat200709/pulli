@@ -4,7 +4,7 @@ Weaknesses found by using Pulli as its three users: an engineer, a review panel 
 
 ## Version 0.9.0, 30 December 2026
 
-The three weak points of the first benchmark, on 74 prompts that were already known and 20 new public ones that were set aside for this. The numbers are in the [benchmark](../benchmark/README.md), the decisions in [0019](decisions/0019-beyond.md).
+The three weak points of the first benchmark, on 74 prompts that were already known and 20 new public ones that were set aside for this. The numbers are in the [benchmark](../benchmark/README.md), the decisions in [0019](decisions/0019-beyond.md). On 50 more public prompts, which nobody read before the end, 35 % of the runs pass, against 5 % for the model alone. Numbers 5 to 7 of the open list come from reading what failed there.
 
 ### Found and fixed
 
@@ -34,6 +34,9 @@ The three weak points of the first benchmark, on 74 prompts that were already kn
 | 2 | Few of the added kinds have a CIS check | The benchmark itself has none for them |
 | 3 | A stack with modules or files with values is checked but not repaired | Repairs that check every stack that uses the module |
 | 4 | Modules from a registry block the gate | A way to pin and store them |
+| 5 | One network for each stack. Two networks with a connection between them, or a NAT gateway on its own, came out wrong in 14 of 15 runs | Tested files for both |
+| 6 | A rare service is sometimes read as its better-known relative, such as an Aurora cluster as a plain database | A larger model, or more tested files |
+| 7 | An added function gets no right to read the bucket beside it. The page names that as left out | A tested file for each pair that people ask for often |
 
 ## The first installation outside the workspace, 30 December 2026
 

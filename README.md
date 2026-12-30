@@ -9,7 +9,7 @@ In Tamil, a *pulli* is a dot. A kolam is a line drawn around dots, and it is onl
 ## In one minute
 
 - **The model writes, and never judges.** The checks are fixed before any code is written. Checkov and our own OPA policies decide, in a container without a network. The page shows the line of code behind every result.
-- **Measured against the same model without Pulli.** On 20 prompts that we kept aside, the share that is secure and complete goes from 3 % to 75 %. [The numbers](#does-it-help) show also where Pulli does less well.
+- **Measured against the same model without Pulli.** On 50 public requests that nobody had read before, the share that is secure and complete goes from 5 % to 35 %. On our own 50 it goes from 5 % to 99 %. [The numbers](#does-it-help) come with their intervals, and with every run that failed.
 - **It never makes things worse.** A repair that opens a closed check, or drops something you asked for, is rejected.
 - **It works on pull requests.** [Here GitHub refused to merge](https://github.com/venkat200709/pulli-gate/pull/1) while four checks were open, and `pulli fix` repaired the code.
 - **It runs on a laptop,** with a small open model, without an account, a key or AWS access.
@@ -87,9 +87,10 @@ The same requests go to the same model, with and without Pulli. A run passes whe
 | `openai/gpt-oss-120b` with Pulli | **75 %** (55 to 90) | not asked | not asked |
 <!-- numbers:end -->
 
-- Pulli's tested files make the difference. The repairs add next to nothing here, because the first draft already holds.
-- On the public prompts Pulli does less well. It builds a fixed set of parts and says what it leaves out, so `qwen2.5-coder:7b` alone gives people what they asked for more often there. Most of those files leave checks open.
-- With Pulli, the small model on a laptop passes as many of the held-out prompts as a hosted one with 120 billion parameters. Without Pulli, the large one is better.
+- The 50 public prompts that nobody had read are the fair test. Our own prompts and the known public ones were used to improve Pulli, so they flatter it.
+- Of what Pulli hands over for the unread prompts, 94 % plans and passes every check that applies. What is missing is parts: a second network, a service it does not know, or a detail. In at least four of the 50, the public check wants names or values that the request never gives.
+- What Pulli does after its first draft now adds 15 points on the unread prompts. Before version 0.9.0 it added next to nothing.
+- In the first measurement, the small model with Pulli passed as many of the prompts kept aside as a hosted one with 120 billion parameters. Without Pulli, the large one is better.
 - `qwen2.5-coder:7b` is the default model. The newer `mimo-v2.6:9b` fits the same laptop, passes fewer prompts and takes longer.
 - The judge knows the controls that Pulli checks, and no others.
 

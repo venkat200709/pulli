@@ -80,10 +80,12 @@ A hosted model on the free plan of Groq, about 100 answers a day. So it got only
 | A question is known by the hash of its text, model and settings. Pulli stops at a question without an answer, and goes on when the answer is there | An answer can never belong to another question. A changed prompt asks again by itself | Nothing planned |
 | Result files are written once by a program and read by the page and the README | No number is typed by hand | Nothing planned |
 
+A second measurement with other prompts followed on 30 December 2026, when Pulli had been changed because of the first. Its prompts are described in [the benchmark's guide](../../benchmark/README.md) and its result in [0019](0019-beyond.md). It ran on GitHub's runners alone, with the sandbox image of Pulli.
+
 ## Known limits
 
 - The judge knows the controls that Pulli checks. It cannot see a weakness that no check looks for, in any arm.
-- The 50 prompts and their needs come from the people and the model that build Pulli. IaC-Eval is there because of that.
+- The 50 prompts of our own and their needs come from the people and the model that build Pulli. IaC-Eval is there because of that.
 - The four arms do not cost the same. Pulli reads and writes more, and the page shows how much.
 - Every answer may hold 3,072 tokens, in all four arms. Pulli asks for each part of a stack by itself, so its files can be longer.
 - Model time is measured on shared runners and changes from one to the next. Tokens do not.

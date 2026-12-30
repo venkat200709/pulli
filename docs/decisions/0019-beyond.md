@@ -33,3 +33,30 @@ The first benchmark showed three weak points. Pulli built ten kinds of resources
 | A module from a registry or another repository is refused | Nothing may be downloaded while code is checked, and nobody has looked at that code | A way to pin and store such modules |
 | `terraform.tfvars` and `*.auto.tfvars` are read. Other files with values are not | Terraform reads only these by itself. With others, the command that deploys decides | A line in `.pulli.yaml` that names the file |
 | A stack with modules or files with values is checked and never repaired | One block can serve several stacks, so a repair for one can break another | Repairs that check every stack that uses the module |
+
+## What it brought
+
+The first measurement could not judge this work, because its prompts had shown what to change. So 50 more prompts were drawn by chance from IaC-Eval before the work began, and nobody read them until every answer was in. `qwen2.5-coder:7b` answered 140 prompts, each three times in four ways, which makes 1,680 runs.
+
+| Share of runs that pass | 50 public prompts nobody had read | 40 public prompts used to improve Pulli | 50 of our own used to improve Pulli |
+|---|---|---|---|
+| The model alone | 5 % | 10 % | 5 % |
+| The model, told to follow CIS | 2 % | 8 % | 7 % |
+| Pulli's first draft | 19 % | 26 % | 87 % |
+| What Pulli hands over | 35 % | 39 % | 99 % |
+
+- On the unread prompts Pulli wins on 17 of 50, loses on one and ties on 32. The intervals of the first and the last row do not touch.
+- 94 % of what Pulli hands over there plans and holds every check, against 10 % for the model alone.
+- What comes after the first draft adds 15 points on the unread prompts. In the first measurement the repairs added nothing there.
+
+Afterwards the prompts that failed were read. 31 of the 50 never passed:
+
+| Why | Prompts |
+|---|---|
+| A part or a setting that was asked for is missing or was built as something related, such as an Aurora cluster as a plain database | 19 |
+| The file does not plan, because the model gave a setting a value that AWS does not know | 2 |
+| The public check wants names or values that the request never gives | 4 |
+| The bucket got a name that only starts as asked, because names of buckets are taken worldwide | 4 |
+| Pulli does not open a database or a network to everybody | 2 |
+
+One reader sorted them, and some prompts fail for two reasons. Whoever changes Pulli because of this list needs new prompts to judge the change.

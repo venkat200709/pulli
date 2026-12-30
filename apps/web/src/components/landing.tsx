@@ -153,7 +153,7 @@ export function Landing({ film, recordings, result, library, me, source }: Props
           <Part title="Does it help">
             <Numbers result={result} />
             <p className="mt-3 text-small text-muted">
-              The second row is weak because Pulli leaves out parts that it cannot build.{" "}
+              Most of what fails is secure and lacks a part that was asked for.{" "}
               <Link href="/benchmarks" className="underline underline-offset-4">
                 Every run, and how it was measured
               </Link>

@@ -4,7 +4,7 @@ import logging
 import re
 import secrets
 from typing import Annotated, Literal
-from urllib.parse import urlencode
+from urllib.parse import urlencode, urlsplit
 
 from fastapi import APIRouter, HTTPException, Query, Request, Response
 from fastapi.responses import RedirectResponse
@@ -26,6 +26,7 @@ Problem = Literal["not-invited", "refused", "old", "down", "busy"]
 class Trial(BaseModel):
     each: int = Field(description="Live runs that one visitor may start in a day")
     left: int = Field(description="How many of them are left today, in UTC")
+    model_at: str | None = Field(description="The host that reads what a visitor writes, when the model is not here")
 
 
 class Me(BaseModel):
@@ -77,7 +78,11 @@ def _needs_sign_in(given: Services) -> None:
 
 async def _trial(request: Request, given: Services) -> Trial:
     left = await given.guests.left(visitor(request, given.settings.proxies))
-    return Trial(each=given.guests.each, left=left if await given.budget.pays_a_run() else 0)
+    return Trial(
+        each=given.guests.each,
+        left=left if await given.budget.pays_a_run() else 0,
+        model_at=urlsplit(given.settings.openai_url).hostname if given.settings.model_host == "openai" else None,
+    )
 
 
 @entry.get("/api/me")

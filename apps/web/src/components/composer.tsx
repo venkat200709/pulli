@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { type Health, type Library, type Refusal, Refused, send } from "@/api/client";
-import { Button, quiet } from "./button";
+import { Button } from "./button";
 import { Frame } from "./frame";
 import { Kolam } from "./kolam";
 import { useGo, useMe } from "./me";
@@ -11,6 +11,7 @@ import { Notice } from "./notice";
 import { RequestBox } from "./request-box";
 import { Section } from "./section";
 import { StateMark } from "./state-mark";
+import { Trial } from "./trial";
 
 const examples = [
   "A private bucket for app logs, deleted after 90 days",
@@ -146,26 +147,9 @@ export function Composer({ library, health, asked }: Props) {
             </select>
           </label>
         </div>
-        {trial && !spent && (
-          <p className="mt-4 text-small text-muted">
-            You can start {trial.left} live {trial.left === 1 ? "run" : "runs"} today. Your requests are
-            deleted after a day.
-          </p>
-        )}
+        <Trial />
         <div aria-live="polite" className="mt-6 empty:hidden">
           {refusal && <Notice title={refusal.message}>{refusal.next_step}</Notice>}
-          {spent && (
-            <Notice
-              title="No live runs are left for today"
-              actions={
-                <Link href="/recorded" className={quiet}>
-                  Look at recorded runs
-                </Link>
-              }
-            >
-              Tomorrow there are new ones. The recorded runs are real ones, with their code and evidence.
-            </Notice>
-          )}
           {!ready && <Notice title={message}>New runs can start as soon as this is ready.</Notice>}
         </div>
         <section className="mt-14 max-w-[62ch]">

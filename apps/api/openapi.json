@@ -8972,12 +8972,25 @@
             "type": "integer",
             "title": "Left",
             "description": "How many of them are left today, in UTC"
+          },
+          "model_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model At",
+            "description": "The host that reads what a visitor writes, when the model is not here"
           }
         },
         "type": "object",
         "required": [
           "each",
-          "left"
+          "left",
+          "model_at"
         ],
         "title": "Trial"
       },

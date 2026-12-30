@@ -3304,6 +3304,11 @@ export interface components {
              * @description How many of them are left today, in UTC
              */
             left: number;
+            /**
+             * Model At
+             * @description The host that reads what a visitor writes, when the model is not here
+             */
+            model_at: string | null;
         };
         /** Turn */
         Turn: {

@@ -1,3 +1,4 @@
+import asyncio
 import json
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -119,6 +120,13 @@ async def test_the_runs_of_a_day_are_used_up_for_one_and_for_all(demo: Any) -> N
         assert await trial(client, "4.4.4.4") == (0, ["try"])
 
 
+async def test_a_visitor_hears_where_a_hosted_model_is(demo: Any) -> None:
+    hosted = PRICED | {"openai_url": "https://api.example.com/openai/v1", "day_dollars": 1.0}
+    for settings, host in (({}, None), (hosted, "api.example.com")):
+        async with demo(**settings) as here, here.office.browser() as client:
+            assert (await client.get("/api/me")).json()["trial"]["model_at"] == host
+
+
 async def test_a_repair_and_a_change_count_as_runs(demo: Any) -> None:
     async with demo() as here, here.office.browser() as client:
         run = (await client.post("/api/runs", json=LOGS)).json()["id"]
@@ -200,6 +208,13 @@ async def test_the_model_stops_before_a_day_costs_more_than_allowed(purse: Any) 
     assert len(model.prompts) == 1 and await spent(budget) <= 0.02
 
 
+async def test_questions_at_once_cannot_pass_the_limit(purse: Any) -> None:
+    budget = purse(0.0101)
+    given = await asyncio.gather(*(budget.reserve(0.002) for _ in range(20)))
+    assert sum(day is not None for day in given) == 5
+    assert await spent(budget) == pytest.approx(0.01)
+
+
 async def test_a_call_that_breaks_counts_in_full(purse: Any) -> None:
     budget = purse(1)
     metered = Metered(FakeModel(RuntimeError("gone")), budget)
@@ -217,8 +232,6 @@ async def test_nobody_starts_a_run_that_the_day_cannot_pay(demo: Any) -> None:
 
 
 async def test_two_at_once_cannot_take_the_last_run() -> None:
-    import asyncio
-
     store = Store(URL)
     async with store.session.begin() as session:
         await session.execute(text("truncate quotas"))

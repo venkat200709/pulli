@@ -95,6 +95,8 @@ test("a visitor starts live runs without an account until the day's share is use
   await page.goto("/studio");
   await expect(page.getByRole("heading", { name: "No live runs are left for today" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Write the Terraform" })).toBeDisabled();
+  await page.goto("/check");
+  await expect(page.getByRole("heading", { name: "No live runs are left for today" })).toBeVisible();
   await page.getByRole("link", { name: "Look at recorded runs" }).click();
   await expect(page.getByRole("heading", { name: "Recorded runs" })).toBeVisible();
 });

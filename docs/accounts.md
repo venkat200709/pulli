@@ -20,7 +20,7 @@ The people in `PULLI_OWNERS` become Owners of the first workspace when they sign
 
 Pulli asks GitHub for no right at all. It learns the number, the name and the display name of an account. It cannot see repositories or e-mail addresses, and it forgets GitHub's token as soon as it knows the name.
 
-An address on the internet needs HTTPS. The web container speaks HTTP on port 3000, so put a proxy with a certificate in front of it, let it pass the `Host` header on, and set `PULLI_PROXIES=2`.
+An address on the internet needs HTTPS. The web container speaks HTTP on port 3000, so put a proxy with a certificate in front of it, let it pass the `Host` header on, and set `PULLI_PROXIES=2`. `compose.demo.yaml` holds one that fetches its certificate by itself.
 
 ## Workspaces
 
@@ -38,7 +38,9 @@ A person can be in several workspaces with a different role in each. An Owner op
 | Decide on an exception, read the audit log, settle feedback | yes | | yes | |
 | Members, repositories, webhook, how long data is kept, export, deletion, failed work | yes | | | |
 
-Every role is tried on every route in `apps/api/tests/test_roles.py`. A route without a stated right fails that test. A role that is taken away counts at once, also for a page that is still open: it stops receiving news within 15 seconds.
+**Visitors.** A [public demo](demo.md) lets people in without an account. Each gets a workspace of their own for a day, can start a few runs in it, read and download them, and nothing else. `PULLI_GUEST_RUNS` switches that on.
+
+Every role and a visitor are tried on every route in `apps/api/tests/test_roles.py`. A route without a stated right fails that test. A role that is taken away counts at once, also for a page that is still open: it stops receiving news within 15 seconds.
 
 ## Exceptions
 

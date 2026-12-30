@@ -22,6 +22,8 @@ flowchart LR
   worker -. news .-> sources([AWS, Checkov, Prowler, Security Hub])
 ```
 
+With `compose.demo.yaml`, a proxy stands in front of `web` and brings HTTPS. The model is then a hosted one, and `worker` asks it within a limit for each day. [0017](decisions/0017-demo.md)
+
 | Part | What it may do | What it may not do |
 |---|---|---|
 | `web` | Draw pages, pass requests to `api` | Reach the database |
@@ -68,7 +70,8 @@ sequenceDiagram
 | `apps/api/src/pulli` | `pipeline.py` and `stages/` are a run. `api/` is what the web talks to. `live/` looks after saved stacks. `accounts/` knows people. `gate/`, `cli.py` and `mcp.py` are the ways in without a page. `benchmark/` measures. `operations/` watches Pulli itself |
 | `apps/web/src` | `app/` are the pages, `components/` what is on them, `run/` turns events into what a page shows |
 | `controls` | The CIS controls, their mapping to tools, our own rules, tested Terraform for each kind of resource, and a passing and a failing example of each control |
-| `infra` | The images for the sandbox, the emulator and backups, the alerts, and a server on AWS |
+| `demo` | Recorded runs, as event logs with their files. The API reads them at its start and serves them like its own |
+| `infra` | The images for the sandbox, the emulator and backups, the alerts, the public demo, and a server on AWS |
 | `packages/kolam` | The drawing |
 
 The API describes itself in [`apps/api/openapi.json`](../apps/api/openapi.json). [The pages of it](api.md) are written from that file.

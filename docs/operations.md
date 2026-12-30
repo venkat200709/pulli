@@ -62,6 +62,10 @@ A job is tried three times. When a worker goes away, its job starts again within
 
 Write the new version at the top of `CHANGELOG.md`, and into `apps/api/pyproject.toml` and `apps/web/package.json`. When that reaches `main`, GitHub builds the images once, lists their parts, goes from the last release to this one and back on a staging place, and then publishes the release. The images are signed as soon as the repository is public. Before that, a signature would write the name of this private repository into a public log.
 
+## A public demo
+
+`scripts/demo.sh https://<address>` starts one, with a proxy, a certificate and limits for strangers. [Its page](demo.md) says what it can cost.
+
 ## A server on AWS
 
 `infra/host` describes one server with an encrypted disk, no open port but 443, no SSH, and a bucket for backups with its own key. It stands behind Pulli's own gate. Nobody has applied it, because it costs money every month.

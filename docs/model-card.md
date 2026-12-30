@@ -5,7 +5,7 @@ Pulli is not a trained model. It is a fixed way of working around one that someb
 | | |
 |---|---|
 | Model as delivered | `qwen2.5-coder:7b` from Alibaba, Q4_K_M, digest `dae161e27b0e`, Apache 2.0. It runs in Ollama on your own computer |
-| Also measured | `mimo-v2.6:9b`, and `gpt-oss-120b` is being measured |
+| Also measured | `mimo-v2.6:9b`, and `gpt-oss-120b` at a host, which the public demo uses |
 | Settings | Temperature 0.2, 8,192 tokens of context, at most 3,072 written, a fixed seed. The same request can still give another text on another computer |
 | What the model does | Reads a request into a form, writes Terraform from tested files, repairs blocks, and sums up a piece of news in one sentence |
 | What it never does | Decide whether a check holds, change the list of checks, run anything, or reach your data |
@@ -33,7 +33,7 @@ Share of runs that pass, with the default model, from [the benchmark](../benchma
 - **It leaves things out.** Nearly every failure is something the request named and the stack lacks. A page says so for what Pulli noticed. It does not notice all of it.
 - **It knows ten kinds of resources.** A load balancer, a Lambda function or a queue is not built. On public prompts that costs four of five.
 - **It is weakest on networks and databases.** Over all prompts, 18 of 45 runs for VPC and 24 of 45 for RDS passed, against 15 of 15 for KMS and 18 of 21 for servers.
-- **The repairs hardly matter.** They add between nothing and two points. The tested files do the work.
+- **The repairs hardly matter.** They add between nothing and five points, depending on the model and the prompts. The tested files do the work.
 - **It reads English only.** Another language was never measured.
 - **It is slow without a graphics card.** One bucket takes one to three minutes on a laptop, a stack of five parts about nine.
 - **"Every check holds" means the 32 controls Pulli can check.** The rest of the benchmark is named in every report. Nobody outside the project has reviewed our mapping of controls to checks.

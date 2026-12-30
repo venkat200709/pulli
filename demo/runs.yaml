@@ -1,2 +1,6 @@
+- id: s2dq-zt3t
+  shows: Three things in one sentence. The first draft passes all 25 checks.
 - id: 6h6j-jkuz
-  shows: Code that somebody already had, with seven open checks that one repair closed.
+  shows: Code that somebody already had. Seven checks were open, and one repair closed them.
+- id: vwg9-gv6e
+  shows: A wish that a check does not allow. Pulli takes a KMS key, and says that it left AES256 out.

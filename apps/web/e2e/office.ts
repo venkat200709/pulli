@@ -4,7 +4,7 @@ export const OFFICE = process.env.PULLI_OFFICE_URL ?? "http://127.0.0.1:3001";
 export const staff = { eshan: "engineer", rosa: "reviewer", vik: "viewer" } as const;
 type Login = "olive" | "sam" | keyof typeof staff;
 
-export async function signIn(browser: Browser, login: Login, path = "/"): Promise<Page> {
+export async function signIn(browser: Browser, login: Login, path = "/studio"): Promise<Page> {
   const page = await (await browser.newContext({ baseURL: OFFICE })).newPage();
   await page.goto(path);
   await page.getByRole("link", { name: "Continue with GitHub" }).click();
@@ -16,7 +16,7 @@ export async function signIn(browser: Browser, login: Login, path = "/"): Promis
 type Session = Awaited<ReturnType<BrowserContext["storageState"]>>;
 const sessions = new Map<Login, Session>();
 
-export async function enter(browser: Browser, login: Login, path = "/"): Promise<Page> {
+export async function enter(browser: Browser, login: Login, path = "/studio"): Promise<Page> {
   const session = sessions.get(login);
   if (!session) {
     const page = await signIn(browser, login, path);

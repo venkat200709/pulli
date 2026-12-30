@@ -1,0 +1,387 @@
+{"run":"vwg9-gv6e","seq":1,"at":"2026-12-30T07:55:10.056978Z","payload":{"type":"run.created","request":"A private bucket for customer invoices, encrypted with AES256, kept for seven years","benchmark":"cis-aws-7.1.0","parent":null,"intent":null,"given":null}}
+{"run":"vwg9-gv6e","seq":2,"at":"2026-12-30T07:58:23.876271Z","payload":{"type":"stage.started","stage":"understand","round":0}}
+{"run":"vwg9-gv6e","seq":3,"at":"2026-12-30T08:00:44.799636Z","payload":{"type":"intent.read","intent":{"title":"customer-invoices","resources":[{"name":"customer_invoices","purpose":"Stores customer invoices","type":"aws_s3_bucket","keeps_versions":false,"expires_after_days":2555,"archives_after_days":null,"own_key":false,"read_by":[],"receives_access_logs":false}],"sensitivity":"confidential","exposure":"private","region":"us-east-1","assumptions":[{"field":"region","because":"You did not name a region."},{"field":"sensitivity","because":"This sounds like personal or business records."},{"field":"customer_invoices.keeps_versions","because":"You did not ask for old versions."}],"left_out":["AES256 instead of a KMS key"],"named_buckets":["for","private"],"declared":[]},"use":{"model":"qwen2.5-coder:7b","digest":"dae161e27b0e90dd1856c8bb3209201fd6736d8eb66298e75ed87571486f4364","prompt":"understand@f2d8aa4e63f0","options":{"seed":7,"num_ctx":8192,"num_predict":3072,"temperature":0.2},"prompt_tokens":526,"output_tokens":142,"seconds":140.89}}}
+{"run":"vwg9-gv6e","seq":4,"at":"2026-12-30T08:00:44.806086Z","payload":{"type":"stage.finished","stage":"understand","round":0,"seconds":140.93}}
+{"run":"vwg9-gv6e","seq":5,"at":"2026-12-30T08:00:44.817666Z","payload":{"type":"stage.started","stage":"retrieve","round":0}}
+{"run":"vwg9-gv6e","seq":6,"at":"2026-12-30T08:00:45.384550Z","payload":{"type":"controls.found","records":[{"control":"kms-no-public-principal","title":"Keep outsiders away from the key","number":"2.21","summary":"No statement in the key policy allows everyone, unless a condition limits it to a known account, organisation or network. A key without a policy of its own is already limited to this account.","score":0.03279},{"control":"s3-encrypt-with-managed-key","title":"Encrypt with a managed key","number":"3.1.5","summary":"The bucket encrypts new objects with a KMS key, so reading them also needs permission to use that key. A bucket that receives S3 access logs uses AES256 instead, because S3 cannot deliver logs to a bucket with a KMS key.","score":0.03279},{"control":"kms-rotate-keys","title":"Rotate the key every year","number":"4.6","summary":"The key changes its key material automatically, so one leaked version opens only what was written with it.","score":0.03226},{"control":"s3-block-public-access","title":"Block public access","number":"3.1.4","summary":"The bucket turns on all four public access blocks, so no ACL or policy can open it to the internet.","score":0.032},{"control":"s3-no-public-principal","title":"Keep outsiders out","number":"2.21","summary":"No statement in the bucket policy allows everyone, unless a condition limits it to a known account, organisation or network. Add an Allow statement only when the request names who needs access.","score":0.032},{"control":"s3-require-tls","title":"Refuse plain HTTP","number":"3.1.1","summary":"The bucket policy refuses every request that does not arrive over TLS.","score":0.03125}],"library":"fd6cb4c41087","dots":[{"id":"s3-block-public-access@aws_s3_bucket.customer_invoices","control":"s3-block-public-access","title":"Block public access","number":"3.1.4","resource":"aws_s3_bucket.customer_invoices"},{"id":"s3-require-tls@aws_s3_bucket.customer_invoices","control":"s3-require-tls","title":"Refuse plain HTTP","number":"3.1.1","resource":"aws_s3_bucket.customer_invoices"},{"id":"s3-encrypt-with-managed-key@aws_s3_bucket.customer_invoices","control":"s3-encrypt-with-managed-key","title":"Encrypt with a managed key","number":"3.1.5","resource":"aws_s3_bucket.customer_invoices"},{"id":"s3-no-public-principal@aws_s3_bucket.customer_invoices","control":"s3-no-public-principal","title":"Keep outsiders out","number":"2.21","resource":"aws_s3_bucket.customer_invoices"},{"id":"kms-rotate-keys@aws_kms_key.customer_invoices","control":"kms-rotate-keys","title":"Rotate the key every year","number":"4.6","resource":"aws_kms_key.customer_invoices"},{"id":"kms-no-public-principal@aws_kms_key.customer_invoices","control":"kms-no-public-principal","title":"Keep outsiders away from the key","number":"2.21","resource":"aws_kms_key.customer_invoices"}],"baseline":null,"recipe":{"id":"0f85a26dfed3","pulli":"0.7.0","model":"qwen2.5-coder:7b","prompts":"4371ef325863","library":"fd6cb4c41087","index":"all-MiniLM-L6-v2 in Chroma 1.5.9"}}}
+{"run":"vwg9-gv6e","seq":7,"at":"2026-12-30T08:00:45.393483Z","payload":{"type":"stage.finished","stage":"retrieve","round":0,"seconds":0.57}}
+{"run":"vwg9-gv6e","seq":8,"at":"2026-12-30T08:00:45.398840Z","payload":{"type":"stage.started","stage":"generate","round":0}}
+{"run":"vwg9-gv6e","seq":9,"at":"2026-12-30T08:00:45.405389Z","payload":{"type":"code.started","round":0}}
+{"run":"vwg9-gv6e","seq":10,"at":"2026-12-30T08:06:14.224637Z","payload":{"type":"code.delta","round":0,"text":"resource"}}
+{"run":"vwg9-gv6e","seq":11,"at":"2026-12-30T08:06:14.434310Z","payload":{"type":"code.delta","round":0,"text":" \""}}
+{"run":"vwg9-gv6e","seq":12,"at":"2026-12-30T08:06:14.718170Z","payload":{"type":"code.delta","round":0,"text":"aws"}}
+{"run":"vwg9-gv6e","seq":13,"at":"2026-12-30T08:06:14.917808Z","payload":{"type":"code.delta","round":0,"text":"_s"}}
+{"run":"vwg9-gv6e","seq":14,"at":"2026-12-30T08:06:15.136902Z","payload":{"type":"code.delta","round":0,"text":"3"}}
+{"run":"vwg9-gv6e","seq":15,"at":"2026-12-30T08:06:15.348820Z","payload":{"type":"code.delta","round":0,"text":"_bucket"}}
+{"run":"vwg9-gv6e","seq":16,"at":"2026-12-30T08:06:15.548130Z","payload":{"type":"code.delta","round":0,"text":"\""}}
+{"run":"vwg9-gv6e","seq":17,"at":"2026-12-30T08:06:15.798607Z","payload":{"type":"code.delta","round":0,"text":" \""}}
+{"run":"vwg9-gv6e","seq":18,"at":"2026-12-30T08:06:15.994455Z","payload":{"type":"code.delta","round":0,"text":"customer"}}
+{"run":"vwg9-gv6e","seq":19,"at":"2026-12-30T08:06:16.189975Z","payload":{"type":"code.delta","round":0,"text":"_in"}}
+{"run":"vwg9-gv6e","seq":20,"at":"2026-12-30T08:06:16.378765Z","payload":{"type":"code.delta","round":0,"text":"voices"}}
+{"run":"vwg9-gv6e","seq":21,"at":"2026-12-30T08:06:16.634966Z","payload":{"type":"code.delta","round":0,"text":"\""}}
+{"run":"vwg9-gv6e","seq":22,"at":"2026-12-30T08:06:16.866802Z","payload":{"type":"code.delta","round":0,"text":" {"}}
+{"run":"vwg9-gv6e","seq":23,"at":"2026-12-30T08:06:17.282367Z","payload":{"type":"code.delta","round":0,"text":"\n  bucket"}}
+{"run":"vwg9-gv6e","seq":24,"at":"2026-12-30T08:06:17.506951Z","payload":{"type":"code.delta","round":0,"text":"_prefix"}}
+{"run":"vwg9-gv6e","seq":25,"at":"2026-12-30T08:06:17.740344Z","payload":{"type":"code.delta","round":0,"text":" ="}}
+{"run":"vwg9-gv6e","seq":26,"at":"2026-12-30T08:06:18.015939Z","payload":{"type":"code.delta","round":0,"text":" \""}}
+{"run":"vwg9-gv6e","seq":27,"at":"2026-12-30T08:06:18.533206Z","payload":{"type":"code.delta","round":0,"text":"customer"}}
+{"run":"vwg9-gv6e","seq":28,"at":"2026-12-30T08:06:18.756783Z","payload":{"type":"code.delta","round":0,"text":"-in"}}
+{"run":"vwg9-gv6e","seq":29,"at":"2026-12-30T08:06:18.995785Z","payload":{"type":"code.delta","round":0,"text":"voices"}}
+{"run":"vwg9-gv6e","seq":30,"at":"2026-12-30T08:06:19.252546Z","payload":{"type":"code.delta","round":0,"text":"-"}}
+{"run":"vwg9-gv6e","seq":31,"at":"2026-12-30T08:06:19.509249Z","payload":{"type":"code.delta","round":0,"text":"\""}}
+{"run":"vwg9-gv6e","seq":32,"at":"2026-12-30T08:06:19.924705Z","payload":{"type":"code.delta","round":0,"text":"\n}"}}
+{"run":"vwg9-gv6e","seq":33,"at":"2026-12-30T08:06:20.173431Z","payload":{"type":"code.delta","round":0,"text":"\n\nresource"}}
+{"run":"vwg9-gv6e","seq":34,"at":"2026-12-30T08:06:20.426036Z","payload":{"type":"code.delta","round":0,"text":" \""}}
+{"run":"vwg9-gv6e","seq":35,"at":"2026-12-30T08:06:20.675210Z","payload":{"type":"code.delta","round":0,"text":"aws"}}
+{"run":"vwg9-gv6e","seq":36,"at":"2026-12-30T08:06:20.929264Z","payload":{"type":"code.delta","round":0,"text":"_s"}}
+{"run":"vwg9-gv6e","seq":37,"at":"2026-12-30T08:06:21.167517Z","payload":{"type":"code.delta","round":0,"text":"3"}}
+{"run":"vwg9-gv6e","seq":38,"at":"2026-12-30T08:06:21.420774Z","payload":{"type":"code.delta","round":0,"text":"_bucket"}}
+{"run":"vwg9-gv6e","seq":39,"at":"2026-12-30T08:06:21.670753Z","payload":{"type":"code.delta","round":0,"text":"_public"}}
+{"run":"vwg9-gv6e","seq":40,"at":"2026-12-30T08:06:22.104539Z","payload":{"type":"code.delta","round":0,"text":"_access"}}
+{"run":"vwg9-gv6e","seq":41,"at":"2026-12-30T08:06:22.361333Z","payload":{"type":"code.delta","round":0,"text":"_block"}}
+{"run":"vwg9-gv6e","seq":42,"at":"2026-12-30T08:06:22.607899Z","payload":{"type":"code.delta","round":0,"text":"\""}}
+{"run":"vwg9-gv6e","seq":43,"at":"2026-12-30T08:06:22.863251Z","payload":{"type":"code.delta","round":0,"text":" \""}}
+{"run":"vwg9-gv6e","seq":44,"at":"2026-12-30T08:06:23.112258Z","payload":{"type":"code.delta","round":0,"text":"customer"}}
+{"run":"vwg9-gv6e","seq":45,"at":"2026-12-30T08:06:23.468806Z","payload":{"type":"code.delta","round":0,"text":"_in"}}
+{"run":"vwg9-gv6e","seq":46,"at":"2026-12-30T08:06:23.975928Z","payload":{"type":"code.delta","round":0,"text":"voices"}}
+{"run":"vwg9-gv6e","seq":47,"at":"2026-12-30T08:06:24.288677Z","payload":{"type":"code.delta","round":0,"text":"\""}}
+{"run":"vwg9-gv6e","seq":48,"at":"2026-12-30T08:06:24.523241Z","payload":{"type":"code.delta","round":0,"text":" {"}}
+{"run":"vwg9-gv6e","seq":49,"at":"2026-12-30T08:06:25.127103Z","payload":{"type":"code.delta","round":0,"text":"\n  bucket"}}
+{"run":"vwg9-gv6e","seq":50,"at":"2026-12-30T08:06:25.607495Z","payload":{"type":"code.delta","round":0,"text":"                  ="}}
+{"run":"vwg9-gv6e","seq":51,"at":"2026-12-30T08:06:25.843989Z","payload":{"type":"code.delta","round":0,"text":" aws"}}
+{"run":"vwg9-gv6e","seq":52,"at":"2026-12-30T08:06:26.075874Z","payload":{"type":"code.delta","round":0,"text":"_s"}}
+{"run":"vwg9-gv6e","seq":53,"at":"2026-12-30T08:06:26.366489Z","payload":{"type":"code.delta","round":0,"text":"3"}}
+{"run":"vwg9-gv6e","seq":54,"at":"2026-12-30T08:06:26.610201Z","payload":{"type":"code.delta","round":0,"text":"_bucket"}}
+{"run":"vwg9-gv6e","seq":55,"at":"2026-12-30T08:06:26.849371Z","payload":{"type":"code.delta","round":0,"text":".customer"}}
+{"run":"vwg9-gv6e","seq":56,"at":"2026-12-30T08:06:27.184374Z","payload":{"type":"code.delta","round":0,"text":"_in"}}
+{"run":"vwg9-gv6e","seq":57,"at":"2026-12-30T08:06:27.413957Z","payload":{"type":"code.delta","round":0,"text":"voices"}}
+{"run":"vwg9-gv6e","seq":58,"at":"2026-12-30T08:06:27.674274Z","payload":{"type":"code.delta","round":0,"text":".id"}}
+{"run":"vwg9-gv6e","seq":59,"at":"2026-12-30T08:06:28.368355Z","payload":{"type":"code.delta","round":0,"text":"\n  block"}}
+{"run":"vwg9-gv6e","seq":60,"at":"2026-12-30T08:06:28.619768Z","payload":{"type":"code.delta","round":0,"text":"_public"}}
+{"run":"vwg9-gv6e","seq":61,"at":"2026-12-30T08:06:29.141401Z","payload":{"type":"code.delta","round":0,"text":"_a"}}
+{"run":"vwg9-gv6e","seq":62,"at":"2026-12-30T08:06:29.367527Z","payload":{"type":"code.delta","round":0,"text":"cls"}}
+{"run":"vwg9-gv6e","seq":63,"at":"2026-12-30T08:06:29.814837Z","payload":{"type":"code.delta","round":0,"text":"       ="}}
+{"run":"vwg9-gv6e","seq":64,"at":"2026-12-30T08:06:30.139260Z","payload":{"type":"code.delta","round":0,"text":" true"}}
+{"run":"vwg9-gv6e","seq":65,"at":"2026-12-30T08:06:30.907553Z","payload":{"type":"code.delta","round":0,"text":"\n  block"}}
+{"run":"vwg9-gv6e","seq":66,"at":"2026-12-30T08:06:31.119937Z","payload":{"type":"code.delta","round":0,"text":"_public"}}
+{"run":"vwg9-gv6e","seq":67,"at":"2026-12-30T08:06:31.339330Z","payload":{"type":"code.delta","round":0,"text":"_policy"}}
+{"run":"vwg9-gv6e","seq":68,"at":"2026-12-30T08:06:31.789747Z","payload":{"type":"code.delta","round":0,"text":"     ="}}
+{"run":"vwg9-gv6e","seq":69,"at":"2026-12-30T08:06:32.012409Z","payload":{"type":"code.delta","round":0,"text":" true"}}
+{"run":"vwg9-gv6e","seq":70,"at":"2026-12-30T08:06:32.810043Z","payload":{"type":"code.delta","round":0,"text":"\n  ignore"}}
+{"run":"vwg9-gv6e","seq":71,"at":"2026-12-30T08:06:33.026819Z","payload":{"type":"code.delta","round":0,"text":"_public"}}
+{"run":"vwg9-gv6e","seq":72,"at":"2026-12-30T08:06:33.265742Z","payload":{"type":"code.delta","round":0,"text":"_a"}}
+{"run":"vwg9-gv6e","seq":73,"at":"2026-12-30T08:06:33.473978Z","payload":{"type":"code.delta","round":0,"text":"cls"}}
+{"run":"vwg9-gv6e","seq":74,"at":"2026-12-30T08:06:33.901439Z","payload":{"type":"code.delta","round":0,"text":"      ="}}
+{"run":"vwg9-gv6e","seq":75,"at":"2026-12-30T08:06:34.294741Z","payload":{"type":"code.delta","round":0,"text":" true"}}
+{"run":"vwg9-gv6e","seq":76,"at":"2026-12-30T08:06:35.333339Z","payload":{"type":"code.delta","round":0,"text":"\n  restrict"}}
+{"run":"vwg9-gv6e","seq":77,"at":"2026-12-30T08:06:35.527820Z","payload":{"type":"code.delta","round":0,"text":"_public"}}
+{"run":"vwg9-gv6e","seq":78,"at":"2026-12-30T08:06:35.736659Z","payload":{"type":"code.delta","round":0,"text":"_buckets"}}
+{"run":"vwg9-gv6e","seq":79,"at":"2026-12-30T08:06:35.954551Z","payload":{"type":"code.delta","round":0,"text":" ="}}
+{"run":"vwg9-gv6e","seq":80,"at":"2026-12-30T08:06:36.165967Z","payload":{"type":"code.delta","round":0,"text":" true"}}
+{"run":"vwg9-gv6e","seq":81,"at":"2026-12-30T08:06:36.592619Z","payload":{"type":"code.delta","round":0,"text":"\n}"}}
+{"run":"vwg9-gv6e","seq":82,"at":"2026-12-30T08:06:36.877199Z","payload":{"type":"code.delta","round":0,"text":"\n\nresource"}}
+{"run":"vwg9-gv6e","seq":83,"at":"2026-12-30T08:06:37.100241Z","payload":{"type":"code.delta","round":0,"text":" \""}}
+{"run":"vwg9-gv6e","seq":84,"at":"2026-12-30T08:06:37.325820Z","payload":{"type":"code.delta","round":0,"text":"aws"}}
+{"run":"vwg9-gv6e","seq":85,"at":"2026-12-30T08:06:37.677810Z","payload":{"type":"code.delta","round":0,"text":"_s"}}
+{"run":"vwg9-gv6e","seq":86,"at":"2026-12-30T08:06:37.888581Z","payload":{"type":"code.delta","round":0,"text":"3"}}
+{"run":"vwg9-gv6e","seq":87,"at":"2026-12-30T08:06:38.112538Z","payload":{"type":"code.delta","round":0,"text":"_bucket"}}
+{"run":"vwg9-gv6e","seq":88,"at":"2026-12-30T08:06:38.327501Z","payload":{"type":"code.delta","round":0,"text":"_policy"}}
+{"run":"vwg9-gv6e","seq":89,"at":"2026-12-30T08:06:38.547377Z","payload":{"type":"code.delta","round":0,"text":"\""}}
+{"run":"vwg9-gv6e","seq":90,"at":"2026-12-30T08:06:38.762021Z","payload":{"type":"code.delta","round":0,"text":" \""}}
+{"run":"vwg9-gv6e","seq":91,"at":"2026-12-30T08:06:39.025779Z","payload":{"type":"code.delta","round":0,"text":"customer"}}
+{"run":"vwg9-gv6e","seq":92,"at":"2026-12-30T08:06:39.254956Z","payload":{"type":"code.delta","round":0,"text":"_in"}}
+{"run":"vwg9-gv6e","seq":93,"at":"2026-12-30T08:06:39.675311Z","payload":{"type":"code.delta","round":0,"text":"voices"}}
+{"run":"vwg9-gv6e","seq":94,"at":"2026-12-30T08:06:39.997229Z","payload":{"type":"code.delta","round":0,"text":"\""}}
+{"run":"vwg9-gv6e","seq":95,"at":"2026-12-30T08:06:40.231021Z","payload":{"type":"code.delta","round":0,"text":" {"}}
+{"run":"vwg9-gv6e","seq":96,"at":"2026-12-30T08:06:40.764377Z","payload":{"type":"code.delta","round":0,"text":"\n  bucket"}}
+{"run":"vwg9-gv6e","seq":97,"at":"2026-12-30T08:06:41.005008Z","payload":{"type":"code.delta","round":0,"text":" ="}}
+{"run":"vwg9-gv6e","seq":98,"at":"2026-12-30T08:06:41.241518Z","payload":{"type":"code.delta","round":0,"text":" aws"}}
+{"run":"vwg9-gv6e","seq":99,"at":"2026-12-30T08:06:41.456421Z","payload":{"type":"code.delta","round":0,"text":"_s"}}
+{"run":"vwg9-gv6e","seq":100,"at":"2026-12-30T08:06:41.675066Z","payload":{"type":"code.delta","round":0,"text":"3"}}
+{"run":"vwg9-gv6e","seq":101,"at":"2026-12-30T08:06:41.905605Z","payload":{"type":"code.delta","round":0,"text":"_bucket"}}
+{"run":"vwg9-gv6e","seq":102,"at":"2026-12-30T08:06:42.132123Z","payload":{"type":"code.delta","round":0,"text":".customer"}}
+{"run":"vwg9-gv6e","seq":103,"at":"2026-12-30T08:06:42.375774Z","payload":{"type":"code.delta","round":0,"text":"_in"}}
+{"run":"vwg9-gv6e","seq":104,"at":"2026-12-30T08:06:42.600754Z","payload":{"type":"code.delta","round":0,"text":"voices"}}
+{"run":"vwg9-gv6e","seq":105,"at":"2026-12-30T08:06:42.905679Z","payload":{"type":"code.delta","round":0,"text":".id"}}
+{"run":"vwg9-gv6e","seq":106,"at":"2026-12-30T08:06:43.564022Z","payload":{"type":"code.delta","round":0,"text":"\n  policy"}}
+{"run":"vwg9-gv6e","seq":107,"at":"2026-12-30T08:06:43.771305Z","payload":{"type":"code.delta","round":0,"text":" ="}}
+{"run":"vwg9-gv6e","seq":108,"at":"2026-12-30T08:06:43.988472Z","payload":{"type":"code.delta","round":0,"text":" json"}}
+{"run":"vwg9-gv6e","seq":109,"at":"2026-12-30T08:06:44.208654Z","payload":{"type":"code.delta","round":0,"text":"encode"}}
+{"run":"vwg9-gv6e","seq":110,"at":"2026-12-30T08:06:44.439010Z","payload":{"type":"code.delta","round":0,"text":"({"}}
+{"run":"vwg9-gv6e","seq":111,"at":"2026-12-30T08:06:45.155581Z","payload":{"type":"code.delta","round":0,"text":"\n    Version"}}
+{"run":"vwg9-gv6e","seq":112,"at":"2026-12-30T08:06:45.435782Z","payload":{"type":"code.delta","round":0,"text":" ="}}
+{"run":"vwg9-gv6e","seq":113,"at":"2026-12-30T08:06:45.783543Z","payload":{"type":"code.delta","round":0,"text":" \""}}
+{"run":"vwg9-gv6e","seq":114,"at":"2026-12-30T08:06:46.005878Z","payload":{"type":"code.delta","round":0,"text":"2"}}
+{"run":"vwg9-gv6e","seq":115,"at":"2026-12-30T08:06:46.216586Z","payload":{"type":"code.delta","round":0,"text":"0"}}
+{"run":"vwg9-gv6e","seq":116,"at":"2026-12-30T08:06:46.432213Z","payload":{"type":"code.delta","round":0,"text":"1"}}
+{"run":"vwg9-gv6e","seq":117,"at":"2026-12-30T08:06:46.651333Z","payload":{"type":"code.delta","round":0,"text":"2"}}
+{"run":"vwg9-gv6e","seq":118,"at":"2026-12-30T08:06:46.879696Z","payload":{"type":"code.delta","round":0,"text":"-"}}
+{"run":"vwg9-gv6e","seq":119,"at":"2026-12-30T08:06:47.098648Z","payload":{"type":"code.delta","round":0,"text":"1"}}
+{"run":"vwg9-gv6e","seq":120,"at":"2026-12-30T08:06:47.380573Z","payload":{"type":"code.delta","round":0,"text":"0"}}
+{"run":"vwg9-gv6e","seq":121,"at":"2026-12-30T08:06:47.599741Z","payload":{"type":"code.delta","round":0,"text":"-"}}
+{"run":"vwg9-gv6e","seq":122,"at":"2026-12-30T08:06:47.812269Z","payload":{"type":"code.delta","round":0,"text":"1"}}
+{"run":"vwg9-gv6e","seq":123,"at":"2026-12-30T08:06:48.119720Z","payload":{"type":"code.delta","round":0,"text":"7"}}
+{"run":"vwg9-gv6e","seq":124,"at":"2026-12-30T08:06:48.317391Z","payload":{"type":"code.delta","round":0,"text":"\""}}
+{"run":"vwg9-gv6e","seq":125,"at":"2026-12-30T08:06:48.720925Z","payload":{"type":"code.delta","round":0,"text":"\n    Statement"}}
+{"run":"vwg9-gv6e","seq":126,"at":"2026-12-30T08:06:48.935769Z","payload":{"type":"code.delta","round":0,"text":" ="}}
+{"run":"vwg9-gv6e","seq":127,"at":"2026-12-30T08:06:49.156697Z","payload":{"type":"code.delta","round":0,"text":" [{"}}
+{"run":"vwg9-gv6e","seq":128,"at":"2026-12-30T08:06:49.635562Z","payload":{"type":"code.delta","round":0,"text":"\n      Sid"}}
+{"run":"vwg9-gv6e","seq":129,"at":"2026-12-30T08:06:50.045563Z","payload":{"type":"code.delta","round":0,"text":"       ="}}
+{"run":"vwg9-gv6e","seq":130,"at":"2026-12-30T08:06:50.594613Z","payload":{"type":"code.delta","round":0,"text":" \""}}
+{"run":"vwg9-gv6e","seq":131,"at":"2026-12-30T08:06:50.944408Z","payload":{"type":"code.delta","round":0,"text":"Den"}}
+{"run":"vwg9-gv6e","seq":132,"at":"2026-12-30T08:06:51.181002Z","payload":{"type":"code.delta","round":0,"text":"y"}}
+{"run":"vwg9-gv6e","seq":133,"at":"2026-12-30T08:06:51.400942Z","payload":{"type":"code.delta","round":0,"text":"In"}}
+{"run":"vwg9-gv6e","seq":134,"at":"2026-12-30T08:06:51.675817Z","payload":{"type":"code.delta","round":0,"text":"secure"}}
+{"run":"vwg9-gv6e","seq":135,"at":"2026-12-30T08:06:51.909974Z","payload":{"type":"code.delta","round":0,"text":"Transport"}}
+{"run":"vwg9-gv6e","seq":136,"at":"2026-12-30T08:06:52.137289Z","payload":{"type":"code.delta","round":0,"text":"\""}}
+{"run":"vwg9-gv6e","seq":137,"at":"2026-12-30T08:06:52.574181Z","payload":{"type":"code.delta","round":0,"text":"\n      Effect"}}
+{"run":"vwg9-gv6e","seq":138,"at":"2026-12-30T08:06:53.147036Z","payload":{"type":"code.delta","round":0,"text":"    ="}}
+{"run":"vwg9-gv6e","seq":139,"at":"2026-12-30T08:06:53.392348Z","payload":{"type":"code.delta","round":0,"text":" \""}}
+{"run":"vwg9-gv6e","seq":140,"at":"2026-12-30T08:06:53.611788Z","payload":{"type":"code.delta","round":0,"text":"Den"}}
+{"run":"vwg9-gv6e","seq":141,"at":"2026-12-30T08:06:53.865721Z","payload":{"type":"code.delta","round":0,"text":"y"}}
+{"run":"vwg9-gv6e","seq":142,"at":"2026-12-30T08:06:54.071007Z","payload":{"type":"code.delta","round":0,"text":"\""}}
+{"run":"vwg9-gv6e","seq":143,"at":"2026-12-30T08:06:54.483023Z","payload":{"type":"code.delta","round":0,"text":"\n      Principal"}}
+{"run":"vwg9-gv6e","seq":144,"at":"2026-12-30T08:06:54.691707Z","payload":{"type":"code.delta","round":0,"text":" ="}}
+{"run":"vwg9-gv6e","seq":145,"at":"2026-12-30T08:06:54.897699Z","payload":{"type":"code.delta","round":0,"text":" \"*"}}
+{"run":"vwg9-gv6e","seq":146,"at":"2026-12-30T08:06:55.096636Z","payload":{"type":"code.delta","round":0,"text":"\""}}
+{"run":"vwg9-gv6e","seq":147,"at":"2026-12-30T08:06:55.835061Z","payload":{"type":"code.delta","round":0,"text":"\n      Action"}}
+{"run":"vwg9-gv6e","seq":148,"at":"2026-12-30T08:06:56.335659Z","payload":{"type":"code.delta","round":0,"text":"    ="}}
+{"run":"vwg9-gv6e","seq":149,"at":"2026-12-30T08:06:56.529227Z","payload":{"type":"code.delta","round":0,"text":" \""}}
+{"run":"vwg9-gv6e","seq":150,"at":"2026-12-30T08:06:56.729714Z","payload":{"type":"code.delta","round":0,"text":"s"}}
+{"run":"vwg9-gv6e","seq":151,"at":"2026-12-30T08:06:56.945135Z","payload":{"type":"code.delta","round":0,"text":"3"}}
+{"run":"vwg9-gv6e","seq":152,"at":"2026-12-30T08:06:57.146624Z","payload":{"type":"code.delta","round":0,"text":":*"}}
+{"run":"vwg9-gv6e","seq":153,"at":"2026-12-30T08:06:57.356688Z","payload":{"type":"code.delta","round":0,"text":"\""}}
+{"run":"vwg9-gv6e","seq":154,"at":"2026-12-30T08:06:57.765935Z","payload":{"type":"code.delta","round":0,"text":"\n      Resource"}}
+{"run":"vwg9-gv6e","seq":155,"at":"2026-12-30T08:06:58.227482Z","payload":{"type":"code.delta","round":0,"text":"  ="}}
+{"run":"vwg9-gv6e","seq":156,"at":"2026-12-30T08:06:58.511577Z","payload":{"type":"code.delta","round":0,"text":" ["}}
+{"run":"vwg9-gv6e","seq":157,"at":"2026-12-30T08:06:58.695895Z","payload":{"type":"code.delta","round":0,"text":"aws"}}
+{"run":"vwg9-gv6e","seq":158,"at":"2026-12-30T08:06:58.877122Z","payload":{"type":"code.delta","round":0,"text":"_s"}}
+{"run":"vwg9-gv6e","seq":159,"at":"2026-12-30T08:06:59.068654Z","payload":{"type":"code.delta","round":0,"text":"3"}}
+{"run":"vwg9-gv6e","seq":160,"at":"2026-12-30T08:06:59.255606Z","payload":{"type":"code.delta","round":0,"text":"_bucket"}}
+{"run":"vwg9-gv6e","seq":161,"at":"2026-12-30T08:06:59.437644Z","payload":{"type":"code.delta","round":0,"text":".customer"}}
+{"run":"vwg9-gv6e","seq":162,"at":"2026-12-30T08:06:59.622652Z","payload":{"type":"code.delta","round":0,"text":"_in"}}
+{"run":"vwg9-gv6e","seq":163,"at":"2026-12-30T08:06:59.864994Z","payload":{"type":"code.delta","round":0,"text":"voices"}}
+{"run":"vwg9-gv6e","seq":164,"at":"2026-12-30T08:07:00.141171Z","payload":{"type":"code.delta","round":0,"text":"."}}
+{"run":"vwg9-gv6e","seq":165,"at":"2026-12-30T08:07:00.357097Z","payload":{"type":"code.delta","round":0,"text":"arn"}}
+{"run":"vwg9-gv6e","seq":166,"at":"2026-12-30T08:07:00.761690Z","payload":{"type":"code.delta","round":0,"text":","}}
+{"run":"vwg9-gv6e","seq":167,"at":"2026-12-30T08:07:01.311697Z","payload":{"type":"code.delta","round":0,"text":" \"${"}}
+{"run":"vwg9-gv6e","seq":168,"at":"2026-12-30T08:07:01.509822Z","payload":{"type":"code.delta","round":0,"text":"aws"}}
+{"run":"vwg9-gv6e","seq":169,"at":"2026-12-30T08:07:01.697839Z","payload":{"type":"code.delta","round":0,"text":"_s"}}
+{"run":"vwg9-gv6e","seq":170,"at":"2026-12-30T08:07:01.888243Z","payload":{"type":"code.delta","round":0,"text":"3"}}
+{"run":"vwg9-gv6e","seq":171,"at":"2026-12-30T08:07:02.124195Z","payload":{"type":"code.delta","round":0,"text":"_bucket"}}
+{"run":"vwg9-gv6e","seq":172,"at":"2026-12-30T08:07:02.319972Z","payload":{"type":"code.delta","round":0,"text":".customer"}}
+{"run":"vwg9-gv6e","seq":173,"at":"2026-12-30T08:07:02.508172Z","payload":{"type":"code.delta","round":0,"text":"_in"}}
+{"run":"vwg9-gv6e","seq":174,"at":"2026-12-30T08:07:02.695698Z","payload":{"type":"code.delta","round":0,"text":"voices"}}
+{"run":"vwg9-gv6e","seq":175,"at":"2026-12-30T08:07:02.885316Z","payload":{"type":"code.delta","round":0,"text":"."}}
+{"run":"vwg9-gv6e","seq":176,"at":"2026-12-30T08:07:03.071767Z","payload":{"type":"code.delta","round":0,"text":"arn"}}
+{"run":"vwg9-gv6e","seq":177,"at":"2026-12-30T08:07:03.301392Z","payload":{"type":"code.delta","round":0,"text":"}"}}
+{"run":"vwg9-gv6e","seq":178,"at":"2026-12-30T08:07:03.619362Z","payload":{"type":"code.delta","round":0,"text":"/*"}}
+{"run":"vwg9-gv6e","seq":179,"at":"2026-12-30T08:07:03.835594Z","payload":{"type":"code.delta","round":0,"text":"\"]"}}
+{"run":"vwg9-gv6e","seq":180,"at":"2026-12-30T08:07:04.266582Z","payload":{"type":"code.delta","round":0,"text":"\n      Condition"}}
+{"run":"vwg9-gv6e","seq":181,"at":"2026-12-30T08:07:04.449960Z","payload":{"type":"code.delta","round":0,"text":" ="}}
+{"run":"vwg9-gv6e","seq":182,"at":"2026-12-30T08:07:04.645584Z","payload":{"type":"code.delta","round":0,"text":" {"}}
+{"run":"vwg9-gv6e","seq":183,"at":"2026-12-30T08:07:04.866449Z","payload":{"type":"code.delta","round":0,"text":" Bool"}}
+{"run":"vwg9-gv6e","seq":184,"at":"2026-12-30T08:07:05.087391Z","payload":{"type":"code.delta","round":0,"text":" ="}}
+{"run":"vwg9-gv6e","seq":185,"at":"2026-12-30T08:07:05.316240Z","payload":{"type":"code.delta","round":0,"text":" {"}}
+{"run":"vwg9-gv6e","seq":186,"at":"2026-12-30T08:07:05.536206Z","payload":{"type":"code.delta","round":0,"text":" \""}}
+{"run":"vwg9-gv6e","seq":187,"at":"2026-12-30T08:07:05.761736Z","payload":{"type":"code.delta","round":0,"text":"aws"}}
+{"run":"vwg9-gv6e","seq":188,"at":"2026-12-30T08:07:05.992178Z","payload":{"type":"code.delta","round":0,"text":":"}}
+{"run":"vwg9-gv6e","seq":189,"at":"2026-12-30T08:07:06.663656Z","payload":{"type":"code.delta","round":0,"text":"Secure"}}
+{"run":"vwg9-gv6e","seq":190,"at":"2026-12-30T08:07:06.849718Z","payload":{"type":"code.delta","round":0,"text":"Transport"}}
+{"run":"vwg9-gv6e","seq":191,"at":"2026-12-30T08:07:07.048544Z","payload":{"type":"code.delta","round":0,"text":"\""}}
+{"run":"vwg9-gv6e","seq":192,"at":"2026-12-30T08:07:07.255146Z","payload":{"type":"code.delta","round":0,"text":" ="}}
+{"run":"vwg9-gv6e","seq":193,"at":"2026-12-30T08:07:07.442515Z","payload":{"type":"code.delta","round":0,"text":" \""}}
+{"run":"vwg9-gv6e","seq":194,"at":"2026-12-30T08:07:07.632327Z","payload":{"type":"code.delta","round":0,"text":"false"}}
+{"run":"vwg9-gv6e","seq":195,"at":"2026-12-30T08:07:07.824437Z","payload":{"type":"code.delta","round":0,"text":"\""}}
+{"run":"vwg9-gv6e","seq":196,"at":"2026-12-30T08:07:08.025912Z","payload":{"type":"code.delta","round":0,"text":" }"}}
+{"run":"vwg9-gv6e","seq":197,"at":"2026-12-30T08:07:08.215021Z","payload":{"type":"code.delta","round":0,"text":" }"}}
+{"run":"vwg9-gv6e","seq":198,"at":"2026-12-30T08:07:08.678494Z","payload":{"type":"code.delta","round":0,"text":"\n    }]"}}
+{"run":"vwg9-gv6e","seq":199,"at":"2026-12-30T08:07:09.102458Z","payload":{"type":"code.delta","round":0,"text":"\n  })"}}
+{"run":"vwg9-gv6e","seq":200,"at":"2026-12-30T08:07:09.524461Z","payload":{"type":"code.delta","round":0,"text":"\n\n  depends"}}
+{"run":"vwg9-gv6e","seq":201,"at":"2026-12-30T08:07:09.714729Z","payload":{"type":"code.delta","round":0,"text":"_on"}}
+{"run":"vwg9-gv6e","seq":202,"at":"2026-12-30T08:07:09.903418Z","payload":{"type":"code.delta","round":0,"text":" ="}}
+{"run":"vwg9-gv6e","seq":203,"at":"2026-12-30T08:07:10.113268Z","payload":{"type":"code.delta","round":0,"text":" ["}}
+{"run":"vwg9-gv6e","seq":204,"at":"2026-12-30T08:07:10.316657Z","payload":{"type":"code.delta","round":0,"text":"aws"}}
+{"run":"vwg9-gv6e","seq":205,"at":"2026-12-30T08:07:10.592174Z","payload":{"type":"code.delta","round":0,"text":"_s"}}
+{"run":"vwg9-gv6e","seq":206,"at":"2026-12-30T08:07:10.802109Z","payload":{"type":"code.delta","round":0,"text":"3"}}
+{"run":"vwg9-gv6e","seq":207,"at":"2026-12-30T08:07:11.029843Z","payload":{"type":"code.delta","round":0,"text":"_bucket"}}
+{"run":"vwg9-gv6e","seq":208,"at":"2026-12-30T08:07:11.243442Z","payload":{"type":"code.delta","round":0,"text":"_public"}}
+{"run":"vwg9-gv6e","seq":209,"at":"2026-12-30T08:07:11.736891Z","payload":{"type":"code.delta","round":0,"text":"_access"}}
+{"run":"vwg9-gv6e","seq":210,"at":"2026-12-30T08:07:12.023636Z","payload":{"type":"code.delta","round":0,"text":"_block"}}
+{"run":"vwg9-gv6e","seq":211,"at":"2026-12-30T08:07:12.227363Z","payload":{"type":"code.delta","round":0,"text":".customer"}}
+{"run":"vwg9-gv6e","seq":212,"at":"2026-12-30T08:07:12.429408Z","payload":{"type":"code.delta","round":0,"text":"_in"}}
+{"run":"vwg9-gv6e","seq":213,"at":"2026-12-30T08:07:12.675716Z","payload":{"type":"code.delta","round":0,"text":"voices"}}
+{"run":"vwg9-gv6e","seq":214,"at":"2026-12-30T08:07:12.869574Z","payload":{"type":"code.delta","round":0,"text":"]"}}
+{"run":"vwg9-gv6e","seq":215,"at":"2026-12-30T08:07:13.063005Z","payload":{"type":"code.delta","round":0,"text":"\n}"}}
+{"run":"vwg9-gv6e","seq":216,"at":"2026-12-30T08:07:13.250838Z","payload":{"type":"code.delta","round":0,"text":"\n\nresource"}}
+{"run":"vwg9-gv6e","seq":217,"at":"2026-12-30T08:07:13.443920Z","payload":{"type":"code.delta","round":0,"text":" \""}}
+{"run":"vwg9-gv6e","seq":218,"at":"2026-12-30T08:07:13.631647Z","payload":{"type":"code.delta","round":0,"text":"aws"}}
+{"run":"vwg9-gv6e","seq":219,"at":"2026-12-30T08:07:13.875628Z","payload":{"type":"code.delta","round":0,"text":"_s"}}
+{"run":"vwg9-gv6e","seq":220,"at":"2026-12-30T08:07:14.141277Z","payload":{"type":"code.delta","round":0,"text":"3"}}
+{"run":"vwg9-gv6e","seq":221,"at":"2026-12-30T08:07:14.332397Z","payload":{"type":"code.delta","round":0,"text":"_bucket"}}
+{"run":"vwg9-gv6e","seq":222,"at":"2026-12-30T08:07:14.516805Z","payload":{"type":"code.delta","round":0,"text":"_l"}}
+{"run":"vwg9-gv6e","seq":223,"at":"2026-12-30T08:07:14.766106Z","payload":{"type":"code.delta","round":0,"text":"ifecycle"}}
+{"run":"vwg9-gv6e","seq":224,"at":"2026-12-30T08:07:14.964635Z","payload":{"type":"code.delta","round":0,"text":"_configuration"}}
+{"run":"vwg9-gv6e","seq":225,"at":"2026-12-30T08:07:15.183328Z","payload":{"type":"code.delta","round":0,"text":"\""}}
+{"run":"vwg9-gv6e","seq":226,"at":"2026-12-30T08:07:15.379255Z","payload":{"type":"code.delta","round":0,"text":" \""}}
+{"run":"vwg9-gv6e","seq":227,"at":"2026-12-30T08:07:15.569025Z","payload":{"type":"code.delta","round":0,"text":"customer"}}
+{"run":"vwg9-gv6e","seq":228,"at":"2026-12-30T08:07:15.770815Z","payload":{"type":"code.delta","round":0,"text":"_in"}}
+{"run":"vwg9-gv6e","seq":229,"at":"2026-12-30T08:07:15.978827Z","payload":{"type":"code.delta","round":0,"text":"voices"}}
+{"run":"vwg9-gv6e","seq":230,"at":"2026-12-30T08:07:16.170290Z","payload":{"type":"code.delta","round":0,"text":"\""}}
+{"run":"vwg9-gv6e","seq":231,"at":"2026-12-30T08:07:16.405416Z","payload":{"type":"code.delta","round":0,"text":" {"}}
+{"run":"vwg9-gv6e","seq":232,"at":"2026-12-30T08:07:17.294928Z","payload":{"type":"code.delta","round":0,"text":"\n  bucket"}}
+{"run":"vwg9-gv6e","seq":233,"at":"2026-12-30T08:07:17.475625Z","payload":{"type":"code.delta","round":0,"text":" ="}}
+{"run":"vwg9-gv6e","seq":234,"at":"2026-12-30T08:07:17.654765Z","payload":{"type":"code.delta","round":0,"text":" aws"}}
+{"run":"vwg9-gv6e","seq":235,"at":"2026-12-30T08:07:17.839546Z","payload":{"type":"code.delta","round":0,"text":"_s"}}
+{"run":"vwg9-gv6e","seq":236,"at":"2026-12-30T08:07:18.019240Z","payload":{"type":"code.delta","round":0,"text":"3"}}
+{"run":"vwg9-gv6e","seq":237,"at":"2026-12-30T08:07:18.202003Z","payload":{"type":"code.delta","round":0,"text":"_bucket"}}
+{"run":"vwg9-gv6e","seq":238,"at":"2026-12-30T08:07:18.384659Z","payload":{"type":"code.delta","round":0,"text":".customer"}}
+{"run":"vwg9-gv6e","seq":239,"at":"2026-12-30T08:07:18.562084Z","payload":{"type":"code.delta","round":0,"text":"_in"}}
+{"run":"vwg9-gv6e","seq":240,"at":"2026-12-30T08:07:18.741687Z","payload":{"type":"code.delta","round":0,"text":"voices"}}
+{"run":"vwg9-gv6e","seq":241,"at":"2026-12-30T08:07:18.989703Z","payload":{"type":"code.delta","round":0,"text":".id"}}
+{"run":"vwg9-gv6e","seq":242,"at":"2026-12-30T08:07:19.646010Z","payload":{"type":"code.delta","round":0,"text":"\n\n  rule"}}
+{"run":"vwg9-gv6e","seq":243,"at":"2026-12-30T08:07:19.841958Z","payload":{"type":"code.delta","round":0,"text":" {"}}
+{"run":"vwg9-gv6e","seq":244,"at":"2026-12-30T08:07:20.228714Z","payload":{"type":"code.delta","round":0,"text":"\n    id"}}
+{"run":"vwg9-gv6e","seq":245,"at":"2026-12-30T08:07:20.804841Z","payload":{"type":"code.delta","round":0,"text":"     ="}}
+{"run":"vwg9-gv6e","seq":246,"at":"2026-12-30T08:07:21.121700Z","payload":{"type":"code.delta","round":0,"text":" \""}}
+{"run":"vwg9-gv6e","seq":247,"at":"2026-12-30T08:07:21.339975Z","payload":{"type":"code.delta","round":0,"text":"expire"}}
+{"run":"vwg9-gv6e","seq":248,"at":"2026-12-30T08:07:21.545589Z","payload":{"type":"code.delta","round":0,"text":"\""}}
+{"run":"vwg9-gv6e","seq":249,"at":"2026-12-30T08:07:22.182117Z","payload":{"type":"code.delta","round":0,"text":"\n    status"}}
+{"run":"vwg9-gv6e","seq":250,"at":"2026-12-30T08:07:22.680196Z","payload":{"type":"code.delta","round":0,"text":" ="}}
+{"run":"vwg9-gv6e","seq":251,"at":"2026-12-30T08:07:22.907548Z","payload":{"type":"code.delta","round":0,"text":" \""}}
+{"run":"vwg9-gv6e","seq":252,"at":"2026-12-30T08:07:23.196638Z","payload":{"type":"code.delta","round":0,"text":"Enabled"}}
+{"run":"vwg9-gv6e","seq":253,"at":"2026-12-30T08:07:23.442010Z","payload":{"type":"code.delta","round":0,"text":"\""}}
+{"run":"vwg9-gv6e","seq":254,"at":"2026-12-30T08:07:23.899301Z","payload":{"type":"code.delta","round":0,"text":"\n\n    filter"}}
+{"run":"vwg9-gv6e","seq":255,"at":"2026-12-30T08:07:24.129761Z","payload":{"type":"code.delta","round":0,"text":" {}"}}
+{"run":"vwg9-gv6e","seq":256,"at":"2026-12-30T08:07:24.722160Z","payload":{"type":"code.delta","round":0,"text":"\n\n    expiration"}}
+{"run":"vwg9-gv6e","seq":257,"at":"2026-12-30T08:07:24.952851Z","payload":{"type":"code.delta","round":0,"text":" {"}}
+{"run":"vwg9-gv6e","seq":258,"at":"2026-12-30T08:07:25.516361Z","payload":{"type":"code.delta","round":0,"text":"\n      days"}}
+{"run":"vwg9-gv6e","seq":259,"at":"2026-12-30T08:07:25.800203Z","payload":{"type":"code.delta","round":0,"text":" ="}}
+{"run":"vwg9-gv6e","seq":260,"at":"2026-12-30T08:07:26.304384Z","payload":{"type":"code.delta","round":0,"text":" 2"}}
+{"run":"vwg9-gv6e","seq":261,"at":"2026-12-30T08:07:26.515822Z","payload":{"type":"code.delta","round":0,"text":"5"}}
+{"run":"vwg9-gv6e","seq":262,"at":"2026-12-30T08:07:26.746279Z","payload":{"type":"code.delta","round":0,"text":"5"}}
+{"run":"vwg9-gv6e","seq":263,"at":"2026-12-30T08:07:26.954728Z","payload":{"type":"code.delta","round":0,"text":"5"}}
+{"run":"vwg9-gv6e","seq":264,"at":"2026-12-30T08:07:28.219692Z","payload":{"type":"code.delta","round":0,"text":"\n    }"}}
+{"run":"vwg9-gv6e","seq":265,"at":"2026-12-30T08:07:28.684302Z","payload":{"type":"code.delta","round":0,"text":"\n  }"}}
+{"run":"vwg9-gv6e","seq":266,"at":"2026-12-30T08:07:28.914902Z","payload":{"type":"code.delta","round":0,"text":"\n}"}}
+{"run":"vwg9-gv6e","seq":267,"at":"2026-12-30T08:07:29.147330Z","payload":{"type":"code.delta","round":0,"text":"\n\nresource"}}
+{"run":"vwg9-gv6e","seq":268,"at":"2026-12-30T08:07:29.467594Z","payload":{"type":"code.delta","round":0,"text":" \""}}
+{"run":"vwg9-gv6e","seq":269,"at":"2026-12-30T08:07:29.729118Z","payload":{"type":"code.delta","round":0,"text":"aws"}}
+{"run":"vwg9-gv6e","seq":270,"at":"2026-12-30T08:07:29.943428Z","payload":{"type":"code.delta","round":0,"text":"_k"}}
+{"run":"vwg9-gv6e","seq":271,"at":"2026-12-30T08:07:30.147826Z","payload":{"type":"code.delta","round":0,"text":"ms"}}
+{"run":"vwg9-gv6e","seq":272,"at":"2026-12-30T08:07:30.361577Z","payload":{"type":"code.delta","round":0,"text":"_key"}}
+{"run":"vwg9-gv6e","seq":273,"at":"2026-12-30T08:07:30.581430Z","payload":{"type":"code.delta","round":0,"text":"\""}}
+{"run":"vwg9-gv6e","seq":274,"at":"2026-12-30T08:07:30.823673Z","payload":{"type":"code.delta","round":0,"text":" \""}}
+{"run":"vwg9-gv6e","seq":275,"at":"2026-12-30T08:07:31.079165Z","payload":{"type":"code.delta","round":0,"text":"customer"}}
+{"run":"vwg9-gv6e","seq":276,"at":"2026-12-30T08:07:31.278835Z","payload":{"type":"code.delta","round":0,"text":"_in"}}
+{"run":"vwg9-gv6e","seq":277,"at":"2026-12-30T08:07:31.696081Z","payload":{"type":"code.delta","round":0,"text":"voices"}}
+{"run":"vwg9-gv6e","seq":278,"at":"2026-12-30T08:07:32.482753Z","payload":{"type":"code.delta","round":0,"text":"\""}}
+{"run":"vwg9-gv6e","seq":279,"at":"2026-12-30T08:07:33.946014Z","payload":{"type":"code.delta","round":0,"text":" {"}}
+{"run":"vwg9-gv6e","seq":280,"at":"2026-12-30T08:07:35.457925Z","payload":{"type":"code.delta","round":0,"text":"\n  description"}}
+{"run":"vwg9-gv6e","seq":281,"at":"2026-12-30T08:07:36.750471Z","payload":{"type":"code.delta","round":0,"text":"         ="}}
+{"run":"vwg9-gv6e","seq":282,"at":"2026-12-30T08:07:37.673556Z","payload":{"type":"code.delta","round":0,"text":" \""}}
+{"run":"vwg9-gv6e","seq":283,"at":"2026-12-30T08:07:39.022391Z","payload":{"type":"code.delta","round":0,"text":"Encrypt"}}
+{"run":"vwg9-gv6e","seq":284,"at":"2026-12-30T08:07:40.150010Z","payload":{"type":"code.delta","round":0,"text":"s"}}
+{"run":"vwg9-gv6e","seq":285,"at":"2026-12-30T08:07:40.812652Z","payload":{"type":"code.delta","round":0,"text":" this"}}
+{"run":"vwg9-gv6e","seq":286,"at":"2026-12-30T08:07:41.449029Z","payload":{"type":"code.delta","round":0,"text":" bucket"}}
+{"run":"vwg9-gv6e","seq":287,"at":"2026-12-30T08:07:42.356009Z","payload":{"type":"code.delta","round":0,"text":"\""}}
+{"run":"vwg9-gv6e","seq":288,"at":"2026-12-30T08:07:42.903635Z","payload":{"type":"code.delta","round":0,"text":"\n  enable"}}
+{"run":"vwg9-gv6e","seq":289,"at":"2026-12-30T08:07:43.119738Z","payload":{"type":"code.delta","round":0,"text":"_key"}}
+{"run":"vwg9-gv6e","seq":290,"at":"2026-12-30T08:07:43.398913Z","payload":{"type":"code.delta","round":0,"text":"_rotation"}}
+{"run":"vwg9-gv6e","seq":291,"at":"2026-12-30T08:07:43.733964Z","payload":{"type":"code.delta","round":0,"text":" ="}}
+{"run":"vwg9-gv6e","seq":292,"at":"2026-12-30T08:07:44.035524Z","payload":{"type":"code.delta","round":0,"text":" true"}}
+{"run":"vwg9-gv6e","seq":293,"at":"2026-12-30T08:07:44.626511Z","payload":{"type":"code.delta","round":0,"text":"\n}"}}
+{"run":"vwg9-gv6e","seq":294,"at":"2026-12-30T08:07:44.813130Z","payload":{"type":"code.delta","round":0,"text":"\n\nresource"}}
+{"run":"vwg9-gv6e","seq":295,"at":"2026-12-30T08:07:44.993766Z","payload":{"type":"code.delta","round":0,"text":" \""}}
+{"run":"vwg9-gv6e","seq":296,"at":"2026-12-30T08:07:45.319687Z","payload":{"type":"code.delta","round":0,"text":"aws"}}
+{"run":"vwg9-gv6e","seq":297,"at":"2026-12-30T08:07:45.517682Z","payload":{"type":"code.delta","round":0,"text":"_s"}}
+{"run":"vwg9-gv6e","seq":298,"at":"2026-12-30T08:07:45.716498Z","payload":{"type":"code.delta","round":0,"text":"3"}}
+{"run":"vwg9-gv6e","seq":299,"at":"2026-12-30T08:07:45.901310Z","payload":{"type":"code.delta","round":0,"text":"_bucket"}}
+{"run":"vwg9-gv6e","seq":300,"at":"2026-12-30T08:07:46.087523Z","payload":{"type":"code.delta","round":0,"text":"_server"}}
+{"run":"vwg9-gv6e","seq":301,"at":"2026-12-30T08:07:46.283310Z","payload":{"type":"code.delta","round":0,"text":"_side"}}
+{"run":"vwg9-gv6e","seq":302,"at":"2026-12-30T08:07:46.513611Z","payload":{"type":"code.delta","round":0,"text":"_enc"}}
+{"run":"vwg9-gv6e","seq":303,"at":"2026-12-30T08:07:46.696935Z","payload":{"type":"code.delta","round":0,"text":"ryption"}}
+{"run":"vwg9-gv6e","seq":304,"at":"2026-12-30T08:07:46.925522Z","payload":{"type":"code.delta","round":0,"text":"_configuration"}}
+{"run":"vwg9-gv6e","seq":305,"at":"2026-12-30T08:07:47.115247Z","payload":{"type":"code.delta","round":0,"text":"\""}}
+{"run":"vwg9-gv6e","seq":306,"at":"2026-12-30T08:07:47.303630Z","payload":{"type":"code.delta","round":0,"text":" \""}}
+{"run":"vwg9-gv6e","seq":307,"at":"2026-12-30T08:07:47.485616Z","payload":{"type":"code.delta","round":0,"text":"customer"}}
+{"run":"vwg9-gv6e","seq":308,"at":"2026-12-30T08:07:47.668397Z","payload":{"type":"code.delta","round":0,"text":"_in"}}
+{"run":"vwg9-gv6e","seq":309,"at":"2026-12-30T08:07:47.963385Z","payload":{"type":"code.delta","round":0,"text":"voices"}}
+{"run":"vwg9-gv6e","seq":310,"at":"2026-12-30T08:07:48.145521Z","payload":{"type":"code.delta","round":0,"text":"\""}}
+{"run":"vwg9-gv6e","seq":311,"at":"2026-12-30T08:07:48.333934Z","payload":{"type":"code.delta","round":0,"text":" {"}}
+{"run":"vwg9-gv6e","seq":312,"at":"2026-12-30T08:07:48.885893Z","payload":{"type":"code.delta","round":0,"text":"\n  bucket"}}
+{"run":"vwg9-gv6e","seq":313,"at":"2026-12-30T08:07:49.202909Z","payload":{"type":"code.delta","round":0,"text":" ="}}
+{"run":"vwg9-gv6e","seq":314,"at":"2026-12-30T08:07:50.102394Z","payload":{"type":"code.delta","round":0,"text":" aws"}}
+{"run":"vwg9-gv6e","seq":315,"at":"2026-12-30T08:07:50.333773Z","payload":{"type":"code.delta","round":0,"text":"_s"}}
+{"run":"vwg9-gv6e","seq":316,"at":"2026-12-30T08:07:50.643222Z","payload":{"type":"code.delta","round":0,"text":"3"}}
+{"run":"vwg9-gv6e","seq":317,"at":"2026-12-30T08:07:50.832475Z","payload":{"type":"code.delta","round":0,"text":"_bucket"}}
+{"run":"vwg9-gv6e","seq":318,"at":"2026-12-30T08:07:51.042501Z","payload":{"type":"code.delta","round":0,"text":".customer"}}
+{"run":"vwg9-gv6e","seq":319,"at":"2026-12-30T08:07:51.287652Z","payload":{"type":"code.delta","round":0,"text":"_in"}}
+{"run":"vwg9-gv6e","seq":320,"at":"2026-12-30T08:07:51.536225Z","payload":{"type":"code.delta","round":0,"text":"voices"}}
+{"run":"vwg9-gv6e","seq":321,"at":"2026-12-30T08:07:51.777983Z","payload":{"type":"code.delta","round":0,"text":".id"}}
+{"run":"vwg9-gv6e","seq":322,"at":"2026-12-30T08:07:52.419961Z","payload":{"type":"code.delta","round":0,"text":"\n\n  rule"}}
+{"run":"vwg9-gv6e","seq":323,"at":"2026-12-30T08:07:52.651246Z","payload":{"type":"code.delta","round":0,"text":" {"}}
+{"run":"vwg9-gv6e","seq":324,"at":"2026-12-30T08:07:53.159346Z","payload":{"type":"code.delta","round":0,"text":"\n    bucket"}}
+{"run":"vwg9-gv6e","seq":325,"at":"2026-12-30T08:07:53.352345Z","payload":{"type":"code.delta","round":0,"text":"_key"}}
+{"run":"vwg9-gv6e","seq":326,"at":"2026-12-30T08:07:53.551547Z","payload":{"type":"code.delta","round":0,"text":"_enabled"}}
+{"run":"vwg9-gv6e","seq":327,"at":"2026-12-30T08:07:53.741590Z","payload":{"type":"code.delta","round":0,"text":" ="}}
+{"run":"vwg9-gv6e","seq":328,"at":"2026-12-30T08:07:53.932972Z","payload":{"type":"code.delta","round":0,"text":" true"}}
+{"run":"vwg9-gv6e","seq":329,"at":"2026-12-30T08:07:54.694999Z","payload":{"type":"code.delta","round":0,"text":"\n\n    apply"}}
+{"run":"vwg9-gv6e","seq":330,"at":"2026-12-30T08:07:55.093703Z","payload":{"type":"code.delta","round":0,"text":"_server"}}
+{"run":"vwg9-gv6e","seq":331,"at":"2026-12-30T08:07:55.283669Z","payload":{"type":"code.delta","round":0,"text":"_side"}}
+{"run":"vwg9-gv6e","seq":332,"at":"2026-12-30T08:07:55.487244Z","payload":{"type":"code.delta","round":0,"text":"_enc"}}
+{"run":"vwg9-gv6e","seq":333,"at":"2026-12-30T08:07:55.785793Z","payload":{"type":"code.delta","round":0,"text":"ryption"}}
+{"run":"vwg9-gv6e","seq":334,"at":"2026-12-30T08:07:55.978156Z","payload":{"type":"code.delta","round":0,"text":"_by"}}
+{"run":"vwg9-gv6e","seq":335,"at":"2026-12-30T08:07:56.187915Z","payload":{"type":"code.delta","round":0,"text":"_default"}}
+{"run":"vwg9-gv6e","seq":336,"at":"2026-12-30T08:07:56.408602Z","payload":{"type":"code.delta","round":0,"text":" {"}}
+{"run":"vwg9-gv6e","seq":337,"at":"2026-12-30T08:07:56.921279Z","payload":{"type":"code.delta","round":0,"text":"\n      s"}}
+{"run":"vwg9-gv6e","seq":338,"at":"2026-12-30T08:07:57.148694Z","payload":{"type":"code.delta","round":0,"text":"se"}}
+{"run":"vwg9-gv6e","seq":339,"at":"2026-12-30T08:07:57.349078Z","payload":{"type":"code.delta","round":0,"text":"_algorithm"}}
+{"run":"vwg9-gv6e","seq":340,"at":"2026-12-30T08:07:57.742929Z","payload":{"type":"code.delta","round":0,"text":"     ="}}
+{"run":"vwg9-gv6e","seq":341,"at":"2026-12-30T08:07:57.942326Z","payload":{"type":"code.delta","round":0,"text":" \""}}
+{"run":"vwg9-gv6e","seq":342,"at":"2026-12-30T08:07:58.152121Z","payload":{"type":"code.delta","round":0,"text":"aws"}}
+{"run":"vwg9-gv6e","seq":343,"at":"2026-12-30T08:07:58.457153Z","payload":{"type":"code.delta","round":0,"text":":k"}}
+{"run":"vwg9-gv6e","seq":344,"at":"2026-12-30T08:07:58.715808Z","payload":{"type":"code.delta","round":0,"text":"ms"}}
+{"run":"vwg9-gv6e","seq":345,"at":"2026-12-30T08:07:59.065352Z","payload":{"type":"code.delta","round":0,"text":"\""}}
+{"run":"vwg9-gv6e","seq":346,"at":"2026-12-30T08:07:59.629555Z","payload":{"type":"code.delta","round":0,"text":"\n      kms"}}
+{"run":"vwg9-gv6e","seq":347,"at":"2026-12-30T08:07:59.844395Z","payload":{"type":"code.delta","round":0,"text":"_master"}}
+{"run":"vwg9-gv6e","seq":348,"at":"2026-12-30T08:08:00.308994Z","payload":{"type":"code.delta","round":0,"text":"_key"}}
+{"run":"vwg9-gv6e","seq":349,"at":"2026-12-30T08:08:00.515874Z","payload":{"type":"code.delta","round":0,"text":"_id"}}
+{"run":"vwg9-gv6e","seq":350,"at":"2026-12-30T08:08:01.008569Z","payload":{"type":"code.delta","round":0,"text":" ="}}
+{"run":"vwg9-gv6e","seq":351,"at":"2026-12-30T08:08:01.253570Z","payload":{"type":"code.delta","round":0,"text":" aws"}}
+{"run":"vwg9-gv6e","seq":352,"at":"2026-12-30T08:08:01.450509Z","payload":{"type":"code.delta","round":0,"text":"_k"}}
+{"run":"vwg9-gv6e","seq":353,"at":"2026-12-30T08:08:01.636798Z","payload":{"type":"code.delta","round":0,"text":"ms"}}
+{"run":"vwg9-gv6e","seq":354,"at":"2026-12-30T08:08:01.829325Z","payload":{"type":"code.delta","round":0,"text":"_key"}}
+{"run":"vwg9-gv6e","seq":355,"at":"2026-12-30T08:08:02.029078Z","payload":{"type":"code.delta","round":0,"text":".customer"}}
+{"run":"vwg9-gv6e","seq":356,"at":"2026-12-30T08:08:02.231911Z","payload":{"type":"code.delta","round":0,"text":"_in"}}
+{"run":"vwg9-gv6e","seq":357,"at":"2026-12-30T08:08:02.452522Z","payload":{"type":"code.delta","round":0,"text":"voices"}}
+{"run":"vwg9-gv6e","seq":358,"at":"2026-12-30T08:08:02.642274Z","payload":{"type":"code.delta","round":0,"text":"."}}
+{"run":"vwg9-gv6e","seq":359,"at":"2026-12-30T08:08:02.852393Z","payload":{"type":"code.delta","round":0,"text":"arn"}}
+{"run":"vwg9-gv6e","seq":360,"at":"2026-12-30T08:08:03.565121Z","payload":{"type":"code.delta","round":0,"text":"\n    }"}}
+{"run":"vwg9-gv6e","seq":361,"at":"2026-12-30T08:08:03.926692Z","payload":{"type":"code.delta","round":0,"text":"\n  }"}}
+{"run":"vwg9-gv6e","seq":362,"at":"2026-12-30T08:08:04.120451Z","payload":{"type":"code.delta","round":0,"text":"\n}"}}
+{"run":"vwg9-gv6e","seq":363,"at":"2026-12-30T08:08:04.510702Z","payload":{"type":"code.written","round":0,"code":"resource \"aws_s3_bucket\" \"customer_invoices\" {\n  bucket_prefix = \"customer-invoices-\"\n}\n\nresource \"aws_s3_bucket_public_access_block\" \"customer_invoices\" {\n  bucket                  = aws_s3_bucket.customer_invoices.id\n  block_public_acls       = true\n  block_public_policy     = true\n  ignore_public_acls      = true\n  restrict_public_buckets = true\n}\n\nresource \"aws_s3_bucket_policy\" \"customer_invoices\" {\n  bucket = aws_s3_bucket.customer_invoices.id\n  policy = jsonencode({\n    Version = \"2012-10-17\"\n    Statement = [{\n      Sid       = \"DenyInsecureTransport\"\n      Effect    = \"Deny\"\n      Principal = \"*\"\n      Action    = \"s3:*\"\n      Resource  = [aws_s3_bucket.customer_invoices.arn, \"${aws_s3_bucket.customer_invoices.arn}/*\"]\n      Condition = { Bool = { \"aws:SecureTransport\" = \"false\" } }\n    }]\n  })\n\n  depends_on = [aws_s3_bucket_public_access_block.customer_invoices]\n}\n\nresource \"aws_s3_bucket_lifecycle_configuration\" \"customer_invoices\" {\n  bucket = aws_s3_bucket.customer_invoices.id\n\n  rule {\n    id     = \"expire\"\n    status = \"Enabled\"\n\n    filter {}\n\n    expiration {\n      days = 2555\n    }\n  }\n}\n\nresource \"aws_kms_key\" \"customer_invoices\" {\n  description         = \"Encrypts this bucket\"\n  enable_key_rotation = true\n}\n\nresource \"aws_s3_bucket_server_side_encryption_configuration\" \"customer_invoices\" {\n  bucket = aws_s3_bucket.customer_invoices.id\n\n  rule {\n    bucket_key_enabled = true\n\n    apply_server_side_encryption_by_default {\n      sse_algorithm     = \"aws:kms\"\n      kms_master_key_id = aws_kms_key.customer_invoices.arn\n    }\n  }\n}\n","use":{"model":"qwen2.5-coder:7b","digest":"dae161e27b0e90dd1856c8bb3209201fd6736d8eb66298e75ed87571486f4364","prompt":"generate@0b241d884ed4","options":{"seed":7,"num_ctx":8192,"num_predict":3072,"temperature":0.2},"prompt_tokens":901,"output_tokens":421,"seconds":439.08}}}
+{"run":"vwg9-gv6e","seq":364,"at":"2026-12-30T08:08:04.514936Z","payload":{"type":"stage.finished","stage":"generate","round":0,"seconds":439.12}}
+{"run":"vwg9-gv6e","seq":365,"at":"2026-12-30T08:08:04.522496Z","payload":{"type":"stage.started","stage":"screen","round":0}}
+{"run":"vwg9-gv6e","seq":366,"at":"2026-12-30T08:08:04.555582Z","payload":{"type":"code.screened","round":0,"problems":[]}}
+{"run":"vwg9-gv6e","seq":367,"at":"2026-12-30T08:08:04.560468Z","payload":{"type":"stage.finished","stage":"screen","round":0,"seconds":0.04}}
+{"run":"vwg9-gv6e","seq":368,"at":"2026-12-30T08:08:04.565509Z","payload":{"type":"stage.started","stage":"validate","round":0}}
+{"run":"vwg9-gv6e","seq":369,"at":"2026-12-30T08:08:05.109295Z","payload":{"type":"tool.finished","round":0,"step":"fmt","seconds":0.15}}
+{"run":"vwg9-gv6e","seq":370,"at":"2026-12-30T08:08:06.320291Z","payload":{"type":"tool.finished","round":0,"step":"init","seconds":1.21}}
+{"run":"vwg9-gv6e","seq":371,"at":"2026-12-30T08:08:11.110625Z","payload":{"type":"tool.finished","round":0,"step":"validate","seconds":4.78}}
+{"run":"vwg9-gv6e","seq":372,"at":"2026-12-30T08:08:11.627273Z","payload":{"type":"tool.finished","round":0,"step":"plan","seconds":5.3}}
+{"run":"vwg9-gv6e","seq":373,"at":"2026-12-30T08:08:14.821279Z","payload":{"type":"tool.finished","round":0,"step":"show","seconds":3.19}}
+{"run":"vwg9-gv6e","seq":374,"at":"2026-12-30T08:08:20.767407Z","payload":{"type":"tool.finished","round":0,"step":"resolve","seconds":5.94}}
+{"run":"vwg9-gv6e","seq":375,"at":"2026-12-30T08:08:21.205903Z","payload":{"type":"code.validated","round":0,"code":"resource \"aws_s3_bucket\" \"customer_invoices\" {\n  bucket_prefix = \"customer-invoices-\"\n}\n\nresource \"aws_s3_bucket_public_access_block\" \"customer_invoices\" {\n  bucket                  = aws_s3_bucket.customer_invoices.id\n  block_public_acls       = true\n  block_public_policy     = true\n  ignore_public_acls      = true\n  restrict_public_buckets = true\n}\n\nresource \"aws_s3_bucket_policy\" \"customer_invoices\" {\n  bucket = aws_s3_bucket.customer_invoices.id\n  policy = jsonencode({\n    Version = \"2012-10-17\"\n    Statement = [{\n      Sid       = \"DenyInsecureTransport\"\n      Effect    = \"Deny\"\n      Principal = \"*\"\n      Action    = \"s3:*\"\n      Resource  = [aws_s3_bucket.customer_invoices.arn, \"${aws_s3_bucket.customer_invoices.arn}/*\"]\n      Condition = { Bool = { \"aws:SecureTransport\" = \"false\" } }\n    }]\n  })\n\n  depends_on = [aws_s3_bucket_public_access_block.customer_invoices]\n}\n\nresource \"aws_s3_bucket_lifecycle_configuration\" \"customer_invoices\" {\n  bucket = aws_s3_bucket.customer_invoices.id\n\n  rule {\n    id     = \"expire\"\n    status = \"Enabled\"\n\n    filter {}\n\n    expiration {\n      days = 2555\n    }\n  }\n}\n\nresource \"aws_kms_key\" \"customer_invoices\" {\n  description         = \"Encrypts this bucket\"\n  enable_key_rotation = true\n}\n\nresource \"aws_s3_bucket_server_side_encryption_configuration\" \"customer_invoices\" {\n  bucket = aws_s3_bucket.customer_invoices.id\n\n  rule {\n    bucket_key_enabled = true\n\n    apply_server_side_encryption_by_default {\n      sse_algorithm     = \"aws:kms\"\n      kms_master_key_id = aws_kms_key.customer_invoices.arn\n    }\n  }\n}\n","plan":"e842a536f7c17e52a6eecb5adc23d90f2f59292ea328e16f804323a85f43292c","problems":[]}}
+{"run":"vwg9-gv6e","seq":376,"at":"2026-12-30T08:08:21.213163Z","payload":{"type":"stage.finished","stage":"validate","round":0,"seconds":16.65}}
+{"run":"vwg9-gv6e","seq":377,"at":"2026-12-30T08:08:21.219484Z","payload":{"type":"stage.started","stage":"check","round":0}}
+{"run":"vwg9-gv6e","seq":378,"at":"2026-12-30T08:08:22.118567Z","payload":{"type":"tool.finished","round":0,"step":"opa","seconds":0.28}}
+{"run":"vwg9-gv6e","seq":379,"at":"2026-12-30T08:08:26.987852Z","payload":{"type":"tool.finished","round":0,"step":"checkov_source","seconds":5.16}}
+{"run":"vwg9-gv6e","seq":380,"at":"2026-12-30T08:08:27.124625Z","payload":{"type":"tool.finished","round":0,"step":"checkov_plan","seconds":5.3}}
+{"run":"vwg9-gv6e","seq":381,"at":"2026-12-30T08:08:27.311705Z","payload":{"type":"code.checked","round":0,"judged":{"dots":[{"dot":"s3-block-public-access@aws_s3_bucket.customer_invoices","state":"holds","evidence":[{"tool":"opa","check":"pulli.s3_public_access_block","resource":"aws_s3_bucket.customer_invoices","result":"pass","line":1,"says":null},{"tool":"checkov","check":"CKV_AWS_53","resource":"aws_s3_bucket_public_access_block.customer_invoices","result":"pass","line":7,"says":null},{"tool":"checkov","check":"CKV_AWS_54","resource":"aws_s3_bucket_public_access_block.customer_invoices","result":"pass","line":8,"says":null},{"tool":"checkov","check":"CKV_AWS_55","resource":"aws_s3_bucket_public_access_block.customer_invoices","result":"pass","line":9,"says":null},{"tool":"checkov","check":"CKV_AWS_56","resource":"aws_s3_bucket_public_access_block.customer_invoices","result":"pass","line":10,"says":null}]},{"dot":"s3-require-tls@aws_s3_bucket.customer_invoices","state":"holds","evidence":[{"tool":"opa","check":"pulli.s3_require_tls","resource":"aws_s3_bucket.customer_invoices","result":"pass","line":23,"says":null}]},{"dot":"s3-encrypt-with-managed-key@aws_s3_bucket.customer_invoices","state":"holds","evidence":[{"tool":"opa","check":"pulli.s3_encryption","resource":"aws_s3_bucket.customer_invoices","result":"pass","line":57,"says":null}]},{"dot":"s3-no-public-principal@aws_s3_bucket.customer_invoices","state":"holds","evidence":[{"tool":"opa","check":"pulli.s3_no_public_principal","resource":"aws_s3_bucket.customer_invoices","result":"pass","line":20,"says":null}]},{"dot":"kms-rotate-keys@aws_kms_key.customer_invoices","state":"holds","evidence":[{"tool":"opa","check":"pulli.kms_rotation","resource":"aws_kms_key.customer_invoices","result":"pass","line":47,"says":null}]},{"dot":"kms-no-public-principal@aws_kms_key.customer_invoices","state":"holds","evidence":[{"tool":"opa","check":"pulli.kms_no_public_principal","resource":"aws_kms_key.customer_invoices","result":"pass","line":45,"says":null}]}],"held":["checkov:CKV2_AWS_61@aws_s3_bucket.customer_invoices","checkov:CKV2_AWS_6@aws_s3_bucket.customer_invoices","checkov:CKV_AWS_145@aws_s3_bucket.customer_invoices","checkov:CKV_AWS_19@aws_s3_bucket.customer_invoices","checkov:CKV_AWS_20@aws_s3_bucket.customer_invoices","checkov:CKV_AWS_227@aws_kms_key.customer_invoices","checkov:CKV_AWS_300@aws_s3_bucket_lifecycle_configuration.customer_invoices","checkov:CKV_AWS_33@aws_kms_key.customer_invoices","checkov:CKV_AWS_41@aws.default","checkov:CKV_AWS_53@aws_s3_bucket_public_access_block.customer_invoices","checkov:CKV_AWS_54@aws_s3_bucket_public_access_block.customer_invoices","checkov:CKV_AWS_55@aws_s3_bucket_public_access_block.customer_invoices","checkov:CKV_AWS_56@aws_s3_bucket_public_access_block.customer_invoices","checkov:CKV_AWS_57@aws_s3_bucket.customer_invoices","checkov:CKV_AWS_70@aws_s3_bucket.customer_invoices","checkov:CKV_AWS_70@aws_s3_bucket_policy.customer_invoices","checkov:CKV_AWS_7@aws_kms_key.customer_invoices","checkov:CKV_AWS_93@aws_s3_bucket.customer_invoices","checkov:CKV_AWS_93@aws_s3_bucket_policy.customer_invoices","opa:pulli.kms_no_public_principal@aws_kms_key.customer_invoices","opa:pulli.kms_rotation@aws_kms_key.customer_invoices","opa:pulli.s3_encryption@aws_s3_bucket.customer_invoices","opa:pulli.s3_no_public_principal@aws_s3_bucket.customer_invoices","opa:pulli.s3_public_access_block@aws_s3_bucket.customer_invoices","opa:pulli.s3_require_tls@aws_s3_bucket.customer_invoices"],"failed":["checkov:CKV2_AWS_62@aws_s3_bucket.customer_invoices","checkov:CKV2_AWS_64@aws_kms_key.customer_invoices","checkov:CKV_AWS_144@aws_s3_bucket.customer_invoices","checkov:CKV_AWS_18@aws_s3_bucket.customer_invoices","checkov:CKV_AWS_21@aws_s3_bucket.customer_invoices"],"resources":["aws_kms_key.customer_invoices","aws_s3_bucket.customer_invoices","aws_s3_bucket_lifecycle_configuration.customer_invoices","aws_s3_bucket_policy.customer_invoices","aws_s3_bucket_public_access_block.customer_invoices","aws_s3_bucket_server_side_encryption_configuration.customer_invoices"],"losses":[]},"newcomers":[],"newcomer_results":[],"advice":[{"tool":"checkov","check":"CKV2_AWS_62","name":"Ensure S3 buckets should have event notifications enabled","resource":"aws_s3_bucket.customer_invoices","line":1},{"tool":"checkov","check":"CKV_AWS_18","name":"Ensure the S3 bucket has access logging enabled","resource":"aws_s3_bucket.customer_invoices","line":1},{"tool":"checkov","check":"CKV2_AWS_64","name":"Ensure KMS key Policy is defined","resource":"aws_kms_key.customer_invoices","line":45},{"tool":"checkov","check":"CKV_AWS_144","name":"Ensure that S3 bucket has cross-region replication enabled","resource":"aws_s3_bucket.customer_invoices","line":1},{"tool":"checkov","check":"CKV_AWS_21","name":"Ensure all data stored in the S3 bucket have versioning enabled","resource":"aws_s3_bucket.customer_invoices","line":1}],"findings":"a2349bcf2375df2a13c25e030b058e84816d5daca07733a217bfdab9dca24f98","keys_from_outside":[],"buckets_from_outside":[],"scripts_unread":[]}}
+{"run":"vwg9-gv6e","seq":382,"at":"2026-12-30T08:08:27.321830Z","payload":{"type":"stage.finished","stage":"check","round":0,"seconds":6.1}}
+{"run":"vwg9-gv6e","seq":383,"at":"2026-12-30T08:08:27.329166Z","payload":{"type":"round.settled","round":0,"accepted":true,"reasons":[]}}
+{"run":"vwg9-gv6e","seq":384,"at":"2026-12-30T08:08:27.336198Z","payload":{"type":"stage.started","stage":"prove","round":0}}
+{"run":"vwg9-gv6e","seq":385,"at":"2026-12-30T08:08:27.381262Z","payload":{"type":"proof.built","outcome":"closed","round":0,"bundle":"e002f75170173e1a69c6cd84ed1507579e13cdfb07c86f4cc15fbc01bcd37d30","report":"111dfcaf37ace1631741d06a4c46d0b784fa6fc9ee053c5d8afb6a3fb4c8c569"}}
+{"run":"vwg9-gv6e","seq":386,"at":"2026-12-30T08:08:27.386414Z","payload":{"type":"stage.finished","stage":"prove","round":0,"seconds":0.05}}
+{"run":"vwg9-gv6e","seq":387,"at":"2026-12-30T08:08:27.392655Z","payload":{"type":"run.finished","outcome":"closed"}}

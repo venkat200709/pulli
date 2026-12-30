@@ -23,7 +23,7 @@ export const test = base.extend<{ complaints: string[] }>({
 });
 
 export async function ask(page: Page, request: string) {
-  await page.goto("/");
+  await page.goto("/studio");
   await expect(page.getByRole("textbox")).toBeFocused();
   await page.keyboard.type(request);
   await page.keyboard.press("Enter");

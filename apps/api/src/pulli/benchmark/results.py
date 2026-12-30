@@ -12,7 +12,7 @@ from pulli.benchmark.cases import Case
 from pulli.benchmark.numbers import ArmNumbers, Difference, compared
 from pulli.benchmark.runs import ARMS, Arm, Attempt
 from pulli.prompting import prompt
-from pulli.shapes import Frozen
+from pulli.shapes import Frozen, Options
 
 GROUPS = ("held_out", "open", "iac_eval")
 WRITERS = ("plain", "told", "understand", "generate", "repair")
@@ -54,7 +54,7 @@ class Result(Frozen):
     digest: str | None
     finished: str
     repeats: int
-    options: dict[str, int | float]
+    options: Options
     thinking: Literal["off", "low"] | None = Field(None, description="Set for a model that can think before it answers")
     library: str
     prompts: dict[str, str]
@@ -115,7 +115,7 @@ def result(
     records: Sequence[Attempt],
     chosen: Iterable[Case],
     answers: Answers,
-    options: dict[str, int | float],
+    options: Options,
     library: str,
     source: str,
     thinking: Literal["off", "low"] | None = None,

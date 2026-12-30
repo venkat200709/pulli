@@ -25,6 +25,7 @@ class Settings(BaseSettings):
     ollama_url: str = "http://127.0.0.1:11434"
     openai_url: str = ""
     openai_key: SecretStr = SecretStr("")
+    openai_effort: Literal["", "low", "medium", "high"] = ""
     price_prompt: float = Field(default=0, ge=0)
     price_answer: float = Field(default=0, ge=0)
 

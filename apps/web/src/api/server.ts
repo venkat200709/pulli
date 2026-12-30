@@ -31,9 +31,13 @@ async function signInFirst(): Promise<never> {
 
 async function read<T>(path: string): Promise<T | null> {
   const asked = await headers();
+  const passed = asked.get("x-forwarded-for") ?? "";
   const response = await fetch(`${api}/api/${path}`, {
     cache: "no-store",
-    headers: { cookie: asked.get("cookie") ?? "" },
+    headers: {
+      cookie: asked.get("cookie") ?? "",
+      "x-forwarded-for": `${passed}, ${passed.split(",").at(-1)}`,
+    },
   });
   if (response.status === 401) await signInFirst();
   if (response.status === 403) redirect("/sign-in?problem=no-workspace");

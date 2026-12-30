@@ -38,6 +38,11 @@ describe.each(runs)("the film of recorded run %s", (run) => {
     expect(last?.works).toBe(false);
   });
 
+  test("never waits long for the next sign of life", () => {
+    const at = film.beats.map((beat) => beat.at);
+    expect(Math.max(...at.slice(1).map((next, index) => next - (at[index] ?? 0)))).toBeLessThan(2000);
+  });
+
   test("shows no line before the first check, and code only as it arrives", () => {
     const first = film.beats.findIndex((beat) => beat.marked);
     const before = film.beats.slice(0, first);

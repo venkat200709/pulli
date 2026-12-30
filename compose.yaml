@@ -37,6 +37,7 @@ services:
     environment:
       PULLI_API_URL: http://api:8000
       PULLI_PUBLIC_URL: ${PULLI_PUBLIC_URL:-http://localhost:${PULLI_PORT:-3000}}
+      PULLI_SOURCE_URL: ${PULLI_SOURCE_URL:-}
     ports: ["127.0.0.1:${PULLI_PORT:-3000}:3000"]
     depends_on:
       api: { condition: service_healthy }

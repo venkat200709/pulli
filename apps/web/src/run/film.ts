@@ -107,6 +107,7 @@ export function filmOf(run: string, events: RunEvent[]): Film | null {
   let says = "Starting";
   let clock = { real: 0, long: 1, from: 0, lasts: 0 };
   let now = 0;
+  let writes = false;
 
   for (const event of events) {
     const { payload } = event;
@@ -115,11 +116,15 @@ export function filmOf(run: string, events: RunEvent[]): Film | null {
       const long = lengths.get(event.seq) ?? 1;
       clock = { real: Date.parse(event.at), long, from: now, lasts: LASTS[payload.stage] };
       says = sayings[payload.stage](payload.round, view.given !== null);
+    } else if (payload.type === "code.delta" && !writes) {
+      const at = Date.parse(event.at);
+      clock = { ...clock, real: at, long: Math.max(1, clock.real + clock.long - at), from: now };
     } else
       now = Math.max(
         now,
         clock.from + clock.lasts * Math.min(1, (Date.parse(event.at) - clock.real) / clock.long),
       );
+    writes = payload.type === "code.delta";
     const latest = view.rounds.at(-1);
     const news = told(payload, latest);
     says = news ?? says;

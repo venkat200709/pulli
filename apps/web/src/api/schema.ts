@@ -2256,7 +2256,7 @@ export interface components {
             prompt: string;
             /** Options */
             options: {
-                [key: string]: number;
+                [key: string]: number | string;
             };
             /** Prompt Tokens */
             prompt_tokens: number;
@@ -2639,7 +2639,7 @@ export interface components {
             repeats: number;
             /** Options */
             options: {
-                [key: string]: number;
+                [key: string]: number | string;
             };
             /**
              * Thinking

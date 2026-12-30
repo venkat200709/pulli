@@ -27,7 +27,7 @@ SQL
   ask -d postgres -c "drop database $trial with (force)"
   cmp -s /tmp/numbers /tmp/restored || { echo "The trial copy differs from the database"; diff /tmp/numbers /tmp/restored; return 1; }
   mv "$PART" "$name"
-  seconds=$(($(date +%s) - began)) bytes=$(wc -c <"$name") rows=$(cut -d'|' -f2 /tmp/numbers | paste -sd+ - | bc)
+  seconds=$(($(date +%s) - began)) bytes=$(wc -c <"$name") rows=$(awk -F'|' '{ sum += $2 } END { printf "%.0f", sum }' /tmp/numbers)
   ask -d "$from" -c "insert into backups (at, name, bytes, seconds, rows) values (now(), '$name', $bytes, $seconds, $rows)" ||
     echo "The backup is good, but the database could not note it"
   ls -1 | grep '\.dump$' | sort | head -n "-${KEEP:-14}" | xargs -r rm --

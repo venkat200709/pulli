@@ -21,6 +21,7 @@ Pulli ran as a deployed copy beside the one for development. Workers were killed
 | 9 | One visitor could keep the API busy alone, because only new runs were limited | Writing the threat model | 600 requests a minute for each person or address |
 | 10 | Somebody asked for a server that installs nginx when it starts. The page called the server "Runs nginx web server" and did not say that nothing installs it | A request that the model had not seen, read as an engineer | The page lists the script as left out |
 | 11 | On GitHub all journeys passed and the job was stopped all the same, at its limit of 35 minutes | The pull request of the benchmark | Desktop and phone run side by side |
+| 12 | The image for backups held a critical hole and four high ones that its publisher had not repaired yet | The scan on GitHub | It stands on another base, which has none |
 
 ### Still open
 
@@ -33,6 +34,7 @@ Pulli ran as a deployed copy beside the one for development. Workers were killed
 | 5 | Releases are not signed while the repository is private | They are as soon as it is public |
 | 6 | A start-up script is named, not checked | Nothing planned |
 | 7 | Backups lie on the same computer unless somebody names another folder | The Terraform for a server copies them to a bucket every hour |
+| 8 | The database, Ollama and the tools for traces and alerts run in images of other people. They are pinned, but no job scans them | Phase 8, before Pulli can be reached from outside |
 
 ## Phase 6, 30 December 2026
 

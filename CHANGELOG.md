@@ -23,4 +23,9 @@
 - Live: finished stacks can be saved. They are checked again by themselves when Terraform, Checkov, the AWS provider or Pulli's own checks change, and a line that opens says why and can send a message.
 - News from AWS, Checkov, the AWS provider, Prowler and Security Hub, matched to the saved stacks by rules. A line leads from each piece of news to the stacks it touches.
 - A saved stack can run on AWS Emulator, or on LocalStack, and be watched there. A change made behind Terraform's back opens the line, and "Put it back" closes it.
+- A gate on pull requests: a GitHub Action checks the Terraform that changed, answers with the seal and the open checks, and blocks the merge while the line is open. A person can accept a risk, with a reason, an owner and a last day.
+- The command line: `pulli check`, `pulli fix` in your own files, and `pulli gen`.
+- An MCP server, so that an assistant can use the same three actions.
+- Every run can be downloaded as a PDF to read, and as SARIF for code scanning tools.
+- Gate results of connected repositories appear on Live.
 - A daily job that opens a pull request for each new tool version, with every test.

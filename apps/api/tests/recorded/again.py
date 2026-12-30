@@ -7,10 +7,10 @@ from dataclasses import replace
 from pulli import events as ev
 from pulli.assembly import tools
 from pulli.intake import File, named, take_in
+from pulli.local import MemoryJournal
 from pulli.models.ollama import Ollama
 from pulli.pipeline import Pipeline, Tools
 from pulli.settings import Settings
-from tests.journal import MemoryJournal
 from tests.recorded.ollama import ANSWERS, Recorded, serve
 
 LOGS = "A private bucket for app logs, deleted after 90 days"

@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parents[4]
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_prefix="PULLI_", env_file=".env", extra="ignore")
+    model_config = SettingsConfigDict(env_prefix="PULLI_", env_file=ROOT / ".env", extra="ignore")
 
     database_url: str = "postgresql+psycopg://pulli:pulli@127.0.0.1:5432/pulli"
     controls_dir: Path = ROOT / "controls"
@@ -28,6 +28,7 @@ class Settings(BaseSettings):
 
     news: bool = True
     github_token: SecretStr = SecretStr("")
+    repositories: str = Field(default="", pattern=r"^\s*([\w.-]+/[\w.-]+\s*(,\s*|$))*$")
     webhook_url: SecretStr = SecretStr("")
     public_url: str = "http://localhost:3000"
 
@@ -42,6 +43,10 @@ class Settings(BaseSettings):
 
     worker_runs: int = Field(default=2, ge=1, le=16)
     runs_per_minute: int = Field(default=10, ge=1)
+
+    @property
+    def connected(self) -> tuple[str, ...]:
+        return tuple(dict.fromkeys(self.repositories.replace(",", " ").split()))
 
     @property
     def psycopg_url(self) -> str:

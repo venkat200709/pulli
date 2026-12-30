@@ -8,7 +8,8 @@ import pytest
 import uvicorn
 
 from pulli.live.watchroom import RemoteWatchroom
-from pulli.runner import RemoteSandbox, runner
+from pulli.remote import RemoteSandbox
+from pulli.runner import runner
 from pulli.sandbox import Mode, OnStep, SandboxTimeout, SandboxUnavailable
 from tests.fakes import CLOSED, FakeSandbox
 from tests.rooms import FakeRoom

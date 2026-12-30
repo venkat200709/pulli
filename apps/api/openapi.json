@@ -1263,7 +1263,9 @@
             "schema": {
               "enum": [
                 "evidence.zip",
-                "report.json"
+                "report.json",
+                "report.sarif",
+                "report.pdf"
               ],
               "type": "string",
               "title": "Kept"
@@ -1470,7 +1472,9 @@
             "schema": {
               "enum": [
                 "evidence.zip",
-                "report.json"
+                "report.json",
+                "report.sarif",
+                "report.pdf"
               ],
               "type": "string",
               "title": "Kept"

@@ -15,8 +15,9 @@ from pulli.live.events import (
     watch_payloads,
 )
 from pulli.live.rows import WatchRow
+from pulli.names import new_id
 from pulli.shapes import Frozen
-from pulli.store import Store, new_id
+from pulli.store import Store
 
 UNSEEN = timedelta(seconds=45)
 ABANDONED = timedelta(minutes=5)

@@ -191,6 +191,13 @@
   font-stretch: 87%;
 }
 
+@utility below {
+  inset: auto;
+  margin: 6px 0;
+  position-area: bottom span-right;
+  position-try-fallbacks: flip-inline, flip-block;
+}
+
 @layer base {
   html {
     background: var(--body);

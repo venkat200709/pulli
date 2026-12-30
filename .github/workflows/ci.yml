@@ -24,6 +24,7 @@ jobs:
       emulator: ${{ steps.find.outputs.emulator }}
       web: ${{ steps.find.outputs.web }}
       stack: ${{ steps.find.outputs.stack }}
+      gate: ${{ steps.find.outputs.gate }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -36,10 +37,11 @@ jobs:
           changed=$(git diff --name-only "$BASE" HEAD)
           note() { grep -qE "$2" <<<"$changed" && echo "$1=true" >>"$GITHUB_OUTPUT" || echo "$1=false" >>"$GITHUB_OUTPUT"; }
           note api '^(apps/api|benchmark|README\.md|controls|packages/kolam|\.github/workflows/ci\.yml)'
-          note sandbox '^(infra/sandbox|controls|apps/api/(src/pulli/(sandbox|hcl|plan|dots|jobs|library|reach|rights|observed|patterns|screen|intake)\.py|src/pulli/stages/(validate|check|fitting)\.py|tests/test_(sandbox|hostile)\.py)|\.github/workflows/ci\.yml)'
+          note sandbox '^(infra/sandbox|controls|apps/api/(src/pulli/(sandbox|hcl|plan|dots|jobs|library|reach|rights|observed|patterns|screen|intake|local|places|mend|actions|verdict|cli|mcp)\.py|src/pulli/stages/(validate|check|fitting)\.py|tests/test_(sandbox|hostile)\.py)|\.github/workflows/ci\.yml)'
           note judge '^(benchmark/.*\.yaml|apps/api/(src/pulli/(benchmark/(needs|judge|code|cases)|jobs|reach|rights)\.py|tests/(test_)?solutions\.py))'
           note emulator '^(infra/(sandbox|emulator)|controls/patterns|apps/api/(src/pulli/live/(watchroom|emulation|tending|watches)\.py|tests/(test_emulator|solutions)\.py)|\.github/workflows/ci\.yml)'
           note stack '^(apps|benchmark/results|controls|packages|infra|scripts|compose|package\.json|pnpm-|\.dockerignore|\.grype|\.github/workflows/ci\.yml)'
+          note gate '^(action\.yml|comment/|infra/(gate|sandbox)|scripts/gate-repository|apps/api/(uv\.lock|src/pulli/(gate/|(cli|actions|local|assembly|settings|sandbox)\.py))|\.github/workflows/ci\.yml)'
           note web '^(apps/web|apps/api/openapi\.json|packages/|package\.json|pnpm-|\.github/workflows/ci\.yml)'
 
   secrets:
@@ -106,6 +108,37 @@ jobs:
       - run: scripts/build-images.sh sandbox
       - run: uv run --locked pytest -m sandbox -n 2
         working-directory: apps/api
+
+  gate:
+    needs: changes
+    if: needs.changes.outputs.gate == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Pack the public copy, and open a stack in a second commit
+        run: |
+          scripts/gate-repository.sh copy
+          git config --global user.name "Pulli's tests" && git config --global user.email tests@pulli.invalid
+          git init --quiet sample && cp -r copy/stacks copy/.pulli.yaml sample && cd sample
+          git add --all && git commit --quiet --message "A closed line"
+          printf '\nresource "aws_s3_bucket" "receipts" {\n  bucket_prefix = "receipts-"\n}\n' >>stacks/shop/main.tf
+          git commit --quiet --all --message "An open line"
+      - id: open
+        continue-on-error: true
+        uses: ./copy
+        with:
+          code: sample
+      - name: An open line blocks
+        run: |
+          test "${{ steps.open.outcome }}" = failure
+          jq --exit-status '[.stacks[].verdict.checks[] | select(.state == "open")] | length > 0' "$RUNNER_TEMP/pulli/gate.json"
+          git -C sample revert --no-edit HEAD
+      - uses: ./copy
+        with:
+          code: sample
 
   judge:
     needs: changes

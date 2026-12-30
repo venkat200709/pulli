@@ -5,13 +5,13 @@ from typing import Any
 from pulli import events as ev
 from pulli import hcl
 from pulli.library import Library
+from pulli.local import MemoryJournal
 from pulli.models.base import Finished, ModelInfo, ModelUnavailable, Prompt
 from pulli.pipeline import Pipeline, Tools
 from pulli.sandbox import Mode, OnStep
 from pulli.seal import Kolam
 from pulli.stages.retrieve import Index
 from tests.builders import bucket, finding, plan, resource
-from tests.journal import MemoryJournal
 
 BUCKET = {
     "name": "logs",

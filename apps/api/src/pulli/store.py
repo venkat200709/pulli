@@ -25,8 +25,8 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 from pulli import events as ev
+from pulli.names import new_id
 
-ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789"
 STATUS: dict[str, str] = {
     "run.created": "running",
     "intent.asked": "waiting",
@@ -137,11 +137,6 @@ class Said(Protocol):
     def type(self) -> str: ...
 
     def model_dump(self, *, mode: str) -> dict[str, Any]: ...
-
-
-def new_id() -> str:
-    letters = "".join(secrets.choice(ALPHABET) for _ in range(8))
-    return f"{letters[:4]}-{letters[4:]}"
 
 
 def _event(row: EventRow) -> ev.Event:

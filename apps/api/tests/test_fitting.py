@@ -4,6 +4,7 @@ from hypothesis import strategies as st
 from pulli import hcl
 from pulli.library import Library
 from pulli.stages.fitting import corrected, fitted, own_settings
+from pulli.stages.write import _records
 
 DATABASE = """resource "aws_db_instance" "orders" {
   engine = "postgres"
@@ -71,3 +72,14 @@ def test_a_pattern_follows_a_resource_that_exists_many_times(library: Library) -
     [first, _] = hcl.blocks(fitted(pattern, hcl.blocks(counted)[:1], "aws_s3_bucket.shop"))
     assert "count = length(aws_s3_bucket.shop)\n" in first.text
     assert "aws_s3_bucket.shop[count.index].id" in first.text
+
+
+def test_a_bucket_that_receives_logs_gets_the_example_that_fits_it(library: Library) -> None:
+    slug = "s3-encrypt-with-managed-key"
+    logging = 'resource "aws_s3_bucket_logging" "x" {\n  target_bucket = aws_s3_bucket.in.id\n}'
+    near = hcl.blocks(f'resource "aws_s3_bucket" "in" {{\n}}\nresource "aws_s3_bucket" "in2" {{\n}}\n{logging}\n')
+    (told,), addresses = _records(library, [slug], library.default_benchmark, near, "aws_s3_bucket.in")
+    assert 'sse_algorithm = "AES256"' in told and "aws:kms" not in told
+    assert addresses == ["aws_s3_bucket_server_side_encryption_configuration.in"]
+    (told,), _ = _records(library, [slug], library.default_benchmark, near, "aws_s3_bucket.in2")
+    assert 'sse_algorithm = "aws:kms"' in told

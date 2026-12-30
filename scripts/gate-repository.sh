@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+set -euo pipefail
+to=$(mkdir -p "$1" && cd "$1" && pwd)
+cd "$(dirname "$0")/.."
+
+if [[ -d "$to/.git" ]]; then git -C "$to" rm -rq --ignore-unmatch .; fi
+if [[ -n $(ls -A "$to" | grep -vx .git) ]]; then echo "$to is not empty" >&2 && exit 1; fi
+git archive HEAD action.yml comment controls infra/sandbox packages/kolam docs/gate.md docs/command-line.md .gitignore \
+  apps/api/pyproject.toml apps/api/uv.lock apps/api/src/pulli | tar -x -C "$to"
+git archive HEAD:infra/gate | tar -x -C "$to"
+cd "$to/apps/api/src/pulli"
+rm -r api benchmark live migrations {atlas,migrate,queue,runner,store,worker}.py

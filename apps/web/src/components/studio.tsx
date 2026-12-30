@@ -18,8 +18,9 @@ import {
   roundName,
   type Shown,
 } from "@/run/view";
-import { Button, primary, quiet, textual } from "./button";
+import { Button, textual } from "./button";
 import { type Command, useCommands } from "./commands";
+import { Download, kinds } from "./download";
 import { Evidence } from "./evidence";
 import { Facts } from "./facts";
 import { Frame } from "./frame";
@@ -174,13 +175,16 @@ export function Studio({ id, home, log, library, shared }: Props) {
   const lost = missingIn(view, standing).length;
   const repairable = view.outcome === "open" && left + lost > 0;
   const change = locked ? null : `/check?from=${id}`;
-  const evidence = `/api/${home}/evidence.zip`;
 
   const commands: Command[] = [];
   if (!track && view.ended && rounds.length) commands.push({ name: "Replay this run", run: replay });
   if (track) commands.push({ name: "End the replay", run: () => setTrack(null) });
   if (view.proven && !track)
-    commands.push({ name: "Download the evidence", run: () => location.assign(evidence) });
+    for (const { file, name } of kinds)
+      commands.push({
+        name: `Download ${name.toLowerCase()}`,
+        run: () => location.assign(`/api/${home}/${file}`),
+      });
   if (repairable && !locked) commands.push({ name: closeWords(left, lost), run: repair });
   for (const item of viewsOf(rounds, round))
     if (item !== shows) commands.push({ name: `Show the ${item}`, run: () => show(item) });
@@ -194,11 +198,7 @@ export function Studio({ id, home, log, library, shared }: Props) {
     <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
       <Status view={view} connected={live.connected} replayed={track !== null} />
       {!track && repairable && !shared && <Button onClick={repair}>{closeWords(left, lost)}</Button>}
-      {!track && view.proven && (
-        <a href={evidence} className={repairable && !shared ? quiet : primary}>
-          Download the evidence
-        </a>
-      )}
+      {!track && view.proven && <Download home={home} look={repairable && !shared ? "quiet" : "primary"} />}
       {!track && view.outcome === "open" && !view.given && !shared && (
         <Button look="quiet" onClick={() => view.intent && revise(view.intent)}>
           Write it again

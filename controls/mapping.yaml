@@ -45,6 +45,7 @@ controls:
     numbers: {cis-aws-7.1.0: "3.1.5"}
     applies_to: [aws_s3_bucket]
     replaces: [CKV_AWS_145]
+    snippet_for_access_logs: pass-access-logs
     checks:
       - {tool: opa, id: pulli.s3_encryption, written_in: aws_s3_bucket_server_side_encryption_configuration.bucket, line: sse_algorithm}
     proposed_by: Claude

@@ -45,6 +45,13 @@ Save a finished stack, and the page Live looks after it.
 
 An emulator shows which settings are there. It does not prove that AWS would refuse a visitor.
 
+## Where you already work
+
+- **On a pull request.** A GitHub Action checks the Terraform that changed, comments with the seal and the open checks, and blocks the merge while a check is open. [Set up the gate](docs/gate.md).
+- **On the command line.** `pulli check` a folder, `pulli fix` it in your own files, or `pulli gen` a new one. [The command line](docs/command-line.md).
+- **In an assistant.** `pulli mcp` offers the same three actions over the Model Context Protocol, so an assistant can check its own Terraform before you see it.
+- **On paper.** Every run can be downloaded as a PDF, as JSON, as SARIF, or whole with its checksums.
+
 ## Does it help
 
 The same requests go to the same model in four ways. A run passes when its Terraform plans, every check that applies holds, and everything the request names is there. The share of runs that pass, with its 95 % interval:

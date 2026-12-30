@@ -3413,7 +3413,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                kept: "evidence.zip" | "report.json";
+                kept: "evidence.zip" | "report.json" | "report.sarif" | "report.pdf";
                 run: string;
             };
             cookie?: never;
@@ -3541,7 +3541,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                kept: "evidence.zip" | "report.json";
+                kept: "evidence.zip" | "report.json" | "report.sarif" | "report.pdf";
                 token: string;
             };
             cookie?: never;

@@ -10,14 +10,29 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, StringConstraints
 
 from pulli import events as ev
+from pulli.actions import rounds_of
 from pulli.api.site import RunId, Services, Site, conflict, missing, state_of
 from pulli.atlas import Atlas, atlas
+from pulli.exports.sarif import sarif
+from pulli.intake import File
+from pulli.library import Library
 from pulli.live.events import WatchEvent
+from pulli.names import RUN_ID
+from pulli.stages.prove import files_of
+from pulli.state import RunState, fold
 from pulli.store import Found, RunRow, Standing
+from pulli.verdict import verdict
 
 ENDED = {"run.finished", "intent.outside"}
 NEVER_CHANGES = "private, max-age=31536000, immutable"
 PAGE = 24
+Export = Literal["evidence.zip", "report.json", "report.sarif", "report.pdf"]
+EXPORTS: dict[Export, tuple[str, str]] = {
+    "evidence.zip": (".zip", "application/zip"),
+    "report.json": ("-report.json", "application/json"),
+    "report.sarif": (".sarif", "application/sarif+json"),
+    "report.pdf": (".pdf", "application/pdf"),
+}
 LIVE = {"Cache-Control": "no-store, no-transform", "X-Accel-Buffering": "no"}
 
 
@@ -66,7 +81,7 @@ async def list_runs(
     given: Site,
     words: Annotated[str, StringConstraints(max_length=200)] = "",
     found: Found | None = None,
-    before: Annotated[str | None, Query(pattern=r"^[a-z2-9]{4}-[a-z2-9]{4}$")] = None,
+    before: Annotated[str | None, Query(pattern=RUN_ID)] = None,
     limit: Annotated[int, Query(ge=1, le=100)] = PAGE,
 ) -> RunList:
     rows = await given.store.runs(words.split()[:8], found, before, limit + 1)
@@ -107,6 +122,19 @@ async def shared(token: Annotated[str, Path(pattern=r"^[\w-]{32}$")], given: Sit
     return run
 
 
+def _drawn(
+    kept: Export, library: Library, state: RunState, events: list[ev.Event], told: bytes, bundle: bytes
+) -> bytes:
+    from pulli.exports.pdf import pdf
+
+    code = files_of(state)
+    files = [File(name=name, text=text) for name, text in code.items()]
+    found = verdict(library, state, json.loads(told), files, events)
+    if kept == "report.sarif":
+        return sarif(library, found.benchmark, [("", found)])
+    return pdf(library, found, bundle, code, rounds_of(state))
+
+
 def reading(run_id: Callable[..., Awaitable[str]], prefix: str, named: str = "") -> APIRouter:
     router = APIRouter(prefix=prefix)
 
@@ -145,19 +173,27 @@ def reading(run_id: Callable[..., Awaitable[str]], prefix: str, named: str = "")
         return await asyncio.to_thread(lambda: atlas(json.loads(body), dots))
 
     @router.get("/{kept}", operation_id=f"{named}download")
-    async def download(
-        kept: Literal["evidence.zip", "report.json"], given: Site, run: str = Depends(run_id)
-    ) -> Response:
-        proof = (await state_of(given, run)).proof
-        if proof is None:
-            raise conflict("The report is not ready yet", "Wait for the run to finish.")
-        zipped = kept == "evidence.zip"
-        body = await given.store.fetch(run, proof.bundle if zipped else proof.report)
-        if body is None:
+    async def download(kept: Export, given: Site, run: str = Depends(run_id)) -> Response:
+        events = await given.store.events(run)
+        if not events:
             raise missing()
-        name = f"pulli-{run}.zip" if zipped else f"pulli-{run}-report.json"
-        headers = {"Content-Disposition": f'attachment; filename="{name}"'}
-        return Response(body, media_type="application/zip" if zipped else "application/json", headers=headers)
+        state = fold(run, (event.payload for event in events))
+        if state.proof is None:
+            raise conflict("The report is not ready yet", "Wait for the run to finish.")
+        bundle, told = [await given.store.fetch(run, digest) for digest in (state.proof.bundle, state.proof.report)]
+        if bundle is None or told is None:
+            raise missing()
+        name, kind = EXPORTS[kept]
+        headers = {"Content-Disposition": f'attachment; filename="pulli-{run}{name}"'}
+        if kept == "evidence.zip":
+            return Response(bundle, media_type=kind, headers=headers)
+        if kept == "report.json":
+            return Response(told, media_type=kind, headers=headers)
+        if any(dot.control not in given.library.controls for dot in state.dots or ()):
+            raise conflict("This run is older than Pulli's checks", "Download everything instead, it holds the same.")
+        async with given.drawing:
+            body = await asyncio.to_thread(_drawn, kept, given.library, state, events, told, bundle)
+        return Response(body, media_type=kind, headers=headers)
 
     return router
 

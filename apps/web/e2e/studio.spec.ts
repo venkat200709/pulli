@@ -7,9 +7,19 @@ test("a new user goes from request to closed line with the keyboard alone", asyn
   await expect(page.getByText('"aws:SecureTransport"')).toBeVisible();
   await openChecks(page);
   await expect(page.getByRole("heading", { name: "All 4 checks hold" })).toBeVisible();
-  const download = page.waitForEvent("download");
-  await page.getByRole("link", { name: "Download the evidence" }).click();
-  expect((await download).suggestedFilename()).toMatch(/\.zip$/);
+  for (const [name, ending] of [
+    ["Everything", /\.zip$/],
+    ["The report", /\.pdf$/],
+    ["The open checks", /\.sarif$/],
+  ] as const) {
+    await page.getByRole("button", { name: "Download the evidence" }).press("Enter");
+    await expect(page.getByRole("list", { name: "Download" }).getByRole("link")).toHaveCount(4);
+    if (name === "Everything") await accessible(page);
+    const download = page.waitForEvent("download");
+    await page.getByRole("link", { name }).press("Enter");
+    expect((await download).suggestedFilename()).toMatch(ending);
+    await expect(page.getByRole("list", { name: "Download" })).toBeHidden();
+  }
   expect(await sideways(page)).toBe(0);
   await accessible(page);
 });

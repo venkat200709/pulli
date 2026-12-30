@@ -50,6 +50,7 @@ def test_every_control_has_a_passing_and_a_failing_fixture(library: Library) -> 
     for control in library.controls.values():
         names = {path.name for path in (FIXTURES / control.slug).iterdir()}
         assert control.snippet in names
+        assert control.snippet_for_access_logs is None or control.snippet_for_access_logs in names
         assert {name.split("-")[0] for name in names} == {"pass", "fail"}
 
 

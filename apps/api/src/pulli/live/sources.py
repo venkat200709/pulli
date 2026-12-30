@@ -1,7 +1,7 @@
 import hashlib
 import json
 import re
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from html import unescape
@@ -9,6 +9,7 @@ from typing import Any
 from urllib.parse import urlsplit
 from xml.etree import ElementTree
 
+from pulli.gate.comment import MARK
 from pulli.library import Library
 from pulli.live.matching import About, bulletin
 from pulli.shapes import Frozen
@@ -17,6 +18,9 @@ MINUTE = 60
 NEWEST = "cis-aws-7.1.0"
 HUB = "cis-aws-5.0.0"
 MAX_TITLE = 300
+BOT = "github-actions[bot]"
+GATE = re.compile(re.escape(MARK) + r"\r?\n### ((?:Not r|R)eady to merge.*|Not checked)")
+GATES = 10
 UNSEEN = re.compile(r"[\x00-\x1f\x7f\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]+")
 KIND = re.compile(r"\b(?:resource|data-source|data|ephemeral)/(aws_[a-z0-9_]+)")
 HUB_ROW = re.compile(r"^\| \[\[([\w.]+)\][^|]*\| ([\d.]+) \|", re.MULTILINE)
@@ -193,7 +197,45 @@ def security_hub(body: bytes, library: Library) -> list[Item]:
     )
 
 
-def sources(token: str = "") -> tuple[Source, ...]:
+def gate_results(body: bytes, library: Library) -> list[Item]:
+    found: list[Item] = []
+    comments = _json(body)
+    if not isinstance(comments, list):
+        raise Unreadable("It did not list any comments")
+    try:
+        for item in comments:
+            said = GATE.match(item["body"] or "")
+            if said and item["user"]["login"] == BOT:
+                pull = int(item["issue_url"].rsplit("/", 1)[1])
+                found.append(
+                    Item(
+                        key=f"{item['id']} {item['updated_at']}",
+                        title=plain(f"Pull request {pull}. {said[1]}", MAX_TITLE),
+                        link=item["html_url"],
+                        published_at=_date(item["updated_at"]),
+                    )
+                )
+    except (KeyError, TypeError, ValueError, IndexError, AttributeError) as error:
+        raise Unreadable("Its list of comments has a new form") from error
+    return found[:GATES]
+
+
+def _gate(repository: str, github: Mapping[str, str]) -> Source:
+    return Source(
+        name=f"gate:{repository}",
+        title=f"Gate of {repository}",
+        page=f"https://github.com/{repository}/pulls",
+        url=f"https://api.github.com/repos/{repository}/issues/comments?sort=updated&direction=desc&per_page=50",
+        every=(5 if "Authorization" in github else 15) * MINUTE,
+        read=gate_results,
+        links=("github.com",),
+        headers=github,
+        most=10_000_000,
+        standing=True,
+    )
+
+
+def sources(token: str = "", repositories: Sequence[str] = ()) -> tuple[Source, ...]:
     github = {"Accept": "application/vnd.github+json"} | ({"Authorization": f"Bearer {token}"} if token else {})
     provider = "github.com/hashicorp/terraform-provider-aws"
     return (
@@ -247,4 +289,5 @@ def sources(token: str = "") -> tuple[Source, ...]:
             links=("docs.aws.amazon.com",),
             standing=True,
         ),
+        *(_gate(repository, github) for repository in repositories),
     )

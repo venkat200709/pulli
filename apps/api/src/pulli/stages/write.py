@@ -1,3 +1,4 @@
+import re
 from collections.abc import Awaitable, Callable, Iterable
 
 from pulli import hcl
@@ -11,9 +12,11 @@ from pulli.plan import without_index
 from pulli.prompting import CodeStream, ask, code_in, prompt, quoted, total
 from pulli.repair_rule import Problem
 from pulli.stages.fitting import corrected, fitted, own_settings
+from pulli.stages.keeping import kept
 from pulli.state import Round, RunState
 
 NO_CODE = Problem(stage="model", summary="The answer held no complete Terraform block")
+NOTHING_OPEN = Problem(stage="model", summary="The answer changed nothing that is open")
 Show = Callable[[str], Awaitable[None]]
 
 
@@ -25,6 +28,14 @@ def _as_data(code: str) -> str:
     return _fenced(hcl.without_comments(code).replace("```", ""))
 
 
+def _keeps_access_logs(near: list[hcl.Block], address: str) -> bool:
+    target = re.compile(rf"target_bucket\s*=\s*{re.escape(address)}(?![\w-])")
+    return any(
+        target.search(block.text) or ("logging.s3.amazonaws.com" in block.text and hcl.mentions(block, address))
+        for block in near
+    )
+
+
 def _records(
     library: Library, slugs: Iterable[str], benchmark: str, near: list[hcl.Block], address: str
 ) -> tuple[list[str], list[str]]:
@@ -32,7 +43,7 @@ def _records(
     settings: dict[str, dict[str, str]] = {}
     patterns: dict[str, list[str]] = {}
     for slug in slugs:
-        pattern = library.snippet(slug, address.split(".")[-1])
+        pattern = library.snippet(slug, address.split(".")[-1], _keeps_access_logs(near, address))
         own = own_settings(library.controls[slug], pattern, address) if mine else None
         if own:
             settings[slug] = own
@@ -291,8 +302,9 @@ async def write(
     problems = () if hcl.blocks(answer) else (NO_CODE,)
     standing = state.standing
     assert standing.code is not None
+    changes = kept(library, state, answer)
     if standing.judged is not None:
-        return hcl.splice(standing.code, answer), use, problems
+        return hcl.splice(standing.code, changes), use, problems or (() if hcl.blocks(changes) else (NOTHING_OPEN,))
     broken = _broken_blocks(standing)
-    kept = hcl.without(standing.code, broken) if broken else ""
-    return hcl.splice(kept, answer), use, problems
+    valid = hcl.without(standing.code, broken) if broken else ""
+    return hcl.splice(valid, changes), use, problems

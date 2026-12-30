@@ -80,6 +80,22 @@ async def test_a_request_becomes_a_closed_line_with_evidence(site: Site) -> None
     zipped = await site.client.get(f"/api/runs/{run}/evidence.zip")
     assert zipped.content[:2] == b"PK"
     assert zipped.headers["content-disposition"] == f'attachment; filename="pulli-{run}.zip"'
+    printed = await site.client.get(f"/api/runs/{run}/report.pdf")
+    assert printed.content[:5] == b"%PDF-"
+    assert printed.headers["content-disposition"] == f'attachment; filename="pulli-{run}.pdf"'
+    scanned = await site.client.get(f"/api/runs/{run}/report.sarif")
+    assert scanned.json()["runs"][0]["results"] == []
+
+
+async def test_a_run_older_than_the_checks_still_gives_its_evidence(site: Site) -> None:
+    site.answers(json.dumps(READING), fenced(CLOSED))
+    run = await site.start("A private bucket for app logs, " + "and for the logs of every other app " * 12)
+    await site.work()
+    assert (await site.client.get(f"/api/runs/{run}/report.pdf")).status_code == 200
+    del site.services.library.controls["s3-require-tls"]
+    refused = await site.client.get(f"/api/runs/{run}/report.pdf")
+    assert refused.status_code == 409 and "older" in refused.json()["message"]
+    assert (await site.client.get(f"/api/runs/{run}/evidence.zip")).status_code == 200
 
 
 async def test_the_stream_replays_then_resumes_from_the_last_event(site: Site) -> None:
@@ -238,7 +254,7 @@ async def test_a_share_link_shows_one_run_until_it_is_ended(site: Site) -> None:
     assert (await site.client.get(share)).json() == {"token": None}
     token = (await site.client.post(share, json={})).json()["token"]
     assert (await site.client.post(share, json={})).json() == (await site.client.get(share)).json() == {"token": token}
-    for path in ("log", "report.json", "evidence.zip", "map/0"):
+    for path in ("log", "report.json", "report.pdf", "report.sarif", "evidence.zip", "map/0"):
         mine, theirs = [await site.client.get(f"/api/{home}/{path}") for home in (f"runs/{run}", f"shared/{token}")]
         assert (theirs.status_code, theirs.content) == (200, mine.content)
     assert (await site.client.get(f"/api/shared/{token}/stream")).text.endswith("event: end\ndata: {}\n\n")

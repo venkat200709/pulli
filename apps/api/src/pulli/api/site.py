@@ -1,3 +1,4 @@
+import asyncio
 import logging
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
@@ -7,16 +8,18 @@ from fastapi import Depends, HTTPException, Path, Request
 from procrastinate import App
 from pydantic import BaseModel
 
-from pulli import assembly
 from pulli import events as ev
 from pulli.api.guard import Limit
 from pulli.api.hub import Hub
+from pulli.assembly import model
 from pulli.benchmark.results import Results
 from pulli.intake import Given
 from pulli.library import Library
+from pulli.live.assembly import news
 from pulli.live.stacks import Stacks
 from pulli.live.watches import Watches
 from pulli.models.base import Model
+from pulli.names import RUN_ID
 from pulli.queue import enqueue, queue
 from pulli.settings import Settings
 from pulli.state import RunState, fold
@@ -25,7 +28,7 @@ from pulli.telemetry import open_trace, within_run
 
 log = logging.getLogger("pulli.api")
 
-RunId = Annotated[str, Path(pattern=r"^[a-z2-9]{4}-[a-z2-9]{4}$")]
+RunId = Annotated[str, Path(pattern=RUN_ID)]
 
 
 class Refusal(BaseModel):
@@ -47,8 +50,9 @@ class Services:
         self.results = Results(settings.results_dir)
         self.stacks = Stacks(self.store, self.library)
         self.watches = Watches(self.store)
-        self.news = assembly.news(settings, self.store, self.library)
-        self.model: Model = assembly.model(settings)
+        self.news = news(settings, self.store, self.library)
+        self.model: Model = model(settings)
+        self.drawing = asyncio.Semaphore(1)
         self.limit = Limit(settings.runs_per_minute)
 
     @asynccontextmanager

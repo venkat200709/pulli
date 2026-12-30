@@ -80,7 +80,7 @@ def test_a_reviewer_must_be_one_of_the_two_authors(library: Library) -> None:
 
 @pytest.mark.parametrize("count", [1, 4, 24, 60])
 def test_the_seal_draws_four_arcs_for_each_dot_that_holds(kolam: Kolam, count: int) -> None:
-    drawn = seal(kolam, "run-7", [number % 3 == 0 for number in range(count)], "Some are open")
+    drawn = seal(kolam, "run-7", ["holds" if number % 3 else "open" for number in range(count)], "Some are open")
     holding = sum(number % 3 != 0 for number in range(count))
     assert len(re.findall("<path", drawn)) == holding * 4
     assert drawn.count("#FFB52E") == (count - holding) * 2

@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import type { Judged, Stack, StackEvent } from "@/api/client";
-import { historyOf, reasonOf, standingOf, toolsOf } from "./words";
+import { historyOf, reachOf, reasonOf, standingOf, toolsOf } from "./words";
 
 const dot = {
   id: "tls@aws_s3_bucket.logs",
@@ -55,6 +55,13 @@ test("the history reads newest first and names each check", () => {
     "Its check holds",
   ]);
   expect(lines[1]?.more).toContain("Opened: Refuse plain HTTP, aws_s3_bucket.logs");
+});
+
+test("a signal says what it reaches", () => {
+  const touch = { stack: "aaaa-bbbb", why: "It uses Amazon S3" };
+  expect(reachOf({ source: "checkov", touches: [] })).toBe("No saved stack is affected");
+  expect(reachOf({ source: "checkov", touches: [touch] })).toBe("Touches 1 saved stack");
+  expect(reachOf({ source: "gate:team/shop", touches: [] })).toBe("In a connected repository");
 });
 
 test("tools are named the way people write them", () => {

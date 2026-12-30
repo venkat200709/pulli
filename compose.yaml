@@ -64,6 +64,18 @@ services:
     volumes: ["runner:/run/pulli:ro"]
     mem_limit: 1g
 
+  cli:
+    <<: *app
+    profiles: [cli]
+    entrypoint: ["pulli"]
+    command: ["--help"]
+    restart: "no"
+    working_dir: /work
+    depends_on:
+      runner: { condition: service_healthy }
+    volumes: ["runner:/run/pulli:ro"]
+    mem_limit: 1g
+
   runner:
     <<: *quiet
     image: pulli/runner:local

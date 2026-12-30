@@ -1,8 +1,21 @@
 # Pulli
 
-Pulli turns a request in plain English into Terraform for AWS, checks it against the CIS AWS Foundations Benchmark, repairs what fails, and shows the proof for every check. In Tamil, a *pulli* is a dot. A kolam is a line drawn around dots, and it is only finished when the line closes. Here every check is a dot, and the line closes when all of them hold.
+Pulli writes AWS Terraform from a plain request, checks it against the CIS AWS Foundations Benchmark with real tools, repairs what fails, and shows the proof for every check.
 
-It builds with S3, EC2, RDS, EFS, VPC, IAM, KMS and CloudTrail, and says so when a request needs more than that. Its library checks 32 CIS controls, and names the ones it cannot check.
+![The first page of Pulli: a request on the left, the Terraform it became, and a kolam whose line has closed because all checks hold](docs/pulli.png)
+
+In Tamil, a *pulli* is a dot. A kolam is a line drawn around dots, and it is only finished when the line closes. Here every check is a dot, and the line closes when all of them hold.
+
+## In one minute
+
+- **The model writes, and never judges.** The checks are fixed before any code is written. Checkov and our own OPA policies decide, in a container without a network. The page shows the line of code behind every result.
+- **Measured against the same model without Pulli.** On 20 prompts that we kept aside, the share that is secure and complete goes from 3 % to 75 %. [The numbers](#does-it-help) show also where Pulli does less well.
+- **It never makes things worse.** A repair that opens a closed check, or drops something you asked for, is rejected.
+- **It works on pull requests.** [Here GitHub refused to merge](https://github.com/venkat200709/pulli-gate/pull/1) while four checks were open, and `pulli fix` repaired the code.
+- **It runs on a laptop,** with a small open model, without an account, a key or AWS access.
+- **It is run like a product:** accounts and four roles, an audit log, tested backups, alerts with runbooks, a [threat model](docs/threats.md) with a test for each risk, and a release that is rehearsed forwards and back.
+
+Python with FastAPI, LangGraph and Postgres. TypeScript with Next.js. Terraform, Checkov, OPA and Docker. [How it fits together](docs/architecture.md), and [25 questions about it with answers](docs/VIVA.md).
 
 ## Start it
 
@@ -14,7 +27,7 @@ cd pulli
 docker compose up --build
 ```
 
-Then open <http://localhost:3000>. The first start builds the images and downloads a language model of 4.7 GB. The page says when it is ready.
+Then open <http://localhost:3000>. A recorded run plays there at once. The first start builds the images and downloads a language model of 4.7 GB. The page says when it is ready.
 
 No account, key or AWS access is needed, and Pulli never connects to an AWS account. To use another model or port, copy `.env.example` to `.env`.
 
@@ -31,7 +44,7 @@ No account, key or AWS access is needed, and Pulli never connects to an AWS acco
 7. **Repair** what is open, at most three times. A repair that opens a closed check, or drops something you asked for, is rejected.
 8. **Prove** it: the code, the evidence for every check, and checksums, in one file.
 
-The model writes code. It never decides whether a check holds.
+It builds with S3, EC2, RDS, EFS, VPC, IAM, KMS and CloudTrail, and says so when a request needs more than that. Its library checks 32 CIS controls, and names the ones it cannot check.
 
 You can also give it Terraform that you already have, under "Check your own Terraform". It is checked and repaired the same way, a repair may not take away what the stack does today, and secrets are masked before anything is stored. Every run can be replayed, compared with another one, and shown as a map of who reaches what.
 
@@ -47,6 +60,8 @@ An emulator shows which settings are there. It does not prove that AWS would ref
 
 ## With other people
 
+To let strangers try it, `scripts/demo.sh` starts [a public demo](docs/demo.md) behind HTTPS, with recorded runs, a few live ones for each visitor, and a limit in dollars for each day.
+
 Without further settings Pulli is for one person, on one computer. With [sign-in through GitHub](docs/accounts.md) it has workspaces with four roles: Owner, Engineer, Reviewer and Viewer. An Engineer can ask to accept a risk for some time, and somebody else has to approve it. The line stays open at that dot, and the audit log keeps who did what.
 
 ## Where you already work
@@ -58,35 +73,17 @@ Without further settings Pulli is for one person, on one computer. With [sign-in
 
 ## Does it help
 
-The same requests go to the same model in four ways. A run passes when its Terraform plans, every check that applies holds, and everything the request names is there. The share of runs that pass, with its 95 % interval:
+The same requests go to the same model, with and without Pulli. A run passes when its Terraform plans, every check that applies holds, and everything the request names is there. The share of runs that pass, with its 95 % interval:
 
 <!-- numbers:start -->
-With `qwen2.5-coder:7b`, each prompt 3 times, finished on 2026-12-29, 840 runs in [`benchmark/results/qwen2.5-coder-7b`](benchmark/results/qwen2.5-coder-7b/result.json):
-
-| | 20 prompts of our own, kept aside while Pulli was improved | 30 prompts of our own, used to improve Pulli | 20 prompts from the public IaC-Eval data set |
+| | 20 prompts kept aside | 30 prompts used to improve Pulli | 20 public prompts |
 |---|---|---|---|
-| The model alone | **3 %** (0 to 8) | **6 %** (0 to 12) | **10 %** (0 to 25) |
-| The model, told to follow CIS | **5 %** (0 to 10) | **9 %** (0 to 20) | **10 %** (0 to 25) |
-| Pulli's first draft | **75 %** (55 to 95) | **86 %** (72 to 97) | **20 %** (5 to 40) |
-| Pulli after its repairs | **75 %** (55 to 95) | **87 %** (73 to 97) | **20 %** (5 to 40) |
-
-With `mimo-v2.6:9b`, asked not to think first, each prompt 3 times, finished on 2026-12-30, 840 runs in [`benchmark/results/mimo-v2.6-9b`](benchmark/results/mimo-v2.6-9b/result.json):
-
-| | 20 prompts of our own, kept aside while Pulli was improved | 30 prompts of our own, used to improve Pulli | 20 prompts from the public IaC-Eval data set |
-|---|---|---|---|
-| The model alone | **0 %** (0 to 0) | **0 %** (0 to 0) | **3 %** (0 to 10) |
-| The model, told to follow CIS | **0 %** (0 to 0) | **0 %** (0 to 0) | **0 %** (0 to 0) |
-| Pulli's first draft | **60 %** (40 to 80) | **67 %** (50 to 82) | **20 %** (5 to 40) |
-| Pulli after its repairs | **60 %** (40 to 80) | **70 %** (53 to 84) | **22 %** (5 to 40) |
-
-With `openai/gpt-oss-120b`, asked to think only a little, each prompt once, finished on 2026-12-30, 80 runs in [`benchmark/results/gpt-oss-120b`](benchmark/results/gpt-oss-120b/result.json):
-
-| | 20 prompts of our own, kept aside while Pulli was improved |
-|---|---|
-| The model alone | **20 %** (5 to 40) |
-| The model, told to follow CIS | **20 %** (5 to 40) |
-| Pulli's first draft | **70 %** (50 to 90) |
-| Pulli after its repairs | **75 %** (55 to 90) |
+| `qwen2.5-coder:7b` alone | **3 %** (0 to 8) | **6 %** (0 to 12) | **10 %** (0 to 25) |
+| `qwen2.5-coder:7b` with Pulli | **75 %** (55 to 95) | **87 %** (73 to 97) | **20 %** (5 to 40) |
+| `mimo-v2.6:9b` alone | **0 %** (0 to 0) | **0 %** (0 to 0) | **3 %** (0 to 10) |
+| `mimo-v2.6:9b` with Pulli | **60 %** (40 to 80) | **70 %** (53 to 84) | **22 %** (5 to 40) |
+| `openai/gpt-oss-120b` alone | **20 %** (5 to 40) | not asked | not asked |
+| `openai/gpt-oss-120b` with Pulli | **75 %** (55 to 90) | not asked | not asked |
 <!-- numbers:end -->
 
 - Pulli's tested files make the difference. The repairs add next to nothing here, because the first draft already holds.
@@ -95,7 +92,7 @@ With `openai/gpt-oss-120b`, asked to think only a little, each prompt once, fini
 - `qwen2.5-coder:7b` is the default model. The newer `mimo-v2.6:9b` fits the same laptop, passes fewer prompts and takes longer.
 - The judge knows the controls that Pulli checks, and no others.
 
-The page Benchmarks shows every single run, also the failed ones. [How it is measured](benchmark/README.md) says what the judge can and cannot see.
+The page Benchmarks shows every single run, also the failed ones. [How it is measured](benchmark/README.md) has all four ways, and says what the judge can and cannot see.
 
 ## Work on it
 
@@ -110,7 +107,7 @@ The page Benchmarks shows every single run, also the failed ones. [How it is mea
 |---|---|
 | [Product brief](docs/product.md) | Who wants to know what Pulli is for, on one page |
 | [Your first 15 minutes](docs/start-here.md), [architecture](docs/architecture.md), [API](docs/api.md), [decisions](docs/decisions) | Who wants to change it |
-| [Running Pulli for others](docs/operations.md), [accounts and roles](docs/accounts.md), [runbooks](docs/runbooks) | Who keeps one running |
+| [Running Pulli for others](docs/operations.md), [a public demo](docs/demo.md), [accounts and roles](docs/accounts.md), [runbooks](docs/runbooks) | Who keeps one running |
 | [Threat model](docs/threats.md), [model card](docs/model-card.md), [what Pulli keeps](docs/data.md) | Who has to trust it |
 | [Spec](PULLI_SPEC.md), [status](docs/STATUS.md), [review notes](docs/REVIEW.md) | Who wants to see what is planned, what works and what is weak |
 

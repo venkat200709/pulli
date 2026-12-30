@@ -42,7 +42,7 @@ def worker(port: int, socket: str) -> subprocess.Popen[bytes]:
 
 
 def read(events: list[ev.Event]) -> dict[str, object]:
-    begun, ended, again, waits = Counter[str](), Counter[str](), 0, []
+    ended, again, waits = Counter[str](), 0, []
     left: dict[str, float] = {}
     for event in events:
         said = event.payload
@@ -51,14 +51,11 @@ def read(events: list[ev.Event]) -> dict[str, object]:
             if name in left:
                 again += 1
                 waits.append(event.at.timestamp() - left[name])
-            begun[name] += 1
             left[name] = event.at.timestamp()
         elif isinstance(said, ev.StageFinished):
             ended[f"{said.stage} {said.round}"] += 1
             left.pop(f"{said.stage} {said.round}", None)
-    last = events[-1].payload
     return {
-        "end": last.type,
         "again": again,
         "waits": waits,
         "repeated": sum(many - 1 for many in ended.values()),
@@ -102,7 +99,7 @@ async def main(to: Path) -> None:
         "runs": RUNS,
         "workers_killed": kills,
         "minutes": round((time.monotonic() - began) / 60, 1),
-        "ends": dict(Counter(str(item["end"]) for item in found)),
+        "ends": dict(Counter(row.status for row in rows if row)),
         "reached_an_end": round(1 - left / RUNS, 4),
         "runs_interrupted_in_a_stage": sum(item["again"] > 0 for item in found),
         "stages_interrupted": sum(item["again"] for item in found),

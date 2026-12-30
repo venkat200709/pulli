@@ -1405,6 +1405,11 @@ export interface components {
              * @default []
              */
             buckets_from_outside: string[];
+            /**
+             * Scripts Unread
+             * @default []
+             */
+            scripts_unread: string[];
         };
         /** CodeDelta */
         CodeDelta: {
@@ -1499,6 +1504,7 @@ export interface components {
             /** Dots */
             dots: components["schemas"]["Dot"][];
             baseline?: components["schemas"]["Baseline"] | null;
+            recipe?: components["schemas"]["Recipe"] | null;
         };
         /** Created */
         Created: {
@@ -2445,6 +2451,21 @@ export interface components {
              * @enum {string}
              */
             kind: "receives_access_logs";
+        };
+        /** Recipe */
+        Recipe: {
+            /** Id */
+            id: string;
+            /** Pulli */
+            pulli: string;
+            /** Model */
+            model: string;
+            /** Prompts */
+            prompts: string;
+            /** Library */
+            library: string;
+            /** Index */
+            index: string;
         };
         /** Record */
         Record: {

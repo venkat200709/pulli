@@ -29,6 +29,7 @@ from pulli.intent import IntentSpec
 from pulli.library import Benchmark, Check, Unchecked
 from pulli.models.base import ModelUnavailable
 from pulli.queue import enqueue
+from pulli.recipe import VERSION
 from pulli.settings import Settings
 from pulli.state import fold
 from pulli.store import OutOfDate
@@ -102,7 +103,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app = FastAPI(
         title="Pulli",
-        version="0.1.0",
+        version=VERSION,
         lifespan=lifespan,
         docs_url=None,
         redoc_url=None,

@@ -8,7 +8,7 @@ services:
     image: ${PULLI_APP_IMAGE:-pulli/app:local}
     entrypoint: ["true"]
   api:
-    environment: { PULLI_RUNS_PER_MINUTE: 60 }
+    environment: { PULLI_RUNS_PER_MINUTE: 60, PULLI_REQUESTS_PER_MINUTE: "${PULLI_REQUESTS_PER_MINUTE:-6000}" }
 
   github:
     profiles: [office]
@@ -31,6 +31,7 @@ services:
       PULLI_OWNERS: olive
       PULLI_UNFINISHED: github-webhook
       PULLI_RUNS_PER_MINUTE: 60
+      PULLI_REQUESTS_PER_MINUTE: 6000
   office-web:
     profiles: [office]
     extends: { file: compose.yaml, service: web }

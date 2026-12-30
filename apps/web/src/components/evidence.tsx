@@ -12,6 +12,10 @@ const borrowedWords = {
     text: "It is not part of this stack, so nobody checked who may use it.",
   },
   bucket: { title: "The bucket", text: "It is not part of this stack. Check that its name is right." },
+  script: {
+    title: "The start-up script of",
+    text: "Pulli does not check what a server runs when it starts. Read it yourself.",
+  },
 };
 
 const resultWord = { pass: "passes", fail: "fails", skip: "was skipped", missing: "gave no result" } as const;
@@ -173,7 +177,7 @@ export function Evidence({
       )}
       <Section title={stateWord.hidden} count={hidden.length + account.length + borrowed.length}>
         {borrowed.map(({ kind, name }) => (
-          <li key={name} className="flex gap-x-3 py-2 text-small">
+          <li key={`${kind} ${name}`} className="flex gap-x-3 py-2 text-small">
             <span className="pt-0.5">
               <StateMark state="hidden" />
             </span>

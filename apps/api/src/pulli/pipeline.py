@@ -19,6 +19,7 @@ from pulli.library import Library
 from pulli.models.base import Model, ModelUnavailable, PromptTooLong
 from pulli.observed import observe
 from pulli.plan import Plan
+from pulli.recipe import Recipe
 from pulli.repair_rule import Problem, reasons_to_reject
 from pulli.sandbox import Sandbox, SandboxUnavailable, ToolFault
 from pulli.screen import screen
@@ -43,6 +44,7 @@ class Tools:
     index: Index
     kolam: Kolam
     default_region: str
+    recipe: Recipe | None = None
 
 
 class Turn(TypedDict):
@@ -108,7 +110,11 @@ class Pipeline:
                 for match in retrieve(self.tools.index, about, intent, kinds, benchmark)
             )
             baseline = observe(plan) if plan else None
-            await self._add(ev.ControlsFound(records=records, library=library.version, dots=dots, baseline=baseline))
+            await self._add(
+                ev.ControlsFound(
+                    records=records, library=library.version, dots=dots, baseline=baseline, recipe=self.tools.recipe
+                )
+            )
             if len(dots) > MAX_CHECKS:
                 await self._add(ev.IntentOutside(outside=_too_large(len(dots))))
 
@@ -140,7 +146,7 @@ class Pipeline:
         async with self._stage("screen", item.number):
             problems = tuple(
                 Problem(stage="screen", summary=refusal.message, line=refusal.line, block=refusal.block)
-                for refusal in await asyncio.to_thread(screen, item.code)
+                for refusal in await asyncio.to_thread(screen, item.code, self.state.given is None)
             )
             await self._add(ev.CodeScreened(round=item.number, problems=problems))
 
@@ -183,6 +189,7 @@ class Pipeline:
                     findings=kept,
                     keys_from_outside=result.keys_from_outside,
                     buckets_from_outside=result.buckets_from_outside,
+                    scripts_unread=result.scripts_unread,
                 )
             )
 

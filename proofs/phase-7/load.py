@@ -26,8 +26,14 @@ async def start(web: httpx.AsyncClient) -> str:
 
 
 async def ended(web: httpx.AsyncClient, run: str) -> list[dict[str, object]]:
+    seen: list[dict[str, object]] = []
     async with web.stream("GET", f"/api/runs/{run}/stream") as lines:
-        return [json.loads(line[6:]) async for line in lines.aiter_lines() if line.startswith("data: {")]
+        async for line in lines.aiter_lines():
+            if line.startswith('data: {"'):
+                seen.append(json.loads(line[6:]))
+                if '"run.failed"' in line:
+                    break
+    return seen
 
 
 async def visits(base: str, paths: list[str], many: int) -> tuple[list[float], Counter[str]]:

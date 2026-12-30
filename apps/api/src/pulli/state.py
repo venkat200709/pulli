@@ -7,6 +7,7 @@ from pulli import events as ev
 from pulli.dots import Dot, DotResult
 from pulli.intake import Given
 from pulli.intent import Baseline, IntentSpec, Outside, Question
+from pulli.recipe import Recipe
 from pulli.repair_rule import Judged, Problem, Reason
 
 ROUNDS = 3
@@ -29,6 +30,7 @@ class Round(BaseModel):
     newcomer_results: tuple[DotResult, ...] = ()
     keys_from_outside: tuple[str, ...] = ()
     buckets_from_outside: tuple[str, ...] = ()
+    scripts_unread: tuple[str, ...] = ()
     accepted: bool | None = None
     reasons: tuple[Reason, ...] = ()
 
@@ -50,6 +52,7 @@ class RunState(BaseModel):
     outside: Outside | None = None
     records: tuple[ev.Record, ...] = ()
     dots: tuple[Dot, ...] | None = None
+    recipe: Recipe | None = None
     rounds: list[Round] = []
     current: int = 0
     proof: ev.ProofBuilt | None = None
@@ -87,6 +90,7 @@ def apply(state: RunState, payload: ev.Payload) -> RunState:
             state.outside = payload.outside
         case ev.ControlsFound():
             state.records, state.dots, state.baseline = payload.records, payload.dots, payload.baseline
+            state.recipe = payload.recipe
         case ev.CodeStarted():
             if payload.round == len(state.rounds):
                 state.rounds.append(Round(number=payload.round))
@@ -105,6 +109,7 @@ def apply(state: RunState, payload: ev.Payload) -> RunState:
             item.newcomers, item.newcomer_results = payload.newcomers, payload.newcomer_results
             item.keys_from_outside = payload.keys_from_outside
             item.buckets_from_outside = payload.buckets_from_outside
+            item.scripts_unread = payload.scripts_unread
         case ev.RoundSettled():
             item = _round(state, payload.round)
             item.accepted, item.reasons = payload.accepted, payload.reasons

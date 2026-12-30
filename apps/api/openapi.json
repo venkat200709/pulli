@@ -3853,6 +3853,14 @@
             "type": "array",
             "title": "Buckets From Outside",
             "default": []
+          },
+          "scripts_unread": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Scripts Unread",
+            "default": []
           }
         },
         "additionalProperties": false,
@@ -4100,6 +4108,16 @@
             "anyOf": [
               {
                 "$ref": "#/components/schemas/Baseline"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "recipe": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Recipe"
               },
               {
                 "type": "null"
@@ -6784,6 +6802,45 @@
         "additionalProperties": false,
         "type": "object",
         "title": "ReceivesAccessLogs"
+      },
+      "Recipe": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "pulli": {
+            "type": "string",
+            "title": "Pulli"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "prompts": {
+            "type": "string",
+            "title": "Prompts"
+          },
+          "library": {
+            "type": "string",
+            "title": "Library"
+          },
+          "index": {
+            "type": "string",
+            "title": "Index"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "pulli",
+          "model",
+          "prompts",
+          "library",
+          "index"
+        ],
+        "title": "Recipe"
       },
       "Record": {
         "properties": {

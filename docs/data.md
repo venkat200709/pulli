@@ -15,7 +15,7 @@ Pulli runs on your own computer or server. Nobody else gets its data, and nothin
 | The webhook address, and a secret for each connected repository | To send and to trust messages | Until they are removed |
 | News from AWS, Checkov, Prowler and the AWS provider | To match it to saved stacks | The newest of each source |
 | Logs: time, route, status and the ID of a run, never a request or code | To find faults | The last 30 MB of each container |
-| Metrics and traces: numbers, stages and IDs of runs | To see how Pulli does | 30 days, only when somebody switches them on |
+| Metrics and traces: numbers, stages and IDs of runs | To see how Pulli does | Only when somebody switches them on. Metrics for 30 days, traces until Jaeger starts again |
 | Backups of all of this | To get it back after a fault | The newest 14, so something deleted today is gone from them after 14 days |
 
 ## What leaves the computer

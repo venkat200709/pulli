@@ -9,12 +9,13 @@ import type {
   Payload,
   Problem,
   Question,
+  Recipe,
   RunEvent,
 } from "@/api/client";
 
 type Of<T extends Payload["type"]> = Extract<Payload, { type: T }>;
 
-export type Borrowed = { kind: "key" | "bucket"; name: string };
+export type Borrowed = { kind: "key" | "bucket" | "script"; name: string };
 
 export type Round = {
   number: number;
@@ -45,6 +46,8 @@ export type RunView = {
   rounds: Round[];
   current: number;
   stage: { name: Of<"stage.started">["stage"]; round: number; at: string } | null;
+  recipe: Recipe | null;
+  digest: string | null;
   proven: boolean;
   outcome: Of<"run.finished">["outcome"] | null;
   failed: Of<"run.failed"> | null;
@@ -64,6 +67,8 @@ export function empty(id: string): RunView {
     question: null,
     outside: null,
     dots: [],
+    recipe: null,
+    digest: null,
     rounds: [],
     current: 0,
     stage: null,
@@ -145,7 +150,7 @@ function apply(view: RunView, payload: Payload, at: string): RunView {
     case "intent.outside":
       return { ...view, outside: payload.outside, stage: null, ended: at };
     case "controls.found":
-      return { ...view, dots: payload.dots };
+      return { ...view, dots: payload.dots, recipe: payload.recipe ?? null };
     case "dots.joined":
       return join(view, payload);
     case "code.started":
@@ -153,13 +158,17 @@ function apply(view: RunView, payload: Payload, at: string): RunView {
     case "code.delta":
       return inRound(view, payload.round, ({ text }) => ({ text: text + payload.text }));
     case "code.written":
-      return inRound(view, payload.round, () => ({ code: payload.code }));
+      return {
+        ...inRound(view, payload.round, () => ({ code: payload.code })),
+        digest: payload.use.digest ?? null,
+      };
     case "code.screened":
       return inRound(view, payload.round, () => ({ problems: payload.problems }));
     case "code.validated":
       return inRound(view, payload.round, () => ({ code: payload.code, problems: payload.problems }));
     case "code.checked": {
-      const { judged, advice, newcomer_results, keys_from_outside, buckets_from_outside } = payload;
+      const { judged, advice, newcomer_results } = payload;
+      const { keys_from_outside, buckets_from_outside, scripts_unread } = payload;
       return inRound(view, payload.round, () => ({
         judged,
         advice,
@@ -167,6 +176,7 @@ function apply(view: RunView, payload: Payload, at: string): RunView {
         borrowed: [
           ...(keys_from_outside ?? []).map((name) => ({ kind: "key" as const, name })),
           ...(buckets_from_outside ?? []).map((name) => ({ kind: "bucket" as const, name })),
+          ...(scripts_unread ?? []).map((name) => ({ kind: "script" as const, name })),
         ],
       }));
     }
@@ -218,6 +228,13 @@ export type Loss = Judged["losses"][number];
 
 export function missingIn(view: RunView, round: Round | undefined): Loss[] {
   return judgedFor(view, round)?.losses ?? [];
+}
+
+const EXAMPLES = /203\.0\.113\.0\/24|2001:db8::\/32/gi;
+
+export function examplesIn(view: RunView, round: Round | undefined): string[] {
+  const before = new Set<string>(view.given?.code.match(EXAMPLES));
+  return [...new Set(round?.code?.match(EXAMPLES))].filter((address) => !before.has(address)).sort();
 }
 
 const parts = (count: number) => (count === 1 ? "1 part" : `${count} parts`);

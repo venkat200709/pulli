@@ -96,4 +96,14 @@ The page Benchmarks shows every single run, also the failed ones. [How it is mea
 | Web checks and tests, in `apps/web` | `pnpm check`, `pnpm test` |
 | Browser journeys, in `apps/web`, with the recorded start | `pnpm journey` |
 
-The [spec](PULLI_SPEC.md), the [decisions](docs/decisions) and the [status](docs/STATUS.md) say what is planned, why things are as they are, and what works today.
+| Page | For whom |
+|---|---|
+| [Product brief](docs/product.md) | Who wants to know what Pulli is for, on one page |
+| [Your first 15 minutes](docs/start-here.md), [architecture](docs/architecture.md), [API](docs/api.md), [decisions](docs/decisions) | Who wants to change it |
+| [Running Pulli for others](docs/operations.md), [accounts and roles](docs/accounts.md), [runbooks](docs/runbooks) | Who keeps one running |
+| [Threat model](docs/threats.md), [model card](docs/model-card.md), [what Pulli keeps](docs/data.md) | Who has to trust it |
+| [Spec](PULLI_SPEC.md), [status](docs/STATUS.md), [review notes](docs/REVIEW.md) | Who wants to see what is planned, what works and what is weak |
+
+## Licence
+
+[Apache License 2.0](LICENSE). [Other people's work in Pulli](docs/third-party.md) has its own.

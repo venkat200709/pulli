@@ -12,12 +12,14 @@ images=$(realpath "$2")
 home="${PULLI_HOME:-$HOME/.pulli}/$place"
 mkdir -p "$home"
 touch "$home/settings.env"
+export PULLI_SETTINGS="$home/settings.env"
 next="$home/$(date -u +%Y%m%d-%H%M%S).yaml"
 began=$SECONDS
 
 IFS=: read -ra files <<<"${COMPOSE_FILE:-compose.yaml}"
 docker compose --project-name "pulli-$place" "${files[@]/#/--file=}" \
   --env-file "$home/settings.env" --env-file "$images" config --output "$next"
+sed -i '/^    profiles:$/,/^      - [a-z]*$/d' "$next"
 run() { docker compose --file "$next" "$@"; }
 
 run pull --policy missing --quiet

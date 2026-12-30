@@ -2,6 +2,34 @@
 
 Weaknesses found by using Pulli as its three users: an engineer, a review panel and a recruiter. Worst first. Each entry says what was seen, not what was expected.
 
+## Version 0.9.0, 30 December 2026
+
+The three weak points of the first benchmark, on 74 prompts that were already known and 20 new public ones that were set aside for this. The numbers are in the [benchmark](../benchmark/README.md), the decisions in [0019](decisions/0019-beyond.md).
+
+### Found and fixed
+
+| # | What was wrong | How it was seen | What changed |
+|---|---|---|---|
+| 1 | Pulli built ten kinds of resources. The rest of a request was named and left out | The first benchmark | What else was asked for is added once the line is closed, one or more resources at a time |
+| 2 | Asked what a request names, the 7B model also listed what it only mentions. A group that "may look at EC2 instances" got a server | 45 of its answers, read one by one | A type counts only when the request says its telling words, and when the thing is built and not just used |
+| 3 | "Auditors in account 345678901234 may read everything" became a role for a server that writes to a bucket called releases. Every check held | Reading the code of a run that had failed its need | Accounts, open ports and "read everything" come from the words of the request, by code |
+| 4 | The repairs by the model added next to nothing, and a wrong block often came back wrong three times | The first benchmark | Pulli puts its own tested block back. The model repairs only what is not Pulli's |
+| 5 | "Create the bucket, plus a role" built the role alone, because "the bucket" sounded like one that exists | A miss of the first benchmark | A bucket that is to be created counts as new |
+| 6 | "A custom parameter group" became a group of people | A public prompt about a database | Ten kinds of groups are no longer taken for people |
+| 7 | The page said that a part was left out although it stood in the stack under another name | Comparing the list with the code | The list is held against the finished code |
+| 8 | A closed line said nothing about added parts that no check looks at | Reading a finished run as a stranger | The Studio, the terminal and the report name them |
+| 9 | A fault inside the runner left a run waiting for ever | A test that hung | The run stops and says what happened |
+| 10 | Every stack with a module blocked the gate | Phase 6 | Modules of the same repository are read as part of the stack that uses them |
+
+### Still open
+
+| # | Weakness | Plan |
+|---|---|---|
+| 1 | An addition is made of what the 7B model knows. Rare services often come out wrong, and are then left out by name | A larger model, which can be set today |
+| 2 | Few of the added kinds have a CIS check | The benchmark itself has none for them |
+| 3 | A stack with modules or files with values is checked but not repaired | Repairs that check every stack that uses the module |
+| 4 | Modules from a registry block the gate | A way to pin and store them |
+
 ## The first installation outside the workspace, 30 December 2026
 
 Venkatesan installed Pulli on a Windows laptop, with sign-in through GitHub.

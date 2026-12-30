@@ -99,11 +99,11 @@ Slow 4G and a processor slowed four times, on a phone-sized page, 30 December 20
 2. A server and a key for the public demo, which Venkatesan chooses. `docs/demo.md` has the one command.
 3. The parts that people ask for and Pulli leaves out. That is first under phase 4 in `docs/REVIEW.md`, and it needs new held-out prompts, because the ones we have were read.
 
-`pulli-benchmark` is public, approved by Venkatesan on 29 December 2026. `pulli-gate` is public, approved on 30 December 2026 for the checking part of Pulli and a sample stack. Neither approval covers `pulli` itself. `scripts/gate-repository.sh <folder>` packs `pulli-gate`, and every change there goes through a pull request, because its `main` is protected.
+`pulli-benchmark` is public, approved by Venkatesan on 29 December 2026. `pulli-gate` is public, approved on 30 December 2026 for the checking part of Pulli and a sample stack. `pulli` itself is public since 30 December 2026, switched by Venkatesan after the checks in section 15 of `PULLI_SPEC.md`. `scripts/gate-repository.sh <folder>` packs `pulli-gate`, and every change there goes through a pull request, because its `main` is protected.
 
 ## Open items
 
 - The daily version job may open pull requests since 2026-12-30, when Venkatesan allowed it in the settings of the repository. It has not opened one yet, because its last run found nothing newer.
 - LocalStack's current version has not been tried, because it needs a token.
-- The history of `pulli` holds a personal email address in the merge commits up to `e942ee6`. GitHub wrote it there. It has used a private address since 30 December 2026. Before `pulli` becomes public, Venkatesan has to choose between leaving it and publishing a copy without the old history.
-- When the project is finished and accepted, remind Venkatesan to make the repository public, after the checks in section 15 of `PULLI_SPEC.md`.
+- The history of `pulli` holds a personal email address in the merge commits up to `e942ee6`. GitHub wrote it there. Venkatesan chose on 30 December 2026 to publish it as it is.
+- `main` of `pulli` is not protected yet. GitHub offers that for public repositories, and only Venkatesan can switch it on: Settings, Rules, a pull request and the checks of CI are required.

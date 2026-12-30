@@ -62,7 +62,7 @@ Pulli ran as a deployed copy beside the one for development. Workers were killed
 | 2 | Nobody has applied the Terraform for an own server, because it costs money every month | The public demo needs a much smaller server, see `docs/demo.md`. This one is for a team with its own model |
 | 3 | The API is one process. It is full at about 100 answers a second, and its limits live in its memory | More processes when one is not enough. The limits would have to move to the database |
 | 4 | With the local model, one run at a time takes minutes. The model is the first thing to break when several people write | A hosted model, or a computer with a graphics card |
-| 5 | Releases are not signed while the repository is private | They are as soon as it is public |
+| 5 | Releases are signed since 0.8.1, but a deploy does not check the signature | A deploy names each image by its digest. Checking needs the `gh` tool on the server |
 | 6 | A start-up script is named, not checked | Nothing planned |
 | 7 | Backups lie on the same computer unless somebody names another folder | The Terraform for a server copies them to a bucket every hour |
 | 8 | The database, Ollama and the tools for traces and alerts run in images of other people. They are pinned, but no job scans them | Done in phase 8: CI lists their holes with every pull request. Only their publishers can close them |

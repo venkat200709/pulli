@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.1, 2026-12-30
+
+### Added
+
+- The images of a release are signed, now that the repository is public. A signature says which commit and which job built an image. `docs/operations.md` shows how to check one.
+
 ## 0.8.0, 2026-12-30
 
 ### Added

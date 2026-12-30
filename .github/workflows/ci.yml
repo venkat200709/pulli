@@ -124,7 +124,7 @@ jobs:
           git config --global user.name "Pulli's tests" && git config --global user.email tests@pulli.invalid
           git init --quiet sample && cp -r copy/stacks copy/.pulli.yaml sample && cd sample
           git add --all && git commit --quiet --message "A closed line"
-          printf '\nresource "aws_s3_bucket" "receipts" {\n  bucket_prefix = "receipts-"\n}\n' >>stacks/shop/main.tf
+          printf '\nresource "aws_s3_bucket" "photos" {\n  bucket_prefix = "photos-"\n}\n' >>stacks/shop/main.tf
           git commit --quiet --all --message "An open line"
       - id: open
         continue-on-error: true

@@ -9,7 +9,7 @@ from pulli.sandbox import DockerSandbox
 from pulli.settings import ROOT, Settings
 from tests.solutions import SOLUTIONS
 
-OWN = [case for case in cases(ROOT / "benchmark") if case.group != "iac_eval"]
+OWN = [case for case in cases(ROOT / "benchmark") if case.group == "open_own"]
 
 
 def test_every_own_prompt_has_a_solution() -> None:

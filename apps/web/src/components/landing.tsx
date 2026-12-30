@@ -10,6 +10,8 @@ import { RecordedRuns } from "./recorded";
 
 const inset = "px-5 sm:px-8 wide:px-14";
 const asked: Record<string, string> = {
+  new_public: "requests that others wrote, from the public IaC-Eval set, and that nobody read before",
+  open_own: "requests of our own, used to improve Pulli",
   held_out: "requests of our own, kept aside while Pulli was improved",
   iac_eval: "requests that others wrote, from the public IaC-Eval set",
 };

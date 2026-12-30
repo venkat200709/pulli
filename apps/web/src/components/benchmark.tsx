@@ -18,6 +18,7 @@ import {
   points,
   ruleWords,
   sayRun,
+  shortOf,
   standingOf,
 } from "@/benchmark/words";
 import { Frame } from "./frame";
@@ -317,6 +318,7 @@ function Method({ result, group }: Chosen) {
     ["Model", modelOf(result)],
     ["Runs", `${result.runs.length}, each prompt ${often(result.repeats)} in each of the four ways`],
     ["Finished", onDay(result.finished)],
+    ["Pulli", result.pulli ?? "a version before 0.7"],
     ["Written on", machinesOf(result.machines)],
     [
       "Repairs",
@@ -401,7 +403,7 @@ export function Benchmark({
             <Options
               label="Model"
               items={results.map((item) => ({
-                name: item.model.replace(/^.*\//, ""),
+                name: shortOf(item, results),
                 href: to(item.name, group.group),
                 here: item === result,
               }))}

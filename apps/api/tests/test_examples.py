@@ -1,3 +1,5 @@
+import json
+
 import pytest
 
 from pulli import hcl
@@ -5,6 +7,7 @@ from pulli.intent import Bucket, Database, IntentSpec, Network, Sensitivity, Ser
 from pulli.library import Library
 from pulli.sandbox import DockerSandbox
 from pulli.screen import screen
+from pulli.settings import ROOT
 from pulli.stages.check import check
 from pulli.stages.validate import validate
 
@@ -57,6 +60,11 @@ def test_every_setting_of_an_example_is_one_of_the_provider(library: Library) ->
         for block in hcl.blocks(text):
             if block.kind == "resource":
                 assert set(hcl.settings(block.text)) <= library.provider.kinds[block.labels[0]].keys() | {"depends_on"}
+
+
+def test_the_known_settings_are_those_of_the_provider_in_the_sandbox(library: Library) -> None:
+    pinned = json.loads((ROOT / "infra/sandbox/versions.json").read_text())["providers"]["hashicorp/aws"]
+    assert library.provider.version == pinned["version"], "run: uv run python ../../scripts/provider.py"
 
 
 @pytest.mark.sandbox

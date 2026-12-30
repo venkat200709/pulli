@@ -7456,6 +7456,18 @@
             "title": "Thinking",
             "description": "Set for a model that can think before it answers"
           },
+          "pulli": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pulli",
+            "description": "Which version of Pulli was measured. None is one before 0.7"
+          },
           "library": {
             "type": "string",
             "title": "Library"

@@ -14,7 +14,7 @@ from pulli.benchmark.judge import Judge, OpenCheck, Verdict
 from pulli.benchmark.needs import Need, UnmetNeed
 from pulli.benchmark.numbers import compared, difference, share
 from pulli.benchmark.readme import filled, summary, tables
-from pulli.benchmark.results import Incomplete, Result, Results, rejections, result, store
+from pulli.benchmark.results import NOW, Incomplete, Result, Results, rejections, result, store
 from pulli.benchmark.runs import ARMS, Arm, Attempt, Bench, StoredSandbox
 from pulli.library import Library
 from pulli.pipeline import Tools
@@ -263,10 +263,10 @@ async def test_the_site_shows_every_run_and_says_when_there_is_none(tmp_path: Pa
 
 def test_the_frozen_prompts_are_the_ones_the_spec_asks_for() -> None:
     found = cases(ROOT / "benchmark")
-    counts = {group: sum(item.group == group for item in found) for group in ("open", "held_out", "iac_eval")}
-    assert counts == {"open": 30, "held_out": 20, "iac_eval": 20}
-    assert len({item.id for item in found}) == 70
-    assert {item.service for item in found if item.group != "iac_eval"} == {
+    counts = {group: sum(item.group == group for item in found) for group in NOW}
+    assert counts == {"new_public": 50, "open_public": 40, "open_own": 50}
+    assert len({item.id for item in found}) == 140
+    assert {item.service for item in found if item.group == "open_own"} == {
         "S3",
         "IAM",
         "VPC",

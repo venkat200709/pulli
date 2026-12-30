@@ -3,7 +3,7 @@ import re
 from collections.abc import Iterable, Mapping
 from typing import Any, NamedTuple
 
-from pydantic import BaseModel, ValidationError
+from pydantic import BaseModel, Field, ValidationError
 
 from pulli import hcl
 from pulli.events import ModelUse
@@ -14,7 +14,7 @@ from pulli.prompting import ask, prompt, quoted
 from pulli.provider import OFTEN_LEFT_OUT, Provider, distinctive, said_in, unsaid
 from pulli.screen import refused_kind
 
-STRONG, MOST_KINDS, MOST_SETTINGS = 0.8, 12, 24
+STRONG, MOST_KINDS, MOST_SETTINGS, MOST_NAMED = 0.8, 12, 24, 10
 NAMES = ("name", "bucket", "identifier", "description", "tags")
 NAMED = r"\b(?:named?|names|called|tag(?:s|ged)?|titled|labell?ed)\b"
 QUOTED = r"[\"“”`]([^\"“”`\n]{1,80})[\"“”`]|(?<!\w)'([^'\n]{1,80})'(?!\w)"
@@ -39,16 +39,20 @@ _CALLED = {
 YES, NO = {"true", "yes", "on", "enabled", "enable"}, {"false", "no", "off", "disabled", "disable"}
 
 
+def _text(most: int) -> Any:
+    return Field(json_schema_extra={"maxLength": most})
+
+
 class Missing(BaseModel):
     type: str
-    name: str
-    words: str
+    name: str = _text(40)
+    words: str = _text(160)
 
 
 class Value(BaseModel):
     setting: str
-    value: str
-    words: str
+    value: str = _text(160)
+    words: str = _text(160)
 
 
 class Rest(BaseModel):
@@ -177,6 +181,7 @@ class Noticing:
         for part, name, field, known in choices:
             if known:
                 shape["$defs"][name]["properties"][field]["enum"] = known
+                shape["properties"][part] = {**shape["properties"][part], "maxItems": MOST_NAMED}
                 del shape["properties"][part]["default"]
             else:
                 del shape["properties"][part], shape["$defs"][name]
@@ -189,7 +194,7 @@ def _asked(request: str, words: str) -> bool:
     return bool(wanted) and len(wanted & said) >= ENOUGH_WORDS * len(wanted)
 
 
-def _text(value: str) -> str:
+def _quoted(value: str) -> str:
     return json.dumps(value, ensure_ascii=False).replace("${", "$${").replace("%{", "%%{")
 
 
@@ -203,19 +208,19 @@ def written(kind: str, value: str) -> str | None:
         return None
     match kind.split(" ")[0]:
         case "string":
-            return _text(value)
+            return _quoted(value)
         case "bool":
             return "true" if value.lower() in YES else "false" if value.lower() in NO else None
         case "number":
             found = re.fullmatch(r"(\d{1,9})(?:\s?[a-z]+)?", value, re.IGNORECASE)
             return found[1] if found else None
         case "list" | "set" if kind.endswith("of string"):
-            return f"[{', '.join(map(_text, _listed(value)))}]"
+            return f"[{', '.join(map(_quoted, _listed(value)))}]"
         case "map":
             pairs = [re.split(r"\s*[=:]\s*", item, maxsplit=1) for item in _listed(value.strip("{} "))]
             whole = [pair if len(pair) == 2 else ["Name", *pair] for pair in pairs]
             named = [[text.strip(" \"'") for text in pair] for pair in whole]
-            return f"{{ {', '.join(f'{_text(key)} = {_text(text)}' for key, text in named)} }}" if named else None
+            return f"{{ {', '.join(f'{_quoted(key)} = {_quoted(text)}' for key, text in named)} }}" if named else None
         case _:
             return None
 

@@ -2690,6 +2690,11 @@ export interface components {
              * @description Set for a model that can think before it answers
              */
             thinking?: ("off" | "low") | null;
+            /**
+             * Pulli
+             * @description Which version of Pulli was measured. None is one before 0.7
+             */
+            pulli?: string | null;
             /** Library */
             library: string;
             /** Prompts */

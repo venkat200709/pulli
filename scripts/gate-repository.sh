@@ -5,8 +5,10 @@ cd "$(dirname "$0")/.."
 
 if [[ -d "$to/.git" ]]; then git -C "$to" rm -rq --ignore-unmatch .; fi
 if [[ -n $(ls -A "$to" | grep -vx .git) ]]; then echo "$to is not empty" >&2 && exit 1; fi
-git archive HEAD action.yml comment controls infra/sandbox packages/kolam docs/gate.md docs/command-line.md .gitignore \
+git archive HEAD action.yml comment controls infra/sandbox packages/kolam docs/gate.md .gitignore \
   apps/api/pyproject.toml apps/api/uv.lock apps/api/src/pulli | tar -x -C "$to"
 git archive HEAD:infra/gate | tar -x -C "$to"
 cd "$to/apps/api/src/pulli"
-rm -r api benchmark live migrations {atlas,migrate,queue,runner,store,worker}.py
+rm -r api benchmark live migrations prompts {atlas,mcp,migrate,patterns,prompting,queue,runner,store,worker}.py
+rm models/{ollama,openai}.py stages/{details,fitting,keeping,understand,write}.py
+rm -r "$to/controls/patterns" "$to/controls/example.tf"

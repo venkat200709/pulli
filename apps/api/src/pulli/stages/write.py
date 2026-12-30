@@ -229,11 +229,6 @@ def repair_prompt(library: Library, state: RunState, most: int | None = None) ->
     return prompt("repair", "\n\n".join(parts))
 
 
-def tidy(code: str) -> str:
-    ours = [item for item in hcl.blocks(code) if item.kind == "terraform" or item.address == "provider.aws"]
-    return hcl.without(code, ours) if ours else code
-
-
 def _usable(answer: str) -> str:
     unwanted: list[hcl.Block] = []
     seen: set[tuple[str, str]] = set()

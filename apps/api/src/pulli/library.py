@@ -2,14 +2,16 @@ import hashlib
 import json
 from functools import cached_property
 from pathlib import Path
-from typing import Any, Literal
+from typing import TYPE_CHECKING, Any, Literal
 
 import yaml
 from pydantic import Field
 
 from pulli import hcl
-from pulli.patterns import Patterns
 from pulli.shapes import Frozen
+
+if TYPE_CHECKING:
+    from pulli.patterns import Patterns
 
 
 class Benchmark(Frozen):
@@ -57,7 +59,12 @@ class Library:
         self.controls = {item["slug"]: Control(**item) for item in mapping["controls"]}
         self.not_visible = tuple(Unchecked(**item) for item in mapping["not_visible"])
         self.not_covered = tuple(Unchecked(**item) for item in mapping["not_covered"])
-        self.patterns = Patterns(home / "patterns")
+
+    @cached_property
+    def patterns(self) -> "Patterns":
+        from pulli.patterns import Patterns
+
+        return Patterns(self.home / "patterns")
 
     @cached_property
     def default_benchmark(self) -> str:
@@ -75,7 +82,7 @@ class Library:
     def version(self) -> str:
         parts = [(self.home / "mapping.yaml").read_text(), *self.policies.values()]
         parts += [self.snippet(slug, "logs") for slug in sorted(self.controls)]
-        parts += [path.read_text() for path in sorted(self.patterns.home.glob("*/*.tf"))]
+        parts += [path.read_text() for path in sorted((self.home / "patterns").glob("*/*.tf"))]
         return hashlib.sha256("\n".join(parts).encode()).hexdigest()[:12]
 
     @cached_property

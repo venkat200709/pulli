@@ -11,7 +11,7 @@ WAYS: dict[Arm, str] = {
     "plain": "The model alone",
     "told": "The model, told to follow CIS",
     "retrieved": "Pulli's first draft",
-    "repaired": "Pulli after its repairs",
+    "repaired": "What Pulli hands over",
 }
 PROMPTS = {
     "new_public": "from the public IaC-Eval data set, that nobody read before Pulli was measured",

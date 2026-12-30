@@ -335,7 +335,7 @@ function Method({ result, group }: Chosen) {
         </div>
         <h2 className="wide text-title">{said}</h2>
         <p className="mt-2 text-small text-muted">
-          Each dot is one prompt after Pulli's repairs. The line closes only where every run passed.
+          Each dot is one prompt, judged on the code that Pulli hands over. The line closes only where every run passed.
         </p>
         <dl className="mt-6 text-small">
           {lines.map(([name, text]) => (

@@ -10,7 +10,7 @@ This folder holds what the benchmark asks and what came out of it. The page Benc
 | `results/<name>/result.json` | The numbers of one model and the list of its runs |
 | `results/<name>/runs/<prompt>.json` | Every run of one prompt, with its Terraform and what the judge found |
 
-The questions to the model and its answers, word for word, are in the benchmark repository, which each result file names.
+The first measurement asked the model on GitHub's runners and judged on another machine. The second one did both on the runners, with the same sandbox image. The questions to the model and its answers, word for word, are in the benchmark repository, which each result file names.
 
 ## What is compared
 
@@ -21,9 +21,9 @@ One model writes everything, with the same settings. Every prompt runs three tim
 | `plain` | The request |
 | `told` | The request, and the instruction to follow the CIS AWS Foundations Benchmark v7.1.0 |
 | `retrieved` | Pulli's first draft: its reading of the request, its controls and its tested Terraform, without a repair |
-| `repaired` | The same draft after Pulli's repairs |
+| `repaired` | What Pulli hands over: the same draft after its repairs and, since version 0.9.0, with what else the request asks for |
 
-`retrieved` and `repaired` share one draft, so the difference between them is the repairs and nothing else.
+`retrieved` and `repaired` share one draft, so the difference between them is what Pulli does after it, and nothing else.
 
 ## Two measurements
 
@@ -61,7 +61,7 @@ With `qwen2.5-coder:7b`, each prompt 3 times, finished on 2026-12-29, 840 runs i
 | The model alone | **3 %** (0 to 8) | **6 %** (0 to 12) | **10 %** (0 to 25) |
 | The model, told to follow CIS | **5 %** (0 to 10) | **9 %** (0 to 20) | **10 %** (0 to 25) |
 | Pulli's first draft | **75 %** (55 to 95) | **86 %** (72 to 97) | **20 %** (5 to 40) |
-| Pulli after its repairs | **75 %** (55 to 95) | **87 %** (73 to 97) | **20 %** (5 to 40) |
+| What Pulli hands over | **75 %** (55 to 95) | **87 %** (73 to 97) | **20 %** (5 to 40) |
 
 With `mimo-v2.6:9b`, asked not to think first, each prompt 3 times, finished on 2026-12-30, 840 runs in [`results/mimo-v2.6-9b`](results/mimo-v2.6-9b/result.json):
 
@@ -70,7 +70,7 @@ With `mimo-v2.6:9b`, asked not to think first, each prompt 3 times, finished on 
 | The model alone | **0 %** (0 to 0) | **0 %** (0 to 0) | **3 %** (0 to 10) |
 | The model, told to follow CIS | **0 %** (0 to 0) | **0 %** (0 to 0) | **0 %** (0 to 0) |
 | Pulli's first draft | **60 %** (40 to 80) | **67 %** (50 to 82) | **20 %** (5 to 40) |
-| Pulli after its repairs | **60 %** (40 to 80) | **70 %** (53 to 84) | **22 %** (5 to 40) |
+| What Pulli hands over | **60 %** (40 to 80) | **70 %** (53 to 84) | **22 %** (5 to 40) |
 
 With `openai/gpt-oss-120b`, asked to think only a little, each prompt once, finished on 2026-12-30, 80 runs in [`results/gpt-oss-120b`](results/gpt-oss-120b/result.json):
 
@@ -79,5 +79,5 @@ With `openai/gpt-oss-120b`, asked to think only a little, each prompt once, fini
 | The model alone | **20 %** (5 to 40) |
 | The model, told to follow CIS | **20 %** (5 to 40) |
 | Pulli's first draft | **70 %** (50 to 90) |
-| Pulli after its repairs | **75 %** (55 to 90) |
+| What Pulli hands over | **75 %** (55 to 90) |
 <!-- numbers:end -->

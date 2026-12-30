@@ -232,7 +232,7 @@ def test_the_pages_show_the_numbers_of_the_result_files(page: str, shown: Callab
 
 def test_the_pages_name_each_way_with_its_interval(tmp_path: Path) -> None:
     found = list(Results(published(tmp_path, [made("a", arm, 1, arm == "repaired") for arm in ARMS])).found.values())
-    assert "| Pulli after its repairs | **100 %** (100 to 100) |" in tables(found)
+    assert "| What Pulli hands over | **100 %** (100 to 100) |" in tables(found)
     assert "| The model alone | **0 %** (0 to 0) |" in tables(found)
     assert "| `fake` alone | not asked | **0 %** (0 to 0) | not asked |" in summary(found)
     with pytest.raises(ValueError, match="no place"):

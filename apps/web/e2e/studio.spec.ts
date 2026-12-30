@@ -260,7 +260,7 @@ test("the benchmark leads from a number to each run behind it", async ({ page, c
   const runs = page.getByRole("list", { name: "Every run" });
   await expect(runs.getByRole("listitem")).toHaveCount(20);
   await runs
-    .getByRole("link", { name: /Pulli after repairs, run 1/ })
+    .getByRole("link", { name: /Pulli's finished code, run 1/ })
     .first()
     .click();
   await expect(page).toHaveURL(/\/benchmarks\/[a-z0-9.-]+\/iac-\d+-1-repaired$/);

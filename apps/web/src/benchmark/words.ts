@@ -7,14 +7,14 @@ export const armName: Record<Arm, string> = {
   plain: "Model alone",
   told: "Told to follow CIS",
   retrieved: "Pulli's first draft",
-  repaired: "Pulli after repairs",
+  repaired: "Pulli's finished code",
 };
 
 export const armShort: Record<Arm, string> = {
   plain: "Alone",
   told: "Told",
   retrieved: "Draft",
-  repaired: "Repaired",
+  repaired: "Finished",
 };
 
 export const inside = (name: string) =>
@@ -24,7 +24,7 @@ export const armGets: Record<Arm, string> = {
   plain: "The model gets the request and the rules for one Terraform file.",
   told: "The model also gets the instruction to follow the CIS benchmark.",
   retrieved: "The model gets Pulli's controls and tested Terraform. Nothing is repaired.",
-  repaired: "The first draft, after Pulli repaired what was open.",
+  repaired: "What Pulli hands over: the first draft, repaired where a check was open, and with what else the request asks for.",
 };
 
 export const groupName: Record<string, string> = {

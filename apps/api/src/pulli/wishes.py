@@ -5,6 +5,7 @@ from pulli import hcl
 from pulli.intent import AskedSetting, Extra, IntentSpec
 from pulli.places import squeezed
 
+FILLERS = {"a", "an", "basic", "example", "my", "new", "our", "resource", "sample", "simple", "the"}
 Wish = Extra | AskedSetting
 
 

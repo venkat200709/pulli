@@ -1912,6 +1912,11 @@ export interface components {
              * @enum {string}
              */
             type: "aws_iam_group";
+            /**
+             * Reads Everything
+             * @default false
+             */
+            reads_everything: boolean;
         };
         /** GroupNumbers */
         GroupNumbers: {
@@ -2471,6 +2476,17 @@ export interface components {
              */
             parts: string[];
         };
+        /** Port */
+        Port: {
+            /**
+             * Protocol
+             * @default tcp
+             * @enum {string}
+             */
+            protocol: "tcp" | "udp";
+            /** Number */
+            number: number;
+        };
         /** Problem */
         Problem: {
             /**
@@ -2739,6 +2755,16 @@ export interface components {
              * @enum {string}
              */
             type: "aws_iam_role";
+            /**
+             * Used By
+             * @default []
+             */
+            used_by: string[];
+            /**
+             * Reads Everything
+             * @default false
+             */
+            reads_everything: boolean;
         };
         /** RoundSettled */
         RoundSettled: {
@@ -2868,6 +2894,7 @@ export interface components {
              * @default false
              */
             open_to_internet: boolean;
+            port?: components["schemas"]["Port"] | null;
             /**
              * Stores In
              * @default []
@@ -2881,6 +2908,7 @@ export interface components {
              * @enum {string}
              */
             kind: "serves_web";
+            port?: components["schemas"]["Port"] | null;
         };
         /** Setting */
         Setting: {

@@ -302,7 +302,10 @@ function PartFacts({ part, servers, buckets, online, because, onChange }: PartPr
             }
             because={because("open_to_internet")}
             label="People on the internet"
-            options={{ no: "Cannot reach it", yes: part.port ? "Can reach this port" : "Can reach it over HTTPS" }}
+            options={{
+              no: "Cannot reach it",
+              yes: part.port ? "Can reach this port" : "Can reach it over HTTPS",
+            }}
             chosen={part.open_to_internet ? "yes" : "no"}
             onPick={
               onChange && ((option) => onChange("open_to_internet", { open_to_internet: option === "yes" }))
@@ -405,6 +408,9 @@ type Props = {
 };
 
 export function Facts({ intent, given, leftOut, checked, onRevise }: Props) {
+  const unbuilt = (intent.left_out ?? []).filter(
+    (name) => !checked || leftOut.some((item) => item.what === name),
+  );
   const because = (name: string) => intent.assumptions?.find((item) => item.field === name)?.because;
   const revise =
     onRevise &&
@@ -465,10 +471,10 @@ export function Facts({ intent, given, leftOut, checked, onRevise }: Props) {
         {intent.resources.some((part) => part.type === "aws_s3_bucket" && !part.read_by?.length) && (
           <Fact name="Readers" value="only your account" because={because("exposure")} />
         )}
-        {intent.left_out?.length ? (
+        {unbuilt.length ? (
           <Fact
             name="Left out"
-            value={intent.left_out.join(" and ")}
+            value={unbuilt.join(" and ")}
             because="This is not in the stack. Pulli builds only what the request asks for by name, what it knows how to build, and what its checks allow."
             said
           />

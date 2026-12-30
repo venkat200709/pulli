@@ -76,7 +76,7 @@ def said_in(request: str) -> set[str]:
     return {_stem(word) for word in (*known, *words)}
 
 
-def _heard(word: str, said: set[str]) -> float:
+def heard(word: str, said: set[str]) -> float:
     if word in said:
         return 1
     if len(word) < SHORTEST_NEAR:
@@ -96,7 +96,7 @@ def distinctive(name: str) -> list[str]:
 
 def unsaid(name: str, text: str) -> set[str]:
     said = said_in(text)
-    return {word for word in distinctive(name) if not _heard(word, said)}
+    return {word for word in distinctive(name) if not heard(word, said)}
 
 
 OFTEN_LEFT_OUT = {
@@ -120,10 +120,10 @@ class _Ranking:
 
     def of(self, request: str) -> dict[str, tuple[float, float]]:
         said = said_in(request)
-        heard = {word: _heard(word, said) for word in self.weight}
+        clear = {word: heard(word, said) for word in self.weight}
         found: dict[str, tuple[float, float]] = {}
         for name, words in self.words.items():
-            got = sum(self.weight[word] * heard[word] for word in words)
+            got = sum(self.weight[word] * clear[word] for word in words)
             if got:
                 share = got / sum(self.weight[word] for word in words)
                 found[name] = (share, share * math.sqrt(got))

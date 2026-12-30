@@ -32,8 +32,8 @@ from pulli.models.base import Model, ModelUnavailable
 from pulli.prompting import ask, prompt, quoted, total
 from pulli.stages import details
 from pulli.stages.notice import MOST_KINDS, Beyond, notice
+from pulli.wishes import FILLERS
 
-FILLERS = {"a", "an", "basic", "example", "my", "new", "our", "resource", "sample", "simple", "the"}
 PLACES = {
     "ap-northeast-1": "tokyo|japan",
     "ap-northeast-2": "seoul|korea",

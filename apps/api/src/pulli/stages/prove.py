@@ -4,7 +4,7 @@ import json
 import zipfile
 from typing import Any
 
-from pulli import wishes
+from pulli import hcl, wishes
 from pulli.events import CodeWritten, Event, IntentAsked, IntentRead, NotAdded, Outcome, StageFinished
 from pulli.intake import split
 from pulli.library import Library, Unchecked
@@ -15,6 +15,7 @@ from pulli.state import RunState
 
 EPOCH = (2026, 1, 1, 0, 0, 0)
 NO_WAY = "Pulli knows no way to build it that keeps every check closed"
+ADDRESS_RANGE = "the address range "
 NO_TRIES_LEFT = "Pulli ran out of tries"
 NOT_CLOSED = "The rest of the stack has to be closed first"
 
@@ -34,11 +35,20 @@ def _why(state: RunState, wish: wishes.Wish) -> str:
     return NO_TRIES_LEFT if closed else NOT_CLOSED
 
 
+def _there(name: str, state: RunState) -> bool:
+    code = state.standing.code or ""
+    if name.startswith(ADDRESS_RANGE):
+        return name.removeprefix(ADDRESS_RANGE) in code
+    kinds = [set(block.labels[0].split("_")) for block in hcl.blocks(code) if block.kind == "resource"]
+    words = set(name.lower().replace("_", " ").split()) - wishes.FILLERS
+    return len(words) > 1 and any(words <= kind for kind in kinds)
+
+
 def left_out(state: RunState) -> tuple[NotAdded, ...]:
     if state.intent is None:
         return ()
     unmet = wishes.unmet(state.intent, state.standing.code or "")
-    named = [NotAdded(what=name, why=NO_WAY) for name in state.intent.left_out]
+    named = [NotAdded(what=name, why=NO_WAY) for name in state.intent.left_out if not _there(name, state)]
     return (*named, *(NotAdded(what=wishes.said(wish), why=_why(state, wish)) for wish in unmet))
 
 

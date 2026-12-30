@@ -5334,6 +5334,11 @@
             "const": "aws_iam_group",
             "title": "Type",
             "default": "aws_iam_group"
+          },
+          "reads_everything": {
+            "type": "boolean",
+            "title": "Reads Everything",
+            "default": false
           }
         },
         "additionalProperties": false,
@@ -6915,6 +6920,31 @@
         ],
         "title": "Place"
       },
+      "Port": {
+        "properties": {
+          "protocol": {
+            "type": "string",
+            "enum": [
+              "tcp",
+              "udp"
+            ],
+            "title": "Protocol",
+            "default": "tcp"
+          },
+          "number": {
+            "type": "integer",
+            "maximum": 65535.0,
+            "minimum": 1.0,
+            "title": "Number"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "number"
+        ],
+        "title": "Port"
+      },
       "Problem": {
         "properties": {
           "stage": {
@@ -7575,6 +7605,20 @@
             "const": "aws_iam_role",
             "title": "Type",
             "default": "aws_iam_role"
+          },
+          "used_by": {
+            "items": {
+              "type": "string",
+              "pattern": "^\\d{12}$"
+            },
+            "type": "array",
+            "title": "Used By",
+            "default": []
+          },
+          "reads_everything": {
+            "type": "boolean",
+            "title": "Reads Everything",
+            "default": false
           }
         },
         "additionalProperties": false,
@@ -7893,6 +7937,16 @@
             "title": "Open To Internet",
             "default": false
           },
+          "port": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Port"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "stores_in": {
             "items": {
               "type": "string",
@@ -7918,6 +7972,16 @@
             "const": "serves_web",
             "title": "Kind",
             "default": "serves_web"
+          },
+          "port": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Port"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "additionalProperties": false,

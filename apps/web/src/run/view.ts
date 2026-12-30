@@ -112,6 +112,9 @@ function begin(view: RunView, number: number, adds: string[] = []): RunView {
   return { ...view, rounds: [...view.rounds.filter((round) => round.number !== number), fresh] };
 }
 
+const before = (intent: Intent | null): NotAdded[] =>
+  (intent?.left_out ?? []).map((what) => ({ what, why: "" }));
+
 function join(view: RunView, payload: Of<"dots.joined">): RunView {
   const next = inRound(view, payload.round, ({ judged, joining }) => ({
     judged: judged && { ...judged, dots: [...judged.dots, ...joining] },
@@ -190,7 +193,7 @@ function apply(view: RunView, payload: Payload, at: string): RunView {
     case "round.settled":
       return settle(view, payload);
     case "proof.built":
-      return { ...view, proven: true, leftOut: payload.left_out ?? [] };
+      return { ...view, proven: true, leftOut: payload.left_out ?? before(view.intent) };
     case "run.finished":
       return { ...view, outcome: payload.outcome, stage: null, ended: at };
     case "run.failed":

@@ -13,8 +13,9 @@ from pulli.ranges import impossible
 from pulli.seal import Kolam
 from pulli.stages.extend import extended, with_settings
 from pulli.stages.notice import Noticing, notice
-from pulli.stages.prove import without_a_check
+from pulli.stages.prove import left_out, without_a_check
 from pulli.stages.retrieve import Index
+from pulli.state import Round, RunState
 from tests.fakes import CLOSED, READING, Bench, FakeModel, block, fenced
 
 ACCELERATE = 'resource "aws_s3_bucket_accelerate_configuration" "logs" {\n  bucket = aws_s3_bucket.logs.id\n}\n'
@@ -249,3 +250,17 @@ def test_a_part_that_belongs_to_another_one_is_joined_to_it(library: Library) ->
     trail = next(block for block in hcl.blocks(code) if block.address == "aws_cloudtrail.record")
     assert "aws_cloudwatch_log_group.calls.arn" in trail.text and "is_multi_region_trail" in trail.text
     assert "aws_iam_role.calls" in {block.address for block in hcl.blocks(code)}
+
+
+def test_what_the_finished_stack_holds_is_not_called_left_out(spec: IntentSpec) -> None:
+    names = ("example public access block", "the address range 9.9.9.9", "the address range 1.1.1.1", "a queue")
+    code = 'resource "aws_s3_bucket_public_access_block" "logs" {\n}\n'
+    code += 'resource "aws_vpc_dhcp_options" "x" {\n  domain_name_servers = ["9.9.9.9"]\n}\n'
+    state = RunState(id="r", intent=spec.model_copy(update={"left_out": names}), rounds=[Round(number=0, code=code)])
+    assert [item.what for item in left_out(state)] == ["the address range 1.1.1.1", "a queue"]
+
+
+async def test_words_with_a_typing_mistake_still_count(library: Library, spec: IntentSpec) -> None:
+    kind, said = "aws_s3_bucket_accelerate_configuration", "Attach an acclerate configuration resource to the bucket"
+    answer = rest(missing(kind, "accelerate configuration resource"))
+    assert await noticed(library, spec, said, answer) == ([kind], [])

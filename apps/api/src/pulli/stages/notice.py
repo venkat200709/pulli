@@ -11,7 +11,7 @@ from pulli.intent import AskedSetting, Extra, Group, IntentSpec, Required, Role
 from pulli.library import Library
 from pulli.models.base import Model, ModelUnavailable
 from pulli.prompting import ask, prompt, quoted
-from pulli.provider import OFTEN_LEFT_OUT, Provider, distinctive, said_in, unsaid
+from pulli.provider import OFTEN_LEFT_OUT, Provider, distinctive, heard, said_in, unsaid
 from pulli.screen import refused_kind
 
 STRONG, MOST_KINDS, MOST_SETTINGS, MOST_NAMED = 0.8, 12, 24, 10
@@ -192,7 +192,7 @@ class Noticing:
 
 def _asked(request: str, words: str) -> bool:
     said, wanted = said_in(request), said_in(words)
-    return bool(wanted) and len(wanted & said) >= ENOUGH_WORDS * len(wanted)
+    return bool(wanted) and sum(heard(word, said) > 0 for word in wanted) >= ENOUGH_WORDS * len(wanted)
 
 
 def _quoted(value: str) -> str:

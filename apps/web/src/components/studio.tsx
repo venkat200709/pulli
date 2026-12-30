@@ -61,7 +61,7 @@ function explain(view: RunView, dots: Shown[], missing: Loss[], open: number): s
   if (view.outside) return "Change the request to start a new run.";
   if (view.outcome === "closed" && (open || missing.length))
     return "This is an earlier draft. A later round closed the line.";
-  if (view.outcome === "closed" && (view.intent?.left_out?.length || view.leftOut.length))
+  if (view.outcome === "closed" && view.leftOut.length)
     return "Every check holds. What was left out stands with your request.";
   if (view.outcome === "closed" && view.given)
     return "Every check holds, and the stack still does what it did.";

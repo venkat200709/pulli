@@ -293,9 +293,9 @@ async def write(
     problems = () if hcl.blocks(answer) else (NO_CODE,)
     standing = state.standing
     assert standing.code is not None
+    changes = kept(library, state, answer)
     if standing.judged is not None:
-        changes = kept(library, state, answer)
         return hcl.splice(standing.code, changes), use, problems or (() if hcl.blocks(changes) else (NOTHING_OPEN,))
     broken = _broken_blocks(standing)
     valid = hcl.without(standing.code, broken) if broken else ""
-    return hcl.splice(valid, answer), use, problems
+    return hcl.splice(valid, changes), use, problems

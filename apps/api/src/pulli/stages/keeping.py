@@ -18,6 +18,13 @@ class Item:
     nested: bool
 
 
+def _opened(block: str) -> str:
+    if "\n" in block:
+        return block
+    head, body = block[: block.index("{")], block[block.index("{") + 1 : block.rindex("}")]
+    return f"{head}{{\n  {body.strip()}\n}}"
+
+
 def _items(block: str) -> list[Item]:
     inside = block.index("{") + 1
     found = [
@@ -25,13 +32,20 @@ def _items(block: str) -> list[Item]:
     ]
     for item in hcl.blocks(block[inside : block.rindex("}")]):
         name = item.labels[0] if item.kind == "dynamic" and item.labels else item.kind
-        found.append(Item(name, inside + item.start, inside + item.end, True))
+        start = inside + item.start
+        found.append(Item(name, block.rfind("\n", 0, start) + 1, start + len(item.text), True))
     return sorted(found, key=lambda item: item.start)
 
 
-def _speaks_of(text: str, keys: Iterable[str]) -> bool:
+def _speaks_of(text: str, keys: Sequence[str]) -> bool:
+    if not keys:
+        return False
     names = "|".join(re.escape(name) for key in keys for name in (key, *ALSO.get(key, ())))
     return re.search(rf"^[ \t]*\"?(?:{names})s?\"?[ \t]*[={{]", text, re.MULTILINE | re.IGNORECASE) is not None
+
+
+def _names_one(block: str, keys: Sequence[str]) -> bool:
+    return any(_speaks_of(f"{item.name} =", keys) for item in _items(block))
 
 
 def _replaced(text: str, old: Sequence[tuple[int, int]], new: Sequence[str]) -> str:
@@ -44,7 +58,8 @@ def _replaced(text: str, old: Sequence[tuple[int, int]], new: Sequence[str]) -> 
     return text[:start] + "\n".join(new) + text[end:]
 
 
-def merged(mine: str, new: str, keys: Sequence[str], whole: bool = True) -> str:
+def merged(mine: str, new: str, keys: Sequence[str], more: bool = False) -> str:
+    mine, new = _opened(mine), _opened(new)
     before, after = _items(mine), _items(new)
     names = dict.fromkeys(item.name for item in (*after, *before))
     texts = {
@@ -56,14 +71,14 @@ def merged(mine: str, new: str, keys: Sequence[str], whole: bool = True) -> str:
     }
     touched = [name for name, (old, fresh) in texts.items() if any(_speaks_of(text, keys) for text in (*old, *fresh))]
     swapped = any(texts[name][0] and not texts[name][1] for name in touched)
-    here = any(_speaks_of(f"{name} =", keys) for name in names)
-    if swapped or (here and not whole):
+    if swapped or more:
         touched += [name for name, (old, _) in texts.items() if not old and name not in touched]
     for name in touched:
         old, fresh = texts[name]
+        pairs = list(zip(old, fresh, strict=False))
         nested = all(item.nested for item in (*before, *after) if item.name == name)
         if nested and len(old) == len(fresh) and not _speaks_of(f"{name} =", keys):
-            fresh = [merged(one, other, keys, False) for one, other in zip(old, fresh, strict=True)]
+            fresh = [merged(one, other, keys, _names_one(one + other, keys)) for one, other in pairs]
         places = [(item.start, item.end) for item in _items(mine) if item.name == name]
         mine = _replaced(mine, places, fresh)
     return mine
@@ -86,12 +101,13 @@ def _open(library: Library, state: RunState) -> dict[tuple[str, str], tuple[list
     return found
 
 
-def kept(library: Library, state: RunState, answer: str) -> str:
-    standing = state.standing
-    if state.given is None or standing.judged is None or standing.code is None:
-        return answer
-    theirs = {block.address for block in hcl.blocks(state.given.code)}
-    blocks = {block.address: block for block in hcl.blocks(standing.code)}
+def _faulty(block: hcl.Block, lines: Iterable[int]) -> list[str]:
+    inside = [sum(map(len, block.text.splitlines(True)[: line - block.line])) for line in lines]
+    ends = [(item, block.text.find("\n", item.end)) for item in _items(block.text)]
+    return [item.name for item, end in ends if any(item.start <= at <= max(item.end, end) for at in inside)]
+
+
+def _accepted(library: Library, state: RunState, answer: str, theirs: set[str], blocks: dict[str, hcl.Block]) -> str:
     keys: dict[str, list[str]] = {}
     beside: set[str] = set()
     for (resource, home), (names, places) in _open(library, state).items():
@@ -114,4 +130,24 @@ def kept(library: Library, state: RunState, answer: str) -> str:
             changes.append(block.text)
         elif block.address in keys:
             changes.append(merged(mine.text, block.text, keys[block.address]))
+    return "\n\n".join(changes)
+
+
+def kept(library: Library, state: RunState, answer: str) -> str:
+    standing = state.standing
+    if state.given is None or standing.code is None:
+        return answer
+    theirs = {block.address for block in hcl.blocks(state.given.code)}
+    blocks = {block.address: block for block in hcl.blocks(standing.code)}
+    if standing.judged is not None:
+        return _accepted(library, state, answer, theirs, blocks)
+    lines = [item.line for item in standing.problems if item.line]
+    changes: list[str] = []
+    for block in hcl.blocks(answer):
+        mine = blocks.get(block.address) if block.address in theirs else None
+        if mine:
+            names = _faulty(mine, [line for line in lines if mine.line < line <= mine.last_line])
+            changes.append(merged(mine.text, block.text, names, more=True))
+        else:
+            changes.append(block.text)
     return "\n\n".join(changes)

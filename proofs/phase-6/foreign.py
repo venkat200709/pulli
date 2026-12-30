@@ -11,6 +11,7 @@ from pulli import actions
 from pulli.assembly import tools
 from pulli.intake import File, NotReadable
 from pulli.local import checking_tools
+from pulli.places import squeezed
 from pulli.settings import Settings
 
 HOME = Path(__file__).resolve().parents[2]
@@ -60,6 +61,10 @@ async def after(texts: dict[int, str], found: dict[int, dict[str, object]], out:
             result = await actions.fix(given, [File(name="main.tf", text=text)])
             again = told(result) | {"rounds": result.rounds, "files": sorted(result.files)}
             if result.files:
+                left = {squeezed(line) for body in result.code.values() for line in body.splitlines()}
+                again["lines_of_theirs_gone"] = [
+                    line.strip() for line in text.splitlines() if squeezed(line) not in left
+                ]
                 again["checked_again"] = told(
                     await actions.check(given, [File(name=name, text=body) for name, body in result.code.items()])
                 )

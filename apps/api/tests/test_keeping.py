@@ -6,6 +6,7 @@ from pulli.seal import Kolam
 from pulli.stages.keeping import merged
 from tests.desk import desk, with_answers
 from tests.fakes import KMS, TLS, block, fenced
+from tests.test_actions import NEAR
 
 DATABASE = """resource "aws_db_instance" "orders" {
   identifier          = "orders-live"
@@ -105,3 +106,19 @@ async def test_a_repair_leaves_the_rest_of_somebodys_code_alone(library: Library
     assert result.verdict and result.verdict.closed
     assert mine in result.files["main.tf"] and "bucket_prefix" not in result.files["main.tf"]
     assert "public_access_block" in result.files["main.tf"]
+
+
+def test_a_block_on_one_line_is_repaired_as_well() -> None:
+    mine = 'resource "aws_ebs_volume" "data" { encrypted = false }'
+    answer = 'resource "aws_ebs_volume" "data" {\n  encrypted = true\n  size = 1\n}'
+    assert squeezed(merged(mine, answer, ["encrypted"])) == squeezed(mine.replace("false", "true"))
+    assert squeezed(merged(mine, answer, [])) == squeezed(mine)
+
+
+async def test_code_that_terraform_refuses_keeps_what_was_right(library: Library, kolam: Kolam) -> None:
+    mine = 'resource "aws_s3_bucket" "logs" {\n  bucket = "team-logs-live"\n  acll   = "BROKEN"\n}'
+    answer = 'resource "aws_s3_bucket" "logs" {\n  bucket = "other"\n}'
+    given = [File(name="main.tf", text="\n\n".join([mine, NEAR, KMS, TLS]))]
+    result = await actions.fix(with_answers(desk(library, kolam), fenced(answer)), given)
+    assert result.verdict and result.verdict.closed
+    assert '"team-logs-live"' in result.files["main.tf"] and "acll" not in result.files["main.tf"]

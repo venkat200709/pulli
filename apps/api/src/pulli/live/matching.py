@@ -5,14 +5,14 @@ from pulli.shapes import Frozen
 
 SERVICES: dict[str, tuple[str, tuple[str, ...]]] = {
     "Amazon S3": (r"(?:Amazon (?:S3|Simple Storage Service))", ("aws_s3_bucket",)),
-    "Amazon RDS": (r"(?:Amazon (?:RDS|Relational Database Service))", ("aws_db_instance",)),
+    "Amazon RDS": (r"(?:(?:Amazon )?RDS|Amazon Relational Database Service)", ("aws_db_instance",)),
     "Amazon EC2": (r"(?:Amazon (?:EC2|Elastic Compute Cloud))", ("aws_instance",)),
     "Amazon EBS": (r"(?:Amazon (?:EBS|Elastic Block Store))", ("aws_ebs_volume", "aws_instance")),
     "Amazon EFS": (r"(?:Amazon (?:EFS|Elastic File System))", ("aws_efs_file_system",)),
     "Amazon VPC": (r"(?:Amazon (?:VPC|Virtual Private Cloud))", ("aws_vpc",)),
     "AWS KMS": (r"(?:AWS (?:KMS|Key Management Service))", ("aws_kms_key",)),
     "AWS IAM": (
-        r"(?:AWS (?:IAM|Identity and Access Management))(?! Identity Center)",
+        r"(?:(?:AWS )?IAM|AWS Identity and Access Management)(?! Identity Center)",
         ("aws_iam_role", "aws_iam_group", "aws_iam_policy", "aws_iam_user", "aws_iam_account_password_policy"),
     ),
     "AWS CloudTrail": (r"(?:AWS CloudTrail)", ("aws_cloudtrail",)),
@@ -20,7 +20,8 @@ SERVICES: dict[str, tuple[str, tuple[str, ...]]] = {
 }
 SOMETHING_ELSE = (
     r"(?!(?:[\s-]+[\w.]+){0,3}[\s-]+(?:client|driver|sdk|cli|connector|library|plugin|plug-in|agent|utils|utilities"
-    r"|builder|toolkit|tool|console|wrapper|operator|provider|exporter|hibernation|connect|action|module|extension)s?\b)"
+    r"|builder|toolkit|tool|console|wrapper|operator|provider|authenticator|exporter|hibernation|connect|action"
+    r"|module|extension)s?\b)"
 )
 BEFORE = r"(?<!Mountpoint for )(?<!\w)"
 ENGINES = {

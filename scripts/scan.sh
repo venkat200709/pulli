@@ -27,6 +27,23 @@ judge() {
   look "$1" --only-fixed --fail-on high
 }
 
+others() {
+  local files=(--file compose.yaml --file compose.demo.yaml)
+  PULLI_PUBLIC_URL=https://demo.invalid docker compose "${files[@]}" --profile '*' config --images |
+    grep -v '^pulli/' | sort -u
+}
+
+if [[ "${1:-}" == others ]]; then
+  for image in $(others); do
+    name=$(basename "${image%%[:@]*}")
+    docker run --rm --user "$(id -u)" --tmpfs /tmp:mode=1777,exec -v "$out:/sbom" "$syft" \
+      scan --quiet "registry:$image" -o "syft-json=/sbom/$name.syft.json"
+    echo "== $image: high or critical, with a fix that its publisher has not taken"
+    look "$name" --only-fixed --sort-by severity | awk 'NR == 1 || /High|Critical/'
+  done
+  exit 0
+fi
+
 failed=0
 for image in runner sandbox web backup; do
   list "$image"

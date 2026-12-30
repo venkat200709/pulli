@@ -217,6 +217,19 @@ jobs:
       - run: pnpm test
       - run: pnpm build
 
+  others:
+    needs: changes
+    if: github.event_name != 'push' && needs.changes.outputs.stack == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: scripts/scan.sh others
+
   journey:
     needs: changes
     if: github.event_name != 'push' && needs.changes.outputs.stack == 'true'

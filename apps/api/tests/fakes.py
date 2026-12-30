@@ -97,7 +97,14 @@ class FakeSandbox:
                 encrypted = "aws_s3_bucket_server_side_encryption_configuration" in has
                 policy = texts.get(f"aws_s3_bucket_policy.{name}", "")
                 opa.append(finding("pulli.s3_encryption", address, _result(encrypted), "opa"))
-                opa.append(finding("pulli.s3_require_tls", address, _result("TLS" in policy), "opa"))
+                opa.append(
+                    finding(
+                        "pulli.s3_require_tls",
+                        address,
+                        _result("TLS" in policy or "aws:SecureTransport" in policy),
+                        "opa",
+                    )
+                )
                 opa.append(finding("pulli.s3_no_public_principal", address, _result("PUBLIC" not in policy), "opa"))
             if kind == "aws_s3_bucket_public_access_block":
                 checks = ("CKV_AWS_53", "CKV_AWS_54", "CKV_AWS_55", "CKV_AWS_56")

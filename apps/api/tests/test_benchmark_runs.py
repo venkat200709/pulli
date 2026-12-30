@@ -91,7 +91,7 @@ async def through(bench: Callable[[], Bench], model: Model, repeats: int = 1) ->
 
 async def test_every_arm_gets_a_record_and_no_question_is_asked_twice(bench: Callable[[], Bench]) -> None:
     records, asked = await through(bench, Model(TLS + KMS))
-    assert asked == [3, 1, 1]
+    assert asked == [3, 1]
     found = {item.arm: item for item in records}
     assert set(found) == set(ARMS)
     assert [found[arm].passed for arm in ARMS] == [False, True, False, True]
@@ -100,11 +100,12 @@ async def test_every_arm_gets_a_record_and_no_question_is_asked_twice(bench: Cal
     }
     assert [turn.accepted for turn in found["repaired"].turns] == [True, True]
     assert len(found["retrieved"].turns) == 1
-    assert found["repaired"].output_tokens == found["retrieved"].output_tokens + 5
+    assert found["repaired"].output_tokens == found["retrieved"].output_tokens
     assert (found["plain"].output_tokens, found["plain"].prompt_tokens, found["plain"].digest) == (5, 10, "abc")
     assert (await through(bench, Model())) == (records, [])
 
 
+@pytest.mark.usefixtures("only_the_model")
 async def test_a_rejected_repair_leaves_the_draft_and_is_counted(bench: Callable[[], Bench]) -> None:
     records, _ = await through(bench, Model(OFF + TLS, OFF + TLS, OFF + TLS))
     found = {item.arm: item for item in records}

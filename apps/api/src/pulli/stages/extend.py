@@ -11,6 +11,8 @@ from pulli.repair_rule import Reason
 from pulli.stages.keeping import items, merged
 from pulli.state import Round, RunState
 
+FAST_DISK = {'"io1"', '"io2"'}
+FAST_DISK_NEEDS = {"allocated_storage": 100, "iops": 1000}
 PREFIXED = {"name": "name_prefix", "bucket": "bucket_prefix", "identifier": "identifier_prefix"}
 
 
@@ -70,8 +72,19 @@ def with_settings(code: str, wanted: Iterable[Setting]) -> str:
         if instead := PREFIXED.get(wish.setting):
             text = _without_setting(text, instead)
         text = hcl.with_setting(text, wish.setting, wish.value)
+        if wish.id == f"{wish.address}.storage_type" and wish.address.startswith("aws_db_instance."):
+            text = _with_room(text, wish.value)
         code = code[: block.start] + text + code[block.end :]
     return code
+
+
+def _with_room(text: str, disk: str) -> str:
+    for name, least in FAST_DISK_NEEDS.items() if disk in FAST_DISK else ():
+        place = hcl.settings(text).get(name)
+        now = text[place[0] : place[1]].strip() if place else "0"
+        if now.isdigit() and int(now) < least:
+            text = hcl.with_setting(text, name, str(least))
+    return text
 
 
 def _address_range(text: str) -> IPv4Network | None:

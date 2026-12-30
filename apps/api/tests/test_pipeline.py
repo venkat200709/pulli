@@ -32,6 +32,30 @@ async def test_a_good_first_draft_closes_without_a_repair(bench: Bench) -> None:
     assert (state.outcome, len(state.rounds), len(model.prompts)) == ("closed", 1, 2)
 
 
+async def test_an_open_line_gets_the_tested_blocks_back_without_the_model(bench: Bench) -> None:
+    state, journal, model = await bench.run(fenced(BARE + ACCESS))
+    assert (state.outcome, state.current, len(model.prompts)) == ("closed", 1, 2)
+    assert "SecureTransport" in state.standing.code
+    written = [event.payload for event in await journal.events() if event.payload.type == "code.written"]
+    assert [item.use.output_tokens for item in written] == [1, 0]
+
+
+async def test_a_broken_block_gets_its_tested_version_back_and_an_invented_one_goes(bench: Bench) -> None:
+    broken = block("_versioning", body="BROKEN = true")
+    state, _, model = await bench.run(fenced(CLOSED + broken))
+    assert (state.outcome, state.current, len(model.prompts)) == ("closed", 1, 2)
+    assert "BROKEN" not in state.standing.code and TLS.strip() in state.standing.code
+
+
+async def test_the_whole_tested_stack_follows_when_its_blocks_alone_do_not_help(bench: Bench) -> None:
+    faulty = FakeSandbox(broken=lambda code: "KEEP" in code)
+    keeps = block("_policy", body="TLS KEEP")
+    state, _, model = await bench.run(fenced(keeps + BARE), sandbox=faulty)
+    assert state.outcome == "closed" and "KEEP" not in state.standing.code
+    assert len(model.prompts) == 2
+
+
+@pytest.mark.usefixtures("only_the_model")
 async def test_a_repair_closes_what_is_open(bench: Bench) -> None:
     state, _, model = await bench.run(fenced(BARE + ACCESS), fenced(TLS + KMS))
     assert (state.outcome, state.current) == ("closed", 1)
@@ -40,6 +64,7 @@ async def test_a_repair_closes_what_is_open(bench: Bench) -> None:
     assert "Block public access" not in asked
 
 
+@pytest.mark.usefixtures("only_the_model")
 async def test_a_repair_that_breaks_a_check_is_rejected_and_the_old_code_stays(bench: Bench) -> None:
     off = block("_public_access_block", body="OFF")
     state, _, model = await bench.run(fenced(BARE + ACCESS), fenced(off + TLS), fenced(TLS + KMS))
@@ -50,6 +75,7 @@ async def test_a_repair_that_breaks_a_check_is_rejected_and_the_old_code_stays(b
     assert state.outcome == "closed"
 
 
+@pytest.mark.usefixtures("only_the_model")
 async def test_a_key_that_anyone_may_use_opens_the_line_and_is_shown_to_the_model(bench: Bench) -> None:
     key = 'resource "aws_kms_key" "logs" {{\n  {}\n}}\n'
     state, _, model = await bench.run(fenced(CLOSED + key.format("PUBLIC")), fenced(key.format("")))
@@ -60,6 +86,7 @@ async def test_a_key_that_anyone_may_use_opens_the_line_and_is_shown_to_the_mode
     assert (state.outcome, state.current) == ("closed", 1)
 
 
+@pytest.mark.usefixtures("only_the_model")
 async def test_an_invalid_draft_is_repaired_with_the_error(bench: Bench) -> None:
     state, _, model = await bench.run(fenced(block("", body="BROKEN")), fenced(CLOSED))
     assert "Unsupported argument (line 2). BROKEN" in model.prompts[-1].user
@@ -78,6 +105,7 @@ async def test_a_missing_job_is_repaired_with_its_own_pattern_only(bench: Bench)
     assert state.outcome == "open"
 
 
+@pytest.mark.usefixtures("only_the_model")
 async def test_a_broken_block_is_repaired_with_a_pattern_and_without_the_rest(bench: Bench) -> None:
     access = block("_public_access_block", body="BROKEN")
     state, _, model = await bench.run(fenced(BARE + access + TLS + KMS), fenced(ACCESS))
@@ -132,6 +160,7 @@ async def test_a_network_nobody_asked_for_comes_from_the_tested_example(bench: B
     assert "The part to write now:\n- aws_vpc.shop" in model.prompts[1].user
 
 
+@pytest.mark.usefixtures("only_the_model")
 async def test_a_block_that_was_cut_off_is_left_out_and_its_checks_stay_open(bench: Bench) -> None:
     cut = "```hcl\n" + BARE + TLS + KMS + 'resource "aws_s3_bucket_public_access_block" "logs" {\n  block'
     state, _, model = await bench.run(cut, fenced(ACCESS))
@@ -153,6 +182,7 @@ async def test_a_fault_in_our_tools_is_not_blamed_on_the_code(bench: Bench) -> N
     assert again.outcome == "closed"
 
 
+@pytest.mark.usefixtures("only_the_model")
 async def test_refused_code_never_reaches_the_tools(bench: Bench) -> None:
     sandbox, hostile = FakeSandbox(), 'data "external" "x" {\n}\n'
     state, _, _ = await bench.run(*[fenced(CLOSED + hostile)] * 4, sandbox=sandbox)
@@ -161,6 +191,7 @@ async def test_refused_code_never_reaches_the_tools(bench: Bench) -> None:
     assert reasons(state)[1][0].startswith("It was refused: The external data source")
 
 
+@pytest.mark.usefixtures("only_the_model")
 async def test_a_refused_block_goes_away_when_the_repair_leaves_it_out(bench: Bench) -> None:
     hostile = 'data "external" "x" {\n}\n'
     state, _, model = await bench.run(fenced(CLOSED + hostile), fenced("locals {\n}\n"))
@@ -168,6 +199,7 @@ async def test_a_refused_block_goes_away_when_the_repair_leaves_it_out(bench: Be
     assert state.outcome == "closed"
 
 
+@pytest.mark.usefixtures("only_the_model")
 async def test_a_repair_that_deletes_the_bucket_is_rejected(bench: Bench) -> None:
     broken = block("", body="BROKEN")
     state, _, _ = await bench.run(fenced(broken + ACCESS), fenced(ACCESS), fenced(BARE + ACCESS + TLS + KMS))
@@ -175,11 +207,13 @@ async def test_a_repair_that_deletes_the_bucket_is_rejected(bench: Bench) -> Non
     assert state.outcome == "closed"
 
 
+@pytest.mark.usefixtures("only_the_model")
 async def test_three_rounds_is_the_limit(bench: Bench) -> None:
     state, _, model = await bench.run(*[fenced(BARE)] * 4)
     assert (state.outcome, state.last.number, len(model.prompts)) == ("open", 3, 5)
 
 
+@pytest.mark.usefixtures("only_the_model")
 async def test_an_answer_without_code_uses_up_a_round(bench: Bench) -> None:
     state, _, _ = await bench.run(fenced(BARE), "I cannot do that.", fenced(ACCESS + TLS + KMS))
     assert reasons(state)[1] == ["The answer was not usable: The answer held no complete Terraform block"]
@@ -201,6 +235,7 @@ async def test_a_model_that_is_down_leaves_a_run_that_can_continue(bench: Bench)
     assert (again.outcome, again.failed) == ("closed", None)
 
 
+@pytest.mark.usefixtures("only_the_model")
 @pytest.mark.parametrize("stop_after", range(2, 40, 3))
 async def test_an_interrupted_run_continues_without_repeating_a_finished_stage(bench: Bench, stop_after: int) -> None:
     answers = [json.dumps(READING), fenced(BARE + ACCESS), fenced(TLS + KMS)]

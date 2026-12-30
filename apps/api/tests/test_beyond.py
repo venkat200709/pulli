@@ -158,6 +158,16 @@ def test_a_name_replaces_the_prefix_that_would_clash_with_it() -> None:
     assert "bucket_prefix" not in changed and 'bucket = "team-logs"' in " ".join(changed.split())
 
 
+def test_a_fast_disk_gets_the_room_that_aws_asks_for() -> None:
+    code = 'resource "aws_db_instance" "main" {\n  allocated_storage = 20\n  storage_type      = "gp3"\n}\n'
+    wish = Setting(address="aws_db_instance.main", setting="storage_type", value='"io1"', asked="io1")
+    changed = with_settings(code, [wish])
+    settings = {name: changed[slice(*place)].strip() for name, place in hcl.settings(changed).items()}
+    assert settings == {"allocated_storage": "100", "storage_type": '"io1"', "iops": "1000"}
+    roomy = with_settings(code.replace("20", "400"), [wish])
+    assert "400" in roomy and "iops" in roomy
+
+
 def test_an_addition_keeps_every_tested_block_and_drops_what_belongs_to_nothing() -> None:
     wanted = Extra(type="aws_s3_bucket_accelerate_configuration", name="logs", asked="accelerate")
     stray = 'resource "aws_sns_topic" "other" {\n  name = "other"\n}\n'

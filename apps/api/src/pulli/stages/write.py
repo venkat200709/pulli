@@ -14,6 +14,7 @@ from pulli.repair_rule import Problem
 from pulli.stages import extend
 from pulli.stages.fitting import corrected, fitted, own_settings, settings_beside
 from pulli.stages.keeping import kept
+from pulli.stages.restore import broken_blocks, put_back, restored
 from pulli.state import Round, RunState
 
 NO_CODE = Problem(stage="model", summary="The answer held no complete Terraform block")
@@ -128,19 +129,6 @@ def _to_fix(state: RunState, standing: Round) -> dict[str, list[str]]:
     return problems
 
 
-def _broken_blocks(standing: Round) -> list[hcl.Block]:
-    code = standing.code or ""
-    named = {
-        (item.block or "").replace('"', "").removeprefix("resource ").replace(" ", ".") for item in standing.problems
-    }
-    lines = [item.line for item in standing.problems if item.line and not item.block]
-    return [
-        block
-        for block in hcl.blocks(code)
-        if block.address in named or any(block.line <= line <= block.last_line for line in lines)
-    ]
-
-
 def _places(standing: Round, resource: str) -> dict[str, set[str]]:
     assert standing.judged is not None
     found: dict[str, set[str]] = {}
@@ -179,7 +167,7 @@ def _absent(library: Library, intent: IntentSpec, code: str, wanted: Iterable[st
 def _invalid_parts(library: Library, state: RunState, to_fix: dict[str, list[str]]) -> list[str]:
     intent, standing = state.intent, state.standing
     assert intent is not None and standing.code is not None
-    broken = _broken_blocks(standing)
+    broken = broken_blocks(standing)
     problems = "Problems:\n" + "\n".join(f"- {text}" for texts in to_fix.values() for text in texts)
     every = "Return every block shown here, corrected. A block that you leave out is removed."
     if not broken:
@@ -325,7 +313,7 @@ async def _extension(
         return code, await unused(model), ()
     seen = _as_if_accepted(state, failed[-1])
     answer, use = await _repair(model, library, seen, show)
-    broken = {block.address for block in _broken_blocks(failed[-1])} if failed[-1].judged is None else set[str]()
+    broken = {block.address for block in broken_blocks(failed[-1])} if failed[-1].judged is None else set[str]()
     return extend.mended(state, answer, broken), use, () if hcl.blocks(answer) else (NO_CODE,)
 
 
@@ -347,6 +335,9 @@ async def write(
     if state.last.number == 0:
         code, use = await _first_draft(model, library, state, show)
         return code, use, () if hcl.blocks(code) else (NO_CODE,)
+    if (code := restored(library, state)) is not None:
+        await show(put_back(state.standing.code or "", code))
+        return code, await unused(model), ()
     answer, use = await _repair(model, library, state, show)
     problems = () if hcl.blocks(answer) else (NO_CODE,)
     standing = state.standing
@@ -354,7 +345,7 @@ async def write(
     changes = kept(library, state, answer)
     if standing.judged is not None:
         return hcl.splice(standing.code, changes), use, problems or (() if hcl.blocks(changes) else (NOTHING_OPEN,))
-    broken = _broken_blocks(standing)
+    broken = broken_blocks(standing)
     valid = hcl.without(standing.code, broken) if broken else ""
     if state.intent.read_from_plan and state.given is None:
         return extend.mended(state, answer, {block.address for block in broken}), use, problems

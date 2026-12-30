@@ -44,7 +44,7 @@ def moved(code: str, before: IPv4Network, after: IPv4Network) -> str:
 
     def one(literal: re.Match[str]) -> str:
         inside = network(literal[0])
-        return str(places[inside]) if inside in places else literal[0]
+        return str(places[inside]) if inside and inside in places else literal[0]
 
     return LITERAL.sub(one, code)
 

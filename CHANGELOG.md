@@ -46,5 +46,5 @@
 ### Changed
 
 - `PULLI_REPOSITORIES` and `PULLI_WEBHOOK_URL` are gone. Both are set on the Workspace page.
-- Pulli writes no start-up script for a server. In somebody's own code it names each one, because no check reads them.
+- Pulli writes no start-up script for a server, and says so when a request asks for software on it. In somebody's own code it names each script, because no check reads them.
 - The Studio says when a repair holds an example address, and what to put there.

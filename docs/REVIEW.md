@@ -19,6 +19,8 @@ Pulli ran as a deployed copy beside the one for development. Workers were killed
 | 7 | An older version refused fields that a newer one had stored, so going back would have stopped Pulli | Planning the rollback | An older version ignores them, and a rehearsal goes back in 13 seconds |
 | 8 | One repair used an example address, and only the command line said so | Left open in phase 6 | The page says it too |
 | 9 | One visitor could keep the API busy alone, because only new runs were limited | Writing the threat model | 600 requests a minute for each person or address |
+| 10 | Somebody asked for a server that installs nginx when it starts. The page called the server "Runs nginx web server" and did not say that nothing installs it | A request that the model had not seen, read as an engineer | The page lists the script as left out |
+| 11 | On GitHub all journeys passed and the job was stopped all the same, at its limit of 35 minutes | The pull request of the benchmark | Desktop and phone run side by side |
 
 ### Still open
 

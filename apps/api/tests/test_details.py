@@ -126,6 +126,8 @@ TRAIL = Trail(name="calls", purpose="calls")
         ("API calls in CloudWatch", [TRAIL], ["CloudWatch Logs"]),
         ("A VPC with a security group", [NETWORK], ["a security group of its own"]),
         ("A server with a security group", [NETWORK, SERVER], []),
+        ("A server that installs nginx when it starts", [SERVER], ["a script that installs software"]),
+        ("A server, do not install anything on it", [SERVER], []),
         ("A key with the alias payments", [BUCKET], ["the alias payments"]),
         ("A key with the alias payments", [Key(name="pay", purpose="pay", alias="payments")], []),
         ("An isolated VPC with a website", [NETWORK, SERVER], ["a network without the internet"]),

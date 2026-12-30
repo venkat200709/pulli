@@ -7,6 +7,7 @@ from lark.exceptions import LarkError
 
 from pulli import hcl
 from pulli.masking import MASK, NAMED, SECRET_DEFAULT, SECRETS
+from pulli.modules import apart, folders, is_local, line_in, source_of
 from pulli.shapes import Frozen
 
 ALLOWED_BLOCKS = {"resource", "data", "locals", "variable", "output", "terraform", "provider"}
@@ -80,7 +81,10 @@ def _in_block(block: hcl.Block, ours: bool) -> Iterator[Refusal]:
 
     kind = block.labels[0] if block.labels else ""
     if block.kind == "module":
-        yield refuse("module", "Modules are not allowed, because their code cannot be checked here.")
+        if ours:
+            yield refuse("module", "Pulli writes no modules.")
+        elif not is_local(source_of(block)):
+            yield refuse("module", "Only modules of the same repository are allowed. This one comes from elsewhere.")
     elif block.kind not in ALLOWED_BLOCKS:
         yield refuse("block", f"Blocks of the kind {block.kind[:40]} are not allowed.")
     elif block.kind == "provider" and kind not in ALLOWED_PROVIDERS:
@@ -145,8 +149,23 @@ def _unreadable(code: str) -> list[str]:
 
 
 def _found(code: str, ours: bool) -> list[Refusal]:
-    refusals = [*_in_text(code), *(item for block in hcl.blocks(code) for item in _in_block(block, ours))]
-    return refusals + [Refusal(rule="unreadable", message=message, line=1) for message in _unreadable(code)]
+    homes = folders(code)
+    if ours and len(apart(code)) > 1:
+        return [Refusal(rule="unreadable", message="A comment would move code out of sight.", line=1)]
+    refusals = [
+        *_in_text(code),
+        *(item for blocks in homes.values() for block in blocks for item in _in_block(block, ours)),
+    ]
+    refusals += [
+        Refusal(rule="provider", message="A module picks its own provider. Set it in the stack.", line=block.line)
+        for home, blocks in homes.items()
+        for block in blocks
+        if home != "." and block.kind == "provider"
+    ]
+    for name, text in apart(code).items():
+        line = line_in(code, name, 1) or 1
+        refusals += [Refusal(rule="unreadable", message=message, line=line) for message in _unreadable(text)]
+    return refusals
 
 
 def screen(code: str, ours: bool = False) -> tuple[Refusal, ...]:

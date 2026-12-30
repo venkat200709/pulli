@@ -1,0 +1,196 @@
+import json
+from ipaddress import ip_network
+from itertools import combinations
+from typing import Any
+
+import pytest
+
+from pulli import hcl, wishes
+from pulli.intent import Bucket, Extra, IntentSpec, Sensitivity, Setting
+from pulli.library import Library
+from pulli.provider import distinctive, unsaid
+from pulli.ranges import impossible
+from pulli.seal import Kolam
+from pulli.stages.extend import extended, with_settings
+from pulli.stages.notice import Noticing, notice
+from pulli.stages.retrieve import Index
+from tests.fakes import CLOSED, READING, Bench, FakeModel, block, fenced
+
+ACCELERATE = 'resource "aws_s3_bucket_accelerate_configuration" "logs" {\n  bucket = aws_s3_bucket.logs.id\n}\n'
+
+
+@pytest.fixture(scope="module")
+def bench(library: Library, index: Index, kolam: Kolam) -> Bench:
+    return Bench(library, index, kolam)
+
+
+def missing(kind: str, words: str, name: str = "main") -> dict[str, str]:
+    return {"type": kind, "name": name, "words": words}
+
+
+def value(setting: str, wanted: str, words: str) -> dict[str, str]:
+    return {"setting": setting, "value": wanted, "words": words}
+
+
+def rest(*resources: dict[str, str], settings: tuple[dict[str, str], ...] = ()) -> str:
+    return json.dumps({"resources": list(resources), "settings": list(settings)})
+
+
+@pytest.fixture
+def spec() -> IntentSpec:
+    return IntentSpec(
+        title="app-logs",
+        resources=(Bucket(name="logs", purpose="app logs"),),
+        sensitivity=Sensitivity.INTERNAL,
+        region="us-east-1",
+    )
+
+
+async def noticed(library: Library, intent: IntentSpec, request: str, answer: str, *likely: str) -> tuple[Any, Any]:
+    found, _ = await notice(FakeModel(answer), library, request, intent, likely)
+    return [extra.type for extra in found.extras], [item.said for item in found.settings]
+
+
+@pytest.mark.parametrize(
+    ("name", "text", "left"),
+    [
+        ("aws_vpc_dhcp_options", "DHCP options for the VPC", set()),
+        ("aws_s3_bucket_accelerate_configuration", "attach an acclerate configuration to the bucket", {"s3"}),
+        ("aws_db_snapshot", "a MySQL database with automatic backups", {"snapshot"}),
+        ("tags", "both tagged with names", set()),
+    ],
+)
+def test_the_words_of_a_kind_are_looked_for_in_the_request(name: str, text: str, left: set[str]) -> None:
+    assert unsaid(name, text) == left
+
+
+def test_every_form_of_a_word_counts_as_the_same_word() -> None:
+    assert distinctive("logging") == distinctive("logs") == distinctive("logged") == ["log"]
+    assert distinctive("policies") == distinctive("policy")
+
+
+@pytest.mark.parametrize(
+    ("request_text", "kind", "words"),
+    [
+        ("Two private EC2 instances with t3.small", "aws_ec2_instance_state", "Two private EC2 instances"),
+        ("a build server with a 200 GB disk", "aws_lightsail_disk", "200 GB disk"),
+        ("A MySQL database with automatic backups", "aws_db_snapshot", "automatic backups"),
+        ("A role that may create and delete EBS snapshots", "aws_ebs_snapshot", "may create and delete EBS snapshots"),
+        ("A highly available PostgreSQL database", "aws_db_proxy", "PostgreSQL database"),
+    ],
+)
+async def test_what_only_sounds_similar_is_not_added(
+    library: Library, spec: IntentSpec, request_text: str, kind: str, words: str
+) -> None:
+    seen = Noticing(library.provider, request_text, {}, ())
+    assert kind in seen.types
+    assert await noticed(library, spec, request_text, rest(missing(kind, words))) == ([], [])
+
+
+async def test_what_the_request_names_is_added_once(library: Library, spec: IntentSpec) -> None:
+    request = 'A bucket for app logs with bucket name "team-logs" and transfer acceleration: accelerate configuration'
+    kind = "aws_s3_bucket_accelerate_configuration"
+    named = value("aws_s3_bucket.logs.bucket", "team-logs", 'bucket name "team-logs"')
+    invented = value("aws_s3_bucket.logs.bucket", "logs-of-the-team", 'bucket name "team-logs"')
+    asked = missing(kind, "accelerate configuration")
+    answer = rest(asked, asked, settings=(named,))
+    assert await noticed(library, spec, request, answer) == ([kind], ['bucket = "team-logs"'])
+    assert await noticed(library, spec, request, rest(settings=(invented,))) == ([], [])
+
+
+@pytest.mark.parametrize("text", ["aws_kms_key.main.arn", 'jsonencode({ Version = "2012-10-17" })', "${var.bucket}"])
+async def test_code_is_never_taken_as_the_value_of_a_setting(library: Library, spec: IntentSpec, text: str) -> None:
+    request = f"A bucket for app logs named {text}"
+    answer = rest(settings=(value("aws_s3_bucket.logs.bucket", text, f"named {text}"),))
+    assert await noticed(library, spec, request, answer) == ([], [])
+
+
+async def test_a_request_that_the_plan_covers_asks_the_model_nothing(library: Library, spec: IntentSpec) -> None:
+    model = FakeModel()
+    found, uses = await notice(model, library, "A bucket for app logs", spec)
+    assert (found.extras, found.settings, uses, model.prompts) == ((), (), (), [])
+
+
+VPC = """resource "aws_vpc" "main" {
+  cidr_block = "10.0.0.0/16"
+}
+
+resource "aws_subnet" "a" {
+  vpc_id     = aws_vpc.main.id
+  cidr_block = "10.0.1.0/24"
+}
+
+resource "aws_subnet" "b" {
+  vpc_id     = aws_vpc.main.id
+  cidr_block = "10.0.2.0/24"
+}
+"""
+
+
+@pytest.mark.parametrize(
+    "wanted", ["192.168.0.0/16", "172.16.4.0/22", "10.40.0.0/20", "10.0.0.0/12", "10.9.8.0/25", "10.9.8.0/27"]
+)
+def test_a_network_moves_with_its_subnets(wanted: str) -> None:
+    wish = Setting(address="aws_vpc.main", setting="cidr_block", value=f'"{wanted}"', asked=wanted)
+    code = with_settings(VPC, [wish])
+    texts = [hcl.settings(item.text)["cidr_block"] for item in hcl.blocks(code)]
+    whole, *parts = [
+        ip_network(item.text[slice(*place)].strip().strip('"'))
+        for item, place in zip(hcl.blocks(code), texts, strict=True)
+    ]
+    assert str(whole) == wanted and wishes.met(wish, code) and not impossible(code)
+    assert not any(one.overlaps(other) for one, other in combinations(parts, 2))
+
+
+def test_address_ranges_that_cannot_work_are_named() -> None:
+    outside = VPC.replace("10.0.2.0/24", "10.1.2.0/24")
+    twice = VPC.replace("10.0.2.0/24", "10.0.1.128/25")
+    small = VPC.replace("10.0.2.0/24", "10.0.2.0/30")
+    assert impossible(outside) == ["aws_subnet.b is outside the addresses of aws_vpc.main"]
+    assert impossible(twice) == ["aws_subnet.a and aws_subnet.b share addresses"]
+    assert impossible(small) == ["aws_subnet.b is smaller than AWS allows"]
+
+
+def test_a_name_replaces_the_prefix_that_would_clash_with_it() -> None:
+    code = 'resource "aws_s3_bucket" "logs" {\n  bucket_prefix = "logs-"\n  force_destroy = false\n}\n'
+    wish = Setting(address="aws_s3_bucket.logs", setting="bucket", value='"team-logs"', asked="named team-logs")
+    changed = with_settings(code, [wish])
+    assert "bucket_prefix" not in changed and 'bucket = "team-logs"' in " ".join(changed.split())
+
+
+def test_an_addition_keeps_every_tested_block_and_drops_what_belongs_to_nothing() -> None:
+    wanted = Extra(type="aws_s3_bucket_accelerate_configuration", name="logs", asked="accelerate")
+    stray = 'resource "aws_sns_topic" "other" {\n  name = "other"\n}\n'
+    answer = block("", body="force_destroy = true") + ACCELERATE.replace('"logs"', '"mine"') + stray
+    code = extended(CLOSED, answer, [wanted])
+    assert "force_destroy" not in code and "aws_sns_topic" not in code
+    assert wishes.met(wanted, code) and code.startswith(CLOSED.rstrip())
+
+
+ASKED = "A bucket for app logs with an accelerate configuration"
+FOUND = rest(missing("aws_s3_bucket_accelerate_configuration", "an accelerate configuration", "logs"))
+READ = {**READING, "stack_name": "logs"}
+
+
+async def test_the_tested_base_comes_first_and_the_rest_is_added(bench: Bench) -> None:
+    state, _, model = await bench.run(FOUND, fenced(CLOSED), fenced(ACCELERATE), request=ASKED, reading=READ)
+    assert [item.adds for item in state.rounds] == [(), ("aws_s3_bucket_accelerate_configuration.logs",)]
+    assert (state.outcome, state.current, state.proof.left_out) == ("closed", 1, ())
+    assert "aws_s3_bucket_accelerate_configuration.logs" in model.prompts[-1].user
+    assert state.rounds[0].code.strip() in state.standing.code
+
+
+async def test_an_addition_that_never_works_is_left_out_with_its_reason(bench: Bench) -> None:
+    broken = fenced(ACCELERATE.replace("bucket =", "BROKEN ="))
+    state, _, _ = await bench.run(FOUND, fenced(CLOSED), *[broken] * 4, request=ASKED, reading=READ)
+    assert (state.outcome, state.current) == ("closed", 0)
+    assert "accelerate" not in state.standing.code
+    [left] = state.proof.left_out
+    assert left.what == "aws_s3_bucket_accelerate_configuration.logs" and "Unsupported argument" in left.why
+
+
+async def test_an_addition_that_opens_a_line_is_not_taken(bench: Bench) -> None:
+    opens = fenced(ACCELERATE + block("_policy", body="PUBLIC"))
+    state, _, _ = await bench.run(FOUND, fenced(CLOSED), *[opens] * 4, request=ASKED, reading=READ)
+    assert "PUBLIC" not in state.standing.code
+    assert all(dot.state == "holds" for dot in state.standing.judged.dots)

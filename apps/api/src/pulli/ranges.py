@@ -21,17 +21,30 @@ def _own(block: hcl.Block) -> IPv4Network | None:
     return network(block.text[place[0] : place[1]]) if place else None
 
 
-def moved(code: str, before: IPv4Network, after: IPv4Network) -> str:
-    deeper = after.prefixlen - before.prefixlen
+def _shifted(inside: IPv4Network, before: IPv4Network, after: IPv4Network) -> IPv4Network:
+    offset = int(inside.network_address) - int(before.network_address)
+    return IPv4Network((int(after.network_address) + offset, inside.prefixlen))
 
-    def one(found: re.Match[str]) -> str:
-        inside = network(found[0])
-        if inside is None or not inside.subnet_of(before):
-            return found[0]
-        prefix = min(max(inside.prefixlen + deeper, after.prefixlen), 32)
-        offset = int(inside.network_address) - int(before.network_address)
-        offset = offset >> deeper if deeper > 0 else offset
-        return str(IPv4Network((int(after.network_address) + offset, prefix), strict=False))
+
+def _laid_out(parts: list[IPv4Network], before: IPv4Network, after: IPv4Network) -> dict[IPv4Network, IPv4Network]:
+    if all(part.prefixlen > after.prefixlen for part in parts):
+        shifted = {part: _shifted(part, before, after) for part in parts}
+        if all(new.subnet_of(after) for new in shifted.values()):
+            return shifted
+    whole = [part for part in parts if not any(part != other and part.subnet_of(other) for other in parts)]
+    prefix = min(after.prefixlen + (len(whole) - 1).bit_length(), 32)
+    places = dict(zip(whole, after.subnets(new_prefix=prefix), strict=False))
+    return {part: new for part in parts for home, new in places.items() if part.subnet_of(home)}
+
+
+def moved(code: str, before: IPv4Network, after: IPv4Network) -> str:
+    found = {inside for literal in LITERAL.findall(code) if (inside := network(literal))}
+    parts = sorted(item for item in found if item != before and item.subnet_of(before))
+    places = {before: after} | (_laid_out(parts, before, after) if parts else {})
+
+    def one(literal: re.Match[str]) -> str:
+        inside = network(literal[0])
+        return str(places[inside]) if inside in places else literal[0]
 
     return LITERAL.sub(one, code)
 

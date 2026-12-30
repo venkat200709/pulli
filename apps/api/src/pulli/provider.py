@@ -63,7 +63,9 @@ SHORTEST_NEAR = 6
 def _stem(word: str) -> str:
     for ending, instead in ENDINGS:
         if word.endswith(ending) and len(word) - len(ending) >= 3 and not word.endswith("ss"):
-            return (word.removesuffix(ending) + instead).removesuffix("e")
+            left = word.removesuffix(ending) + instead
+            doubled = ending in ("ing", "ed") and left[-1] == left[-2] and left[-1] not in "aeiouls"
+            return left[:-1] if doubled else _stem(left)
     return word.removesuffix("e") if len(word) > 4 else word
 
 
@@ -90,6 +92,20 @@ def _words(name: str) -> list[str]:
 def distinctive(name: str) -> list[str]:
     weak = {_stem(word) for word in WEAK}
     return [word for word in _words(name) if word not in weak] or _words(name)
+
+
+def unsaid(name: str, text: str) -> set[str]:
+    said = said_in(text)
+    return {word for word in distinctive(name) if not _heard(word, said)}
+
+
+OFTEN_LEFT_OUT = {
+    _stem(word)
+    for word in (
+        *("application", "cluster", "delivery", "distribution", "function", "group", "repository", "request", "s3"),
+        *("stream", "table", "topic"),
+    )
+}
 
 
 class _Ranking:

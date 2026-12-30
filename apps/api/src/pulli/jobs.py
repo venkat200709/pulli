@@ -33,7 +33,7 @@ from pulli.intent import (
     StaysPrivate,
     StoresFiles,
 )
-from pulli.plan import Plan, attached, first, linked, managed, values_of
+from pulli.plan import Plan, attached, first, kind_of, linked, managed, values_of
 from pulli.shapes import Frozen
 
 DEFAULT_KEY = "apply_server_side_encryption_by_default.kms_master_key_id"
@@ -111,7 +111,7 @@ def _opens_to(plan: Plan, key: str, accounts: tuple[str, ...]) -> bool:
 
 def keys_of(plan: Plan, address: str) -> set[str]:
     keys = {item["address"] for item in managed(plan) if item["type"] in {"aws_kms_key", "aws_kms_alias"}}
-    if path := KEY_PATHS.get(address.split(".")[0]):
+    if path := KEY_PATHS.get(kind_of(address)):
         used = linked(plan, address, path)
     else:
         beside = attached(plan, ENCRYPTION, address)
@@ -121,7 +121,7 @@ def keys_of(plan: Plan, address: str) -> set[str]:
 
 
 def _key_values(plan: Plan, address: str) -> list[Any]:
-    if path := KEY_PATHS.get(address.split(".")[0]):
+    if path := KEY_PATHS.get(kind_of(address)):
         return [values_of(plan, address).get(path)]
     beside = [item["values"] for item in attached(plan, ENCRYPTION, address)]
     inside = [first(values_of(plan, address).get("server_side_encryption_configuration"))]

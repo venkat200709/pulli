@@ -69,6 +69,14 @@ async def test_failures_keep_their_meaning(tmp_path: Path, error: Exception) -> 
             await RemoteSandbox(socket, 5).tools()
 
 
+async def test_a_fault_in_the_runner_ends_the_wait(tmp_path: Path) -> None:
+    failing = Failing()
+    failing.error = KeyError("plan")
+    async with served(failing, tmp_path / "r.sock") as socket, asyncio.timeout(4):
+        with pytest.raises(SandboxUnavailable, match="fault of its own"):
+            await ask(RemoteSandbox(socket, 5), [])
+
+
 async def test_a_missing_runner_is_told_plainly(tmp_path: Path) -> None:
     with pytest.raises(SandboxUnavailable, match="not answering"):
         await ask(RemoteSandbox(str(tmp_path / "none.sock"), 5), [])

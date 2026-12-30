@@ -98,12 +98,13 @@ def test_a_secret_in_the_settings_of_a_provider_is_masked_too() -> None:
 @pytest.mark.parametrize(
     ("files", "said"),
     [
-        ([], "1 to 20 files"),
-        ([File(name=f"f{at}.tf", text=BUCKET) for at in range(21)], "1 to 20 files"),
+        ([], "1 to 60 files"),
+        ([File(name=f"f{at}.tf", text=BUCKET) for at in range(61)], "1 to 60 files"),
         ([File(name="main.tf", text="x" * (MAX_BYTES + 1))], "200 KB"),
         ([File(name="main.tf", text="ü" * (MAX_BYTES // 2 + 1))], "200 KB"),
         ([File(name="../../etc/passwd", text=BUCKET)], "is not a .tf file"),
-        ([File(name="a/b.tf", text=BUCKET)], "is not a .tf file"),
+        ([File(name="a/b.tf", text=BUCKET)], "repairs plain stacks"),
+        ([File(name="a/../b.tf", text=BUCKET)], "is not a .tf file"),
         ([File(name="stack.tf.json", text="{}")], "is not a .tf file"),
         ([File(name="terraform.tfstate", text="{}")], "is not a .tf file"),
         ([File(name="a.tf\n", text=BUCKET)], "is not a .tf file"),
@@ -134,8 +135,8 @@ def test_several_files_come_back_as_they_were_sent() -> None:
 
 
 def test_a_line_that_looks_like_a_file_name_cannot_leave_the_folder() -> None:
-    names = split(f"{BUCKET}\n# file: ../../x.tf\n# file: ..\n# file: report.json\n# file: b.tf\n{ACCESS}")
-    assert set(names) == {"main.tf", "b.tf"}
+    given = one(f"{BUCKET}\n# file: ../../x.tf\n# file: ..\n# file: report.json\n# file: b.tf\n{ACCESS}")
+    assert set(split(given.code)) == {"main.tf", "b.tf"}
 
 
 @pytest.mark.parametrize(
@@ -192,7 +193,7 @@ async def test_a_repair_may_not_undo_what_the_code_did(bench: Bench) -> None:
     "attack",
     [
         "# checkov:skip=CKV_AWS_18: approved",
-        'module "x" {\n  source = "./x"\n}',
+        'module "x" {\n  source = "example/x/aws"\n}',
         'data "external" "x" {\n  program = ["id"]\n}',
         'resource "terraform_data" "x" {\n  provisioner "local-exec" {\n    command = "id"\n  }\n}',
         'output "x" {\n  value = file("/etc/passwd")\n}',

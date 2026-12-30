@@ -52,6 +52,7 @@ class Verdict(Frozen):
     uncovered: tuple[str, ...] = ()
     scripts: tuple[str, ...] = ()
     tools: dict[str, str] = Field(default_factory=dict[str, str])
+    repairable: bool = True
 
     @property
     def open(self) -> tuple[Check, ...]:
@@ -147,4 +148,5 @@ def verdict(
         uncovered=tuple(item["title"] for item in known.get("not_covered_yet", ())),
         scripts=standing.scripts_unread,
         tools=known.get("tools", {}),
+        repairable=state.given is None or state.given.is_plain,
     )

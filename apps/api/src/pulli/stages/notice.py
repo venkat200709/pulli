@@ -11,7 +11,7 @@ from pulli.intent import Extra, IntentSpec, Required, Setting
 from pulli.library import Library
 from pulli.models.base import Model, ModelUnavailable
 from pulli.prompting import ask, prompt, quoted
-from pulli.provider import Provider, distinctive, said_in
+from pulli.provider import OFTEN_LEFT_OUT, Provider, distinctive, said_in, unsaid
 from pulli.screen import refused_kind
 
 STRONG, MOST_KINDS, MOST_SETTINGS = 0.8, 12, 24
@@ -23,6 +23,12 @@ AMOUNTS = r"\b(\d{1,6})\s?(?:gb|gib|tb|mb|iops|minutes?|hours?|days?|seconds?|vc
 FOUR = r"(?<![\d.])\d{1,3}(?:\.\d{1,3}){3}(?:/\d{1,2})?(?![\d.])"
 NEVER = {"aws_connect_instance", "aws_default_subnet", "aws_default_vpc", "aws_internet_gateway_attachment"}
 ELSEWHERE = {"provider", "password", "user_data", "user_data_base64", "password_wo", "secret_string"}
+ACTED_ON = r"\b(?:may|can|could|able to|allowed to|reads?|writes?)\b"
+ENGINES = r"\b(?:mysql|mariadb|postgres\w*|sql|rds|database)\b"
+OF_A_BUCKET, OFTEN_MISTAKEN = "aws_s3_bucket_", {"aws_s3_bucket_logging"}
+ONLY_THERE = {"replica_mode", "replicate_source_db", "replicate_source_db_cluster"}
+CODE = r"jsonencode|\$\{|^\s*\{\s*\"|\b(?:aws|data|var|local|module)[_.]\w+\.\w+"
+A_NUMBER = r"\b(?:one|two|three|four|five|six|seven|eight|nine|ten|twelve|a|an|half)\b"
 ENOUGH_WORDS = 0.7
 _CALLED = {
     "aws_cloudtrail": "cloudtrail",
@@ -46,8 +52,8 @@ class Value(BaseModel):
 
 
 class Rest(BaseModel):
-    resources: list[Missing]
-    settings: list[Value]
+    resources: list[Missing] = []
+    settings: list[Value] = []
 
 
 class Beyond(NamedTuple):
@@ -86,13 +92,23 @@ class Noticing:
         self.likely = tuple(likely)
         self.kinds = {address.split(".")[0] for address in plan}
         strong = {name for name in provider.named_in(request, STRONG) if self._may(name)}
-        self.missing = strong - self.kinds
+        strong |= {name for name in provider.kinds if name.startswith(OF_A_BUCKET) and self._named(name)}
+        self.missing = {name for name in strong - self.kinds if not self.has_longer(name, request)}
         self.types = self._types()
         self.homes = self._homes(strong)
         self.settings = self._settings()
 
     def _may(self, kind: str) -> bool:
         return kind not in NEVER and refused_kind(kind) is None
+
+    def _named(self, kind: str) -> bool:
+        return kind not in OFTEN_MISTAKEN and not unsaid(kind, self.request) - OFTEN_LEFT_OUT
+
+    def has_longer(self, kind: str, words: str) -> bool:
+        said = said_in(re.sub(ENGINES, "db", words, flags=re.IGNORECASE))
+        mine = set(distinctive(kind))
+        longer = [set(distinctive(name)) for name in self.kinds if not name.startswith("aws_default_")]
+        return any(mine < other and (other - mine) & said for other in longer)
 
     def _types(self) -> list[str]:
         found = [name for name in self.provider.named_in(self.request) if name not in self.kinds and self._may(name)]
@@ -150,17 +166,21 @@ class Noticing:
             [
                 f"<request>\n{quoted(self.request)}\n</request>",
                 f"The plan has:\n{have}",
-                "Types to choose from:\n" + "\n".join(f"- {name}" for name in self.types),
+                *(["Types to choose from:\n" + "\n".join(f"- {name}" for name in self.types)] if self.types else []),
                 *([f"Settings to choose from:\n{settings}"] if settings else []),
             ]
         )
 
     def form(self) -> dict[str, Any]:
         shape = Rest.model_json_schema()
-        shape["$defs"]["Missing"]["properties"]["type"]["enum"] = self.types
-        shape["$defs"]["Value"]["properties"]["setting"]["enum"] = list(self.settings)
-        if not self.settings:
-            shape["properties"]["settings"]["maxItems"] = 0
+        choices = (("resources", "Missing", "type", self.types), ("settings", "Value", "setting", list(self.settings)))
+        for part, name, field, known in choices:
+            if known:
+                shape["$defs"][name]["properties"][field]["enum"] = known
+                del shape["properties"][part]["default"]
+            else:
+                del shape["properties"][part], shape["$defs"][name]
+        shape["required"] = list(shape["properties"])
         return shape
 
 
@@ -216,10 +236,34 @@ def _about(words: str, setting: str, value: str) -> bool:
     return bool(set(distinctive(setting)) & said_in(words))
 
 
+def _squeezed(text: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "", text.lower())
+
+
+def _meant(seen: Noticing, kind: str, words: str) -> bool:
+    if kind in seen.likely:
+        return True
+    if unsaid(kind, seen.request) - OFTEN_LEFT_OUT or re.search(ACTED_ON, words, re.IGNORECASE):
+        return False
+    return unsaid(kind, words) != set(distinctive(kind)) and not seen.has_longer(kind, words)
+
+
+def _worth_setting(seen: Noticing, setting: str, kind: str, value: str) -> bool:
+    if setting in ONLY_THERE or re.search(CODE, value):
+        return False
+    if kind == "number":
+        return _has(seen.request, value.split(" ")[0]) or re.search(A_NUMBER, seen.request, re.IGNORECASE) is not None
+    if kind != "string" or _squeezed(value) in _squeezed(seen.request):
+        return True
+    return setting not in NAMES and setting.endswith(("_identifier", "_id", "_arn"))
+
+
 def _extras(seen: Noticing, found: Iterable[Missing]) -> tuple[Extra, ...]:
     extras: dict[str, Extra] = {}
     for item in found:
         if item.type not in seen.types or not _asked(seen.request, item.words):
+            continue
+        if not _meant(seen, item.type, item.words):
             continue
         name = _free(_slug(item.name) or "main", item.type, [*seen.plan, *extras])
         if not any(other.type == item.type and other.asked == item.words[:200] for other in extras.values()):
@@ -235,7 +279,7 @@ def _settings(seen: Noticing, found: Iterable[Value]) -> tuple[Setting, ...]:
         if kind is None or not _asked(seen.request, item.words):
             continue
         address, name = item.setting.rsplit(".", 1)
-        if not _about(item.words, name, item.value):
+        if not _about(item.words, name, item.value) or not _worth_setting(seen, name, kind, item.value):
             continue
         value = None if kind == "block" else written(kind, item.value)
         if (value is None) == (kind == "block") and value != seen.now(item.setting):
@@ -248,7 +292,7 @@ async def notice(
 ) -> tuple[Beyond, tuple[ModelUse, ...]]:
     parts = intent.resources if intent else ()
     seen = Noticing(library.provider, request, planned(library, intent), parts, likely)
-    if not seen.types or not seen.worth_asking:
+    if not (seen.types or seen.settings) or not seen.worth_asking:
         return Beyond(), ()
     finished, use = await ask(model, prompt("notice", seen.question(), seen.form()))
     try:

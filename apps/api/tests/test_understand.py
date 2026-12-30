@@ -80,9 +80,16 @@ def test_the_region_comes_from_the_words(request_text: str, region: str | None) 
 
 
 def test_what_pulli_does_not_build_gets_a_plain_message() -> None:
-    found = read("A bucket, a Lambda function and an SQS queue", others=[thing("something_else", "lambda queue")])
+    request = "A Lambda function and an SQS queue"
+    found = read(request, buckets=[], others=[thing("something_else", "lambda queue")])
     assert isinstance(found, IntentOutside)
-    assert found.outside.message.startswith("This also needs a function and a queue.")
+    assert found.outside.message.startswith("This asks for a function and a queue, and it does not say enough")
+
+
+def test_what_pulli_cannot_write_beside_a_bucket_is_named_and_does_not_stop_the_bucket() -> None:
+    found = spec("A bucket, a Lambda function and an SQS queue", others=[thing("something_else", "lambda queue")])
+    assert [item.address for item in found.resources] == ["aws_s3_bucket.logs"]
+    assert found.left_out == ("a function", "a queue")
 
 
 @pytest.mark.parametrize(

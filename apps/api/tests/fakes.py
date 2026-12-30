@@ -62,10 +62,10 @@ class FakeSandbox:
         code = given["files"]["main.tf"]
         await on_step(mode, 0.1)
         if mode == "validate":
-            return self._validate(code)
+            return self._validate(code, given["files"])
         return {"ok": True, "findings": self._findings(code), "tools": self.found}
 
-    def _validate(self, code: str) -> dict[str, Any]:
+    def _validate(self, code: str, files: dict[str, str]) -> dict[str, Any]:
         if self.broken(code):
             problem = {
                 "summary": "Unsupported argument",
@@ -83,7 +83,7 @@ class FakeSandbox:
             status = "Suspended" if "SUSPENDED" in block.text else "Enabled"
             values = {"versioning_configuration": [{"status": status}]} if kind.endswith("_versioning") else {}
             items.append(bucket(name) if kind == "aws_s3_bucket" else resource(block.address, bucket=name, **values))
-        return {"ok": True, "files": {"main.tf": code}, "plan": plan(*items)}
+        return {"ok": True, "files": files, "plan": plan(*items)}
 
     def _findings(self, code: str) -> dict[str, Any]:
         on_plan, opa = [], []

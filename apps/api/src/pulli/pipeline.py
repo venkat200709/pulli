@@ -17,8 +17,9 @@ from pulli.jobs import missing_from_source
 from pulli.journal import Journal
 from pulli.library import Library
 from pulli.models.base import Model, ModelUnavailable, PromptTooLong
+from pulli.modules import in_one_place
 from pulli.observed import observe
-from pulli.plan import Plan
+from pulli.plan import Plan, kind_of
 from pulli.ranges import impossible
 from pulli.recipe import Recipe
 from pulli.repair_rule import Problem, reasons_not_to_add, reasons_to_reject
@@ -103,7 +104,7 @@ class Pipeline:
         library, benchmark = self.tools.library, self.state.benchmark
         plan = await self._plan(self.state.last.plan) if intent.read_from_plan else None
         dots = fixed(library, benchmark, intent) if plan is None else newcomers(library, benchmark, plan, ())
-        kinds = {dot.resource.split(".")[0] for dot in dots}
+        kinds = {kind_of(dot.resource) for dot in dots}
         about = self.state.request if plan is None else f"{self.state.request} {' '.join(sorted(kinds))}"
         async with self._stage("retrieve"):
             records = tuple(
@@ -146,7 +147,7 @@ class Pipeline:
             self._pending = ""
             code, use, problems = await write(self.tools.model, self.tools.library, self.state, self._show)
             await self._flush()
-            await self._add(ev.CodeWritten(round=number, code=code, use=use))
+            await self._add(ev.CodeWritten(round=number, code=in_one_place(code), use=use))
             if problems:
                 await self._add(ev.CodeScreened(round=number, problems=problems))
 

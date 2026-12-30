@@ -145,8 +145,25 @@ def filled(planned, known, gap, written):
     return planned
 
 
+def configured(module, prefix=""):
+    for item in module.get("resources", []):
+        yield {**item, "address": prefix + item["address"]}
+    for name, call in module.get("module_calls", {}).items():
+        yield from configured(call["module"], f"{prefix}module.{name}.")
+
+
+def flat(plan):
+    values, code = plan["planned_values"]["root_module"], plan["configuration"]["root_module"]
+    if "child_modules" in values or "module_calls" in code:
+        values["resources"] = list(resources(values))
+        code["resources"] = list(configured(code))
+        values.pop("child_modules", None)
+        code.pop("module_calls", None)
+    return plan
+
+
 def fill(plan, known, given):
-    blocks = plan["configuration"]["root_module"].get("resources", [])
+    blocks = configured(plan["configuration"]["root_module"])
     written = {item["address"]: item.get("expressions", {}) for item in blocks}
     complete = {}
     for item in plan["resource_changes"]:

@@ -8,6 +8,7 @@ from pulli import wishes
 from pulli.events import CodeWritten, Event, IntentAsked, IntentRead, LeftOut, Outcome, StageFinished
 from pulli.intake import split
 from pulli.library import Library, Unchecked
+from pulli.plan import kind_of
 from pulli.seal import Kolam, seal
 from pulli.stages.validate import settings_file
 from pulli.state import RunState
@@ -72,7 +73,7 @@ def report(library: Library, state: RunState, events: list[Event], tools: dict[s
     assert state.intent is not None
     standing = state.standing
     results = {item.dot: item for item in standing.judged.dots} if standing.judged else {}
-    kinds = {item.type for item in state.intent.resources} | {dot.resource.split(".")[0] for dot in state.dots or ()}
+    kinds = {item.type for item in state.intent.resources} | {kind_of(dot.resource) for dot in state.dots or ()}
     return {
         "run": state.id,
         "request": state.request,
@@ -138,7 +139,7 @@ def bundle(
 ) -> bytes:
     judged = state.standing.judged
     opened = set(judged.open_dots) if judged else {dot.id for dot in state.dots or ()}
-    files: dict[str, bytes] = {name: text.encode() for name, text in files_of(state).items()}
+    files: dict[str, bytes] = {name.replace("../", "parent/"): text.encode() for name, text in files_of(state).items()}
     files["report.json"] = json.dumps(told, indent=2).encode()
     if state.dots:
         states = ["open" if dot.id in opened else "holds" for dot in state.dots]

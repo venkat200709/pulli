@@ -2,7 +2,7 @@
 
 `PULLI_SPEC.md` in this repository is the current spec. The project instructions hold an older copy. Where they differ, follow this repository.
 
-Phases 0 to 5 are done, and phase 6 is built. Only its last proof is missing: a real pull request that is blocked, repaired and merged in a public test repository. Phase 0 results are in `docs/decisions/0002-phase-0-results.md`. Phase 1 is one thin slice for S3: request, code, checks, repair and proof, in the Studio. Phase 2 sorts every CIS control, checks 32 of them, builds ten kinds of resources, and catches the hostile cases in `docs/decisions/0010-hostile-input.md`. Phase 3 is the full Studio in `docs/decisions/0011-full-studio.md`: replay, changes, map, runs, controls, sharing, and Terraform that somebody already has. Phase 4 is the benchmark in `docs/decisions/0012-benchmark.md`: 70 requests, four ways to use one model, one judge, and a page that shows every run. Phase 5 is Live in `docs/decisions/0013-live.md`: saved stacks that are checked again when a tool changes, news matched to them, and a watch on an emulator. The weaknesses of all phases are in `docs/REVIEW.md`. Phase 6 is the gate in `docs/decisions/0014-gate.md`: a check on pull requests, the command line, an MCP server, and exports.
+Phases 0 to 6 are done. Phase 6 ended with [a real pull request](https://github.com/venkat200709/pulli-gate/pull/1) in the public repository `pulli-gate`: GitHub refused to merge it, `pulli fix` repaired it, and it was merged. Phase 0 results are in `docs/decisions/0002-phase-0-results.md`. Phase 1 is one thin slice for S3: request, code, checks, repair and proof, in the Studio. Phase 2 sorts every CIS control, checks 32 of them, builds ten kinds of resources, and catches the hostile cases in `docs/decisions/0010-hostile-input.md`. Phase 3 is the full Studio in `docs/decisions/0011-full-studio.md`: replay, changes, map, runs, controls, sharing, and Terraform that somebody already has. Phase 4 is the benchmark in `docs/decisions/0012-benchmark.md`: 70 requests, four ways to use one model, one judge, and a page that shows every run. Phase 5 is Live in `docs/decisions/0013-live.md`: saved stacks that are checked again when a tool changes, news matched to them, and a watch on an emulator. The weaknesses of all phases are in `docs/REVIEW.md`. Phase 6 is the gate in `docs/decisions/0014-gate.md`: a check on pull requests, the command line, an MCP server, and exports.
 
 ## Phase commits
 
@@ -16,7 +16,7 @@ Tags cannot be pushed from the workspace, because GitHub access here refuses the
 | 3 | `4c5f96dfa286bed073116a885e1511602369977e` |
 | 4 | `9b0090b5ed65ddf871b69a270319547a2d320d10`, the results of a hosted model follow |
 | 5 | `6a3ba8de5d20bd8a09aab1ed578d6328959f8cd8` |
-| 6 | `57f264115cf1870f0c18a7a8fe8fa7a38081fb61`, the proof in a public repository follows |
+| 6 | `ce187f5f3d347cd51f198a608daf621ff39ebd03` |
 
 ## What the workspace can run
 
@@ -83,13 +83,13 @@ Slow 4G and a processor slowed four times, on a phone-sized page, 29 December 20
 ## Next
 
 1. The benchmark goes on with `gpt-oss-120b`, a hosted model, on the 20 held-out prompts. Its answers are written in `pulli-benchmark`, about 100 a day on the free plan. It runs from commit `9b0090b5ed65ddf871b69a270319547a2d320d10`, so Pulli itself may change.
-2. The test repository for the gate, `pulli-gate`. It needs Venkatesan's yes, because it is public. `scripts/gate-repository.sh <folder>` packs its content.
-3. Phase 7, production readiness.
+2. Phase 7, production readiness.
 
-`pulli-benchmark` is public, approved by Venkatesan on 29 December 2026. The approval does not cover `pulli` itself or `pulli-gate`.
+`pulli-benchmark` is public, approved by Venkatesan on 29 December 2026. `pulli-gate` is public, approved on 30 December 2026 for the checking part of Pulli and a sample stack. Neither approval covers `pulli` itself. `scripts/gate-repository.sh <folder>` packs `pulli-gate`, and every change there goes through a pull request, because its `main` is protected.
 
 ## Open items
 
 - The daily version job can open pull requests only when the repository allows it: Settings, Actions, General, "Allow GitHub Actions to create and approve pull requests". Until then it pushes the branch, runs the checks, and fails with a link to open the pull request by hand.
 - LocalStack's current version has not been tried, because it needs a token.
+- The history of `pulli` holds a personal email address in the merge commits up to `e942ee6`. GitHub wrote it there. It has used a private address since 30 December 2026. Before `pulli` becomes public, Venkatesan has to choose between leaving it and publishing a copy without the old history.
 - When the project is finished and accepted, remind Venkatesan to make the repository public, after the checks in section 15 of `PULLI_SPEC.md`.

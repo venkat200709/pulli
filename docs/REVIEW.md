@@ -4,7 +4,7 @@ Weaknesses found by using Pulli as its three users: an engineer, a review panel 
 
 ## Phase 6, 30 December 2026
 
-Pulli checked and repaired stacks that people wrote for IaC-Eval, its action ran on GitHub, and the comment, the PDF and the pages were read as an engineer.
+Pulli checked and repaired stacks that people wrote for IaC-Eval, its action blocked and passed a real pull request on GitHub, and the comment, the PDF and the pages were read as an engineer.
 
 ### Found and fixed
 
@@ -26,6 +26,7 @@ Pulli checked and repaired stacks that people wrote for IaC-Eval, its action ran
 | 14 | A firewall rule that stands beside its group could not be repaired. The model wrote new rules into the group instead, one of them open to everyone, and that was accepted as a repair | The first real pull request in `pulli-gate` | The repair works on the rule at fault, with a tested example, and may no longer touch the group. The same pull request closed in one round, with one changed line in the rule |
 | 15 | A repair put the example address 203.0.113.0/24 into somebody's rule and said nothing about it | Reading that repair | The answer says that nobody has this address, and what to put there |
 | 16 | The public copy of the gate would have held the code and the prompts that write Terraform | Reading the copy before it left the workspace | They load only when something is written, and the script leaves them out |
+| 17 | With Docker off, the answer showed Docker's own error and ended in "running?. Check" | Checking the sample stack after a restart | It says that Docker is not answering. A missing sandbox image has a sentence of its own |
 
 ### Still open
 

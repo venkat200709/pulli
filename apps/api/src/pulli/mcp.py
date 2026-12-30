@@ -1,9 +1,10 @@
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from pathlib import Path
 from typing import Any
 
 from mcp.server import MCPServer
 from mcp.server.mcpserver import Context
+from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
 
 from pulli import actions
@@ -72,16 +73,16 @@ def server(home: Path | None = None, desk: Desk | None = None) -> MCPServer:
     at = desk or Desk(home or Path.cwd())
     offered = MCPServer("pulli", title="Pulli", instructions=ABOUT)
 
-    async def said(work: Any) -> dict[str, Any]:
+    async def said(work: Callable[[], Awaitable[Result]]) -> dict[str, Any]:
         try:
-            return _answer(await work)
+            return _answer(await work())
         except (Stopped, NotReadable) as error:
-            raise ValueError(f"{error.message}. {error.next_step}") from error
+            raise ToolError(f"{error.message}. {error.next_step}") from error
 
     @offered.tool(title="Check Terraform", annotations=READS)
     async def check(folder: str, context: Context[Any, Any], benchmark: str | None = None) -> dict[str, Any]:
         """Check the .tf files of one folder against the CIS benchmark, and say which checks are open and why."""
-        return await said(actions.check(at.checking(), at.files(folder), benchmark, _listener(context)))
+        return await said(lambda: actions.check(at.checking(), at.files(folder), benchmark, _listener(context)))
 
     @offered.tool(title="Repair Terraform", annotations=READS)
     async def fix(folder: str, context: Context[Any, Any], benchmark: str | None = None) -> dict[str, Any]:
@@ -89,7 +90,7 @@ def server(home: Path | None = None, desk: Desk | None = None) -> MCPServer:
 
         It writes nothing, so write the files yourself. It can take minutes.
         """
-        return await said(actions.fix(at.writing(), at.files(folder), benchmark, _listener(context)))
+        return await said(lambda: actions.fix(at.writing(), at.files(folder), benchmark, _listener(context)))
 
     @offered.tool(title="Write Terraform", annotations=READS)
     async def gen(
@@ -100,6 +101,6 @@ def server(home: Path | None = None, desk: Desk | None = None) -> MCPServer:
         It writes nothing, so write the files yourself. It can take minutes. When it returns a question, ask the user
         and call it again with the id of the choice as answer.
         """
-        return await said(actions.gen(at.writing(), request, benchmark, answer, _listener(context)))
+        return await said(lambda: actions.gen(at.writing(), request, benchmark, answer, _listener(context)))
 
     return offered

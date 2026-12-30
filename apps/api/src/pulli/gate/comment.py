@@ -56,7 +56,9 @@ def headline(result: GateResult) -> str:
     if unread and not open_:
         return f"Not ready to merge. Pulli cannot check {'this' if len(result.stacks) == 1 else 'all of this'}"
     if open_:
-        return f"Not ready to merge. {open_} of {_checks(total)} {'is' if open_ == 1 else 'are'} open"
+        said = f"Not ready to merge. {open_} of {_checks(total)} {'is' if open_ == 1 else 'are'} open"
+        stacks = "1 stack" if unread == 1 else f"{unread} stacks"
+        return f"{said}, and Pulli cannot check {stacks}" if unread else said
     if accepted:
         return f"Ready to merge. {total - accepted} of {_checks(total)} hold, and the risk of {accepted} is accepted"
     if not total:
@@ -108,6 +110,9 @@ def _stack(library: Library, benchmark: str, stack: Stack, links: Links | None) 
     for fault in found.faults[:5]:
         lines += ["", f"**Pulli cannot check this.** {_where(folder, fault.place, links, code(fault.summary, 300))}"]
         lines += [f"<br>{code(fault.detail, 500)}"] if fault.detail else []
+    if found.faults:
+        ignored = f"ignore: [{json.dumps(plain(folder), ensure_ascii=False)}]"
+        lines += ["", f"Pulli checks plain stacks for AWS. {code(ignored)} in {code(FILE)} leaves this folder out."]
     lines += _table("Open", [_row(library, benchmark, folder, check, links) for check in found.open])
     lines += _table("Accepted risk", [_row(library, benchmark, folder, check, links) for check in found.accepted])
     held = [check for check in found.checks if check.state == "holds"]

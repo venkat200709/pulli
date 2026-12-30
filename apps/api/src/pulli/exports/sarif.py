@@ -1,6 +1,6 @@
 import hashlib
 import json
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from typing import Any
 from urllib.parse import quote
 
@@ -16,21 +16,19 @@ def _print(*parts: str) -> dict[str, str]:
     return {"primaryLocationLineHash": f"{hashlib.sha256(chr(10).join(parts).encode()).hexdigest()[:16]}:1"}
 
 
-def _location(folder: str, place: Place | None) -> list[dict[str, Any]]:
-    if place is None:
-        return []
+def _location(folder: str, place: Place) -> list[dict[str, Any]]:
     uri = f"{folder}/{place.file}" if folder else place.file
     region = {"startLine": place.line}
     return [{"physicalLocation": {"artifactLocation": {"uri": quote(uri)}, "region": region}}]
 
 
-def _check(check: Check, folder: str) -> dict[str, Any]:
+def _check(check: Check, folder: str, first: Place) -> dict[str, Any]:
     said = " ".join(f"{text.rstrip('.')}." for text in check.found)
     result: dict[str, Any] = {
         "ruleId": check.control,
         "level": "error" if check.state == "open" else "note",
         "message": {"text": f"{check.resource}: {check.when_open} {said}".strip()},
-        "locations": _location(folder, check.place),
+        "locations": _location(folder, check.place or first),
         "partialFingerprints": _print(folder, check.control, check.resource),
         "properties": {"resource": check.resource, "cis": check.number},
     }
@@ -40,12 +38,12 @@ def _check(check: Check, folder: str) -> dict[str, Any]:
     return result
 
 
-def _fault(fault: Fault, folder: str) -> dict[str, Any]:
+def _fault(fault: Fault, folder: str, first: Place) -> dict[str, Any]:
     return {
         "ruleId": NOT_CHECKED,
         "level": "error",
         "message": {"text": f"{fault.summary}. {fault.detail}".strip()},
-        "locations": _location(folder, fault.place),
+        "locations": _location(folder, fault.place or first),
         "partialFingerprints": _print(folder, NOT_CHECKED, fault.summary),
     }
 
@@ -76,10 +74,11 @@ def _rules(library: Library, benchmark: str) -> list[dict[str, Any]]:
     return [*rules, not_checked]
 
 
-def sarif(library: Library, benchmark: str, verdicts: Sequence[tuple[str, Verdict]]) -> bytes:
+def sarif(library: Library, benchmark: str, verdicts: Sequence[tuple[str, Verdict, Iterable[str]]]) -> bytes:
+    stacks = [(folder, found, Place(file=min(names, default="main.tf"), line=1)) for folder, found, names in verdicts]
     results = [
-        *(_fault(item, folder) for folder, found in verdicts for item in found.faults),
-        *(_check(item, folder) for folder, found in verdicts for item in (*found.open, *found.accepted)),
+        *(_fault(item, folder, first) for folder, found, first in stacks for item in found.faults),
+        *(_check(item, folder, first) for folder, found, first in stacks for item in (*found.open, *found.accepted)),
     ]
     rules = _rules(library, benchmark)
     places = {rule["id"]: at for at, rule in enumerate(rules)}
@@ -87,6 +86,6 @@ def sarif(library: Library, benchmark: str, verdicts: Sequence[tuple[str, Verdic
         "tool": {"driver": {"name": "Pulli", "semanticVersion": "0.1.0", "rules": rules}},
         "columnKind": "utf16CodeUnits",
         "results": [{**result, "ruleIndex": places[result["ruleId"]]} for result in results],
-        "properties": {"benchmark": benchmark, "library": library.version, "runs": [item.run for _, item in verdicts]},
+        "properties": {"benchmark": benchmark, "library": library.version, "runs": [item.run for _, item, _ in stacks]},
     }
     return json.dumps({"$schema": SCHEMA, "version": "2.1.0", "runs": [run]}, indent=2).encode()

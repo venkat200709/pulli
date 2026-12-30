@@ -88,7 +88,7 @@ def take_in(files: Sequence[File], repair: bool) -> Given:
         raise NotReadable("Two files have the same name", "Give each file its own name.")
     code = masked(_joined(files))
     if not any(block.kind in {"resource", "module"} for block in hcl.blocks(code)):
-        raise NotReadable("There is no resource in this code", "Paste the files that create something on AWS.")
+        raise NotReadable("There is no resource in this code", "Give the files that create something on AWS.")
     settings = _settings(code)
     kept = hcl.without(code, settings)
     names = dict.fromkeys([MAIN, *MARKER.findall(kept)] if not MARKER.match(kept) else MARKER.findall(kept))
@@ -119,7 +119,7 @@ def _region(given: Given) -> str | None:
 
 
 def read(given: Given, default_region: str) -> IntentSpec:
-    declared = [block.address for block in hcl.blocks(given.code) if block.kind == "resource"]
+    declared = [block.address for block in hcl.blocks(given.code) if block.kind in {"resource", "module"}]
     region = _region(given)
     return IntentSpec(
         title="submitted-code",

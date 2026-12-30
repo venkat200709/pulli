@@ -47,7 +47,11 @@ def told(verdict: Verdict, advice: bool = False) -> str:
         lines += ["", *_check(check)]
     if advice:
         lines += _listed("Advice that never blocks", verdict.advice)
-    lines += _listed("Not checked by Pulli yet", verdict.uncovered)
+    if verdict.uncovered and not verdict.faults:
+        lines += [
+            "",
+            f"Pulli does not check {len(verdict.uncovered)} controls of the benchmark yet. The report names them.",
+        ]
     return "\n".join(lines) + "\n"
 
 

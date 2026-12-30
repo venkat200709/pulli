@@ -36,7 +36,7 @@ The gate checks the Terraform that a pull request changes. It answers with one c
    permissions: {}
    jobs:
      comment:
-       if: github.event.workflow_run.event == 'pull_request'
+       if: github.event.workflow_run.event != 'workflow_dispatch'
        runs-on: ubuntu-24.04
        permissions:
          actions: read
@@ -57,7 +57,7 @@ Leave out the `paths` filter. A required check that never starts blocks every me
 
 ## What it checks
 
-Every folder with Terraform is a stack. The gate checks each stack in which a file changed, whole, not only the changed lines. At most 20 stacks in one pull request.
+Every folder with Terraform is a stack. A folder that Pulli cannot check, such as one that uses modules, blocks as well, so nothing passes unseen. Name it under `ignore` to leave it out. The gate checks each stack in which a file changed, whole, not only the changed lines. At most 20 stacks in one pull request. After a merge it checks every stack on `main`, so that GitHub can tell a new finding from an old one.
 
 | Result | Meaning |
 |---|---|
@@ -97,7 +97,7 @@ An accepted risk stays visible. The dot gets a slash, the line stays open, and t
 - The comment, one for each pull request, renewed with every push.
 - The run keeps `pulli-gate` for 30 days: `gate.json`, `pulli.sarif`, and the evidence of every stack with its checksums.
 - The seals are files on the branch `pulli-seals`, because a comment can only show a picture that has an address.
-- In a public repository the open checks also appear under Security, beside the code.
+- In a public repository the open checks also appear under Security, and beside the code of a pull request.
 
 ## Why two workflows
 

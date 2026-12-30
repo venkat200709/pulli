@@ -56,4 +56,4 @@ async def test_a_repair_returns_the_files_and_leaves_them_alone(home: Path, libr
 async def test_other_folders_stay_closed(home: Path, library: Library, kolam: Kolam, folder: str) -> None:
     async with offered(home, library, kolam) as client:
         result: Any = await client.call_tool("check", {"folder": folder})
-    assert result.is_error
+    assert result.is_error and any(said in result.content[0].text for said in ("outside", "There is no", "link"))

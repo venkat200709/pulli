@@ -384,7 +384,7 @@ controls:
 
   - slug: cloudtrail-log-bucket-access
     title: Record who reads the trail
-    summary: The bucket that receives the trail keeps access logs, best in a second bucket.
+    summary: The bucket that receives the trail writes its own access logs to a second bucket.
     when_open: Nobody can see who read the records.
     numbers: {cis-aws-7.1.0: "4.4", cis-aws-5.0.0: "3.4"}
     seen_in: {security_hub: [CloudTrail.7], prowler: [cloudtrail_logs_s3_bucket_access_logging_enabled]}

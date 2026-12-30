@@ -6,7 +6,7 @@ Date: 30 December 2026. Status: accepted.
 
 ## Result
 
-All 32 entries carry the right numbers, for v7.1.0 and for v5.0.0. Nine entries had a rule that gave a wrong answer in rare cases, and are corrected. One summary promised too much, and one entry had left out what Pulli does not see. Five numbers need a decision by a person, at the end of this page.
+All 32 entries carry the right numbers, for v7.1.0 and for v5.0.0. Nine entries had a rule that gave a wrong answer in rare cases, and are corrected. One entry had left out what Pulli does not see. Five numbers need a decision by a person, at the end of this page.
 
 ## Sources
 
@@ -52,7 +52,7 @@ T and P are made by two different companies and agree on all 94 numbers of v7.1.
 | `efs-encrypt` | 3.3.1 | 2.3.1 | T P A | Same |
 | `cloudtrail-all-regions` | 4.1 | 3.1 | T P A | Same |
 | `cloudtrail-validate-logs` | 4.2 | 3.2 | T P A | Same |
-| `cloudtrail-log-bucket-access` | 4.4 | 3.4 | T P A | Same. The summary promised a second bucket, which the control prefers and does not demand |
+| `cloudtrail-log-bucket-access` | 4.4 | 3.4 | T P A | Same. The control prefers a second bucket, as our summary says, and also accepts the same one, as the rule does |
 | `cloudtrail-encrypt-with-kms` | 4.5 | 3.5 | T P A | Same |
 | `cloudtrail-object-writes` | 4.8 | 3.8 | T P A | Corrected |
 | `cloudtrail-object-reads` | 4.9 | 3.9 | T P A | Corrected |

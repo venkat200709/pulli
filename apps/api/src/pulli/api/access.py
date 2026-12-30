@@ -1,12 +1,14 @@
 import time
 from collections.abc import AsyncIterator, Awaitable, Callable
+from functools import partial
 from typing import Annotated, Any
 
-from fastapi import Depends, HTTPException, Request
+from fastapi import Depends, HTTPException, Request, Response
 from sqlalchemy import Select, select
 
+from pulli.accounts.people import LONGEST
 from pulli.accounts.roles import HOME, Right, Seat
-from pulli.api.site import Services, Site
+from pulli.api.site import Services, Site, Visit
 from pulli.live.rows import ExceptionRow, StackRow, WatchRow
 from pulli.settings import Settings
 from pulli.store import RunRow
@@ -15,6 +17,7 @@ STILL_SECONDS = 15.0
 WHAT = {"run": "run", "stack": "saved stack", "watch": "watch", "exception": "exception"}
 LACKS: dict[Right, str] = {
     "read": "",
+    "try": "Only an Owner or an Engineer can do this",
     "build": "Only an Owner or an Engineer can do this",
     "review": "Only an Owner or a Reviewer can do this",
     "own": "Only an Owner can do this",
@@ -37,6 +40,13 @@ def cookie(settings: Settings, name: str = "pulli") -> str:
     return f"__Host-{name}" if settings.public_url.startswith("https:") else name
 
 
+def keep_cookie(given: Services, response: Response, name: str, value: str, seconds: int) -> None:
+    secure = given.settings.public_url.startswith("https:")
+    response.set_cookie(
+        cookie(given.settings, name), value, max_age=seconds, path="/", httponly=True, samesite="lax", secure=secure
+    )
+
+
 def visitor(request: Request, proxies: int) -> str:
     passed = [part.strip() for part in request.headers.get("x-forwarded-for", "").split(",") if part.strip()]
     if proxies and len(passed) >= proxies:
@@ -45,7 +55,7 @@ def visitor(request: Request, proxies: int) -> str:
 
 
 async def person_of(request: Request, given: Services) -> tuple[int, str | None] | None:
-    if not given.settings.signs_in:
+    if given.settings.alone:
         return await given.accounts.local(), HOME
     token = request.cookies.get(cookie(given.settings))
     return await given.accounts.session(token) if token else None
@@ -118,6 +128,24 @@ def anyone(request: Request, given: Site) -> None:
     _count(given, visitor(request, given.settings.proxies))
 
 
+class Tries:
+    right: Right = "try"
+
+    def __init__(self, *, strangers: bool = False) -> None:
+        self.strangers = strangers
+
+    async def __call__(self, request: Request, response: Response, given: Site) -> Visit:
+        address = visitor(request, given.settings.proxies)
+        if self.strangers and given.guests.welcome and await person_of(request, given) is None:
+            _count(given, address)
+            greet = partial(keep_cookie, given, response, "pulli", seconds=int(LONGEST.total_seconds()))
+            return Visit(given, None, address, greet)
+        return Visit(given, await Needs(self.right)(request, given), address)
+
+
+Visitor = Annotated[Visit, Depends(Tries(strangers=True))]
+Returning = Annotated[Visit, Depends(Tries())]
+Trier = Annotated[Seat, Depends(Needs("try"))]
 Reader = Annotated[Seat, Depends(Needs("read"))]
 Builder = Annotated[Seat, Depends(Needs("build"))]
 Judge = Annotated[Seat, Depends(Needs("review"))]

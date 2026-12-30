@@ -1016,6 +1016,91 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/recorded": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Recorded */
+        get: operations["list_recorded_api_recorded_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/recorded/{recording}/log": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Recorded Run Log */
+        get: operations["recorded_run_log"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/recorded/{recording}/stream": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Run Stream */
+        get: operations["recorded_run_stream"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/recorded/{recording}/map/{number}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Run Map */
+        get: operations["recorded_run_map"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/recorded/{recording}/{kept}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download */
+        get: operations["recorded_download"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2134,9 +2219,11 @@ export interface components {
             /** Role */
             role: ("owner" | "engineer" | "reviewer" | "viewer") | null;
             /** Rights */
-            rights: ("read" | "build" | "review" | "own")[];
+            rights: ("read" | "try" | "build" | "review" | "own")[];
             /** Workspaces */
             workspaces: components["schemas"]["Workspace"][];
+            /** @description Set for somebody who tries Pulli without an account */
+            trial: components["schemas"]["Trial"] | null;
         };
         /** Member */
         Member: {
@@ -2479,6 +2566,42 @@ export interface components {
             summary: string;
             /** Score */
             score: number;
+        };
+        /** Recording */
+        Recording: {
+            /** Id */
+            id: string;
+            /** Request */
+            request: string;
+            /** Benchmark */
+            benchmark: string;
+            /** Status */
+            status: string;
+            /** Outcome */
+            outcome: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** States */
+            states: ("holds" | "open" | "unproven")[];
+            /** Missing */
+            missing: number;
+            /** Round */
+            round: number;
+            /**
+             * Shows
+             * @description Why this run is worth a look
+             */
+            shows: string;
+            /**
+             * Seconds
+             * @description How long the run really took
+             */
+            seconds: number;
+            /** Model */
+            model: string;
         };
         /** RecordsCalls */
         RecordsCalls: {
@@ -3168,6 +3291,19 @@ export interface components {
             keeps_versions: boolean;
             /** Expires After Days */
             expires_after_days?: number | null;
+        };
+        /** Trial */
+        Trial: {
+            /**
+             * Each
+             * @description Live runs that one visitor may start in a day
+             */
+            each: number;
+            /**
+             * Left
+             * @description How many of them are left today, in UTC
+             */
+            left: number;
         };
         /** Turn */
         Turn: {
@@ -5616,6 +5752,163 @@ export interface operations {
             path: {
                 kept: "evidence.zip" | "report.json" | "report.sarif" | "report.pdf";
                 token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Refusal"];
+                };
+            };
+        };
+    };
+    list_recorded_api_recorded_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Recording"][];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Refusal"];
+                };
+            };
+        };
+    };
+    recorded_run_log: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                recording: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Event"][];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Refusal"];
+                };
+            };
+        };
+    };
+    recorded_run_stream: {
+        parameters: {
+            query?: {
+                after?: number;
+            };
+            header?: {
+                "last-event-id"?: number | null;
+            };
+            path: {
+                recording: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Refusal"];
+                };
+            };
+        };
+    };
+    recorded_run_map: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                number: number;
+                recording: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Atlas"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Refusal"];
+                };
+            };
+        };
+    };
+    recorded_download: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kept: "evidence.zip" | "report.json" | "report.sarif" | "report.pdf";
+                recording: string;
             };
             cookie?: never;
         };

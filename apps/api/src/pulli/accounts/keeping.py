@@ -8,6 +8,7 @@ from sqlalchemy import ColumnElement, delete, func, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from pulli.accounts.audit import note
+from pulli.accounts.guests import KEPT, forget_quotas
 from pulli.accounts.roles import HOME, Seat
 from pulli.accounts.rows import AuditRow, FeedbackRow, MemberRow, PersonRow, SessionRow, WorkspaceRow
 from pulli.live.rows import ExceptionRow, RepositoryRow, SourceRow, StackRow, WatchRow
@@ -99,6 +100,8 @@ class Keeping:
             await session.execute(delete(SessionRow).where(unused))
             nowhere = PersonRow.id.not_in(select(MemberRow.person))
             await session.execute(delete(PersonRow).where(PersonRow.github.is_not(None), nowhere))
+            await forget_quotas(session)
+            await self._forget_guests(session)
             await session.execute(OLD_JOBS, {"days": FAILED_JOBS_KEPT.days})
             limits = await session.execute(
                 select(WorkspaceRow.id, WorkspaceRow.keep_days).where(WorkspaceRow.keep_days.is_not(None))
@@ -107,6 +110,18 @@ class Keeping:
             for workspace, days in limits.all():
                 total += await self._forget_old(session, workspace, days or 0)
             return total
+
+    async def _forget_guests(self, session: AsyncSession) -> None:
+        old = select(PersonRow.id).where(PersonRow.guest, PersonRow.created_at < func.now() - KEPT)
+        theirs = select(MemberRow.workspace).where(MemberRow.person.in_(old))
+        for workspace in list(await session.scalars(theirs)):
+            runs = list(await session.scalars(select(RunRow.id).where(RunRow.workspace == workspace)))
+            if await _busy(session, runs):
+                continue
+            await _erase(session, runs)
+            guest = select(MemberRow.person).where(MemberRow.workspace == workspace)
+            await session.execute(delete(PersonRow).where(PersonRow.guest, PersonRow.id.in_(guest)))
+            await session.execute(delete(WorkspaceRow).where(WorkspaceRow.id == workspace))
 
     async def _forget_old(self, session: AsyncSession, workspace: str, days: int) -> int:
         saved = select(StackRow.run).where(StackRow.removed_at.is_(None))

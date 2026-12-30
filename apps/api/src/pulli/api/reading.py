@@ -7,13 +7,13 @@ from typing import Annotated, Literal, NamedTuple
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Path, Query, Request, Response
 from fastapi.responses import StreamingResponse
-from pydantic import BaseModel, StringConstraints
+from pydantic import BaseModel, Field, StringConstraints
 
 from pulli import events as ev
 from pulli.accounts.audit import note
 from pulli.accounts.roles import Seat
 from pulli.actions import rounds_of
-from pulli.api.access import Builder, Reader, anyone, while_allowed
+from pulli.api.access import OPEN, Builder, Reader, anyone, while_allowed
 from pulli.api.site import RunId, Services, Site, conflict, missing, state_of
 from pulli.atlas import Atlas, atlas
 from pulli.exports.sarif import sarif
@@ -21,6 +21,7 @@ from pulli.intake import File
 from pulli.library import Library
 from pulli.live.events import WatchEvent
 from pulli.names import RUN_ID
+from pulli.recorded import Recorded, Source
 from pulli.stages.prove import files_of
 from pulli.state import RunState, fold
 from pulli.store import Found, RunRow, Standing
@@ -118,10 +119,12 @@ async def stop_sharing(run: RunId, seat: Builder, given: Site) -> Share:
 class Guest(NamedTuple):
     run: str
     seat: Seat | None
+    source: Source
+    told: str | None
 
 
-async def here(run: RunId, seat: Reader) -> Guest:
-    return Guest(run, seat)
+async def here(run: RunId, seat: Reader, given: Site) -> Guest:
+    return Guest(run, seat, given.store, seat.workspace)
 
 
 async def shared(
@@ -134,7 +137,53 @@ async def shared(
     if run is None:
         raise HTTPException(404, {"message": "This link does not work any more", "next_step": "Ask for a new one."})
     request.state.still = still
-    return Guest(run, None)
+    row = await given.store.run(run)
+    return Guest(run, None, given.store, row.workspace if row else None)
+
+
+async def recorded(
+    recording: Annotated[str, Path(pattern=RUN_ID)], request: Request, given: Site, _: None = Depends(anyone)
+) -> Guest:
+    async def still() -> bool:
+        return True
+
+    request.state.still = still
+    return Guest(recording, None, given.shelf, None)
+
+
+class Recording(Listed):
+    shows: str = Field(description="Why this run is worth a look")
+    seconds: int = Field(description="How long the run really took")
+    model: str
+
+
+showing = APIRouter(dependencies=OPEN)
+
+
+def _shown(item: Recorded) -> Recording:
+    state = item.state
+    judged = state.standing.judged
+    return Recording.model_validate(
+        {
+            "id": item.id,
+            "request": state.request,
+            "benchmark": state.benchmark,
+            "status": "finished",
+            "outcome": state.outcome,
+            "created_at": item.started,
+            "states": [dot.state for dot in judged.dots] if judged else ["unproven"] * len(state.dots or ()),
+            "missing": len(judged.losses) if judged else 0,
+            "round": state.current,
+            "shows": item.shows,
+            "seconds": item.seconds,
+            "model": item.model,
+        }
+    )
+
+
+@showing.get("/api/recorded")
+async def list_recorded(given: Site) -> list[Recording]:
+    return [_shown(item) for item in given.shelf.runs]
 
 
 def _drawn(
@@ -155,7 +204,7 @@ def reading(guest: Callable[..., Awaitable[Guest]], prefix: str, named: str = ""
 
     @router.get("/log", name=f"{named}run_log", operation_id=f"{named}run_log")
     async def run_log(given: Site, of: Guest = Depends(guest)) -> list[ev.Event]:
-        events = await given.store.events(of.run)
+        events = await of.source.events(of.run)
         if not events:
             raise missing()
         return events
@@ -168,9 +217,9 @@ def reading(guest: Callable[..., Awaitable[Guest]], prefix: str, named: str = ""
         after: Annotated[int, Query(ge=0)] = 0,
         last_event_id: Annotated[int | None, Header(ge=0)] = None,
     ) -> StreamingResponse:
-        if await given.store.run(of.run) is None:
+        if not await of.source.events(of.run):
             raise missing()
-        lines = _stream(given, of.run, last_event_id if last_event_id is not None else after)
+        lines = _stream(given, of, last_event_id if last_event_id is not None else after)
         return StreamingResponse(
             while_allowed(request.state.still, lines), media_type="text/event-stream", headers=LIVE
         )
@@ -179,11 +228,11 @@ def reading(guest: Callable[..., Awaitable[Guest]], prefix: str, named: str = ""
     async def run_map(
         number: Annotated[int, Path(ge=0, le=9)], response: Response, given: Site, of: Guest = Depends(guest)
     ) -> Atlas:
-        state = await state_of(given, of.run)
+        state = await state_of(of.source, of.run)
         item = state.rounds[number] if number < len(state.rounds) else None
         if item is None or item.plan is None or item.judged is None:
             raise conflict("There is no map of this round", "Only code that Terraform could plan and check has one.")
-        body = await given.store.fetch(of.run, item.plan)
+        body = await of.source.fetch(of.run, item.plan)
         if body is None:
             raise missing()
         dots = (*item.judged.dots, *item.newcomer_results)
@@ -193,18 +242,18 @@ def reading(guest: Callable[..., Awaitable[Guest]], prefix: str, named: str = ""
     @router.get("/{kept}", operation_id=f"{named}download")
     async def download(kept: Export, given: Site, of: Guest = Depends(guest)) -> Response:
         run = of.run
-        events = await given.store.events(run)
+        events = await of.source.events(run)
         if not events:
             raise missing()
         state = fold(run, (event.payload for event in events))
         if state.proof is None:
             raise conflict("The report is not ready yet", "Wait for the run to finish.")
-        bundle, told = [await given.store.fetch(run, digest) for digest in (state.proof.bundle, state.proof.report)]
+        bundle, told = [await of.source.fetch(run, digest) for digest in (state.proof.bundle, state.proof.report)]
         if bundle is None or told is None:
             raise missing()
-        row = await given.store.run(run)
-        async with given.store.session.begin() as session:
-            note(session, of.seat or (row.workspace if row else ""), "run.downloaded", run, {"file": kept})
+        if of.told:
+            async with given.store.session.begin() as session:
+                note(session, of.seat or of.told, "run.downloaded", run, {"file": kept})
         name, kind = EXPORTS[kept]
         headers = {"Content-Disposition": f'attachment; filename="pulli-{run}{name}"'}
         if kept == "evidence.zip":
@@ -225,9 +274,9 @@ def as_line(event: ev.Event | WatchEvent) -> str:
     return f"id: {event.seq}\ndata: {body}\n\n"
 
 
-async def _stream(given: Services, run: str, after: int) -> AsyncIterator[str]:
+async def _stream(given: Services, of: Guest, after: int) -> AsyncIterator[str]:
     yield "retry: 1000\n\n"
-    async for event in given.hub.follow(run, partial(given.store.events, run), after):
+    async for event in given.hub.follow(of.run, partial(of.source.events, of.run), after):
         if event is None:
             yield ": still here\n\n"
             continue

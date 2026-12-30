@@ -14,12 +14,12 @@ from pydantic import BaseModel, Field, StringConstraints
 from pulli import events as ev
 from pulli import measures
 from pulli.accounts.keeping import StillBusy
-from pulli.api.access import OPEN, Builder, Owner
+from pulli.api.access import OPEN, Owner, Returning, Trier, Visitor
 from pulli.api.benchmarks import results
 from pulli.api.entry import entry
 from pulli.api.guard import guard, refused
 from pulli.api.live import live as live_routes
-from pulli.api.reading import here, listing, reading, shared
+from pulli.api.reading import here, listing, reading, recorded, shared, showing
 from pulli.api.risks import risks
 from pulli.api.site import Created, Refusal, RunId, Services, Site, begin, conflict, state_of, to_repair
 from pulli.api.status import status
@@ -184,31 +184,31 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         )
 
     @app.post("/api/runs", status_code=201)
-    async def create_run(new: NewRun, seat: Builder, given: Site) -> Created:
+    async def create_run(new: NewRun, visit: Visitor, given: Site) -> Created:
         benchmark = new.benchmark or given.library.default_benchmark
-        return await begin(given, seat, ev.RunCreated(request=new.request, benchmark=benchmark))
+        return await begin(given, visit, ev.RunCreated(request=new.request, benchmark=benchmark))
 
     @app.post("/api/runs/check", status_code=201)
-    async def check_code(sent: Submission, seat: Builder, given: Site) -> Created:
+    async def check_code(sent: Submission, visit: Visitor, given: Site) -> Created:
         try:
             code = await asyncio.to_thread(take_in, sent.files, sent.repair)
         except NotReadable as error:
             raise HTTPException(422, {"message": error.message, "next_step": error.next_step}) from error
         benchmark = sent.benchmark or given.library.default_benchmark
-        return await begin(given, seat, ev.RunCreated(request=named(code), benchmark=benchmark, given=code))
+        return await begin(given, visit, ev.RunCreated(request=named(code), benchmark=benchmark, given=code))
 
     @app.post("/api/runs/{run}/repair", status_code=201)
-    async def repair_run(run: RunId, seat: Builder, given: Site) -> Created:
-        before = await state_of(given, run)
+    async def repair_run(run: RunId, visit: Returning, given: Site) -> Created:
+        before = await state_of(given.store, run)
         standing = before.standing if before.rounds else None
         if before.outcome in {None, "closed"} or standing is None or standing.code is None or standing.refused:
             raise conflict("There is nothing here that a repair can close", "Reload the page to see the run.")
         created = to_repair(before, standing.code)
-        return await begin(given, seat, created)
+        return await begin(given, visit, created)
 
     @app.post("/api/runs/{run}/revise", status_code=201)
-    async def revise_run(run: RunId, revision: Revision, seat: Builder, given: Site) -> Created:
-        before = await state_of(given, run)
+    async def revise_run(run: RunId, revision: Revision, visit: Returning, given: Site) -> Created:
+        before = await state_of(given.store, run)
         if before.intent is None:
             raise conflict("This run has no assumptions to change yet", "Wait for the first stage to finish.")
         names = [item.address for item in revision.intent.resources]
@@ -223,10 +223,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             intent=revision.intent,
             given=before.given if before.intent.declared else None,
         )
-        return await begin(given, seat, created)
+        return await begin(given, visit, created)
 
     @app.post("/api/runs/{run}/answer", status_code=202)
-    async def answer_run(run: RunId, answer: Answer, seat: Builder, given: Site) -> Created:
+    async def answer_run(run: RunId, answer: Answer, seat: Trier, given: Site) -> Created:
         events = await given.store.events(run)
         state = fold(run, (event.payload for event in events))
         seq = events[-1].seq if events else 0
@@ -247,8 +247,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return Created(id=run)
 
     @app.post("/api/runs/{run}/continue", status_code=202)
-    async def continue_run(run: RunId, seat: Builder, given: Site) -> Created:
-        state = await state_of(given, run)
+    async def continue_run(run: RunId, seat: Trier, given: Site) -> Created:
+        state = await state_of(given.store, run)
         if state.failed is None:
             raise conflict("This run did not stop", "Reload the page to see it.")
         await enqueue(given.jobs, run)
@@ -271,4 +271,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(status)
     app.include_router(reading(here, "/api/runs/{run}"))
     app.include_router(reading(shared, "/api/shared/{token}", "shared_"))
+    app.include_router(showing)
+    app.include_router(reading(recorded, "/api/recorded/{recording}", "recorded_"))
     return app

@@ -48,18 +48,17 @@ class Office:
 
 @asynccontextmanager
 async def opened(**given: Any) -> AsyncIterator[Office]:
-    settings = Settings(
-        database_url=URL,
-        public_url=ADDRESS,
-        github_client=CLIENT,
-        github_secret=SECRET,
-        github_url="https://github.test",
-        github_api="https://github.test",
-        owners="Olive",
-        runs_per_minute=1000,
-        requests_per_minute=100_000,
-        **{"unfinished": "github-webhook", **given},
-    )
+    usual = {
+        "github_client": CLIENT,
+        "github_secret": SECRET,
+        "github_url": "https://github.test",
+        "github_api": "https://github.test",
+        "owners": "Olive",
+        "runs_per_minute": 1000,
+        "requests_per_minute": 100_000,
+        "unfinished": "github-webhook",
+    }
+    settings = Settings(database_url=URL, public_url=ADDRESS, **{**usual, **given})
     app = create_app(settings)
     transport = httpx.ASGITransport(github())
     services = app.state.services

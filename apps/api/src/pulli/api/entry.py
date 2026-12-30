@@ -12,8 +12,8 @@ from pydantic import BaseModel, Field, StringConstraints
 
 from pulli.accounts.github import GitHubDown, NotSignedIn
 from pulli.accounts.people import LONGEST, LastOwner, NotInvited, Workspace
-from pulli.accounts.roles import RIGHTS, Right, Role
-from pulli.api.access import OPEN, cookie, person_of, visitor
+from pulli.accounts.roles import Right, Role
+from pulli.api.access import OPEN, cookie, keep_cookie, person_of, visitor
 from pulli.api.site import Services, Site, conflict
 
 log = logging.getLogger("pulli.api")
@@ -21,6 +21,11 @@ log = logging.getLogger("pulli.api")
 DOOR_SECONDS = 600
 INSIDE = re.compile(r"/(?![/\\])[^\x00-\x20\\]{0,500}")
 Problem = Literal["not-invited", "refused", "old", "down", "busy"]
+
+
+class Trial(BaseModel):
+    each: int = Field(description="Live runs that one visitor may start in a day")
+    left: int = Field(description="How many of them are left today, in UTC")
 
 
 class Me(BaseModel):
@@ -33,6 +38,7 @@ class Me(BaseModel):
     role: Role | None
     rights: list[Right]
     workspaces: list[Workspace]
+    trial: Trial | None = Field(description="Set for somebody who tries Pulli without an account")
 
 
 class Whereto(BaseModel):
@@ -50,15 +56,8 @@ def _inside(path: str) -> str:
     return path if INSIDE.fullmatch(path) else "/"
 
 
-def _keep(given: Services, response: Response, name: str, value: str, seconds: int) -> None:
-    secure = given.settings.public_url.startswith("https:")
-    response.set_cookie(
-        cookie(given.settings, name), value, max_age=seconds, path="/", httponly=True, samesite="lax", secure=secure
-    )
-
-
 def _drop(given: Services, response: Response, name: str) -> None:
-    _keep(given, response, name, "", 0)
+    keep_cookie(given, response, name, "", 0)
 
 
 def _back(given: Services) -> str:
@@ -76,6 +75,11 @@ def _needs_sign_in(given: Services) -> None:
         )
 
 
+async def _trial(request: Request, given: Services) -> Trial:
+    left = await given.guests.left(visitor(request, given.settings.proxies))
+    return Trial(each=given.guests.each, left=left if await given.budget.pays_a_run() else 0)
+
+
 @entry.get("/api/me")
 async def me(request: Request, given: Site) -> Me:
     found = await person_of(request, given)
@@ -83,17 +87,19 @@ async def me(request: Request, given: Site) -> Me:
     if found:
         person, chosen = found
         seat = await given.accounts.seat(person, chosen) or await given.accounts.seat(person, None)
-    signs_in = given.settings.signs_in
+    trying = seat.guest if seat else given.guests.welcome
+    named = given.settings.signs_in and not trying
     return Me(
-        sign_in=signs_in,
-        login=seat.login if seat and signs_in else None,
-        name=seat.name if seat and signs_in else None,
+        sign_in=given.settings.signs_in,
+        login=seat.login if seat and named else None,
+        name=seat.name if seat and named else None,
         person=seat.person if seat else None,
         workspace=seat.workspace if seat else None,
         workspace_name=seat.workspace_name if seat else None,
         role=seat.role if seat else None,
-        rights=sorted(RIGHTS[seat.role]) if seat else [],
-        workspaces=await given.accounts.workspaces(seat.person) if seat and signs_in else [],
+        rights=sorted(seat.rights) if seat else ["try"] if trying else [],
+        workspaces=await given.accounts.workspaces(seat.person) if seat and named else [],
+        trial=await _trial(request, given) if trying else None,
     )
 
 
@@ -105,7 +111,7 @@ async def sign_in(request: Request, given: Site, then: Annotated[str, Query(max_
     state, verifier = secrets.token_urlsafe(32), secrets.token_urlsafe(48)
     kept = base64.urlsafe_b64encode(json.dumps([state, verifier, _inside(then)]).encode()).decode()
     response = RedirectResponse(given.github.door(_back(given), state, verifier), 303)
-    _keep(given, response, "pulli-door", kept, DOOR_SECONDS)
+    keep_cookie(given, response, "pulli-door", kept, DOOR_SECONDS)
     return response
 
 
@@ -144,7 +150,7 @@ async def signed_in(
         response = _turned_away("down")
     else:
         response = RedirectResponse(door[2], 303)
-        _keep(given, response, "pulli", token, int(LONGEST.total_seconds()))
+        keep_cookie(given, response, "pulli", token, int(LONGEST.total_seconds()))
     _drop(given, response, "pulli-door")
     return response
 

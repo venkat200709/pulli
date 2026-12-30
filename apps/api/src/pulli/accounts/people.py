@@ -55,18 +55,26 @@ def digest(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
 
-def _seats() -> Select[int, str, str | None, str, str, str]:
+def _seats() -> Select[int, str, str | None, str, str, str, bool]:
     return (
-        select(PersonRow.id, PersonRow.login, PersonRow.name, MemberRow.workspace, WorkspaceRow.name, MemberRow.role)
+        select(
+            PersonRow.id,
+            PersonRow.login,
+            PersonRow.name,
+            MemberRow.workspace,
+            WorkspaceRow.name,
+            MemberRow.role,
+            PersonRow.guest,
+        )
         .join(MemberRow, MemberRow.person == PersonRow.id)
         .join(WorkspaceRow, WorkspaceRow.id == MemberRow.workspace)
     )
 
 
-def _seat(row: Row[int, str, str | None, str, str, str] | None) -> Seat | None:
+def _seat(row: Row[int, str, str | None, str, str, str, bool] | None) -> Seat | None:
     if row is None:
         return None
-    named = dict(zip(("person", "login", "name", "workspace", "workspace_name", "role"), row, strict=True))
+    named = dict(zip(("person", "login", "name", "workspace", "workspace_name", "role", "guest"), row, strict=True))
     return Seat.model_validate(named)
 
 
@@ -76,7 +84,7 @@ class Accounts:
 
     async def local(self) -> int:
         async with self.store.session() as session:
-            return await session.scalar(select(PersonRow.id).where(PersonRow.github.is_(None))) or 0
+            return await session.scalar(select(PersonRow.id).where(PersonRow.github.is_(None), ~PersonRow.guest)) or 0
 
     async def seat(self, person: int, workspace: str | None) -> Seat | None:
         query = _seats().where(PersonRow.id == person).order_by(MemberRow.added_at, MemberRow.workspace).limit(1)

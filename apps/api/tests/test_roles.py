@@ -38,6 +38,11 @@ ANYONE = {
     "POST /api/sign-out",
     "DELETE /api/me",
     "POST /api/github/{repository}",
+    "GET /api/recorded",
+    "GET /api/recorded/{recording}/log",
+    "GET /api/recorded/{recording}/stream",
+    "GET /api/recorded/{recording}/map/{number}",
+    "GET /api/recorded/{recording}/{kept}",
     "GET /api/shared/{token}/log",
     "GET /api/shared/{token}/stream",
     "GET /api/shared/{token}/map/{number}",
@@ -62,13 +67,15 @@ NEEDS: dict[Right, set[str]] = {
         "POST /api/exceptions/{exception}/end",
         "POST /api/runs/{run}/feedback",
     },
-    "build": {
+    "try": {
         "POST /api/runs",
         "POST /api/runs/check",
         "POST /api/runs/{run}/repair",
         "POST /api/runs/{run}/revise",
         "POST /api/runs/{run}/answer",
         "POST /api/runs/{run}/continue",
+    },
+    "build": {
         "POST /api/runs/{run}/share",
         "DELETE /api/runs/{run}/share",
         "POST /api/runs/{run}/stack",

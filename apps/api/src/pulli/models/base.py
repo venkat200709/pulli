@@ -27,7 +27,7 @@ class ModelInfo(Frozen):
 
 
 class ModelUnavailable(Exception):
-    pass
+    next_step = "Check that the model is running, then continue."
 
 
 class PromptTooLong(Exception):

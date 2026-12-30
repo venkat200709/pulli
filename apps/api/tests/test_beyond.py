@@ -327,6 +327,11 @@ resource "aws_instance" "web" {
   user_data = "curl https://example.com/start"
 }
 
+resource "aws_lambda_function" "resize" {
+  filename = "resize.zip"
+  handler  = "main.handler"
+}
+
 resource "aws_s3_bucket" "kept" {
   bucket = "kept-files"
 }
@@ -340,8 +345,9 @@ resource "aws_iam_role_policy" "events" {
         "arn:aws:s3:::my-bucket in aws_kinesis_firehose_delivery_stream.events",
         "ami-0abcdef1234567890 in aws_instance.web",
         "curl https://example.com/start in aws_instance.web",
+        "resize.zip in aws_lambda_function.resize",
     )
-    known = "Use arn:aws:iam::123456789012:role/firehose, my-bucket, ami-0abcdef1234567890 and curl https://example.com/start"
+    known = "Use arn:aws:iam::123456789012:role/firehose, my-bucket, ami-0abcdef1234567890, resize.zip and curl https://example.com/start"
     assert invented(known, code) == ()
 
 

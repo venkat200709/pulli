@@ -72,10 +72,17 @@ test("a web server and its database become one stack, and the page says who can 
   await accessible(page);
 });
 
-test("a request for something Pulli does not build says so and writes nothing", async ({ page }) => {
+test("what a request asks for beyond the tested kinds is added, and what no check sees is named", async ({
+  page,
+}) => {
   await ask(page, "A private bucket for app logs, and a Lambda function that reads them");
-  await expect(page.getByText("This also needs a function.")).toBeVisible();
-  await expect(page.getByRole("tab")).toHaveCount(0);
+  await expect(page.getByRole("tab", { name: "Round 2, additions, all hold" })).toBeVisible();
+  await expect(page.getByText("Replace the made-up values before you apply it.")).toBeVisible();
+  await page.getByRole("button", { name: /^To replace/ }).click();
+  await expect(page.getByText("resize.zip in aws_lambda_function")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: /^function/ }).click();
+  await expect(page.getByText("No check looks at this part, so read it before you use it.")).toBeVisible();
 });
 
 test("a message that is not a request gets a plain answer", async ({ page }) => {

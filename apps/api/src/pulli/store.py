@@ -3,10 +3,11 @@ import secrets
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Any, ClassVar, Literal
+from typing import Any, ClassVar, Literal, Protocol
 
 from sqlalchemy import (
     DateTime,
+    ForeignKey,
     ForeignKeyConstraint,
     Index,
     LargeBinary,
@@ -44,10 +45,22 @@ class Base(DeclarativeBase):
     }
 
 
+class LogRow(Base):
+    __tablename__ = "logs"
+
+    id: Mapped[str] = mapped_column(primary_key=True)
+    kind: Mapped[str]
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+def of_log() -> ForeignKey:
+    return ForeignKey("logs.id", ondelete="CASCADE")
+
+
 class RunRow(Base):
     __tablename__ = "runs"
 
-    id: Mapped[str] = mapped_column(primary_key=True)
+    id: Mapped[str] = mapped_column(of_log(), primary_key=True)
     request: Mapped[str]
     benchmark: Mapped[str]
     parent: Mapped[str | None]
@@ -60,9 +73,8 @@ class RunRow(Base):
 
 class EventRow(Base):
     __tablename__ = "events"
-    __table_args__ = (ForeignKeyConstraint(["run"], ["runs.id"], ondelete="CASCADE"),)
 
-    run: Mapped[str] = mapped_column(primary_key=True)
+    log: Mapped[str] = mapped_column(of_log(), primary_key=True)
     seq: Mapped[int] = mapped_column(primary_key=True)
     type: Mapped[str]
     payload: Mapped[dict[str, Any]]
@@ -71,9 +83,8 @@ class EventRow(Base):
 
 class BlobRow(Base):
     __tablename__ = "blobs"
-    __table_args__ = (ForeignKeyConstraint(["run"], ["runs.id"], ondelete="CASCADE"),)
 
-    run: Mapped[str] = mapped_column(primary_key=True)
+    log: Mapped[str] = mapped_column(of_log(), primary_key=True)
     digest: Mapped[str] = mapped_column(primary_key=True)
     body: Mapped[bytes] = mapped_column(LargeBinary)
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
@@ -99,14 +110,14 @@ CHOSEN = {
     "unfinished": RunRow.outcome.is_(None),
 }
 STATES = text("""
-    select run, seq, type, (payload->>'round')::int as round, payload->>'accepted' = 'true' as accepted,
+    select log as run, seq, type, (payload->>'round')::int as round, payload->>'accepted' = 'true' as accepted,
         coalesce(jsonb_array_length(payload->'dots'), 0) as dots,
         jsonb_path_query_array(payload, '$.judged.dots[*].state') as states,
         jsonb_path_query_array(payload, '$.newcomer_results[*].state') as joining,
         coalesce(jsonb_array_length(payload #> '{judged,losses}'), 0) as missing
     from events
-    where run = any(:runs) and type in ('controls.found', 'code.checked', 'round.settled', 'dots.joined')
-    order by run, seq
+    where log = any(:runs) and type in ('controls.found', 'code.checked', 'round.settled', 'dots.joined')
+    order by log, seq
 """)
 
 
@@ -121,13 +132,20 @@ class OutOfDate(Exception):
     pass
 
 
+class Said(Protocol):
+    @property
+    def type(self) -> str: ...
+
+    def model_dump(self, *, mode: str) -> dict[str, Any]: ...
+
+
 def new_id() -> str:
     letters = "".join(secrets.choice(ALPHABET) for _ in range(8))
     return f"{letters[:4]}-{letters[4:]}"
 
 
 def _event(row: EventRow) -> ev.Event:
-    return ev.Event(run=row.run, seq=row.seq, at=row.at, payload=ev.payloads.validate_python(row.payload))
+    return ev.Event(run=row.log, seq=row.seq, at=row.at, payload=ev.payloads.validate_python(row.payload))
 
 
 class Store:
@@ -141,36 +159,46 @@ class Store:
     async def create(self, created: ev.RunCreated) -> str:
         run = new_id()
         async with self.session.begin() as session:
+            await self.open_log(session, run, "run")
             session.add(RunRow(id=run, request=created.request, benchmark=created.benchmark, parent=created.parent))
             await session.flush()
             await self._append(session, run, created)
         return run
+
+    async def open_log(self, session: AsyncSession, log: str, kind: str) -> None:
+        session.add(LogRow(id=log, kind=kind))
+        await session.flush()
+
+    async def rows(self, log: str, after: int = 0) -> list[EventRow]:
+        async with self.session() as session:
+            found = select(EventRow).where(EventRow.log == log, EventRow.seq > after).order_by(EventRow.seq)
+            return list(await session.scalars(found))
+
+    async def write(self, session: AsyncSession, log: str, payload: Said, after: int | None = None) -> EventRow:
+        await session.execute(select(LogRow.id).where(LogRow.id == log).with_for_update())
+        last = await session.scalar(select(func.max(EventRow.seq)).where(EventRow.log == log))
+        if after is not None and last != after:
+            raise OutOfDate(log)
+        row = EventRow(log=log, seq=(last or 0) + 1, type=payload.type, payload=payload.model_dump(mode="json"))
+        session.add(row)
+        await session.flush()
+        await session.refresh(row, ["at"])
+        return row
 
     async def run(self, run: str) -> RunRow | None:
         async with self.session() as session:
             return await session.get(RunRow, run)
 
     async def events(self, run: str, after: int = 0) -> list[ev.Event]:
-        async with self.session() as session:
-            rows = await session.scalars(
-                select(EventRow).where(EventRow.run == run, EventRow.seq > after).order_by(EventRow.seq)
-            )
-            return [_event(row) for row in rows]
+        return [_event(row) for row in await self.rows(run, after)]
 
     async def _append(self, session: AsyncSession, run: str, payload: ev.Payload, after: int | None = None) -> ev.Event:
-        await session.execute(select(RunRow.id).where(RunRow.id == run).with_for_update())
-        last = await session.scalar(select(func.max(EventRow.seq)).where(EventRow.run == run))
-        if after is not None and last != after:
-            raise OutOfDate(run)
-        row = EventRow(run=run, seq=(last or 0) + 1, type=payload.type, payload=payload.model_dump(mode="json"))
-        session.add(row)
-        await session.flush()
+        row = await self.write(session, run, payload, after)
         if status := STATUS.get(payload.type):
             changed = await session.get_one(RunRow, run)
             changed.status = status
             if isinstance(payload, ev.RunFinished):
                 changed.outcome = payload.outcome
-        await session.refresh(row, ["at"])
         return _event(row)
 
     async def append(self, run: str, payload: ev.Payload, after: int | None = None) -> ev.Event:
@@ -180,7 +208,7 @@ class Store:
     async def keep(self, run: str, body: bytes) -> str:
         digest = hashlib.sha256(body).hexdigest()
         async with self.session.begin() as session:
-            await session.execute(insert(BlobRow).values(run=run, digest=digest, body=body).on_conflict_do_nothing())
+            await session.execute(insert(BlobRow).values(log=run, digest=digest, body=body).on_conflict_do_nothing())
         return digest
 
     async def fetch(self, run: str, digest: str) -> bytes | None:

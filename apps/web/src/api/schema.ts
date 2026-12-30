@@ -211,6 +211,161 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/stacks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Live View */
+        get: operations["live_view_api_stacks_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/runs/{run}/stack": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Saved */
+        get: operations["read_saved_api_runs__run__stack_get"];
+        put?: never;
+        /** Save Run */
+        post: operations["save_run_api_runs__run__stack_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stacks/{stack}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Stack */
+        get: operations["read_stack_api_stacks__stack__get"];
+        put?: never;
+        post?: never;
+        /** Remove Stack */
+        delete: operations["remove_stack_api_stacks__stack__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stacks/{stack}/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Check Stack */
+        post: operations["check_stack_api_stacks__stack__check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stacks/{stack}/repair": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Repair Stack */
+        post: operations["repair_stack_api_stacks__stack__repair_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stacks/{stack}/watch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Watch Stack */
+        post: operations["watch_stack_api_stacks__stack__watch_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/watches/{watch}/wish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Wish */
+        post: operations["wish_api_watches__watch__wish_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/watches/{watch}/log": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Watch Log */
+        get: operations["watch_log_api_watches__watch__log_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/watches/{watch}/stream": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Watch Stream */
+        get: operations["watch_stream_api_watches__watch__stream_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/runs/{run}/log": {
         parameters: {
             query?: never;
@@ -567,6 +722,16 @@ export interface components {
              */
             receives_access_logs: boolean;
         };
+        /** BucketOpened */
+        BucketOpened: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "watch.bucket_opened";
+            /** Resource */
+            resource: string;
+        };
         /** CaseView */
         CaseView: {
             /** Id */
@@ -577,6 +742,21 @@ export interface components {
             service: string;
             /** Request */
             request: string;
+        };
+        /** Change */
+        Change: {
+            /** Resource */
+            resource: string;
+            /**
+             * How
+             * @enum {string}
+             */
+            how: "changed" | "deleted";
+            /**
+             * Settings
+             * @default []
+             */
+            settings: components["schemas"]["Setting"][];
         };
         /** Check */
         Check: {
@@ -1078,6 +1258,11 @@ export interface components {
              */
             kind: "keeps_versions";
         };
+        /** Kept */
+        Kept: {
+            /** Stack */
+            stack: string | null;
+        };
         /** Key */
         Key: {
             /** Name */
@@ -1105,6 +1290,13 @@ export interface components {
             kind: string;
             /** Says */
             says: string[];
+        };
+        /** LeftOut */
+        LeftOut: {
+            /** Resource */
+            resource: string;
+            /** Why */
+            why: string;
         };
         /** LibraryControl */
         LibraryControl: {
@@ -1178,6 +1370,20 @@ export interface components {
             missing: number;
             /** Round */
             round: number;
+        };
+        /** LiveView */
+        LiveView: {
+            /**
+             * Reading
+             * @description False when reading the news is switched off
+             */
+            reading: boolean;
+            /** Stacks */
+            stacks: components["schemas"]["Stack"][];
+            /** Signals */
+            signals: components["schemas"]["Signal"][];
+            /** Sources */
+            sources: components["schemas"]["SourceState"][];
         };
         /** Loss */
         Loss: {
@@ -1266,6 +1472,18 @@ export interface components {
              */
             kind: "own_key";
         };
+        /** PartReady */
+        PartReady: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "watch.part_ready";
+            /** Resource */
+            resource: string;
+            /** Seconds */
+            seconds: number;
+        };
         /** PasswordPolicy */
         PasswordPolicy: {
             /** Name */
@@ -1344,6 +1562,17 @@ export interface components {
             bundle: string;
             /** Report */
             report: string;
+        };
+        /** PutBack */
+        PutBack: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "watch.put_back";
+            judged: components["schemas"]["Judged"];
+            /** Seconds */
+            seconds: number;
         };
         /** Question */
         Question: {
@@ -1612,6 +1841,15 @@ export interface components {
              */
             kind: "serves_web";
         };
+        /** Setting */
+        Setting: {
+            /** Name */
+            name: string;
+            /** Before */
+            before: string | null;
+            /** After */
+            after: string | null;
+        };
         /** Share */
         Share: {
             /** Token */
@@ -1627,6 +1865,50 @@ export interface components {
             /** Accounts */
             accounts: string[];
         };
+        /** Signal */
+        Signal: {
+            /** Id */
+            id: number;
+            /** Source */
+            source: string;
+            /** Title */
+            title: string;
+            /** Link */
+            link: string;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /**
+             * Published
+             * @description False when the source gave no date, so the time is when Pulli found it
+             */
+            published: boolean;
+            /** Summary */
+            summary: string | null;
+            /** Summary By */
+            summary_by: string | null;
+            /** Touches */
+            touches: components["schemas"]["Touch"][];
+        };
+        /** SourceState */
+        SourceState: {
+            /** Name */
+            name: string;
+            /** Title */
+            title: string;
+            /** Page */
+            page: string;
+            /** Every Minutes */
+            every_minutes: number;
+            /** Trouble */
+            trouble: string | null;
+            /** Checked At */
+            checked_at: string | null;
+            /** Worked At */
+            worked_at: string | null;
+        };
         /** Span */
         Span: {
             /** Value */
@@ -1635,6 +1917,174 @@ export interface components {
             low: number;
             /** High */
             high: number;
+        };
+        /** Stack */
+        Stack: {
+            /** Id */
+            id: string;
+            /** Run */
+            run: string;
+            /** Name */
+            name: string;
+            /** Benchmark */
+            benchmark: string;
+            /** States */
+            states: ("holds" | "open" | "unproven")[];
+            /** Missing */
+            missing: number;
+            /** Valid */
+            valid: boolean;
+            /** Closed */
+            closed: boolean;
+            /**
+             * Saved At
+             * Format: date-time
+             */
+            saved_at: string;
+            /**
+             * Checked At
+             * Format: date-time
+             */
+            checked_at: string;
+            /** Tools */
+            tools: {
+                [key: string]: string;
+            };
+            /**
+             * Last
+             * @description The newest thing that happened to this stack
+             */
+            last: components["schemas"]["StackSaved"] | components["schemas"]["StackChecking"] | components["schemas"]["StackChecked"] | components["schemas"]["StackNotChecked"] | components["schemas"]["StackNotified"] | components["schemas"]["StackRemoved"];
+            /** Watch */
+            watch: string | null;
+        };
+        /** StackChecked */
+        StackChecked: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "stack.checked";
+            /** Because */
+            because: string[];
+            /** Tools */
+            tools: {
+                [key: string]: string;
+            };
+            /** Dots */
+            dots: components["schemas"]["Dot"][];
+            judged: components["schemas"]["Judged"] | null;
+            /**
+             * Problems
+             * @default []
+             */
+            problems: components["schemas"]["Problem"][];
+            /**
+             * Opened
+             * @default []
+             */
+            opened: string[];
+            /**
+             * Closed
+             * @default []
+             */
+            closed: string[];
+            /**
+             * Joined
+             * @default []
+             */
+            joined: string[];
+            /**
+             * Gone
+             * @default []
+             */
+            gone: string[];
+        };
+        /** StackChecking */
+        StackChecking: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "stack.checking";
+            /** Because */
+            because: string[];
+        };
+        /** StackEvent */
+        StackEvent: {
+            /** Stack */
+            stack: string;
+            /** Seq */
+            seq: number;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Payload */
+            payload: components["schemas"]["StackSaved"] | components["schemas"]["StackChecking"] | components["schemas"]["StackChecked"] | components["schemas"]["StackNotChecked"] | components["schemas"]["StackNotified"] | components["schemas"]["StackRemoved"];
+        };
+        /** StackNotChecked */
+        StackNotChecked: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "stack.not_checked";
+            /** Message */
+            message: string;
+            /** Next Step */
+            next_step: string;
+        };
+        /** StackNotified */
+        StackNotified: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "stack.notified";
+            /** Host */
+            host: string;
+            /** Sent */
+            sent: boolean;
+        };
+        /** StackRemoved */
+        StackRemoved: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "stack.removed";
+        };
+        /** StackSaved */
+        StackSaved: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "stack.saved";
+            /** Run */
+            run: string;
+            /** Name */
+            name: string;
+        };
+        /** StackView */
+        StackView: {
+            stack: components["schemas"]["Stack"];
+            /** Log */
+            log: components["schemas"]["StackEvent"][];
+            /** Buckets */
+            buckets: string[];
+            /**
+             * Emulator
+             * @enum {string}
+             */
+            emulator: "AWS Emulator" | "LocalStack";
+            /**
+             * Untried
+             * @description Kinds of resource that nobody has tried on the emulator
+             */
+            untried: string[];
         };
         /** StageFinished */
         StageFinished: {
@@ -1667,6 +2117,11 @@ export interface components {
             stage: "understand" | "retrieve" | "generate" | "screen" | "validate" | "check" | "repair" | "prove";
             /** Round */
             round: number;
+        };
+        /** Started */
+        Started: {
+            /** Watch */
+            watch: string;
         };
         /** StaysInside */
         StaysInside: {
@@ -1745,6 +2200,13 @@ export interface components {
             step: string;
             /** Seconds */
             seconds: number;
+        };
+        /** Touch */
+        Touch: {
+            /** Stack */
+            stack: string;
+            /** Why */
+            why: string;
         };
         /** Trail */
         Trail: {
@@ -1871,6 +2333,115 @@ export interface components {
              */
             stand_ins: string[];
         };
+        /** WatchAsked */
+        WatchAsked: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "watch.asked";
+            /**
+             * Wish
+             * @enum {string}
+             */
+            wish: "make_public" | "put_back" | "stop";
+            /** Resource */
+            resource?: string | null;
+        };
+        /** WatchChanged */
+        WatchChanged: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "watch.changed";
+            /** Changes */
+            changes: components["schemas"]["Change"][];
+            judged: components["schemas"]["Judged"];
+            /** Opened */
+            opened: string[];
+            /** Seconds */
+            seconds: number;
+        };
+        /** WatchDeployed */
+        WatchDeployed: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "watch.deployed";
+            /** Seconds */
+            seconds: number;
+            /** Dots */
+            dots: components["schemas"]["Dot"][];
+            judged: components["schemas"]["Judged"];
+            /**
+             * Left Out
+             * @default []
+             */
+            left_out: components["schemas"]["LeftOut"][];
+            /**
+             * Added
+             * @default []
+             */
+            added: string[];
+            /**
+             * Unproven
+             * @default []
+             */
+            unproven: string[];
+        };
+        /** WatchDeploying */
+        WatchDeploying: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "watch.deploying";
+            /** Parts */
+            parts: number;
+        };
+        /** WatchEnded */
+        WatchEnded: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "watch.ended";
+            /** Because */
+            because: string;
+            /**
+             * Failed
+             * @default false
+             */
+            failed: boolean;
+        };
+        /** WatchEvent */
+        WatchEvent: {
+            /** Watch */
+            watch: string;
+            /** Seq */
+            seq: number;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Payload */
+            payload: components["schemas"]["WatchStarted"] | components["schemas"]["WatchDeploying"] | components["schemas"]["PartReady"] | components["schemas"]["WatchDeployed"] | components["schemas"]["WatchAsked"] | components["schemas"]["BucketOpened"] | components["schemas"]["PutBack"] | components["schemas"]["WatchChanged"] | components["schemas"]["WishRefused"] | components["schemas"]["WatchEnded"];
+        };
+        /** WatchStarted */
+        WatchStarted: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "watch.started";
+            /** Stack */
+            stack: string;
+            /** Emulator */
+            emulator: string;
+        };
         /** Way */
         Way: {
             /** Source */
@@ -1884,6 +2455,28 @@ export interface components {
             kind: "reach" | "rights" | "key" | "records";
             /** Says */
             says: string;
+        };
+        /** Wish */
+        Wish: {
+            /**
+             * Wish
+             * @enum {string}
+             */
+            wish: "make_public" | "put_back" | "stop";
+            /** Resource */
+            resource?: string | null;
+        };
+        /** WishRefused */
+        WishRefused: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "watch.refused";
+            /** Message */
+            message: string;
+            /** Next Step */
+            next_step: string;
         };
     };
     responses: never;
@@ -2357,6 +2950,351 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["BenchmarkRun"];
                 };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Refusal"];
+                };
+            };
+        };
+    };
+    live_view_api_stacks_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LiveView"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Refusal"];
+                };
+            };
+        };
+    };
+    read_saved_api_runs__run__stack_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Kept"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Refusal"];
+                };
+            };
+        };
+    };
+    save_run_api_runs__run__stack_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Kept"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Refusal"];
+                };
+            };
+        };
+    };
+    read_stack_api_stacks__stack__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                stack: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StackView"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Refusal"];
+                };
+            };
+        };
+    };
+    remove_stack_api_stacks__stack__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                stack: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Kept"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Refusal"];
+                };
+            };
+        };
+    };
+    check_stack_api_stacks__stack__check_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                stack: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Kept"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Refusal"];
+                };
+            };
+        };
+    };
+    repair_stack_api_stacks__stack__repair_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                stack: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Created"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Refusal"];
+                };
+            };
+        };
+    };
+    watch_stack_api_stacks__stack__watch_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                stack: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Started"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Refusal"];
+                };
+            };
+        };
+    };
+    wish_api_watches__watch__wish_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                watch: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Wish"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Started"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Refusal"];
+                };
+            };
+        };
+    };
+    watch_log_api_watches__watch__log_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                watch: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WatchEvent"][];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Refusal"];
+                };
+            };
+        };
+    };
+    watch_stream_api_watches__watch__stream_get: {
+        parameters: {
+            query?: {
+                after?: number;
+            };
+            header?: {
+                "last-event-id"?: number | null;
+            };
+            path: {
+                watch: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Unprocessable Content */
             422: {

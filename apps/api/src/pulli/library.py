@@ -1,7 +1,8 @@
 import hashlib
+import json
 from functools import cached_property
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 
 import yaml
 from pydantic import Field
@@ -75,6 +76,19 @@ class Library:
         parts += [self.snippet(slug, "logs") for slug in sorted(self.controls)]
         parts += [path.read_text() for path in sorted(self.patterns.home.glob("*/*.tf"))]
         return hashlib.sha256("\n".join(parts).encode()).hexdigest()[:12]
+
+    @cached_property
+    def rules(self) -> str:
+        checks = {
+            item.slug: [item.numbers, item.applies_to, item.replaces, [check.model_dump() for check in item.checks]]
+            for item in self.controls.values()
+        }
+        parts = [json.dumps(checks, sort_keys=True), *self.policies.values()]
+        return hashlib.sha256("\n".join(parts).encode()).hexdigest()[:12]
+
+    @cached_property
+    def published(self) -> dict[str, Any]:
+        return yaml.safe_load((self.home / "published.yaml").read_text())
 
     def for_type(self, kind: str, benchmark: str) -> list[Control]:
         return [item for item in self.controls.values() if kind in item.applies_to and benchmark in item.numbers]

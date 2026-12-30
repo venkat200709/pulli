@@ -1,6 +1,5 @@
 import json
 import re
-import sys
 import urllib.request
 import zipfile
 from datetime import UTC, datetime
@@ -41,16 +40,18 @@ def security_hub():
     return {"cis-aws-5.0.0": {number: sorted(found) for number, found in sorted(numbers.items())}}
 
 
-def main():
+def found():
     version, lists = prowler()
-    found = {
+    return {
         "fetched": datetime.now(UTC).date().isoformat(),
         "prowler": {"version": version, "source": "https://pypi.org/project/prowler/", "numbers": lists},
         "security_hub": {"source": SECURITY_HUB, "numbers": security_hub()},
     }
-    OUT.write_text(yaml.safe_dump(found, sort_keys=False, default_flow_style=None, width=110))
-    print({name: len(numbers) for name, numbers in lists.items()}, file=sys.stderr)
+
+
+def write(lists):
+    OUT.write_text(yaml.safe_dump(lists, sort_keys=False, default_flow_style=None, width=110))
 
 
 if __name__ == "__main__":
-    main()
+    write(found())

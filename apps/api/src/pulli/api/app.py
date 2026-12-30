@@ -14,9 +14,10 @@ from pydantic import BaseModel, Field, StringConstraints
 from pulli import events as ev
 from pulli.api.benchmarks import results
 from pulli.api.guard import guard, refused
+from pulli.api.live import live as live_routes
 from pulli.api.reading import here, listing, reading, shared
-from pulli.api.site import Refusal, RunId, Services, Site, conflict, state_of
-from pulli.intake import File, Given, NotReadable, named, take_in
+from pulli.api.site import Created, Refusal, RunId, Services, Site, begin, conflict, state_of, to_repair, who
+from pulli.intake import File, NotReadable, named, take_in
 from pulli.intent import IntentSpec
 from pulli.library import Benchmark, Check, Unchecked
 from pulli.models.base import ModelUnavailable
@@ -24,7 +25,7 @@ from pulli.queue import enqueue
 from pulli.settings import Settings
 from pulli.state import fold
 from pulli.store import OutOfDate
-from pulli.telemetry import open_trace, start, within_run
+from pulli.telemetry import start, within_run
 
 log = logging.getLogger("pulli.api")
 SHARED = re.compile(r"^(/api/shared/)[^/]+")
@@ -50,10 +51,6 @@ class Revision(BaseModel):
 class Answer(BaseModel):
     question: str
     choice: str
-
-
-class Created(BaseModel):
-    id: str
 
 
 class LibraryControl(BaseModel):
@@ -84,27 +81,6 @@ class Health(BaseModel):
     model: bool
     model_name: str
     message: str | None = Field(description="What to do when something is not ready")
-
-
-async def begin(given: Services, who: str, created: ev.RunCreated) -> Created:
-    if not given.limit.allows(who):
-        raise HTTPException(
-            429, {"message": "Too many runs in one minute", "next_step": "Wait a minute, then try again."}
-        )
-    if created.benchmark not in given.library.benchmarks:
-        raise HTTPException(
-            422, {"message": "This benchmark version is not known", "next_step": "Pick one from the list."}
-        )
-    run = await given.store.create(created)
-    with within_run(run):
-        open_trace(run)
-        await enqueue(given.jobs, run)
-        log.info("created")
-    return Created(id=run)
-
-
-def _who(request: Request) -> str:
-    return request.client.host if request.client else "unknown"
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -199,7 +175,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.post("/api/runs", status_code=201)
     async def create_run(new: NewRun, request: Request, given: Site) -> Created:
         benchmark = new.benchmark or given.library.default_benchmark
-        return await begin(given, _who(request), ev.RunCreated(request=new.request, benchmark=benchmark))
+        return await begin(given, who(request), ev.RunCreated(request=new.request, benchmark=benchmark))
 
     @app.post("/api/runs/check", status_code=201)
     async def check_code(sent: Submission, request: Request, given: Site) -> Created:
@@ -208,7 +184,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         except NotReadable as error:
             raise HTTPException(422, {"message": error.message, "next_step": error.next_step}) from error
         benchmark = sent.benchmark or given.library.default_benchmark
-        return await begin(given, _who(request), ev.RunCreated(request=named(code), benchmark=benchmark, given=code))
+        return await begin(given, who(request), ev.RunCreated(request=named(code), benchmark=benchmark, given=code))
 
     @app.post("/api/runs/{run}/repair", status_code=201)
     async def repair_run(run: RunId, request: Request, given: Site) -> Created:
@@ -216,17 +192,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         standing = before.standing if before.rounds else None
         if before.outcome in {None, "closed"} or standing is None or standing.code is None or standing.refused:
             raise conflict("There is nothing here that a repair can close", "Reload the page to see the run.")
-        first = before.given
-        code = Given(
-            code=standing.code,
-            repair=True,
-            files=first.files if first else ("main.tf",),
-            settings=first.settings if first else "",
-        )
-        created = ev.RunCreated(
-            request=before.request, benchmark=before.benchmark, parent=run, intent=before.intent, given=code
-        )
-        return await begin(given, _who(request), created)
+        created = to_repair(before, standing.code)
+        return await begin(given, who(request), created)
 
     @app.post("/api/runs/{run}/revise", status_code=201)
     async def revise_run(run: RunId, revision: Revision, request: Request, given: Site) -> Created:
@@ -245,7 +212,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             intent=revision.intent,
             given=before.given if before.intent.declared else None,
         )
-        return await begin(given, _who(request), created)
+        return await begin(given, who(request), created)
 
     @app.post("/api/runs/{run}/answer", status_code=202)
     async def answer_run(run: RunId, answer: Answer, given: Site) -> Created:
@@ -278,6 +245,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app.include_router(listing)
     app.include_router(results)
+    app.include_router(live_routes)
     app.include_router(reading(here, "/api/runs/{run}"))
     app.include_router(reading(shared, "/api/shared/{token}", "shared_"))
     return app

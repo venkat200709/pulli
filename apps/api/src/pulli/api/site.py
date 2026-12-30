@@ -1,3 +1,4 @@
+import logging
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from typing import Annotated
@@ -7,15 +8,22 @@ from procrastinate import App
 from pydantic import BaseModel
 
 from pulli import assembly
+from pulli import events as ev
 from pulli.api.guard import Limit
 from pulli.api.hub import Hub
 from pulli.benchmark.results import Results
+from pulli.intake import Given
 from pulli.library import Library
+from pulli.live.stacks import Stacks
+from pulli.live.watches import Watches
 from pulli.models.base import Model
-from pulli.queue import queue
+from pulli.queue import enqueue, queue
 from pulli.settings import Settings
 from pulli.state import RunState, fold
 from pulli.store import Store
+from pulli.telemetry import open_trace, within_run
+
+log = logging.getLogger("pulli.api")
 
 RunId = Annotated[str, Path(pattern=r"^[a-z2-9]{4}-[a-z2-9]{4}$")]
 
@@ -23,6 +31,10 @@ RunId = Annotated[str, Path(pattern=r"^[a-z2-9]{4}-[a-z2-9]{4}$")]
 class Refusal(BaseModel):
     message: str
     next_step: str
+
+
+class Created(BaseModel):
+    id: str
 
 
 class Services:
@@ -33,6 +45,9 @@ class Services:
         self.hub = Hub(settings.psycopg_url)
         self.library = Library(settings.controls_dir)
         self.results = Results(settings.results_dir)
+        self.stacks = Stacks(self.store, self.library)
+        self.watches = Watches(self.store)
+        self.news = assembly.news(settings, self.store, self.library)
         self.model: Model = assembly.model(settings)
         self.limit = Limit(settings.runs_per_minute)
 
@@ -63,3 +78,35 @@ async def state_of(given: Services, run: str) -> RunState:
     if not events:
         raise missing()
     return fold(run, (event.payload for event in events))
+
+
+async def begin(given: Services, asker: str, created: ev.RunCreated) -> Created:
+    if not given.limit.allows(asker):
+        raise HTTPException(
+            429, {"message": "Too many runs in one minute", "next_step": "Wait a minute, then try again."}
+        )
+    if created.benchmark not in given.library.benchmarks:
+        raise HTTPException(
+            422, {"message": "This benchmark version is not known", "next_step": "Pick one from the list."}
+        )
+    run = await given.store.create(created)
+    with within_run(run):
+        open_trace(run)
+        await enqueue(given.jobs, run)
+        log.info("created")
+    return Created(id=run)
+
+
+def who(request: Request) -> str:
+    return request.client.host if request.client else "unknown"
+
+
+def to_repair(run: RunState, code: str) -> ev.RunCreated:
+    first = run.given
+    given = Given(
+        code=code,
+        repair=True,
+        files=first.files if first else ("main.tf",),
+        settings=first.settings if first else "",
+    )
+    return ev.RunCreated(request=run.request, benchmark=run.benchmark, parent=run.id, intent=run.intent, given=given)

@@ -1,60 +1,4 @@
-import AxeBuilder from "@axe-core/playwright";
-import { expect, type Page, test } from "@playwright/test";
-
-const logs = "A private bucket for app logs, deleted after 90 days";
-const photos = "A private bucket for press photos, encrypted with AES256";
-
-const shop = "A public web server and a Postgres database for orders";
-
-let complaints: string[] = [];
-
-test.beforeEach(({ page }) => {
-  complaints = [];
-  page.on("pageerror", (error) => complaints.push(error.message));
-  page.on("console", (message) => {
-    if (message.type() === "error") complaints.push(message.text());
-  });
-});
-
-test.afterEach(() => expect(complaints).toEqual([]));
-
-async function ask(page: Page, request: string) {
-  await page.goto("/");
-  await expect(page.getByRole("textbox")).toBeFocused();
-  await page.keyboard.type(request);
-  await page.keyboard.press("Enter");
-  await expect(page).toHaveURL(/\/runs\/[a-z0-9]{4}-[a-z0-9]{4}$/);
-}
-
-async function openChecks(page: Page) {
-  if (test.info().project.name === "phone") await page.getByRole("button", { name: /Show$/ }).click();
-}
-
-async function accessible(page: Page) {
-  for (const colorScheme of ["dark", "light"] as const) {
-    await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
-    const { violations } = await new AxeBuilder({ page })
-      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
-      .analyze();
-    const found = violations.map(
-      ({ id, nodes }) => `${colorScheme} ${id}: ${nodes.map((node) => node.target)}`,
-    );
-    expect(found).toEqual([]);
-  }
-}
-
-async function closed(page: Page, request: string): Promise<string> {
-  const search = new URLSearchParams({ words: request, found: "closed", limit: "1" });
-  const latest = async () => (await (await page.request.get(`/api/runs?${search}`)).json()).runs[0]?.id;
-  const before = await latest();
-  if (before) return before;
-  await page.request.post("/api/runs", { data: { request } });
-  await expect.poll(latest, { timeout: 170_000, intervals: [2000] }).toBeTruthy();
-  return latest();
-}
-
-const sideways = (page: Page) =>
-  page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+import { accessible, ask, closed, expect, logs, openChecks, photos, shop, sideways, test } from "./helpers";
 
 test("a new user goes from request to closed line with the keyboard alone", async ({ page }) => {
   await ask(page, logs);
@@ -103,8 +47,11 @@ test("a web server and its database become one stack, and the page says who can 
   page,
 }) => {
   await ask(page, shop);
-  if (test.info().project.name === "phone")
-    await page.getByRole("button", { name: "Show all 3 parts" }).click();
+  if (test.info().project.name === "phone") {
+    const all = page.getByRole("button", { name: "Show all 3 parts" });
+    await expect(all).toBeVisible();
+    await all.click();
+  }
   await expect(page.getByRole("button", { name: "Reached from the internet, port 443" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Reached from web" })).toBeVisible();
   await expect(page.getByRole("button", { name: /^For connects the rest/ })).toBeVisible();
@@ -291,7 +238,7 @@ test("the controls say what is checked, what code cannot show and what is missin
   await accessible(page);
 });
 
-test("the benchmark leads from a number to each run behind it", async ({ page }) => {
+test("the benchmark leads from a number to each run behind it", async ({ page, complaints }) => {
   await page.goto("/benchmarks");
   await expect(page.getByRole("heading", { name: "Runs that are secure and hold everything" })).toBeVisible();
   await expect(page.getByText(/^\d+ of 20 prompts pass in all 3 runs$/).first()).toBeAttached();
@@ -313,7 +260,7 @@ test("the benchmark leads from a number to each run behind it", async ({ page })
   await accessible(page);
   await page.goto("/benchmarks/nobody/s3-01-1-plain");
   await expect(page.getByRole("heading", { name: "There is no page here" })).toBeVisible();
-  complaints = [];
+  complaints.length = 0;
 });
 
 test("the search opens from anywhere and leads to runs, pages and actions", async ({ page }) => {
@@ -360,9 +307,9 @@ test("the start page loads at most 180 KB of script", async ({ page }) => {
   expect(total).toBeLessThan(180_000);
 });
 
-test("an unknown run gets a plain answer", async ({ page }) => {
+test("an unknown run gets a plain answer", async ({ page, complaints }) => {
   const response = await page.goto("/runs/aaaa-bbbb");
   expect(response?.status()).toBe(404);
   await expect(page.getByRole("heading", { name: "There is no page here" })).toBeVisible();
-  complaints = [];
+  complaints.length = 0;
 });

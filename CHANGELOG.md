@@ -20,3 +20,7 @@
 - One command that starts everything with Docker Compose.
 - Details that a request names are built: how many servers, a move to Glacier after some days, public and private subnets over the zones, a network without the internet, the alias of a key and the account that may use it.
 - A benchmark of four ways to use the same model on 70 requests, with a page that shows every run, and a judge that is tested with a good answer to each of our own 50.
+- Live: finished stacks can be saved. They are checked again by themselves when Terraform, Checkov, the AWS provider or Pulli's own checks change, and a line that opens says why and can send a message.
+- News from AWS, Checkov, the AWS provider, Prowler and Security Hub, matched to the saved stacks by rules. A line leads from each piece of news to the stacks it touches.
+- A saved stack can run on AWS Emulator, or on LocalStack, and be watched there. A change made behind Terraform's back opens the line, and "Put it back" closes it.
+- A daily job that opens a pull request for each new tool version, with every test.

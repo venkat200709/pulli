@@ -26,6 +26,14 @@ export type ArmNumbers = Schemas["ArmNumbers"];
 export type Brief = Schemas["Brief"];
 export type BenchmarkRun = Schemas["BenchmarkRun"];
 export type Turn = Schemas["Turn"];
+export type LiveView = Schemas["LiveView"];
+export type Stack = Schemas["Stack"];
+export type StackView = Schemas["StackView"];
+export type StackEvent = Schemas["StackEvent"];
+export type Signal = Schemas["Signal"];
+export type SourceState = Schemas["SourceState"];
+export type WatchEvent = Schemas["WatchEvent"];
+export type Wish = Schemas["Wish"];
 
 export class Refused extends Error {
   constructor(readonly refusal: Refusal) {
@@ -61,3 +69,13 @@ export type Share = Schemas["Share"];
 export const readShare = (run: string) => ask<Share>(`runs/${run}/share`);
 export const startSharing = (run: string) => ask<Share>(`runs/${run}/share`, change("POST", {}));
 export const stopSharing = (run: string) => ask<Share>(`runs/${run}/share`, change("DELETE", {}));
+
+export type Kept = Schemas["Kept"];
+export const readKept = (run: string) => ask<Kept>(`runs/${run}/stack`);
+export const keepRun = (run: string) => ask<Kept>(`runs/${run}/stack`, change("POST", {}));
+export const checkStack = (stack: string) => ask<Kept>(`stacks/${stack}/check`, change("POST", {}));
+export const removeStack = (stack: string) => ask<Kept>(`stacks/${stack}`, change("DELETE", {}));
+export const startWatch = async (stack: string) =>
+  (await ask<Schemas["Started"]>(`stacks/${stack}/watch`, change("POST", {}))).watch;
+export const askWatch = (watch: string, wish: Wish) =>
+  ask<Schemas["Started"]>(`watches/${watch}/wish`, change("POST", wish));

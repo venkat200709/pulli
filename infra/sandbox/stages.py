@@ -17,8 +17,6 @@ MOUNTED = Path("/in")
 SOURCE = MOUNTED if MOUNTED.exists() else Path("/work/in")
 POLICY = Path("/policy") if MOUNTED.exists() else Path("/work/policy")
 WORK = Path("/work/stack")
-STATE = Path("/state/terraform.tfstate")
-EMULATOR = "https://127.0.0.1:9297"
 
 OFFLINE = """
 provider "aws" {
@@ -30,20 +28,6 @@ provider "aws" {
   skip_requesting_account_id  = true
 }
 """
-
-EMULATED = """
-provider "aws" {
-  region                      = "us-east-1"
-  shared_credentials_files    = ["/connection/9297/emulator_credentials"]
-  custom_ca_bundle            = "/connection/9297/ca.pem"
-  s3_use_path_style           = true
-  skip_credentials_validation = true
-  skip_metadata_api_check     = true
-  skip_region_validation      = true
-  skip_requesting_account_id  = true
-}
-"""
-
 
 TOO_LARGE = {
     "summary": "The code needs more memory than the tools may use",
@@ -62,15 +46,23 @@ class StageFailed(Exception):
         self.problems = list(problems)
 
 
+def on_error_output(line):
+    print(json.dumps(line), file=sys.stderr, flush=True)
+
+
 class Log:
-    def __init__(self):
+    def __init__(self, say=on_error_output):
         self.seconds = {}
+        self.say = say
+
+    def took(self, stage, started):
+        self.seconds[stage] = round(time.monotonic() - started, 2)
+        self.say({"step": stage, "seconds": self.seconds[stage]})
 
     def run(self, stage, args, ok=(0,)):
         started = time.monotonic()
         done = subprocess.run(args, cwd=WORK if WORK.exists() else WORK.parent, capture_output=True, text=True)
-        self.seconds[stage] = round(time.monotonic() - started, 2)
-        print(json.dumps({"step": stage, "seconds": self.seconds[stage]}), file=sys.stderr, flush=True)
+        self.took(stage, started)
         if done.returncode == -signal.SIGKILL:
             raise StageFailed("limits", f"{stage} was stopped", [TOO_LARGE])
         if done.returncode not in ok:
@@ -99,8 +91,8 @@ def problems(output):
             }
 
 
-def receive():
-    given = json.load(sys.stdin)
+def receive(given=None):
+    given = given or json.load(sys.stdin)
     for home, files in ((SOURCE, given["files"]), (POLICY, given.get("policies", {}))):
         home.mkdir()
         for name, text in files.items():
@@ -150,7 +142,11 @@ def checkov(log, stage, args):
         ["checkov", *args, "--output", "json", "--skip-download", "--compact"],
         ok=(0, 1),
     )
-    report = json.loads(done.stdout)
+    return read_checkov(stage, done.stdout)
+
+
+def read_checkov(stage, text):
+    report = json.loads(text)
     report = report[0] if isinstance(report, list) else report
     if "results" not in report:
         return []
@@ -188,13 +184,16 @@ def conftest(log, plan_path):
     return findings
 
 
-def scan(log, plan):
+def write_plan(plan):
     path = WORK / "pulli_plan.json"
     path.write_text(json.dumps(plan if "links" in plan else linked(plan)))
+    return path
+
+
+def scan(log, plan):
+    path = write_plan(plan)
     with ThreadPoolExecutor(3) as pool:
-        on_plan = pool.submit(
-            checkov, log, "checkov_plan", ["--file", str(path), "--framework", "terraform_plan"]
-        )
+        on_plan = pool.submit(checkov, log, "checkov_plan", ["--file", str(path), "--framework", "terraform_plan"])
         on_source = pool.submit(
             checkov, log, "checkov_source", ["--directory", str(SOURCE), "--framework", "terraform"]
         )
@@ -251,73 +250,11 @@ def tools():
     }
 
 
-def deploy(log):
-    os.environ["AWS_ENDPOINT_URL"] = EMULATOR
-    prepare(EMULATED)
-    init(log)
-    log.run("apply", ["terraform", "apply", "-auto-approve", "-no-color", f"-state={STATE}"])
-    return {}
+def name_tools(log):
+    return {"tools": tools()}
 
 
-def expose(log):
-    import boto3
-
-    os.environ["AWS_SHARED_CREDENTIALS_FILE"] = "/connection/9297/emulator_credentials"
-    s3 = boto3.client("s3", region_name="us-east-1", endpoint_url=EMULATOR, verify="/connection/9297/ca.pem")
-    state = json.loads(STATE.read_text())
-    buckets = [
-        instance["attributes"]["bucket"]
-        for item in state["resources"] if item["type"] == "aws_s3_bucket"
-        for instance in item["instances"]
-    ]
-    opened = dict.fromkeys(
-        ("BlockPublicAcls", "IgnorePublicAcls", "BlockPublicPolicy", "RestrictPublicBuckets"), False
-    )
-    for bucket in buckets:
-        s3.put_public_access_block(Bucket=bucket, PublicAccessBlockConfiguration=opened)
-    return {"buckets": buckets}
-
-
-def watch(log):
-    os.environ["AWS_ENDPOINT_URL"] = EMULATOR
-    prepare(EMULATED)
-    init(log)
-    done = log.run(
-        "refresh",
-        [
-            "terraform", "plan", "-refresh-only", "-detailed-exitcode", "-no-color",
-            f"-state={STATE}", "-out=pulli.tfplan",
-        ],
-        ok=(0, 2),
-    )
-    plan = show(log, "pulli.tfplan")
-    drift = [
-        {"address": item["address"], "actions": item["change"]["actions"],
-         "before": item["change"]["before"], "after": item["change"]["after"]}
-        for item in plan.get("resource_drift", [])
-    ]
-    return {"changed": done.returncode == 2, "drift": drift, "plan": plan}
-
-
-def as_deployed(plan):
-    root = plan["prior_state"]["values"]["root_module"]
-    changes = [
-        {
-            **{key: item[key] for key in ("address", "mode", "type", "name", "provider_name")},
-            "change": {"actions": ["no-op"], "before": item["values"], "after": item["values"], "after_unknown": {}},
-        }
-        for item in resources(root)
-    ]
-    return {**plan, "planned_values": {"root_module": root}, "resource_changes": changes}
-
-
-def recheck(log):
-    result = watch(log)
-    plan = linked(as_deployed(result["plan"]))
-    return {**result, "plan": plan, "findings": scan(log, plan)}
-
-
-STAGES = {"check": check, "validate": validate, "judge": judge, "deploy": deploy, "expose": expose, "watch": watch, "recheck": recheck}
+STAGES = {"check": check, "validate": validate, "judge": judge, "tools": name_tools}
 
 
 def main(mode):

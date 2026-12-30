@@ -2,7 +2,7 @@
 
 `PULLI_SPEC.md` in this repository is the current spec. The project instructions hold an older copy. Where they differ, follow this repository.
 
-Phases 0 to 4 are done. Phase 0 results are in `docs/decisions/0002-phase-0-results.md`. Phase 1 is one thin slice for S3: request, code, checks, repair and proof, in the Studio. Phase 2 sorts every CIS control, checks 32 of them, builds ten kinds of resources, and catches the hostile cases in `docs/decisions/0010-hostile-input.md`. Phase 3 is the full Studio in `docs/decisions/0011-full-studio.md`: replay, changes, map, runs, controls, sharing, and Terraform that somebody already has. Phase 4 is the benchmark in `docs/decisions/0012-benchmark.md`: 70 requests, four ways to use one model, one judge, and a page that shows every run. The weaknesses of all phases are in `docs/REVIEW.md`. Phase 5 is next.
+Phases 0 to 5 are done. Phase 0 results are in `docs/decisions/0002-phase-0-results.md`. Phase 1 is one thin slice for S3: request, code, checks, repair and proof, in the Studio. Phase 2 sorts every CIS control, checks 32 of them, builds ten kinds of resources, and catches the hostile cases in `docs/decisions/0010-hostile-input.md`. Phase 3 is the full Studio in `docs/decisions/0011-full-studio.md`: replay, changes, map, runs, controls, sharing, and Terraform that somebody already has. Phase 4 is the benchmark in `docs/decisions/0012-benchmark.md`: 70 requests, four ways to use one model, one judge, and a page that shows every run. Phase 5 is Live in `docs/decisions/0013-live.md`: saved stacks that are checked again when a tool changes, news matched to them, and a watch on an emulator. The weaknesses of all phases are in `docs/REVIEW.md`. Phase 6, the gate, is next.
 
 ## Phase commits
 
@@ -14,6 +14,7 @@ Tags cannot be pushed from the workspace, because GitHub access here refuses the
 | 1 | `06abd4926959bdfb45bddca98999dd974d2874b7` |
 | 2 | `786b20d3ed6e71b77c4302bd009028aa1186c42c` |
 | 3 | `4c5f96dfa286bed073116a885e1511602369977e` |
+| 4 | `9b0090b5ed65ddf871b69a270319547a2d320d10`, the results of two more models follow |
 
 ## What the workspace can run
 
@@ -29,7 +30,9 @@ Checked on 29 December 2026 in the project workspace: 4 cores, 15 GB of memory.
 | Terraform 1.17.3, AWS provider 6.75.0, Checkov 3.4.20, Conftest 0.71.1 | Work inside the sandbox image |
 | AWS Emulator 1.0.1425 | Works, built from the AWS package |
 | Ollama 0.40.26 with `qwen2.5-coder:7b` | Works in its official container, 3 to 6 tokens a second. Nothing else may run beside it: with the sandbox tests next to it, it wrote less than one token a second |
-| Provider releases, GitHub API | Blocked here, works in GitHub Actions |
+| LocalStack 4.12, the community version | Works. The current version needs a token, and none is set |
+| News of AWS, Checkov, Prowler and Security Hub | Works from the workspace, but not from inside Compose here, because containers need the workspace proxy |
+| Provider releases on the GitHub API | Blocked here. In GitHub Actions all five news sources answer, with 28 items. HashiCorp's own list of releases works here |
 | Workflow artifacts | Blocked here. Print results to the job log |
 | GitHub container registry | Blocked here. Docker Hub works |
 | Data for the image scan (`grype.anchore.io`) | Blocked here, works in GitHub Actions |
@@ -48,14 +51,16 @@ A new workspace starts empty: start `dockerd`, then run `scripts/build-images.sh
 | `pnpm speed`, in `apps/web` | Measures the speed bars of section 12 on a slowed phone. Let the example requests for logs and for a web server with Postgres close once before |
 | `pnpm check` and `pnpm test`, in `apps/web` | Lints, checks types and runs unit tests |
 | `pnpm types`, in `apps/web` | Writes the API types again after `uv run python -m pulli.api.export openapi.json` in `apps/api` |
-| `uv run pytest -m "not sandbox and not solutions"`, in `apps/api` | Tests without Docker. They need Postgres on port 55432, password `pulli` |
+| `uv run pytest -m "not sandbox and not solutions and not emulator"`, in `apps/api` | Tests without Docker. They need Postgres on port 55432, password `pulli` |
 | `uv run pytest -m sandbox`, in `apps/api` | Tests with the real tools in the sandbox |
+| `uv run pytest -m emulator -n 2`, in `apps/api` | Deploys every kind of stack to AWS Emulator, one to LocalStack, and makes a bucket public. About five minutes |
+| `python scripts/raise.py checkov`, `provider` or `lists` | Raises one pin to the newest release, and prints nothing when there is none. `.github/workflows/versions.yml` does it every day |
 | `uv run python -m tests.recorded.again http://127.0.0.1:11434`, in `apps/api` | Runs every recorded request again, asks the model only where a prompt changed, and removes answers nobody uses. About 35 minutes for all, with nothing else running, and 8 when few prompts changed. Asks the model for a second and third answer only when a repair is needed |
 | `uv run pytest -m solutions -n 4`, in `apps/api` | Holds a good answer to each benchmark prompt against the judge. About six minutes |
 | `uv run python -m pulli.benchmark advance --work <folder> --batches ../../../pulli-benchmark/batches --batch <name>`, in `apps/api` | Takes the benchmark as far as the answers go, and writes the questions that are still open as a new batch. Push the batch, let the workflow there answer it, pull, and run it again |
 | `uv run python -m pulli.benchmark show` and `publish`, in `apps/api` | Print the numbers so far, and write the result files and the README's numbers |
 | `scripts/scan.sh` | Lists what the images contain and looks for known holes |
-| `scripts/sandbox.sh check <folder>` | Plans and checks one stack, prints JSON |
+| `scripts/sandbox.sh <folder>` | Plans and checks one stack, prints JSON |
 
 ## Speed, measured in phase 3
 
@@ -73,10 +78,12 @@ Slow 4G and a processor slowed four times, on a phone-sized page, 29 December 20
 ## Next
 
 1. The benchmark goes on with two more models: `mimo-v2.6:9b`, a newer one that fits the laptop, and `gpt-oss-120b`, a hosted one. Their answers are written in `pulli-benchmark`. Until both are in, do not change controls, patterns, prompts, the reading of a request or the judge. The results then choose the default model.
-2. Phase 5, live: signals, re-checking and watch. It can start now, because it changes none of the parts above.
+2. Phase 6, the gate on pull requests. Its results become the sixth source of signals in Live.
 
 `pulli-benchmark` is public, approved by Venkatesan on 29 December 2026. The approval does not cover `pulli` itself or the public test repository for the gate in phase 6.
 
 ## Open items
 
+- The daily version job can open pull requests only when the repository allows it: Settings, Actions, General, "Allow GitHub Actions to create and approve pull requests". Until then it pushes the branch, runs the checks, and fails with a link to open the pull request by hand.
+- LocalStack's current version has not been tried, because it needs a token.
 - When the project is finished and accepted, remind Venkatesan to make the repository public, after the checks in section 15 of `PULLI_SPEC.md`.

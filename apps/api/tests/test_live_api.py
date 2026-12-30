@@ -9,7 +9,8 @@ from typing import Any
 import httpx
 import pytest
 from procrastinate.exceptions import AlreadyEnqueued
-from sqlalchemy import delete, func, update
+from sqlalchemy import cast, delete, func, update
+from sqlalchemy.dialects.postgresql import JSONB
 
 from pulli.live.events import StackChecking
 from pulli.live.rows import SignalRow, SourceRow, StackRow, WatchRow
@@ -107,6 +108,17 @@ async def test_a_finished_run_is_kept_and_listed(desk: Desk) -> None:
     assert (one["buckets"], one["emulator"], one["untried"]) == (["aws_s3_bucket.logs"], "AWS Emulator", [])
 
 
+@pytest.mark.parametrize("broken", [{"valid": False}, {"missing": 1}, {"states": ["holds", "open"]}])
+async def test_an_open_stack_comes_first(desk: Desk, broken: dict[str, Any]) -> None:
+    older, newer = await desk.saved(), await desk.saved()
+    listed = [item["id"] for item in (await desk.get("/api/stacks"))["stacks"]]
+    assert listed == [newer, older]
+    standing = StackRow.standing.op("||")(cast(broken, JSONB))
+    await desk.change(update(StackRow).where(StackRow.id == older).values(standing=standing))
+    stacks = (await desk.get("/api/stacks"))["stacks"]
+    assert [(item["id"], item["closed"]) for item in stacks] == [(older, False), (newer, True)]
+
+
 async def test_a_run_without_a_result_cannot_be_kept(desk: Desk) -> None:
     run = await desk.site.start()
     refused = await desk.site.client.post(f"/api/runs/{run}/stack")
@@ -199,7 +211,7 @@ async def test_a_second_watch_waits_for_the_first(desk: Desk) -> None:
     client = desk.site.client
     assert (await client.post(f"/api/stacks/{first}/watch")).status_code == 201
     refused = await client.post(f"/api/stacks/{second}/watch")
-    assert (refused.status_code, "2 GB" in refused.json()["message"]) == (409, True)
+    assert (refused.status_code, "4 GB" in refused.json()["message"]) == (409, True)
 
 
 async def test_a_lost_watch_is_picked_up_again(desk: Desk) -> None:

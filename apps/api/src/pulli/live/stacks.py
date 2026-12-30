@@ -157,7 +157,9 @@ class Stacks:
 
     async def all(self) -> list[StackRow]:
         async with self.store.session() as session:
-            closed = case((StackRow.standing["states"].contains(["open"]), 0), else_=1)
+            standing = StackRow.standing
+            broken = standing.contains({"valid": False}) | ~standing.contains({"missing": 0})
+            closed = case((broken | standing["states"].contains(["open"]), 0), else_=1)
             query = select(StackRow).where(StackRow.removed_at.is_(None))
             return list(await session.scalars(query.order_by(closed, StackRow.checked_at.desc()).limit(200)))
 

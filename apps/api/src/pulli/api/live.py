@@ -222,7 +222,8 @@ async def watch_stack(stack: RunId, given: Site) -> Started:
         watch = await given.watches.start(stack, given.settings.watches)
     except Busy as error:
         raise conflict(
-            "Another stack is being watched, and each watch needs 2 GB of memory", "Stop the other watch first."
+            "Another stack is being watched, and each watch can take up to 4 GB of memory",
+            "Stop the other watch first.",
         ) from error
     await enqueue(given.jobs, watch, WATCHES)
     return Started(watch=watch)

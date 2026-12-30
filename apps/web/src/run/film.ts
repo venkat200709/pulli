@@ -1,6 +1,7 @@
 import type { Payload, RunEvent } from "@/api/client";
 import { changedLines } from "./lines";
 import { type LineMark, marksFor } from "./marks";
+import { began } from "./replay";
 import { dotsIn, empty, next, type Round, type RunView, roundName, type State } from "./view";
 
 type Stage = Extract<Payload, { type: "stage.started" }>["stage"];
@@ -154,7 +155,7 @@ export function filmOf(run: string, events: RunEvent[]): Film | null {
       clock = { ...clock, from: now, lasts: 0 };
     }
   }
-  const [first, last] = [events[0]?.at ?? "", events.at(-1)?.at ?? ""];
+  const [first, last] = [began(events), events.at(-1)?.at ?? ""];
   return {
     run,
     request: whole.request,

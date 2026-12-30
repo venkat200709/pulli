@@ -402,13 +402,13 @@ async def test_somebody_can_take_their_account_away(team: Team) -> None:
         assert await session.scalar(select(WorkspaceRow.id).where(WorkspaceRow.id == HOME)) == HOME
 
 
-async def test_somebody_who_was_removed_is_forgotten_at_night(team: Team) -> None:
+async def test_somebody_who_was_removed_is_forgotten(team: Team) -> None:
     async with team.office.of("olive") as olive:
         people = {item["login"]: item["person"] for item in (await olive.get("/api/workspace")).json()["members"]}
         await olive.request("DELETE", f"/api/workspace/members/{people['vik']}", json={})
         await team.services.keeping.tidy()
         async with team.services.store.session() as session:
-            left = set(await session.scalars(select(PersonRow.login)))
+            left = set(await session.scalars(select(PersonRow.login).where(~PersonRow.guest)))
         assert left == {"you", "olive", "eshan", "rosa"}
 
 

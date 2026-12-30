@@ -63,14 +63,15 @@ async def record(home: Path, source: Source, run: str) -> int:
 
 def _recorded(chosen: Recording, events: list[ev.Event]) -> Recorded:
     state = fold(chosen.id, (event.payload for event in events))
+    began = next(event.at for event in events if isinstance(event.payload, ev.StageStarted))
     assert state.recipe is not None and state.outcome is not None
     return Recorded(
         id=chosen.id,
         shows=chosen.shows,
         state=state,
         model=state.recipe.model,
-        started=events[0].at,
-        seconds=round((events[-1].at - events[0].at).total_seconds()),
+        started=began,
+        seconds=round((events[-1].at - began).total_seconds()),
     )
 
 

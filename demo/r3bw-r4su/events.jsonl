@@ -1,0 +1,1112 @@
+{"run":"r3bw-r4su","seq":1,"at":"2026-12-30T08:41:08.327213Z","payload":{"type":"run.created","request":"Send CloudTrail events to CloudWatch Logs as well as to S3, so that we can set alarms on them","benchmark":"cis-aws-7.1.0","parent":null,"intent":null,"given":null}}
+{"run":"r3bw-r4su","seq":2,"at":"2026-12-30T08:41:13.130939Z","payload":{"type":"stage.started","stage":"understand","round":0}}
+{"run":"r3bw-r4su","seq":3,"at":"2026-12-30T08:43:42.255799Z","payload":{"type":"intent.read","intent":{"title":"cloudtrail-logs","resources":[{"name":"cloudtrail","purpose":"Tracks API calls and sends to CloudWatch Logs and S3","type":"aws_cloudtrail","keeps_versions":false,"expires_after_days":null}],"sensitivity":"internal","exposure":"private","region":"us-east-1","assumptions":[{"field":"region","because":"You did not name a region."},{"field":"cloudtrail.keeps_versions","because":"You did not ask for old versions."},{"field":"cloudtrail.expires_after_days","because":"You did not say how long to keep files."}],"left_out":["CloudWatch Logs"],"named_buckets":[],"declared":[]},"use":{"model":"qwen2.5-coder:7b","digest":"dae161e27b0e90dd1856c8bb3209201fd6736d8eb66298e75ed87571486f4364","prompt":"understand@f2d8aa4e63f0","options":{"seed":7,"num_ctx":8192,"num_predict":3072,"temperature":0.2},"prompt_tokens":531,"output_tokens":145,"seconds":149.05}}}
+{"run":"r3bw-r4su","seq":4,"at":"2026-12-30T08:43:42.264153Z","payload":{"type":"stage.finished","stage":"understand","round":0,"seconds":149.14}}
+{"run":"r3bw-r4su","seq":5,"at":"2026-12-30T08:43:42.286874Z","payload":{"type":"stage.started","stage":"retrieve","round":0}}
+{"run":"r3bw-r4su","seq":6,"at":"2026-12-30T08:43:42.761375Z","payload":{"type":"controls.found","records":[{"control":"s3-encrypt-with-managed-key","title":"Encrypt with a managed key","number":"3.1.5","summary":"The bucket encrypts new objects with a KMS key, so reading them also needs permission to use that key. A bucket that receives S3 access logs uses AES256 instead, because S3 cannot deliver logs to a bucket with a KMS key.","score":0.03279},{"control":"kms-no-public-principal","title":"Keep outsiders away from the key","number":"2.21","summary":"No statement in the key policy allows everyone, unless a condition limits it to a known account, organisation or network. A key without a policy of its own is already limited to this account.","score":0.03252},{"control":"kms-rotate-keys","title":"Rotate the key every year","number":"4.6","summary":"The key changes its key material automatically, so one leaked version opens only what was written with it.","score":0.03252},{"control":"cloudtrail-log-bucket-access","title":"Record who reads the trail","number":"4.4","summary":"The bucket that receives the trail writes its own access logs to a second bucket.","score":0.03226},{"control":"cloudtrail-all-regions","title":"Record every region","number":"4.1","summary":"The trail is running and records every management event, reads and writes, in all regions.","score":0.03202},{"control":"s3-block-public-access","title":"Block public access","number":"3.1.4","summary":"The bucket turns on all four public access blocks, so no ACL or policy can open it to the internet.","score":0.032},{"control":"s3-require-tls","title":"Refuse plain HTTP","number":"3.1.1","summary":"The bucket policy refuses every request that does not arrive over TLS.","score":0.032},{"control":"cloudtrail-validate-logs","title":"Notice changed records","number":"4.2","summary":"The trail signs its files, so a changed or deleted record can be noticed.","score":0.03175},{"control":"cloudtrail-encrypt-with-kms","title":"Encrypt the trail with a key","number":"4.5","summary":"The trail encrypts its files with a KMS key, so reading them also needs permission to use that key.","score":0.03154},{"control":"s3-no-public-principal","title":"Keep outsiders out","number":"2.21","summary":"No statement in the bucket policy allows everyone, unless a condition limits it to a known account, organisation or network. Add an Allow statement only when the request names who needs access.","score":0.03125},{"control":"cloudtrail-object-writes","title":"Record changes to stored files","number":"4.8","summary":"The trail records every write to an object in every bucket.","score":0.03101},{"control":"cloudtrail-object-reads","title":"Record who reads stored files","number":"4.9","summary":"The trail records every read of an object in every bucket.","score":0.03054}],"library":"fd6cb4c41087","dots":[{"id":"cloudtrail-all-regions@aws_cloudtrail.cloudtrail","control":"cloudtrail-all-regions","title":"Record every region","number":"4.1","resource":"aws_cloudtrail.cloudtrail"},{"id":"cloudtrail-validate-logs@aws_cloudtrail.cloudtrail","control":"cloudtrail-validate-logs","title":"Notice changed records","number":"4.2","resource":"aws_cloudtrail.cloudtrail"},{"id":"cloudtrail-log-bucket-access@aws_cloudtrail.cloudtrail","control":"cloudtrail-log-bucket-access","title":"Record who reads the trail","number":"4.4","resource":"aws_cloudtrail.cloudtrail"},{"id":"cloudtrail-encrypt-with-kms@aws_cloudtrail.cloudtrail","control":"cloudtrail-encrypt-with-kms","title":"Encrypt the trail with a key","number":"4.5","resource":"aws_cloudtrail.cloudtrail"},{"id":"cloudtrail-object-writes@aws_cloudtrail.cloudtrail","control":"cloudtrail-object-writes","title":"Record changes to stored files","number":"4.8","resource":"aws_cloudtrail.cloudtrail"},{"id":"cloudtrail-object-reads@aws_cloudtrail.cloudtrail","control":"cloudtrail-object-reads","title":"Record who reads stored files","number":"4.9","resource":"aws_cloudtrail.cloudtrail"},{"id":"kms-rotate-keys@aws_kms_key.cloudtrail","control":"kms-rotate-keys","title":"Rotate the key every year","number":"4.6","resource":"aws_kms_key.cloudtrail"},{"id":"kms-no-public-principal@aws_kms_key.cloudtrail","control":"kms-no-public-principal","title":"Keep outsiders away from the key","number":"2.21","resource":"aws_kms_key.cloudtrail"},{"id":"s3-block-public-access@aws_s3_bucket.cloudtrail","control":"s3-block-public-access","title":"Block public access","number":"3.1.4","resource":"aws_s3_bucket.cloudtrail"},{"id":"s3-require-tls@aws_s3_bucket.cloudtrail","control":"s3-require-tls","title":"Refuse plain HTTP","number":"3.1.1","resource":"aws_s3_bucket.cloudtrail"},{"id":"s3-encrypt-with-managed-key@aws_s3_bucket.cloudtrail","control":"s3-encrypt-with-managed-key","title":"Encrypt with a managed key","number":"3.1.5","resource":"aws_s3_bucket.cloudtrail"},{"id":"s3-no-public-principal@aws_s3_bucket.cloudtrail","control":"s3-no-public-principal","title":"Keep outsiders out","number":"2.21","resource":"aws_s3_bucket.cloudtrail"},{"id":"s3-block-public-access@aws_s3_bucket.cloudtrail_access","control":"s3-block-public-access","title":"Block public access","number":"3.1.4","resource":"aws_s3_bucket.cloudtrail_access"},{"id":"s3-require-tls@aws_s3_bucket.cloudtrail_access","control":"s3-require-tls","title":"Refuse plain HTTP","number":"3.1.1","resource":"aws_s3_bucket.cloudtrail_access"},{"id":"s3-encrypt-with-managed-key@aws_s3_bucket.cloudtrail_access","control":"s3-encrypt-with-managed-key","title":"Encrypt with a managed key","number":"3.1.5","resource":"aws_s3_bucket.cloudtrail_access"},{"id":"s3-no-public-principal@aws_s3_bucket.cloudtrail_access","control":"s3-no-public-principal","title":"Keep outsiders out","number":"2.21","resource":"aws_s3_bucket.cloudtrail_access"}],"baseline":null,"recipe":{"id":"0f85a26dfed3","pulli":"0.7.0","model":"qwen2.5-coder:7b","prompts":"4371ef325863","library":"fd6cb4c41087","index":"all-MiniLM-L6-v2 in Chroma 1.5.9"}}}
+{"run":"r3bw-r4su","seq":7,"at":"2026-12-30T08:43:42.768884Z","payload":{"type":"stage.finished","stage":"retrieve","round":0,"seconds":0.48}}
+{"run":"r3bw-r4su","seq":8,"at":"2026-12-30T08:43:42.777336Z","payload":{"type":"stage.started","stage":"generate","round":0}}
+{"run":"r3bw-r4su","seq":9,"at":"2026-12-30T08:43:42.782629Z","payload":{"type":"code.started","round":0}}
+{"run":"r3bw-r4su","seq":10,"at":"2026-12-30T08:44:24.503076Z","payload":{"type":"code.delta","round":0,"text":"data"}}
+{"run":"r3bw-r4su","seq":11,"at":"2026-12-30T08:44:24.695657Z","payload":{"type":"code.delta","round":0,"text":" \""}}
+{"run":"r3bw-r4su","seq":12,"at":"2026-12-30T08:44:24.904858Z","payload":{"type":"code.delta","round":0,"text":"aws"}}
+{"run":"r3bw-r4su","seq":13,"at":"2026-12-30T08:44:25.077254Z","payload":{"type":"code.delta","round":0,"text":"_call"}}
+{"run":"r3bw-r4su","seq":14,"at":"2026-12-30T08:44:25.252272Z","payload":{"type":"code.delta","round":0,"text":"er"}}
+{"run":"r3bw-r4su","seq":15,"at":"2026-12-30T08:44:25.431361Z","payload":{"type":"code.delta","round":0,"text":"_identity"}}
+{"run":"r3bw-r4su","seq":16,"at":"2026-12-30T08:44:25.607693Z","payload":{"type":"code.delta","round":0,"text":"\""}}
+{"run":"r3bw-r4su","seq":17,"at":"2026-12-30T08:44:25.782661Z","payload":{"type":"code.delta","round":0,"text":" \""}}
+{"run":"r3bw-r4su","seq":18,"at":"2026-12-30T08:44:25.954159Z","payload":{"type":"code.delta","round":0,"text":"current"}}
+{"run":"r3bw-r4su","seq":19,"at":"2026-12-30T08:44:26.128126Z","payload":{"type":"code.delta","round":0,"text":"\""}}
+{"run":"r3bw-r4su","seq":20,"at":"2026-12-30T08:44:26.307676Z","payload":{"type":"code.delta","round":0,"text":" {}"}}
+{"run":"r3bw-r4su","seq":21,"at":"2026-12-30T08:44:26.485961Z","payload":{"type":"code.delta","round":0,"text":"\n\nresource"}}
+{"run":"r3bw-r4su","seq":22,"at":"2026-12-30T08:44:26.665549Z","payload":{"type":"code.delta","round":0,"text":" \""}}
+{"run":"r3bw-r4su","seq":23,"at":"2026-12-30T08:44:26.905513Z","payload":{"type":"code.delta","round":0,"text":"aws"}}
+{"run":"r3bw-r4su","seq":24,"at":"2026-12-30T08:44:27.183990Z","payload":{"type":"code.delta","round":0,"text":"_cloud"}}
+{"run":"r3bw-r4su","seq":25,"at":"2026-12-30T08:44:27.357416Z","payload":{"type":"code.delta","round":0,"text":"trail"}}
+{"run":"r3bw-r4su","seq":26,"at":"2026-12-30T08:44:27.535564Z","payload":{"type":"code.delta","round":0,"text":"\""}}
+{"run":"r3bw-r4su","seq":27,"at":"2026-12-30T08:44:27.709900Z","payload":{"type":"code.delta","round":0,"text":" \""}}
+{"run":"r3bw-r4su","seq":28,"at":"2026-12-30T08:44:27.882468Z","payload":{"type":"code.delta","round":0,"text":"cloud"}}
+{"run":"r3bw-r4su","seq":29,"at":"2026-12-30T08:44:28.057700Z","payload":{"type":"code.delta","round":0,"text":"trail"}}
+{"run":"r3bw-r4su","seq":30,"at":"2026-12-30T08:44:28.243057Z","payload":{"type":"code.delta","round":0,"text":"\""}}
+{"run":"r3bw-r4su","seq":31,"at":"2026-12-30T08:44:28.416798Z","payload":{"type":"code.delta","round":0,"text":" {"}}
+{"run":"r3bw-r4su","seq":32,"at":"2026-12-30T08:44:28.916695Z","payload":{"type":"code.delta","round":0,"text":"\n  name"}}
+{"run":"r3bw-r4su","seq":33,"at":"2026-12-30T08:44:29.627514Z","payload":{"type":"code.delta","round":0,"text":"                       ="}}
+{"run":"r3bw-r4su","seq":34,"at":"2026-12-30T08:44:29.843683Z","payload":{"type":"code.delta","round":0,"text":" \""}}
+{"run":"r3bw-r4su","seq":35,"at":"2026-12-30T08:44:30.042991Z","payload":{"type":"code.delta","round":0,"text":"cloud"}}
+{"run":"r3bw-r4su","seq":36,"at":"2026-12-30T08:44:30.227035Z","payload":{"type":"code.delta","round":0,"text":"trail"}}
+{"run":"r3bw-r4su","seq":37,"at":"2026-12-30T08:44:30.401337Z","payload":{"type":"code.delta","round":0,"text":"\""}}
+{"run":"r3bw-r4su","seq":38,"at":"2026-12-30T08:44:30.815105Z","payload":{"type":"code.delta","round":0,"text":"\n  s"}}
+{"run":"r3bw-r4su","seq":39,"at":"2026-12-30T08:44:31.023686Z","payload":{"type":"code.delta","round":0,"text":"3"}}
+{"run":"r3bw-r4su","seq":40,"at":"2026-12-30T08:44:31.220487Z","payload":{"type":"code.delta","round":0,"text":"_bucket"}}
+{"run":"r3bw-r4su","seq":41,"at":"2026-12-30T08:44:31.396586Z","payload":{"type":"code.delta","round":0,"text":"_name"}}
+{"run":"r3bw-r4su","seq":42,"at":"2026-12-30T08:44:31.750196Z","payload":{"type":"code.delta","round":0,"text":"             ="}}
+{"run":"r3bw-r4su","seq":43,"at":"2026-12-30T08:44:31.929698Z","payload":{"type":"code.delta","round":0,"text":" aws"}}
+{"run":"r3bw-r4su","seq":44,"at":"2026-12-30T08:44:32.193176Z","payload":{"type":"code.delta","round":0,"text":"_s"}}
+{"run":"r3bw-r4su","seq":45,"at":"2026-12-30T08:44:32.395089Z","payload":{"type":"code.delta","round":0,"text":"3"}}
+{"run":"r3bw-r4su","seq":46,"at":"2026-12-30T08:44:32.579332Z","payload":{"type":"code.delta","round":0,"text":"_bucket"}}
+{"run":"r3bw-r4su","seq":47,"at":"2026-12-30T08:44:32.751213Z","payload":{"type":"code.delta","round":0,"text":".cloud"}}
+{"run":"r3bw-r4su","seq":48,"at":"2026-12-30T08:44:32.931235Z","payload":{"type":"code.delta","round":0,"text":"trail"}}
+{"run":"r3bw-r4su","seq":49,"at":"2026-12-30T08:44:33.154894Z","payload":{"type":"code.delta","round":0,"text":".id"}}
+{"run":"r3bw-r4su","seq":50,"at":"2026-12-30T08:44:33.738526Z","payload":{"type":"code.delta","round":0,"text":"\n  is"}}
+{"run":"r3bw-r4su","seq":51,"at":"2026-12-30T08:44:33.986327Z","payload":{"type":"code.delta","round":0,"text":"_multi"}}
+{"run":"r3bw-r4su","seq":52,"at":"2026-12-30T08:44:34.165319Z","payload":{"type":"code.delta","round":0,"text":"_region"}}
+{"run":"r3bw-r4su","seq":53,"at":"2026-12-30T08:44:34.346797Z","payload":{"type":"code.delta","round":0,"text":"_tr"}}
+{"run":"r3bw-r4su","seq":54,"at":"2026-12-30T08:44:34.872499Z","payload":{"type":"code.delta","round":0,"text":"ail"}}
+{"run":"r3bw-r4su","seq":55,"at":"2026-12-30T08:44:35.283813Z","payload":{"type":"code.delta","round":0,"text":"      ="}}
+{"run":"r3bw-r4su","seq":56,"at":"2026-12-30T08:44:35.457288Z","payload":{"type":"code.delta","round":0,"text":" true"}}
+{"run":"r3bw-r4su","seq":57,"at":"2026-12-30T08:44:36.013002Z","payload":{"type":"code.delta","round":0,"text":"\n  enable"}}
+{"run":"r3bw-r4su","seq":58,"at":"2026-12-30T08:44:36.190971Z","payload":{"type":"code.delta","round":0,"text":"_log"}}
+{"run":"r3bw-r4su","seq":59,"at":"2026-12-30T08:44:36.380608Z","payload":{"type":"code.delta","round":0,"text":"_file"}}
+{"run":"r3bw-r4su","seq":60,"at":"2026-12-30T08:44:36.569149Z","payload":{"type":"code.delta","round":0,"text":"_validation"}}
+{"run":"r3bw-r4su","seq":61,"at":"2026-12-30T08:44:36.747307Z","payload":{"type":"code.delta","round":0,"text":" ="}}
+{"run":"r3bw-r4su","seq":62,"at":"2026-12-30T08:44:36.933540Z","payload":{"type":"code.delta","round":0,"text":" true"}}
+{"run":"r3bw-r4su","seq":63,"at":"2026-12-30T08:44:37.646890Z","payload":{"type":"code.delta","round":0,"text":"\n  kms"}}
+{"run":"r3bw-r4su","seq":64,"at":"2026-12-30T08:44:37.832275Z","payload":{"type":"code.delta","round":0,"text":"_key"}}
+{"run":"r3bw-r4su","seq":65,"at":"2026-12-30T08:44:38.013977Z","payload":{"type":"code.delta","round":0,"text":"_id"}}
+{"run":"r3bw-r4su","seq":66,"at":"2026-12-30T08:44:38.397319Z","payload":{"type":"code.delta","round":0,"text":"                 ="}}
+{"run":"r3bw-r4su","seq":67,"at":"2026-12-30T08:44:38.585535Z","payload":{"type":"code.delta","round":0,"text":" aws"}}
+{"run":"r3bw-r4su","seq":68,"at":"2026-12-30T08:44:38.770924Z","payload":{"type":"code.delta","round":0,"text":"_k"}}
+{"run":"r3bw-r4su","seq":69,"at":"2026-12-30T08:44:39.066804Z","payload":{"type":"code.delta","round":0,"text":"ms"}}
+{"run":"r3bw-r4su","seq":70,"at":"2026-12-30T08:44:39.259922Z","payload":{"type":"code.delta","round":0,"text":"_key"}}
+{"run":"r3bw-r4su","seq":71,"at":"2026-12-30T08:44:39.501495Z","payload":{"type":"code.delta","round":0,"text":".cloud"}}
+{"run":"r3bw-r4su","seq":72,"at":"2026-12-30T08:44:39.675714Z","payload":{"type":"code.delta","round":0,"text":"trail"}}
+{"run":"r3bw-r4su","seq":73,"at":"2026-12-30T08:44:40.161782Z","payload":{"type":"code.delta","round":0,"text":"."}}
+{"run":"r3bw-r4su","seq":74,"at":"2026-12-30T08:44:40.332803Z","payload":{"type":"code.delta","round":0,"text":"arn"}}
+{"run":"r3bw-r4su","seq":75,"at":"2026-12-30T08:44:40.854323Z","payload":{"type":"code.delta","round":0,"text":"\n\n  event"}}
+{"run":"r3bw-r4su","seq":76,"at":"2026-12-30T08:44:41.028523Z","payload":{"type":"code.delta","round":0,"text":"_selector"}}
+{"run":"r3bw-r4su","seq":77,"at":"2026-12-30T08:44:41.198929Z","payload":{"type":"code.delta","round":0,"text":" {"}}
+{"run":"r3bw-r4su","seq":78,"at":"2026-12-30T08:44:41.581423Z","payload":{"type":"code.delta","round":0,"text":"\n    read"}}
+{"run":"r3bw-r4su","seq":79,"at":"2026-12-30T08:44:41.749953Z","payload":{"type":"code.delta","round":0,"text":"_write"}}
+{"run":"r3bw-r4su","seq":80,"at":"2026-12-30T08:44:41.922277Z","payload":{"type":"code.delta","round":0,"text":"_type"}}
+{"run":"r3bw-r4su","seq":81,"at":"2026-12-30T08:44:42.268004Z","payload":{"type":"code.delta","round":0,"text":"           ="}}
+{"run":"r3bw-r4su","seq":82,"at":"2026-12-30T08:44:42.434047Z","payload":{"type":"code.delta","round":0,"text":" \""}}
+{"run":"r3bw-r4su","seq":83,"at":"2026-12-30T08:44:42.721653Z","payload":{"type":"code.delta","round":0,"text":"All"}}
+{"run":"r3bw-r4su","seq":84,"at":"2026-12-30T08:44:42.896698Z","payload":{"type":"code.delta","round":0,"text":"\""}}
+{"run":"r3bw-r4su","seq":85,"at":"2026-12-30T08:44:43.262089Z","payload":{"type":"code.delta","round":0,"text":"\n    include"}}
+{"run":"r3bw-r4su","seq":86,"at":"2026-12-30T08:44:43.443276Z","payload":{"type":"code.delta","round":0,"text":"_management"}}
+{"run":"r3bw-r4su","seq":87,"at":"2026-12-30T08:44:43.684506Z","payload":{"type":"code.delta","round":0,"text":"_events"}}
+{"run":"r3bw-r4su","seq":88,"at":"2026-12-30T08:44:43.863079Z","payload":{"type":"code.delta","round":0,"text":" ="}}
+{"run":"r3bw-r4su","seq":89,"at":"2026-12-30T08:44:44.046113Z","payload":{"type":"code.delta","round":0,"text":" true"}}
+{"run":"r3bw-r4su","seq":90,"at":"2026-12-30T08:44:44.720711Z","payload":{"type":"code.delta","round":0,"text":"\n\n    data"}}
+{"run":"r3bw-r4su","seq":91,"at":"2026-12-30T08:44:44.916196Z","payload":{"type":"code.delta","round":0,"text":"_resource"}}
+{"run":"r3bw-r4su","seq":92,"at":"2026-12-30T08:44:45.187337Z","payload":{"type":"code.delta","round":0,"text":" {"}}
+{"run":"r3bw-r4su","seq":93,"at":"2026-12-30T08:44:45.778114Z","payload":{"type":"code.delta","round":0,"text":"\n      type"}}
+{"run":"r3bw-r4su","seq":94,"at":"2026-12-30T08:44:46.121705Z","payload":{"type":"code.delta","round":0,"text":"   ="}}
+{"run":"r3bw-r4su","seq":95,"at":"2026-12-30T08:44:46.303830Z","payload":{"type":"code.delta","round":0,"text":" \""}}
+{"run":"r3bw-r4su","seq":96,"at":"2026-12-30T08:44:46.485046Z","payload":{"type":"code.delta","round":0,"text":"AWS"}}
+{"run":"r3bw-r4su","seq":97,"at":"2026-12-30T08:44:46.664529Z","payload":{"type":"code.delta","round":0,"text":"::"}}
+{"run":"r3bw-r4su","seq":98,"at":"2026-12-30T08:44:46.848477Z","payload":{"type":"code.delta","round":0,"text":"S"}}
+{"run":"r3bw-r4su","seq":99,"at":"2026-12-30T08:44:47.024078Z","payload":{"type":"code.delta","round":0,"text":"3"}}
+{"run":"r3bw-r4su","seq":100,"at":"2026-12-30T08:44:47.202478Z","payload":{"type":"code.delta","round":0,"text":"::"}}
+{"run":"r3bw-r4su","seq":101,"at":"2026-12-30T08:44:47.408766Z","payload":{"type":"code.delta","round":0,"text":"Object"}}
+{"run":"r3bw-r4su","seq":102,"at":"2026-12-30T08:44:47.578609Z","payload":{"type":"code.delta","round":0,"text":"\""}}
+{"run":"r3bw-r4su","seq":103,"at":"2026-12-30T08:44:48.067732Z","payload":{"type":"code.delta","round":0,"text":"\n      values"}}
+{"run":"r3bw-r4su","seq":104,"at":"2026-12-30T08:44:48.236660Z","payload":{"type":"code.delta","round":0,"text":" ="}}
+{"run":"r3bw-r4su","seq":105,"at":"2026-12-30T08:44:48.406020Z","payload":{"type":"code.delta","round":0,"text":" [\""}}
+{"run":"r3bw-r4su","seq":106,"at":"2026-12-30T08:44:48.580225Z","payload":{"type":"code.delta","round":0,"text":"arn"}}
+{"run":"r3bw-r4su","seq":107,"at":"2026-12-30T08:44:48.750875Z","payload":{"type":"code.delta","round":0,"text":":"}}
+{"run":"r3bw-r4su","seq":108,"at":"2026-12-30T08:44:48.910741Z","payload":{"type":"code.delta","round":0,"text":"aws"}}
+{"run":"r3bw-r4su","seq":109,"at":"2026-12-30T08:44:49.079251Z","payload":{"type":"code.delta","round":0,"text":":s"}}
+{"run":"r3bw-r4su","seq":110,"at":"2026-12-30T08:44:49.239787Z","payload":{"type":"code.delta","round":0,"text":"3"}}
+{"run":"r3bw-r4su","seq":111,"at":"2026-12-30T08:44:49.502466Z","payload":{"type":"code.delta","round":0,"text":"\"]"}}
+{"run":"r3bw-r4su","seq":112,"at":"2026-12-30T08:44:49.812891Z","payload":{"type":"code.delta","round":0,"text":"\n    }"}}
+{"run":"r3bw-r4su","seq":113,"at":"2026-12-30T08:44:50.174024Z","payload":{"type":"code.delta","round":0,"text":"\n  }"}}
+{"run":"r3bw-r4su","seq":114,"at":"2026-12-30T08:44:50.759203Z","payload":{"type":"code.delta","round":0,"text":"\n\n  depends"}}
+{"run":"r3bw-r4su","seq":115,"at":"2026-12-30T08:44:50.933683Z","payload":{"type":"code.delta","round":0,"text":"_on"}}
+{"run":"r3bw-r4su","seq":116,"at":"2026-12-30T08:44:51.115106Z","payload":{"type":"code.delta","round":0,"text":" ="}}
+{"run":"r3bw-r4su","seq":117,"at":"2026-12-30T08:44:51.294698Z","payload":{"type":"code.delta","round":0,"text":" ["}}
+{"run":"r3bw-r4su","seq":118,"at":"2026-12-30T08:44:51.474479Z","payload":{"type":"code.delta","round":0,"text":"aws"}}
+{"run":"r3bw-r4su","seq":119,"at":"2026-12-30T08:44:51.665543Z","payload":{"type":"code.delta","round":0,"text":"_s"}}
+{"run":"r3bw-r4su","seq":120,"at":"2026-12-30T08:44:51.842272Z","payload":{"type":"code.delta","round":0,"text":"3"}}
+{"run":"r3bw-r4su","seq":121,"at":"2026-12-30T08:44:52.095917Z","payload":{"type":"code.delta","round":0,"text":"_bucket"}}
+{"run":"r3bw-r4su","seq":122,"at":"2026-12-30T08:44:52.273294Z","payload":{"type":"code.delta","round":0,"text":"_policy"}}
+{"run":"r3bw-r4su","seq":123,"at":"2026-12-30T08:44:52.449875Z","payload":{"type":"code.delta","round":0,"text":".cloud"}}
+{"run":"r3bw-r4su","seq":124,"at":"2026-12-30T08:44:52.637641Z","payload":{"type":"code.delta","round":0,"text":"trail"}}
+{"run":"r3bw-r4su","seq":125,"at":"2026-12-30T08:44:52.840174Z","payload":{"type":"code.delta","round":0,"text":"]"}}
+{"run":"r3bw-r4su","seq":126,"at":"2026-12-30T08:44:53.127953Z","payload":{"type":"code.delta","round":0,"text":"\n}"}}
+{"run":"r3bw-r4su","seq":127,"at":"2026-12-30T08:44:53.352034Z","payload":{"type":"code.delta","round":0,"text":"\n\nresource"}}
+{"run":"r3bw-r4su","seq":128,"at":"2026-12-30T08:44:53.584751Z","payload":{"type":"code.delta","round":0,"text":" \""}}
+{"run":"r3bw-r4su","seq":129,"at":"2026-12-30T08:44:53.759326Z","payload":{"type":"code.delta","round":0,"text":"aws"}}
+{"run":"r3bw-r4su","seq":130,"at":"2026-12-30T08:44:53.927945Z","payload":{"type":"code.delta","round":0,"text":"_k"}}
+{"run":"r3bw-r4su","seq":131,"at":"2026-12-30T08:44:54.146756Z","payload":{"type":"code.delta","round":0,"text":"ms"}}
+{"run":"r3bw-r4su","seq":132,"at":"2026-12-30T08:44:54.339864Z","payload":{"type":"code.delta","round":0,"text":"_key"}}
+{"run":"r3bw-r4su","seq":133,"at":"2026-12-30T08:44:54.599323Z","payload":{"type":"code.delta","round":0,"text":"\""}}
+{"run":"r3bw-r4su","seq":134,"at":"2026-12-30T08:44:54.800458Z","payload":{"type":"code.delta","round":0,"text":" \""}}
+{"run":"r3bw-r4su","seq":135,"at":"2026-12-30T08:44:54.980887Z","payload":{"type":"code.delta","round":0,"text":"cloud"}}
+{"run":"r3bw-r4su","seq":136,"at":"2026-12-30T08:44:55.161121Z","payload":{"type":"code.delta","round":0,"text":"trail"}}
+{"run":"r3bw-r4su","seq":137,"at":"2026-12-30T08:44:55.343818Z","payload":{"type":"code.delta","round":0,"text":"\""}}
+{"run":"r3bw-r4su","seq":138,"at":"2026-12-30T08:44:55.523286Z","payload":{"type":"code.delta","round":0,"text":" {"}}
+{"run":"r3bw-r4su","seq":139,"at":"2026-12-30T08:44:56.331353Z","payload":{"type":"code.delta","round":0,"text":"\n  description"}}
+{"run":"r3bw-r4su","seq":140,"at":"2026-12-30T08:44:56.731554Z","payload":{"type":"code.delta","round":0,"text":"         ="}}
+{"run":"r3bw-r4su","seq":141,"at":"2026-12-30T08:44:56.911505Z","payload":{"type":"code.delta","round":0,"text":" \""}}
+{"run":"r3bw-r4su","seq":142,"at":"2026-12-30T08:44:57.087736Z","payload":{"type":"code.delta","round":0,"text":"Encrypt"}}
+{"run":"r3bw-r4su","seq":143,"at":"2026-12-30T08:44:57.261797Z","payload":{"type":"code.delta","round":0,"text":"s"}}
+{"run":"r3bw-r4su","seq":144,"at":"2026-12-30T08:44:57.440122Z","payload":{"type":"code.delta","round":0,"text":" the"}}
+{"run":"r3bw-r4su","seq":145,"at":"2026-12-30T08:44:57.611451Z","payload":{"type":"code.delta","round":0,"text":" audit"}}
+{"run":"r3bw-r4su","seq":146,"at":"2026-12-30T08:44:57.785712Z","payload":{"type":"code.delta","round":0,"text":" trail"}}
+{"run":"r3bw-r4su","seq":147,"at":"2026-12-30T08:44:57.974880Z","payload":{"type":"code.delta","round":0,"text":"\""}}
+{"run":"r3bw-r4su","seq":148,"at":"2026-12-30T08:44:58.467209Z","payload":{"type":"code.delta","round":0,"text":"\n  enable"}}
+{"run":"r3bw-r4su","seq":149,"at":"2026-12-30T08:44:58.637358Z","payload":{"type":"code.delta","round":0,"text":"_key"}}
+{"run":"r3bw-r4su","seq":150,"at":"2026-12-30T08:44:58.811335Z","payload":{"type":"code.delta","round":0,"text":"_rotation"}}
+{"run":"r3bw-r4su","seq":151,"at":"2026-12-30T08:44:58.985320Z","payload":{"type":"code.delta","round":0,"text":" ="}}
+{"run":"r3bw-r4su","seq":152,"at":"2026-12-30T08:44:59.155990Z","payload":{"type":"code.delta","round":0,"text":" true"}}
+{"run":"r3bw-r4su","seq":153,"at":"2026-12-30T08:44:59.725060Z","payload":{"type":"code.delta","round":0,"text":"\n  policy"}}
+{"run":"r3bw-r4su","seq":154,"at":"2026-12-30T08:45:00.018316Z","payload":{"type":"code.delta","round":0,"text":" ="}}
+{"run":"r3bw-r4su","seq":155,"at":"2026-12-30T08:45:00.199063Z","payload":{"type":"code.delta","round":0,"text":" json"}}
+{"run":"r3bw-r4su","seq":156,"at":"2026-12-30T08:45:00.404890Z","payload":{"type":"code.delta","round":0,"text":"encode"}}
+{"run":"r3bw-r4su","seq":157,"at":"2026-12-30T08:45:00.779970Z","payload":{"type":"code.delta","round":0,"text":"({"}}
+{"run":"r3bw-r4su","seq":158,"at":"2026-12-30T08:45:01.413261Z","payload":{"type":"code.delta","round":0,"text":"\n    Version"}}
+{"run":"r3bw-r4su","seq":159,"at":"2026-12-30T08:45:01.586977Z","payload":{"type":"code.delta","round":0,"text":" ="}}
+{"run":"r3bw-r4su","seq":160,"at":"2026-12-30T08:45:01.759416Z","payload":{"type":"code.delta","round":0,"text":" \""}}
+{"run":"r3bw-r4su","seq":161,"at":"2026-12-30T08:45:01.936645Z","payload":{"type":"code.delta","round":0,"text":"2"}}
+{"run":"r3bw-r4su","seq":162,"at":"2026-12-30T08:45:02.119375Z","payload":{"type":"code.delta","round":0,"text":"0"}}
+{"run":"r3bw-r4su","seq":163,"at":"2026-12-30T08:45:02.295518Z","payload":{"type":"code.delta","round":0,"text":"1"}}
+{"run":"r3bw-r4su","seq":164,"at":"2026-12-30T08:45:02.494162Z","payload":{"type":"code.delta","round":0,"text":"2"}}
+{"run":"r3bw-r4su","seq":165,"at":"2026-12-30T08:45:02.689715Z","payload":{"type":"code.delta","round":0,"text":"-"}}
+{"run":"r3bw-r4su","seq":166,"at":"2026-12-30T08:45:02.864287Z","payload":{"type":"code.delta","round":0,"text":"1"}}
+{"run":"r3bw-r4su","seq":167,"at":"2026-12-30T08:45:03.039491Z","payload":{"type":"code.delta","round":0,"text":"0"}}
+{"run":"r3bw-r4su","seq":168,"at":"2026-12-30T08:45:03.356308Z","payload":{"type":"code.delta","round":0,"text":"-"}}
+{"run":"r3bw-r4su","seq":169,"at":"2026-12-30T08:45:03.525580Z","payload":{"type":"code.delta","round":0,"text":"1"}}
+{"run":"r3bw-r4su","seq":170,"at":"2026-12-30T08:45:03.693414Z","payload":{"type":"code.delta","round":0,"text":"7"}}
+{"run":"r3bw-r4su","seq":171,"at":"2026-12-30T08:45:03.867516Z","payload":{"type":"code.delta","round":0,"text":"\""}}
+{"run":"r3bw-r4su","seq":172,"at":"2026-12-30T08:45:04.195039Z","payload":{"type":"code.delta","round":0,"text":"\n    Statement"}}
+{"run":"r3bw-r4su","seq":173,"at":"2026-12-30T08:45:04.368125Z","payload":{"type":"code.delta","round":0,"text":" ="}}
+{"run":"r3bw-r4su","seq":174,"at":"2026-12-30T08:45:04.541268Z","payload":{"type":"code.delta","round":0,"text":" ["}}
+{"run":"r3bw-r4su","seq":175,"at":"2026-12-30T08:45:05.023084Z","payload":{"type":"code.delta","round":0,"text":"\n      {"}}
+{"run":"r3bw-r4su","seq":176,"at":"2026-12-30T08:45:05.396475Z","payload":{"type":"code.delta","round":0,"text":"\n        Sid"}}
+{"run":"r3bw-r4su","seq":177,"at":"2026-12-30T08:45:05.737697Z","payload":{"type":"code.delta","round":0,"text":"       ="}}
+{"run":"r3bw-r4su","seq":178,"at":"2026-12-30T08:45:05.922168Z","payload":{"type":"code.delta","round":0,"text":" \""}}
+{"run":"r3bw-r4su","seq":179,"at":"2026-12-30T08:45:06.102869Z","payload":{"type":"code.delta","round":0,"text":"Managed"}}
+{"run":"r3bw-r4su","seq":180,"at":"2026-12-30T08:45:06.327825Z","payload":{"type":"code.delta","round":0,"text":"By"}}
+{"run":"r3bw-r4su","seq":181,"at":"2026-12-30T08:45:06.828368Z","payload":{"type":"code.delta","round":0,"text":"This"}}
+{"run":"r3bw-r4su","seq":182,"at":"2026-12-30T08:45:07.038533Z","payload":{"type":"code.delta","round":0,"text":"Account"}}
+{"run":"r3bw-r4su","seq":183,"at":"2026-12-30T08:45:07.381773Z","payload":{"type":"code.delta","round":0,"text":"\""}}
+{"run":"r3bw-r4su","seq":184,"at":"2026-12-30T08:45:09.449241Z","payload":{"type":"code.delta","round":0,"text":"\n        Effect"}}
+{"run":"r3bw-r4su","seq":185,"at":"2026-12-30T08:45:10.727543Z","payload":{"type":"code.delta","round":0,"text":"    ="}}
+{"run":"r3bw-r4su","seq":186,"at":"2026-12-30T08:45:11.377721Z","payload":{"type":"code.delta","round":0,"text":" \""}}
+{"run":"r3bw-r4su","seq":187,"at":"2026-12-30T08:45:12.114872Z","payload":{"type":"code.delta","round":0,"text":"Allow"}}
+{"run":"r3bw-r4su","seq":188,"at":"2026-12-30T08:45:12.320059Z","payload":{"type":"code.delta","round":0,"text":"\""}}
+{"run":"r3bw-r4su","seq":189,"at":"2026-12-30T08:45:12.745205Z","payload":{"type":"code.delta","round":0,"text":"\n        Principal"}}
+{"run":"r3bw-r4su","seq":190,"at":"2026-12-30T08:45:12.922495Z","payload":{"type":"code.delta","round":0,"text":" ="}}
+{"run":"r3bw-r4su","seq":191,"at":"2026-12-30T08:45:13.157605Z","payload":{"type":"code.delta","round":0,"text":" {"}}
+{"run":"r3bw-r4su","seq":192,"at":"2026-12-30T08:45:13.343511Z","payload":{"type":"code.delta","round":0,"text":" AWS"}}
+{"run":"r3bw-r4su","seq":193,"at":"2026-12-30T08:45:13.555579Z","payload":{"type":"code.delta","round":0,"text":" ="}}
+{"run":"r3bw-r4su","seq":194,"at":"2026-12-30T08:45:13.803206Z","payload":{"type":"code.delta","round":0,"text":" \""}}
+{"run":"r3bw-r4su","seq":195,"at":"2026-12-30T08:45:13.987834Z","payload":{"type":"code.delta","round":0,"text":"arn"}}
+{"run":"r3bw-r4su","seq":196,"at":"2026-12-30T08:45:14.168711Z","payload":{"type":"code.delta","round":0,"text":":"}}
+{"run":"r3bw-r4su","seq":197,"at":"2026-12-30T08:45:14.351424Z","payload":{"type":"code.delta","round":0,"text":"aws"}}
+{"run":"r3bw-r4su","seq":198,"at":"2026-12-30T08:45:14.533035Z","payload":{"type":"code.delta","round":0,"text":":"}}
+{"run":"r3bw-r4su","seq":199,"at":"2026-12-30T08:45:14.722985Z","payload":{"type":"code.delta","round":0,"text":"iam"}}
+{"run":"r3bw-r4su","seq":200,"at":"2026-12-30T08:45:14.899152Z","payload":{"type":"code.delta","round":0,"text":"::"}}
+{"run":"r3bw-r4su","seq":201,"at":"2026-12-30T08:45:15.086560Z","payload":{"type":"code.delta","round":0,"text":"${"}}
+{"run":"r3bw-r4su","seq":202,"at":"2026-12-30T08:45:15.311284Z","payload":{"type":"code.delta","round":0,"text":"data"}}
+{"run":"r3bw-r4su","seq":203,"at":"2026-12-30T08:45:15.620569Z","payload":{"type":"code.delta","round":0,"text":".aws"}}
+{"run":"r3bw-r4su","seq":204,"at":"2026-12-30T08:45:15.815046Z","payload":{"type":"code.delta","round":0,"text":"_call"}}
+{"run":"r3bw-r4su","seq":205,"at":"2026-12-30T08:45:15.996883Z","payload":{"type":"code.delta","round":0,"text":"er"}}
+{"run":"r3bw-r4su","seq":206,"at":"2026-12-30T08:45:16.178972Z","payload":{"type":"code.delta","round":0,"text":"_identity"}}
+{"run":"r3bw-r4su","seq":207,"at":"2026-12-30T08:45:16.360244Z","payload":{"type":"code.delta","round":0,"text":".current"}}
+{"run":"r3bw-r4su","seq":208,"at":"2026-12-30T08:45:16.547007Z","payload":{"type":"code.delta","round":0,"text":".account"}}
+{"run":"r3bw-r4su","seq":209,"at":"2026-12-30T08:45:16.740753Z","payload":{"type":"code.delta","round":0,"text":"_id"}}
+{"run":"r3bw-r4su","seq":210,"at":"2026-12-30T08:45:16.920229Z","payload":{"type":"code.delta","round":0,"text":"}:"}}
+{"run":"r3bw-r4su","seq":211,"at":"2026-12-30T08:45:17.449720Z","payload":{"type":"code.delta","round":0,"text":"root"}}
+{"run":"r3bw-r4su","seq":212,"at":"2026-12-30T08:45:17.629788Z","payload":{"type":"code.delta","round":0,"text":"\""}}
+{"run":"r3bw-r4su","seq":213,"at":"2026-12-30T08:45:17.809429Z","payload":{"type":"code.delta","round":0,"text":" }"}}
+{"run":"r3bw-r4su","seq":214,"at":"2026-12-30T08:45:18.155017Z","payload":{"type":"code.delta","round":0,"text":"\n        Action"}}
+{"run":"r3bw-r4su","seq":215,"at":"2026-12-30T08:45:18.506489Z","payload":{"type":"code.delta","round":0,"text":"    ="}}
+{"run":"r3bw-r4su","seq":216,"at":"2026-12-30T08:45:18.750696Z","payload":{"type":"code.delta","round":0,"text":" \""}}
+{"run":"r3bw-r4su","seq":217,"at":"2026-12-30T08:45:18.988281Z","payload":{"type":"code.delta","round":0,"text":"k"}}
+{"run":"r3bw-r4su","seq":218,"at":"2026-12-30T08:45:19.164206Z","payload":{"type":"code.delta","round":0,"text":"ms"}}
+{"run":"r3bw-r4su","seq":219,"at":"2026-12-30T08:45:19.382246Z","payload":{"type":"code.delta","round":0,"text":":*"}}
+{"run":"r3bw-r4su","seq":220,"at":"2026-12-30T08:45:19.576013Z","payload":{"type":"code.delta","round":0,"text":"\""}}
+{"run":"r3bw-r4su","seq":221,"at":"2026-12-30T08:45:20.077945Z","payload":{"type":"code.delta","round":0,"text":"\n        Resource"}}
+{"run":"r3bw-r4su","seq":222,"at":"2026-12-30T08:45:21.382944Z","payload":{"type":"code.delta","round":0,"text":"  ="}}
+{"run":"r3bw-r4su","seq":223,"at":"2026-12-30T08:45:22.405052Z","payload":{"type":"code.delta","round":0,"text":" \"*"}}
+{"run":"r3bw-r4su","seq":224,"at":"2026-12-30T08:45:23.198771Z","payload":{"type":"code.delta","round":0,"text":"\""}}
+{"run":"r3bw-r4su","seq":225,"at":"2026-12-30T08:45:24.610513Z","payload":{"type":"code.delta","round":0,"text":"\n      },"}}
+{"run":"r3bw-r4su","seq":226,"at":"2026-12-30T08:45:24.966238Z","payload":{"type":"code.delta","round":0,"text":"\n      {"}}
+{"run":"r3bw-r4su","seq":227,"at":"2026-12-30T08:45:25.343215Z","payload":{"type":"code.delta","round":0,"text":"\n        Sid"}}
+{"run":"r3bw-r4su","seq":228,"at":"2026-12-30T08:45:25.757509Z","payload":{"type":"code.delta","round":0,"text":"       ="}}
+{"run":"r3bw-r4su","seq":229,"at":"2026-12-30T08:45:26.059334Z","payload":{"type":"code.delta","round":0,"text":" \""}}
+{"run":"r3bw-r4su","seq":230,"at":"2026-12-30T08:45:26.266265Z","payload":{"type":"code.delta","round":0,"text":"Used"}}
+{"run":"r3bw-r4su","seq":231,"at":"2026-12-30T08:45:26.449105Z","payload":{"type":"code.delta","round":0,"text":"By"}}
+{"run":"r3bw-r4su","seq":232,"at":"2026-12-30T08:45:26.631910Z","payload":{"type":"code.delta","round":0,"text":"Cloud"}}
+{"run":"r3bw-r4su","seq":233,"at":"2026-12-30T08:45:26.831197Z","payload":{"type":"code.delta","round":0,"text":"Trail"}}
+{"run":"r3bw-r4su","seq":234,"at":"2026-12-30T08:45:27.080047Z","payload":{"type":"code.delta","round":0,"text":"\""}}
+{"run":"r3bw-r4su","seq":235,"at":"2026-12-30T08:45:27.442642Z","payload":{"type":"code.delta","round":0,"text":"\n        Effect"}}
+{"run":"r3bw-r4su","seq":236,"at":"2026-12-30T08:45:28.122334Z","payload":{"type":"code.delta","round":0,"text":"    ="}}
+{"run":"r3bw-r4su","seq":237,"at":"2026-12-30T08:45:28.303859Z","payload":{"type":"code.delta","round":0,"text":" \""}}
+{"run":"r3bw-r4su","seq":238,"at":"2026-12-30T08:45:28.476866Z","payload":{"type":"code.delta","round":0,"text":"Allow"}}
+{"run":"r3bw-r4su","seq":239,"at":"2026-12-30T08:45:28.650684Z","payload":{"type":"code.delta","round":0,"text":"\""}}
+{"run":"r3bw-r4su","seq":240,"at":"2026-12-30T08:45:28.985909Z","payload":{"type":"code.delta","round":0,"text":"\n        Principal"}}
+{"run":"r3bw-r4su","seq":241,"at":"2026-12-30T08:45:29.258383Z","payload":{"type":"code.delta","round":0,"text":" ="}}
+{"run":"r3bw-r4su","seq":242,"at":"2026-12-30T08:45:29.428013Z","payload":{"type":"code.delta","round":0,"text":" {"}}
+{"run":"r3bw-r4su","seq":243,"at":"2026-12-30T08:45:29.836134Z","payload":{"type":"code.delta","round":0,"text":" Service"}}
+{"run":"r3bw-r4su","seq":244,"at":"2026-12-30T08:45:30.463089Z","payload":{"type":"code.delta","round":0,"text":" ="}}
+{"run":"r3bw-r4su","seq":245,"at":"2026-12-30T08:45:31.500048Z","payload":{"type":"code.delta","round":0,"text":" \""}}
+{"run":"r3bw-r4su","seq":246,"at":"2026-12-30T08:45:32.098240Z","payload":{"type":"code.delta","round":0,"text":"cloud"}}
+{"run":"r3bw-r4su","seq":247,"at":"2026-12-30T08:45:32.870192Z","payload":{"type":"code.delta","round":0,"text":"trail"}}
+{"run":"r3bw-r4su","seq":248,"at":"2026-12-30T08:45:34.000008Z","payload":{"type":"code.delta","round":0,"text":".amazonaws"}}
+{"run":"r3bw-r4su","seq":249,"at":"2026-12-30T08:45:35.029545Z","payload":{"type":"code.delta","round":0,"text":".com"}}
+{"run":"r3bw-r4su","seq":250,"at":"2026-12-30T08:45:35.538945Z","payload":{"type":"code.delta","round":0,"text":"\""}}
+{"run":"r3bw-r4su","seq":251,"at":"2026-12-30T08:45:35.757992Z","payload":{"type":"code.delta","round":0,"text":" }"}}
+{"run":"r3bw-r4su","seq":252,"at":"2026-12-30T08:45:36.210322Z","payload":{"type":"code.delta","round":0,"text":"\n        Action"}}
+{"run":"r3bw-r4su","seq":253,"at":"2026-12-30T08:45:36.783241Z","payload":{"type":"code.delta","round":0,"text":"    ="}}
+{"run":"r3bw-r4su","seq":254,"at":"2026-12-30T08:45:37.176993Z","payload":{"type":"code.delta","round":0,"text":" [\""}}
+{"run":"r3bw-r4su","seq":255,"at":"2026-12-30T08:45:37.354909Z","payload":{"type":"code.delta","round":0,"text":"k"}}
+{"run":"r3bw-r4su","seq":256,"at":"2026-12-30T08:45:37.553134Z","payload":{"type":"code.delta","round":0,"text":"ms"}}
+{"run":"r3bw-r4su","seq":257,"at":"2026-12-30T08:45:37.742174Z","payload":{"type":"code.delta","round":0,"text":":"}}
+{"run":"r3bw-r4su","seq":258,"at":"2026-12-30T08:45:37.919786Z","payload":{"type":"code.delta","round":0,"text":"Generate"}}
+{"run":"r3bw-r4su","seq":259,"at":"2026-12-30T08:45:38.113832Z","payload":{"type":"code.delta","round":0,"text":"Data"}}
+{"run":"r3bw-r4su","seq":260,"at":"2026-12-30T08:45:38.472068Z","payload":{"type":"code.delta","round":0,"text":"Key"}}
+{"run":"r3bw-r4su","seq":261,"at":"2026-12-30T08:45:40.117210Z","payload":{"type":"code.delta","round":0,"text":"*\","}}
+{"run":"r3bw-r4su","seq":262,"at":"2026-12-30T08:45:42.119022Z","payload":{"type":"code.delta","round":0,"text":" \""}}
+{"run":"r3bw-r4su","seq":263,"at":"2026-12-30T08:45:42.330823Z","payload":{"type":"code.delta","round":0,"text":"k"}}
+{"run":"r3bw-r4su","seq":264,"at":"2026-12-30T08:45:42.575631Z","payload":{"type":"code.delta","round":0,"text":"ms"}}
+{"run":"r3bw-r4su","seq":265,"at":"2026-12-30T08:45:42.748757Z","payload":{"type":"code.delta","round":0,"text":":"}}
+{"run":"r3bw-r4su","seq":266,"at":"2026-12-30T08:45:42.921939Z","payload":{"type":"code.delta","round":0,"text":"Describe"}}
+{"run":"r3bw-r4su","seq":267,"at":"2026-12-30T08:45:43.095747Z","payload":{"type":"code.delta","round":0,"text":"Key"}}
+{"run":"r3bw-r4su","seq":268,"at":"2026-12-30T08:45:43.262005Z","payload":{"type":"code.delta","round":0,"text":"\"]"}}
+{"run":"r3bw-r4su","seq":269,"at":"2026-12-30T08:45:43.616996Z","payload":{"type":"code.delta","round":0,"text":"\n        Resource"}}
+{"run":"r3bw-r4su","seq":270,"at":"2026-12-30T08:45:44.367302Z","payload":{"type":"code.delta","round":0,"text":"  ="}}
+{"run":"r3bw-r4su","seq":271,"at":"2026-12-30T08:45:44.715794Z","payload":{"type":"code.delta","round":0,"text":" \"*"}}
+{"run":"r3bw-r4su","seq":272,"at":"2026-12-30T08:45:44.983802Z","payload":{"type":"code.delta","round":0,"text":"\""}}
+{"run":"r3bw-r4su","seq":273,"at":"2026-12-30T08:45:45.445518Z","payload":{"type":"code.delta","round":0,"text":"\n        Condition"}}
+{"run":"r3bw-r4su","seq":274,"at":"2026-12-30T08:45:45.636188Z","payload":{"type":"code.delta","round":0,"text":" ="}}
+{"run":"r3bw-r4su","seq":275,"at":"2026-12-30T08:45:45.850648Z","payload":{"type":"code.delta","round":0,"text":" {"}}
+{"run":"r3bw-r4su","seq":276,"at":"2026-12-30T08:45:46.035900Z","payload":{"type":"code.delta","round":0,"text":" String"}}
+{"run":"r3bw-r4su","seq":277,"at":"2026-12-30T08:45:46.239244Z","payload":{"type":"code.delta","round":0,"text":"Equals"}}
+{"run":"r3bw-r4su","seq":278,"at":"2026-12-30T08:45:47.622647Z","payload":{"type":"code.delta","round":0,"text":" ="}}
+{"run":"r3bw-r4su","seq":279,"at":"2026-12-30T08:45:48.400070Z","payload":{"type":"code.delta","round":0,"text":" {"}}
+{"run":"r3bw-r4su","seq":280,"at":"2026-12-30T08:45:48.581130Z","payload":{"type":"code.delta","round":0,"text":" \""}}
+{"run":"r3bw-r4su","seq":281,"at":"2026-12-30T08:45:48.765582Z","payload":{"type":"code.delta","round":0,"text":"aws"}}
+{"run":"r3bw-r4su","seq":282,"at":"2026-12-30T08:45:49.044054Z","payload":{"type":"code.delta","round":0,"text":":"}}
+{"run":"r3bw-r4su","seq":283,"at":"2026-12-30T08:45:49.515775Z","payload":{"type":"code.delta","round":0,"text":"Source"}}
+{"run":"r3bw-r4su","seq":284,"at":"2026-12-30T08:45:49.702275Z","payload":{"type":"code.delta","round":0,"text":"Account"}}
+{"run":"r3bw-r4su","seq":285,"at":"2026-12-30T08:45:50.659095Z","payload":{"type":"code.delta","round":0,"text":"\""}}
+{"run":"r3bw-r4su","seq":286,"at":"2026-12-30T08:45:50.932623Z","payload":{"type":"code.delta","round":0,"text":" ="}}
+{"run":"r3bw-r4su","seq":287,"at":"2026-12-30T08:45:51.285866Z","payload":{"type":"code.delta","round":0,"text":" data"}}
+{"run":"r3bw-r4su","seq":288,"at":"2026-12-30T08:45:51.656345Z","payload":{"type":"code.delta","round":0,"text":".aws"}}
+{"run":"r3bw-r4su","seq":289,"at":"2026-12-30T08:45:52.334243Z","payload":{"type":"code.delta","round":0,"text":"_call"}}
+{"run":"r3bw-r4su","seq":290,"at":"2026-12-30T08:45:52.873291Z","payload":{"type":"code.delta","round":0,"text":"er"}}
+{"run":"r3bw-r4su","seq":291,"at":"2026-12-30T08:45:54.493653Z","payload":{"type":"code.delta","round":0,"text":"_identity"}}
+{"run":"r3bw-r4su","seq":292,"at":"2026-12-30T08:45:55.673195Z","payload":{"type":"code.delta","round":0,"text":".current"}}
+{"run":"r3bw-r4su","seq":293,"at":"2026-12-30T08:45:56.266400Z","payload":{"type":"code.delta","round":0,"text":".account"}}
+{"run":"r3bw-r4su","seq":294,"at":"2026-12-30T08:45:56.789857Z","payload":{"type":"code.delta","round":0,"text":"_id"}}
+{"run":"r3bw-r4su","seq":295,"at":"2026-12-30T08:45:57.561128Z","payload":{"type":"code.delta","round":0,"text":" }"}}
+{"run":"r3bw-r4su","seq":296,"at":"2026-12-30T08:45:58.408823Z","payload":{"type":"code.delta","round":0,"text":" }"}}
+{"run":"r3bw-r4su","seq":297,"at":"2026-12-30T08:45:59.032973Z","payload":{"type":"code.delta","round":0,"text":"\n      }"}}
+{"run":"r3bw-r4su","seq":298,"at":"2026-12-30T08:46:00.511720Z","payload":{"type":"code.delta","round":0,"text":"\n    ]"}}
+{"run":"r3bw-r4su","seq":299,"at":"2026-12-30T08:46:02.231061Z","payload":{"type":"code.delta","round":0,"text":"\n  })"}}
+{"run":"r3bw-r4su","seq":300,"at":"2026-12-30T08:46:02.965384Z","payload":{"type":"code.delta","round":0,"text":"\n}"}}
+{"run":"r3bw-r4su","seq":301,"at":"2026-12-30T08:46:04.215873Z","payload":{"type":"code.delta","round":0,"text":"\n\nresource"}}
+{"run":"r3bw-r4su","seq":302,"at":"2026-12-30T08:46:04.656788Z","payload":{"type":"code.delta","round":0,"text":" \""}}
+{"run":"r3bw-r4su","seq":303,"at":"2026-12-30T08:46:04.854000Z","payload":{"type":"code.delta","round":0,"text":"aws"}}
+{"run":"r3bw-r4su","seq":304,"at":"2026-12-30T08:46:05.104115Z","payload":{"type":"code.delta","round":0,"text":"_s"}}
+{"run":"r3bw-r4su","seq":305,"at":"2026-12-30T08:46:05.631813Z","payload":{"type":"code.delta","round":0,"text":"3"}}
+{"run":"r3bw-r4su","seq":306,"at":"2026-12-30T08:46:05.861815Z","payload":{"type":"code.delta","round":0,"text":"_bucket"}}
+{"run":"r3bw-r4su","seq":307,"at":"2026-12-30T08:46:06.063191Z","payload":{"type":"code.delta","round":0,"text":"\""}}
+{"run":"r3bw-r4su","seq":308,"at":"2026-12-30T08:46:06.350747Z","payload":{"type":"code.delta","round":0,"text":" \""}}
+{"run":"r3bw-r4su","seq":309,"at":"2026-12-30T08:46:06.554125Z","payload":{"type":"code.delta","round":0,"text":"cloud"}}
+{"run":"r3bw-r4su","seq":310,"at":"2026-12-30T08:46:06.847578Z","payload":{"type":"code.delta","round":0,"text":"trail"}}
+{"run":"r3bw-r4su","seq":311,"at":"2026-12-30T08:46:07.046855Z","payload":{"type":"code.delta","round":0,"text":"\""}}
+{"run":"r3bw-r4su","seq":312,"at":"2026-12-30T08:46:07.292690Z","payload":{"type":"code.delta","round":0,"text":" {"}}
+{"run":"r3bw-r4su","seq":313,"at":"2026-12-30T08:46:07.935926Z","payload":{"type":"code.delta","round":0,"text":"\n  bucket"}}
+{"run":"r3bw-r4su","seq":314,"at":"2026-12-30T08:46:08.148364Z","payload":{"type":"code.delta","round":0,"text":"_prefix"}}
+{"run":"r3bw-r4su","seq":315,"at":"2026-12-30T08:46:08.392164Z","payload":{"type":"code.delta","round":0,"text":" ="}}
+{"run":"r3bw-r4su","seq":316,"at":"2026-12-30T08:46:08.671989Z","payload":{"type":"code.delta","round":0,"text":" \""}}
+{"run":"r3bw-r4su","seq":317,"at":"2026-12-30T08:46:08.886853Z","payload":{"type":"code.delta","round":0,"text":"cloud"}}
+{"run":"r3bw-r4su","seq":318,"at":"2026-12-30T08:46:09.100725Z","payload":{"type":"code.delta","round":0,"text":"trail"}}
+{"run":"r3bw-r4su","seq":319,"at":"2026-12-30T08:46:09.361332Z","payload":{"type":"code.delta","round":0,"text":"-"}}
+{"run":"r3bw-r4su","seq":320,"at":"2026-12-30T08:46:09.580812Z","payload":{"type":"code.delta","round":0,"text":"\""}}
+{"run":"r3bw-r4su","seq":321,"at":"2026-12-30T08:46:09.856153Z","payload":{"type":"code.delta","round":0,"text":"\n}"}}
+{"run":"r3bw-r4su","seq":322,"at":"2026-12-30T08:46:10.231847Z","payload":{"type":"code.delta","round":0,"text":"\n\nresource"}}
+{"run":"r3bw-r4su","seq":323,"at":"2026-12-30T08:46:10.458269Z","payload":{"type":"code.delta","round":0,"text":" \""}}
+{"run":"r3bw-r4su","seq":324,"at":"2026-12-30T08:46:11.340123Z","payload":{"type":"code.delta","round":0,"text":"aws"}}
+{"run":"r3bw-r4su","seq":325,"at":"2026-12-30T08:46:14.385037Z","payload":{"type":"code.delta","round":0,"text":"_s"}}
+{"run":"r3bw-r4su","seq":326,"at":"2026-12-30T08:46:17.424475Z","payload":{"type":"code.delta","round":0,"text":"3"}}
+{"run":"r3bw-r4su","seq":327,"at":"2026-12-30T08:46:18.180544Z","payload":{"type":"code.delta","round":0,"text":"_bucket"}}
+{"run":"r3bw-r4su","seq":328,"at":"2026-12-30T08:46:19.615099Z","payload":{"type":"code.delta","round":0,"text":"_public"}}
+{"run":"r3bw-r4su","seq":329,"at":"2026-12-30T08:46:20.737542Z","payload":{"type":"code.delta","round":0,"text":"_access"}}
+{"run":"r3bw-r4su","seq":330,"at":"2026-12-30T08:46:22.360212Z","payload":{"type":"code.delta","round":0,"text":"_block"}}
+{"run":"r3bw-r4su","seq":331,"at":"2026-12-30T08:46:23.653711Z","payload":{"type":"code.delta","round":0,"text":"\""}}
+{"run":"r3bw-r4su","seq":332,"at":"2026-12-30T08:46:24.921708Z","payload":{"type":"code.delta","round":0,"text":" \""}}
+{"run":"r3bw-r4su","seq":333,"at":"2026-12-30T08:46:25.727236Z","payload":{"type":"code.delta","round":0,"text":"cloud"}}
+{"run":"r3bw-r4su","seq":334,"at":"2026-12-30T08:46:26.627583Z","payload":{"type":"code.delta","round":0,"text":"trail"}}
+{"run":"r3bw-r4su","seq":335,"at":"2026-12-30T08:46:27.179511Z","payload":{"type":"code.delta","round":0,"text":"\""}}
+{"run":"r3bw-r4su","seq":336,"at":"2026-12-30T08:46:27.545844Z","payload":{"type":"code.delta","round":0,"text":" {"}}
+{"run":"r3bw-r4su","seq":337,"at":"2026-12-30T08:46:28.023637Z","payload":{"type":"code.delta","round":0,"text":"\n  bucket"}}
+{"run":"r3bw-r4su","seq":338,"at":"2026-12-30T08:46:28.527519Z","payload":{"type":"code.delta","round":0,"text":"                  ="}}
+{"run":"r3bw-r4su","seq":339,"at":"2026-12-30T08:46:28.946981Z","payload":{"type":"code.delta","round":0,"text":" aws"}}
+{"run":"r3bw-r4su","seq":340,"at":"2026-12-30T08:46:29.293044Z","payload":{"type":"code.delta","round":0,"text":"_s"}}
+{"run":"r3bw-r4su","seq":341,"at":"2026-12-30T08:46:29.507337Z","payload":{"type":"code.delta","round":0,"text":"3"}}
+{"run":"r3bw-r4su","seq":342,"at":"2026-12-30T08:46:29.931670Z","payload":{"type":"code.delta","round":0,"text":"_bucket"}}
+{"run":"r3bw-r4su","seq":343,"at":"2026-12-30T08:46:30.140163Z","payload":{"type":"code.delta","round":0,"text":".cloud"}}
+{"run":"r3bw-r4su","seq":344,"at":"2026-12-30T08:46:30.398959Z","payload":{"type":"code.delta","round":0,"text":"trail"}}
+{"run":"r3bw-r4su","seq":345,"at":"2026-12-30T08:46:30.718178Z","payload":{"type":"code.delta","round":0,"text":".id"}}
+{"run":"r3bw-r4su","seq":346,"at":"2026-12-30T08:46:31.699213Z","payload":{"type":"code.delta","round":0,"text":"\n  block"}}
+{"run":"r3bw-r4su","seq":347,"at":"2026-12-30T08:46:32.069102Z","payload":{"type":"code.delta","round":0,"text":"_public"}}
+{"run":"r3bw-r4su","seq":348,"at":"2026-12-30T08:46:34.085154Z","payload":{"type":"code.delta","round":0,"text":"_a"}}
+{"run":"r3bw-r4su","seq":349,"at":"2026-12-30T08:46:35.060723Z","payload":{"type":"code.delta","round":0,"text":"cls"}}
+{"run":"r3bw-r4su","seq":350,"at":"2026-12-30T08:46:39.101504Z","payload":{"type":"code.delta","round":0,"text":"       ="}}
+{"run":"r3bw-r4su","seq":351,"at":"2026-12-30T08:46:39.385356Z","payload":{"type":"code.delta","round":0,"text":" true"}}
+{"run":"r3bw-r4su","seq":352,"at":"2026-12-30T08:46:47.691949Z","payload":{"type":"code.delta","round":0,"text":"\n  block"}}
+{"run":"r3bw-r4su","seq":353,"at":"2026-12-30T08:46:50.721739Z","payload":{"type":"code.delta","round":0,"text":"_public"}}
+{"run":"r3bw-r4su","seq":354,"at":"2026-12-30T08:46:51.725095Z","payload":{"type":"code.delta","round":0,"text":"_policy"}}
+{"run":"r3bw-r4su","seq":355,"at":"2026-12-30T08:46:54.175646Z","payload":{"type":"code.delta","round":0,"text":"     ="}}
+{"run":"r3bw-r4su","seq":356,"at":"2026-12-30T08:46:55.308684Z","payload":{"type":"code.delta","round":0,"text":" true"}}
+{"run":"r3bw-r4su","seq":357,"at":"2026-12-30T08:46:57.706909Z","payload":{"type":"code.delta","round":0,"text":"\n  ignore"}}
+{"run":"r3bw-r4su","seq":358,"at":"2026-12-30T08:47:00.242230Z","payload":{"type":"code.delta","round":0,"text":"_public"}}
+{"run":"r3bw-r4su","seq":359,"at":"2026-12-30T08:47:01.531542Z","payload":{"type":"code.delta","round":0,"text":"_a"}}
+{"run":"r3bw-r4su","seq":360,"at":"2026-12-30T08:47:02.236547Z","payload":{"type":"code.delta","round":0,"text":"cls"}}
+{"run":"r3bw-r4su","seq":361,"at":"2026-12-30T08:47:04.392004Z","payload":{"type":"code.delta","round":0,"text":"      ="}}
+{"run":"r3bw-r4su","seq":362,"at":"2026-12-30T08:47:07.025015Z","payload":{"type":"code.delta","round":0,"text":" true"}}
+{"run":"r3bw-r4su","seq":363,"at":"2026-12-30T08:47:12.222627Z","payload":{"type":"code.delta","round":0,"text":"\n  restrict"}}
+{"run":"r3bw-r4su","seq":364,"at":"2026-12-30T08:47:13.784327Z","payload":{"type":"code.delta","round":0,"text":"_public"}}
+{"run":"r3bw-r4su","seq":365,"at":"2026-12-30T08:47:15.327622Z","payload":{"type":"code.delta","round":0,"text":"_buckets"}}
+{"run":"r3bw-r4su","seq":366,"at":"2026-12-30T08:47:16.104750Z","payload":{"type":"code.delta","round":0,"text":" ="}}
+{"run":"r3bw-r4su","seq":367,"at":"2026-12-30T08:47:18.748887Z","payload":{"type":"code.delta","round":0,"text":" true"}}
+{"run":"r3bw-r4su","seq":368,"at":"2026-12-30T08:47:20.417972Z","payload":{"type":"code.delta","round":0,"text":"\n}"}}
+{"run":"r3bw-r4su","seq":369,"at":"2026-12-30T08:47:22.130529Z","payload":{"type":"code.delta","round":0,"text":"\n\nresource"}}
+{"run":"r3bw-r4su","seq":370,"at":"2026-12-30T08:47:23.407576Z","payload":{"type":"code.delta","round":0,"text":" \""}}
+{"run":"r3bw-r4su","seq":371,"at":"2026-12-30T08:47:25.237041Z","payload":{"type":"code.delta","round":0,"text":"aws"}}
+{"run":"r3bw-r4su","seq":372,"at":"2026-12-30T08:47:27.201586Z","payload":{"type":"code.delta","round":0,"text":"_s"}}
+{"run":"r3bw-r4su","seq":373,"at":"2026-12-30T08:47:28.592849Z","payload":{"type":"code.delta","round":0,"text":"3"}}
+{"run":"r3bw-r4su","seq":374,"at":"2026-12-30T08:47:29.798685Z","payload":{"type":"code.delta","round":0,"text":"_bucket"}}
+{"run":"r3bw-r4su","seq":375,"at":"2026-12-30T08:47:30.898316Z","payload":{"type":"code.delta","round":0,"text":"_policy"}}
+{"run":"r3bw-r4su","seq":376,"at":"2026-12-30T08:47:32.444942Z","payload":{"type":"code.delta","round":0,"text":"\""}}
+{"run":"r3bw-r4su","seq":377,"at":"2026-12-30T08:47:33.165082Z","payload":{"type":"code.delta","round":0,"text":" \""}}
+{"run":"r3bw-r4su","seq":378,"at":"2026-12-30T08:47:34.271161Z","payload":{"type":"code.delta","round":0,"text":"cloud"}}
+{"run":"r3bw-r4su","seq":379,"at":"2026-12-30T08:47:35.231229Z","payload":{"type":"code.delta","round":0,"text":"trail"}}
+{"run":"r3bw-r4su","seq":380,"at":"2026-12-30T08:47:35.688207Z","payload":{"type":"code.delta","round":0,"text":"\""}}
+{"run":"r3bw-r4su","seq":381,"at":"2026-12-30T08:47:37.160881Z","payload":{"type":"code.delta","round":0,"text":" {"}}
+{"run":"r3bw-r4su","seq":382,"at":"2026-12-30T08:47:40.029633Z","payload":{"type":"code.delta","round":0,"text":"\n  bucket"}}
+{"run":"r3bw-r4su","seq":383,"at":"2026-12-30T08:47:40.248283Z","payload":{"type":"code.delta","round":0,"text":" ="}}
+{"run":"r3bw-r4su","seq":384,"at":"2026-12-30T08:47:40.443828Z","payload":{"type":"code.delta","round":0,"text":" aws"}}
+{"run":"r3bw-r4su","seq":385,"at":"2026-12-30T08:47:40.692259Z","payload":{"type":"code.delta","round":0,"text":"_s"}}
+{"run":"r3bw-r4su","seq":386,"at":"2026-12-30T08:47:40.875066Z","payload":{"type":"code.delta","round":0,"text":"3"}}
+{"run":"r3bw-r4su","seq":387,"at":"2026-12-30T08:47:41.052853Z","payload":{"type":"code.delta","round":0,"text":"_bucket"}}
+{"run":"r3bw-r4su","seq":388,"at":"2026-12-30T08:47:41.252260Z","payload":{"type":"code.delta","round":0,"text":".cloud"}}
+{"run":"r3bw-r4su","seq":389,"at":"2026-12-30T08:47:41.430014Z","payload":{"type":"code.delta","round":0,"text":"trail"}}
+{"run":"r3bw-r4su","seq":390,"at":"2026-12-30T08:47:41.640703Z","payload":{"type":"code.delta","round":0,"text":".id"}}
+{"run":"r3bw-r4su","seq":391,"at":"2026-12-30T08:47:42.603148Z","payload":{"type":"code.delta","round":0,"text":"\n  policy"}}
+{"run":"r3bw-r4su","seq":392,"at":"2026-12-30T08:47:42.842113Z","payload":{"type":"code.delta","round":0,"text":" ="}}
+{"run":"r3bw-r4su","seq":393,"at":"2026-12-30T08:47:43.022404Z","payload":{"type":"code.delta","round":0,"text":" json"}}
+{"run":"r3bw-r4su","seq":394,"at":"2026-12-30T08:47:43.218133Z","payload":{"type":"code.delta","round":0,"text":"encode"}}
+{"run":"r3bw-r4su","seq":395,"at":"2026-12-30T08:47:43.404675Z","payload":{"type":"code.delta","round":0,"text":"({"}}
+{"run":"r3bw-r4su","seq":396,"at":"2026-12-30T08:47:43.795599Z","payload":{"type":"code.delta","round":0,"text":"\n    Version"}}
+{"run":"r3bw-r4su","seq":397,"at":"2026-12-30T08:47:43.977104Z","payload":{"type":"code.delta","round":0,"text":" ="}}
+{"run":"r3bw-r4su","seq":398,"at":"2026-12-30T08:47:44.159053Z","payload":{"type":"code.delta","round":0,"text":" \""}}
+{"run":"r3bw-r4su","seq":399,"at":"2026-12-30T08:47:44.465166Z","payload":{"type":"code.delta","round":0,"text":"2"}}
+{"run":"r3bw-r4su","seq":400,"at":"2026-12-30T08:47:44.653689Z","payload":{"type":"code.delta","round":0,"text":"0"}}
+{"run":"r3bw-r4su","seq":401,"at":"2026-12-30T08:47:44.912777Z","payload":{"type":"code.delta","round":0,"text":"1"}}
+{"run":"r3bw-r4su","seq":402,"at":"2026-12-30T08:47:45.103375Z","payload":{"type":"code.delta","round":0,"text":"2"}}
+{"run":"r3bw-r4su","seq":403,"at":"2026-12-30T08:47:45.307397Z","payload":{"type":"code.delta","round":0,"text":"-"}}
+{"run":"r3bw-r4su","seq":404,"at":"2026-12-30T08:47:45.496661Z","payload":{"type":"code.delta","round":0,"text":"1"}}
+{"run":"r3bw-r4su","seq":405,"at":"2026-12-30T08:47:45.685306Z","payload":{"type":"code.delta","round":0,"text":"0"}}
+{"run":"r3bw-r4su","seq":406,"at":"2026-12-30T08:47:45.908239Z","payload":{"type":"code.delta","round":0,"text":"-"}}
+{"run":"r3bw-r4su","seq":407,"at":"2026-12-30T08:47:46.086615Z","payload":{"type":"code.delta","round":0,"text":"1"}}
+{"run":"r3bw-r4su","seq":408,"at":"2026-12-30T08:47:46.317384Z","payload":{"type":"code.delta","round":0,"text":"7"}}
+{"run":"r3bw-r4su","seq":409,"at":"2026-12-30T08:47:46.498801Z","payload":{"type":"code.delta","round":0,"text":"\""}}
+{"run":"r3bw-r4su","seq":410,"at":"2026-12-30T08:47:46.909709Z","payload":{"type":"code.delta","round":0,"text":"\n    Statement"}}
+{"run":"r3bw-r4su","seq":411,"at":"2026-12-30T08:47:47.311925Z","payload":{"type":"code.delta","round":0,"text":" ="}}
+{"run":"r3bw-r4su","seq":412,"at":"2026-12-30T08:47:47.726783Z","payload":{"type":"code.delta","round":0,"text":" ["}}
+{"run":"r3bw-r4su","seq":413,"at":"2026-12-30T08:47:48.091828Z","payload":{"type":"code.delta","round":0,"text":"\n      {"}}
+{"run":"r3bw-r4su","seq":414,"at":"2026-12-30T08:47:48.482278Z","payload":{"type":"code.delta","round":0,"text":"\n        Sid"}}
+{"run":"r3bw-r4su","seq":415,"at":"2026-12-30T08:47:48.848224Z","payload":{"type":"code.delta","round":0,"text":"       ="}}
+{"run":"r3bw-r4su","seq":416,"at":"2026-12-30T08:47:49.178293Z","payload":{"type":"code.delta","round":0,"text":" \""}}
+{"run":"r3bw-r4su","seq":417,"at":"2026-12-30T08:47:50.058614Z","payload":{"type":"code.delta","round":0,"text":"Den"}}
+{"run":"r3bw-r4su","seq":418,"at":"2026-12-30T08:47:51.947515Z","payload":{"type":"code.delta","round":0,"text":"y"}}
+{"run":"r3bw-r4su","seq":419,"at":"2026-12-30T08:47:53.335807Z","payload":{"type":"code.delta","round":0,"text":"In"}}
+{"run":"r3bw-r4su","seq":420,"at":"2026-12-30T08:47:53.834640Z","payload":{"type":"code.delta","round":0,"text":"secure"}}
+{"run":"r3bw-r4su","seq":421,"at":"2026-12-30T08:47:54.230228Z","payload":{"type":"code.delta","round":0,"text":"Transport"}}
+{"run":"r3bw-r4su","seq":422,"at":"2026-12-30T08:47:55.053510Z","payload":{"type":"code.delta","round":0,"text":"\""}}
+{"run":"r3bw-r4su","seq":423,"at":"2026-12-30T08:47:56.007067Z","payload":{"type":"code.delta","round":0,"text":"\n        Effect"}}
+{"run":"r3bw-r4su","seq":424,"at":"2026-12-30T08:47:56.778711Z","payload":{"type":"code.delta","round":0,"text":"    ="}}
+{"run":"r3bw-r4su","seq":425,"at":"2026-12-30T08:47:57.379337Z","payload":{"type":"code.delta","round":0,"text":" \""}}
+{"run":"r3bw-r4su","seq":426,"at":"2026-12-30T08:47:58.446613Z","payload":{"type":"code.delta","round":0,"text":"Den"}}
+{"run":"r3bw-r4su","seq":427,"at":"2026-12-30T08:47:58.971813Z","payload":{"type":"code.delta","round":0,"text":"y"}}
+{"run":"r3bw-r4su","seq":428,"at":"2026-12-30T08:47:59.590583Z","payload":{"type":"code.delta","round":0,"text":"\""}}
+{"run":"r3bw-r4su","seq":429,"at":"2026-12-30T08:48:01.641494Z","payload":{"type":"code.delta","round":0,"text":"\n        Principal"}}
+{"run":"r3bw-r4su","seq":430,"at":"2026-12-30T08:48:04.054160Z","payload":{"type":"code.delta","round":0,"text":" ="}}
+{"run":"r3bw-r4su","seq":431,"at":"2026-12-30T08:48:05.614552Z","payload":{"type":"code.delta","round":0,"text":" \"*"}}
+{"run":"r3bw-r4su","seq":432,"at":"2026-12-30T08:48:07.027925Z","payload":{"type":"code.delta","round":0,"text":"\""}}
+{"run":"r3bw-r4su","seq":433,"at":"2026-12-30T08:48:13.744514Z","payload":{"type":"code.delta","round":0,"text":"\n        Action"}}
+{"run":"r3bw-r4su","seq":434,"at":"2026-12-30T08:48:16.732630Z","payload":{"type":"code.delta","round":0,"text":"    ="}}
+{"run":"r3bw-r4su","seq":435,"at":"2026-12-30T08:48:18.465611Z","payload":{"type":"code.delta","round":0,"text":" \""}}
+{"run":"r3bw-r4su","seq":436,"at":"2026-12-30T08:48:20.891025Z","payload":{"type":"code.delta","round":0,"text":"s"}}
+{"run":"r3bw-r4su","seq":437,"at":"2026-12-30T08:48:21.093677Z","payload":{"type":"code.delta","round":0,"text":"3"}}
+{"run":"r3bw-r4su","seq":438,"at":"2026-12-30T08:48:21.402956Z","payload":{"type":"code.delta","round":0,"text":":*"}}
+{"run":"r3bw-r4su","seq":439,"at":"2026-12-30T08:48:22.232702Z","payload":{"type":"code.delta","round":0,"text":"\""}}
+{"run":"r3bw-r4su","seq":440,"at":"2026-12-30T08:48:28.304850Z","payload":{"type":"code.delta","round":0,"text":"\n        Resource"}}
+{"run":"r3bw-r4su","seq":441,"at":"2026-12-30T08:48:36.792855Z","payload":{"type":"code.delta","round":0,"text":"  ="}}
+{"run":"r3bw-r4su","seq":442,"at":"2026-12-30T08:48:37.667717Z","payload":{"type":"code.delta","round":0,"text":" ["}}
+{"run":"r3bw-r4su","seq":443,"at":"2026-12-30T08:48:38.314591Z","payload":{"type":"code.delta","round":0,"text":"aws"}}
+{"run":"r3bw-r4su","seq":444,"at":"2026-12-30T08:48:38.944794Z","payload":{"type":"code.delta","round":0,"text":"_s"}}
+{"run":"r3bw-r4su","seq":445,"at":"2026-12-30T08:48:40.074521Z","payload":{"type":"code.delta","round":0,"text":"3"}}
+{"run":"r3bw-r4su","seq":446,"at":"2026-12-30T08:48:40.816743Z","payload":{"type":"code.delta","round":0,"text":"_bucket"}}
+{"run":"r3bw-r4su","seq":447,"at":"2026-12-30T08:48:41.272837Z","payload":{"type":"code.delta","round":0,"text":".cloud"}}
+{"run":"r3bw-r4su","seq":448,"at":"2026-12-30T08:48:44.749159Z","payload":{"type":"code.delta","round":0,"text":"trail"}}
+{"run":"r3bw-r4su","seq":449,"at":"2026-12-30T08:48:45.531237Z","payload":{"type":"code.delta","round":0,"text":"."}}
+{"run":"r3bw-r4su","seq":450,"at":"2026-12-30T08:48:46.492554Z","payload":{"type":"code.delta","round":0,"text":"arn"}}
+{"run":"r3bw-r4su","seq":451,"at":"2026-12-30T08:48:48.863090Z","payload":{"type":"code.delta","round":0,"text":","}}
+{"run":"r3bw-r4su","seq":452,"at":"2026-12-30T08:48:50.500774Z","payload":{"type":"code.delta","round":0,"text":" \"${"}}
+{"run":"r3bw-r4su","seq":453,"at":"2026-12-30T08:48:51.144736Z","payload":{"type":"code.delta","round":0,"text":"aws"}}
+{"run":"r3bw-r4su","seq":454,"at":"2026-12-30T08:48:52.685777Z","payload":{"type":"code.delta","round":0,"text":"_s"}}
+{"run":"r3bw-r4su","seq":455,"at":"2026-12-30T08:48:53.528588Z","payload":{"type":"code.delta","round":0,"text":"3"}}
+{"run":"r3bw-r4su","seq":456,"at":"2026-12-30T08:48:54.632473Z","payload":{"type":"code.delta","round":0,"text":"_bucket"}}
+{"run":"r3bw-r4su","seq":457,"at":"2026-12-30T08:48:55.638687Z","payload":{"type":"code.delta","round":0,"text":".cloud"}}
+{"run":"r3bw-r4su","seq":458,"at":"2026-12-30T08:48:56.268964Z","payload":{"type":"code.delta","round":0,"text":"trail"}}
+{"run":"r3bw-r4su","seq":459,"at":"2026-12-30T08:48:57.124109Z","payload":{"type":"code.delta","round":0,"text":"."}}
+{"run":"r3bw-r4su","seq":460,"at":"2026-12-30T08:48:58.412125Z","payload":{"type":"code.delta","round":0,"text":"arn"}}
+{"run":"r3bw-r4su","seq":461,"at":"2026-12-30T08:48:59.270083Z","payload":{"type":"code.delta","round":0,"text":"}"}}
+{"run":"r3bw-r4su","seq":462,"at":"2026-12-30T08:49:00.844895Z","payload":{"type":"code.delta","round":0,"text":"/*"}}
+{"run":"r3bw-r4su","seq":463,"at":"2026-12-30T08:49:04.668564Z","payload":{"type":"code.delta","round":0,"text":"\"]"}}
+{"run":"r3bw-r4su","seq":464,"at":"2026-12-30T08:49:05.176038Z","payload":{"type":"code.delta","round":0,"text":"\n        Condition"}}
+{"run":"r3bw-r4su","seq":465,"at":"2026-12-30T08:49:05.439144Z","payload":{"type":"code.delta","round":0,"text":" ="}}
+{"run":"r3bw-r4su","seq":466,"at":"2026-12-30T08:49:06.248039Z","payload":{"type":"code.delta","round":0,"text":" {"}}
+{"run":"r3bw-r4su","seq":467,"at":"2026-12-30T08:49:07.561019Z","payload":{"type":"code.delta","round":0,"text":" Bool"}}
+{"run":"r3bw-r4su","seq":468,"at":"2026-12-30T08:49:09.951847Z","payload":{"type":"code.delta","round":0,"text":" ="}}
+{"run":"r3bw-r4su","seq":469,"at":"2026-12-30T08:49:12.127835Z","payload":{"type":"code.delta","round":0,"text":" {"}}
+{"run":"r3bw-r4su","seq":470,"at":"2026-12-30T08:49:14.146977Z","payload":{"type":"code.delta","round":0,"text":" \""}}
+{"run":"r3bw-r4su","seq":471,"at":"2026-12-30T08:49:14.848984Z","payload":{"type":"code.delta","round":0,"text":"aws"}}
+{"run":"r3bw-r4su","seq":472,"at":"2026-12-30T08:49:16.239043Z","payload":{"type":"code.delta","round":0,"text":":"}}
+{"run":"r3bw-r4su","seq":473,"at":"2026-12-30T08:49:17.511282Z","payload":{"type":"code.delta","round":0,"text":"Secure"}}
+{"run":"r3bw-r4su","seq":474,"at":"2026-12-30T08:49:18.803554Z","payload":{"type":"code.delta","round":0,"text":"Transport"}}
+{"run":"r3bw-r4su","seq":475,"at":"2026-12-30T08:49:20.378610Z","payload":{"type":"code.delta","round":0,"text":"\""}}
+{"run":"r3bw-r4su","seq":476,"at":"2026-12-30T08:49:22.025397Z","payload":{"type":"code.delta","round":0,"text":" ="}}
+{"run":"r3bw-r4su","seq":477,"at":"2026-12-30T08:49:22.324658Z","payload":{"type":"code.delta","round":0,"text":" \""}}
+{"run":"r3bw-r4su","seq":478,"at":"2026-12-30T08:49:22.633387Z","payload":{"type":"code.delta","round":0,"text":"false"}}
+{"run":"r3bw-r4su","seq":479,"at":"2026-12-30T08:49:23.119270Z","payload":{"type":"code.delta","round":0,"text":"\" }"}}
+{"run":"r3bw-r4su","seq":480,"at":"2026-12-30T08:49:23.421936Z","payload":{"type":"code.delta","round":0,"text":" }"}}
+{"run":"r3bw-r4su","seq":481,"at":"2026-12-30T08:49:28.846997Z","payload":{"type":"code.delta","round":0,"text":"\n      },"}}
+{"run":"r3bw-r4su","seq":482,"at":"2026-12-30T08:49:31.331901Z","payload":{"type":"code.delta","round":0,"text":"\n      {"}}
+{"run":"r3bw-r4su","seq":483,"at":"2026-12-30T08:49:32.069582Z","payload":{"type":"code.delta","round":0,"text":"\n        Sid"}}
+{"run":"r3bw-r4su","seq":484,"at":"2026-12-30T08:49:32.406071Z","payload":{"type":"code.delta","round":0,"text":"       ="}}
+{"run":"r3bw-r4su","seq":485,"at":"2026-12-30T08:49:32.596686Z","payload":{"type":"code.delta","round":0,"text":" \""}}
+{"run":"r3bw-r4su","seq":486,"at":"2026-12-30T08:49:32.786108Z","payload":{"type":"code.delta","round":0,"text":"Checked"}}
+{"run":"r3bw-r4su","seq":487,"at":"2026-12-30T08:49:33.027898Z","payload":{"type":"code.delta","round":0,"text":"By"}}
+{"run":"r3bw-r4su","seq":488,"at":"2026-12-30T08:49:33.651393Z","payload":{"type":"code.delta","round":0,"text":"Cloud"}}
+{"run":"r3bw-r4su","seq":489,"at":"2026-12-30T08:49:34.575714Z","payload":{"type":"code.delta","round":0,"text":"Trail"}}
+{"run":"r3bw-r4su","seq":490,"at":"2026-12-30T08:49:36.031907Z","payload":{"type":"code.delta","round":0,"text":"\""}}
+{"run":"r3bw-r4su","seq":491,"at":"2026-12-30T08:49:41.265161Z","payload":{"type":"code.delta","round":0,"text":"\n        Effect"}}
+{"run":"r3bw-r4su","seq":492,"at":"2026-12-30T08:49:42.149249Z","payload":{"type":"code.delta","round":0,"text":"    ="}}
+{"run":"r3bw-r4su","seq":493,"at":"2026-12-30T08:49:42.654079Z","payload":{"type":"code.delta","round":0,"text":" \""}}
+{"run":"r3bw-r4su","seq":494,"at":"2026-12-30T08:49:42.848658Z","payload":{"type":"code.delta","round":0,"text":"Allow"}}
+{"run":"r3bw-r4su","seq":495,"at":"2026-12-30T08:49:44.010275Z","payload":{"type":"code.delta","round":0,"text":"\""}}
+{"run":"r3bw-r4su","seq":496,"at":"2026-12-30T08:49:45.647127Z","payload":{"type":"code.delta","round":0,"text":"\n        Principal"}}
+{"run":"r3bw-r4su","seq":497,"at":"2026-12-30T08:49:47.347027Z","payload":{"type":"code.delta","round":0,"text":" ="}}
+{"run":"r3bw-r4su","seq":498,"at":"2026-12-30T08:49:48.092389Z","payload":{"type":"code.delta","round":0,"text":" {"}}
+{"run":"r3bw-r4su","seq":499,"at":"2026-12-30T08:49:50.251902Z","payload":{"type":"code.delta","round":0,"text":" Service"}}
+{"run":"r3bw-r4su","seq":500,"at":"2026-12-30T08:49:55.577362Z","payload":{"type":"code.delta","round":0,"text":" ="}}
+{"run":"r3bw-r4su","seq":501,"at":"2026-12-30T08:49:57.641300Z","payload":{"type":"code.delta","round":0,"text":" \""}}
+{"run":"r3bw-r4su","seq":502,"at":"2026-12-30T08:49:59.205276Z","payload":{"type":"code.delta","round":0,"text":"cloud"}}
+{"run":"r3bw-r4su","seq":503,"at":"2026-12-30T08:50:00.523594Z","payload":{"type":"code.delta","round":0,"text":"trail"}}
+{"run":"r3bw-r4su","seq":504,"at":"2026-12-30T08:50:02.169155Z","payload":{"type":"code.delta","round":0,"text":".amazonaws"}}
+{"run":"r3bw-r4su","seq":505,"at":"2026-12-30T08:50:03.282213Z","payload":{"type":"code.delta","round":0,"text":".com"}}
+{"run":"r3bw-r4su","seq":506,"at":"2026-12-30T08:50:04.119483Z","payload":{"type":"code.delta","round":0,"text":"\""}}
+{"run":"r3bw-r4su","seq":507,"at":"2026-12-30T08:50:04.810609Z","payload":{"type":"code.delta","round":0,"text":" }"}}
+{"run":"r3bw-r4su","seq":508,"at":"2026-12-30T08:50:06.205650Z","payload":{"type":"code.delta","round":0,"text":"\n        Action"}}
+{"run":"r3bw-r4su","seq":509,"at":"2026-12-30T08:50:08.100745Z","payload":{"type":"code.delta","round":0,"text":"    ="}}
+{"run":"r3bw-r4su","seq":510,"at":"2026-12-30T08:50:09.167172Z","payload":{"type":"code.delta","round":0,"text":" \""}}
+{"run":"r3bw-r4su","seq":511,"at":"2026-12-30T08:50:10.051698Z","payload":{"type":"code.delta","round":0,"text":"s"}}
+{"run":"r3bw-r4su","seq":512,"at":"2026-12-30T08:50:10.912034Z","payload":{"type":"code.delta","round":0,"text":"3"}}
+{"run":"r3bw-r4su","seq":513,"at":"2026-12-30T08:50:12.164521Z","payload":{"type":"code.delta","round":0,"text":":Get"}}
+{"run":"r3bw-r4su","seq":514,"at":"2026-12-30T08:50:13.557633Z","payload":{"type":"code.delta","round":0,"text":"Bucket"}}
+{"run":"r3bw-r4su","seq":515,"at":"2026-12-30T08:50:14.526859Z","payload":{"type":"code.delta","round":0,"text":"A"}}
+{"run":"r3bw-r4su","seq":516,"at":"2026-12-30T08:50:15.281169Z","payload":{"type":"code.delta","round":0,"text":"cl"}}
+{"run":"r3bw-r4su","seq":517,"at":"2026-12-30T08:50:16.124038Z","payload":{"type":"code.delta","round":0,"text":"\""}}
+{"run":"r3bw-r4su","seq":518,"at":"2026-12-30T08:50:17.427128Z","payload":{"type":"code.delta","round":0,"text":"\n        Resource"}}
+{"run":"r3bw-r4su","seq":519,"at":"2026-12-30T08:50:19.399729Z","payload":{"type":"code.delta","round":0,"text":"  ="}}
+{"run":"r3bw-r4su","seq":520,"at":"2026-12-30T08:50:20.347775Z","payload":{"type":"code.delta","round":0,"text":" aws"}}
+{"run":"r3bw-r4su","seq":521,"at":"2026-12-30T08:50:20.712213Z","payload":{"type":"code.delta","round":0,"text":"_s"}}
+{"run":"r3bw-r4su","seq":522,"at":"2026-12-30T08:50:21.804829Z","payload":{"type":"code.delta","round":0,"text":"3"}}
+{"run":"r3bw-r4su","seq":523,"at":"2026-12-30T08:50:22.883006Z","payload":{"type":"code.delta","round":0,"text":"_bucket"}}
+{"run":"r3bw-r4su","seq":524,"at":"2026-12-30T08:50:23.699036Z","payload":{"type":"code.delta","round":0,"text":".cloud"}}
+{"run":"r3bw-r4su","seq":525,"at":"2026-12-30T08:50:25.327116Z","payload":{"type":"code.delta","round":0,"text":"trail"}}
+{"run":"r3bw-r4su","seq":526,"at":"2026-12-30T08:50:27.693150Z","payload":{"type":"code.delta","round":0,"text":"."}}
+{"run":"r3bw-r4su","seq":527,"at":"2026-12-30T08:50:29.496637Z","payload":{"type":"code.delta","round":0,"text":"arn"}}
+{"run":"r3bw-r4su","seq":528,"at":"2026-12-30T08:50:30.269898Z","payload":{"type":"code.delta","round":0,"text":"\n        Condition"}}
+{"run":"r3bw-r4su","seq":529,"at":"2026-12-30T08:50:30.500988Z","payload":{"type":"code.delta","round":0,"text":" ="}}
+{"run":"r3bw-r4su","seq":530,"at":"2026-12-30T08:50:30.757460Z","payload":{"type":"code.delta","round":0,"text":" {"}}
+{"run":"r3bw-r4su","seq":531,"at":"2026-12-30T08:50:31.010278Z","payload":{"type":"code.delta","round":0,"text":" String"}}
+{"run":"r3bw-r4su","seq":532,"at":"2026-12-30T08:50:31.326178Z","payload":{"type":"code.delta","round":0,"text":"Equals"}}
+{"run":"r3bw-r4su","seq":533,"at":"2026-12-30T08:50:31.516728Z","payload":{"type":"code.delta","round":0,"text":" ="}}
+{"run":"r3bw-r4su","seq":534,"at":"2026-12-30T08:50:31.724004Z","payload":{"type":"code.delta","round":0,"text":" {"}}
+{"run":"r3bw-r4su","seq":535,"at":"2026-12-30T08:50:31.918219Z","payload":{"type":"code.delta","round":0,"text":" \""}}
+{"run":"r3bw-r4su","seq":536,"at":"2026-12-30T08:50:32.107668Z","payload":{"type":"code.delta","round":0,"text":"aws"}}
+{"run":"r3bw-r4su","seq":537,"at":"2026-12-30T08:50:32.301613Z","payload":{"type":"code.delta","round":0,"text":":"}}
+{"run":"r3bw-r4su","seq":538,"at":"2026-12-30T08:50:32.493538Z","payload":{"type":"code.delta","round":0,"text":"Source"}}
+{"run":"r3bw-r4su","seq":539,"at":"2026-12-30T08:50:32.744370Z","payload":{"type":"code.delta","round":0,"text":"Account"}}
+{"run":"r3bw-r4su","seq":540,"at":"2026-12-30T08:50:32.940290Z","payload":{"type":"code.delta","round":0,"text":"\""}}
+{"run":"r3bw-r4su","seq":541,"at":"2026-12-30T08:50:33.225665Z","payload":{"type":"code.delta","round":0,"text":" ="}}
+{"run":"r3bw-r4su","seq":542,"at":"2026-12-30T08:50:33.474751Z","payload":{"type":"code.delta","round":0,"text":" data"}}
+{"run":"r3bw-r4su","seq":543,"at":"2026-12-30T08:50:33.760614Z","payload":{"type":"code.delta","round":0,"text":".aws"}}
+{"run":"r3bw-r4su","seq":544,"at":"2026-12-30T08:50:33.946319Z","payload":{"type":"code.delta","round":0,"text":"_call"}}
+{"run":"r3bw-r4su","seq":545,"at":"2026-12-30T08:50:34.181447Z","payload":{"type":"code.delta","round":0,"text":"er"}}
+{"run":"r3bw-r4su","seq":546,"at":"2026-12-30T08:50:34.337625Z","payload":{"type":"code.delta","round":0,"text":"_identity"}}
+{"run":"r3bw-r4su","seq":547,"at":"2026-12-30T08:50:35.033334Z","payload":{"type":"code.delta","round":0,"text":".current"}}
+{"run":"r3bw-r4su","seq":548,"at":"2026-12-30T08:50:36.155950Z","payload":{"type":"code.delta","round":0,"text":".account"}}
+{"run":"r3bw-r4su","seq":549,"at":"2026-12-30T08:50:37.367657Z","payload":{"type":"code.delta","round":0,"text":"_id"}}
+{"run":"r3bw-r4su","seq":550,"at":"2026-12-30T08:50:38.320758Z","payload":{"type":"code.delta","round":0,"text":" }"}}
+{"run":"r3bw-r4su","seq":551,"at":"2026-12-30T08:50:38.570282Z","payload":{"type":"code.delta","round":0,"text":" }"}}
+{"run":"r3bw-r4su","seq":552,"at":"2026-12-30T08:50:40.712833Z","payload":{"type":"code.delta","round":0,"text":"\n      },"}}
+{"run":"r3bw-r4su","seq":553,"at":"2026-12-30T08:50:42.560475Z","payload":{"type":"code.delta","round":0,"text":"\n      {"}}
+{"run":"r3bw-r4su","seq":554,"at":"2026-12-30T08:50:44.173477Z","payload":{"type":"code.delta","round":0,"text":"\n        Sid"}}
+{"run":"r3bw-r4su","seq":555,"at":"2026-12-30T08:50:46.463218Z","payload":{"type":"code.delta","round":0,"text":"       ="}}
+{"run":"r3bw-r4su","seq":556,"at":"2026-12-30T08:50:47.548639Z","payload":{"type":"code.delta","round":0,"text":" \""}}
+{"run":"r3bw-r4su","seq":557,"at":"2026-12-30T08:50:48.469649Z","payload":{"type":"code.delta","round":0,"text":"Written"}}
+{"run":"r3bw-r4su","seq":558,"at":"2026-12-30T08:50:49.488730Z","payload":{"type":"code.delta","round":0,"text":"By"}}
+{"run":"r3bw-r4su","seq":559,"at":"2026-12-30T08:50:50.010290Z","payload":{"type":"code.delta","round":0,"text":"Cloud"}}
+{"run":"r3bw-r4su","seq":560,"at":"2026-12-30T08:50:50.830681Z","payload":{"type":"code.delta","round":0,"text":"Trail"}}
+{"run":"r3bw-r4su","seq":561,"at":"2026-12-30T08:50:52.194758Z","payload":{"type":"code.delta","round":0,"text":"\""}}
+{"run":"r3bw-r4su","seq":562,"at":"2026-12-30T08:50:53.803256Z","payload":{"type":"code.delta","round":0,"text":"\n        Effect"}}
+{"run":"r3bw-r4su","seq":563,"at":"2026-12-30T08:50:54.510820Z","payload":{"type":"code.delta","round":0,"text":"    ="}}
+{"run":"r3bw-r4su","seq":564,"at":"2026-12-30T08:50:54.715166Z","payload":{"type":"code.delta","round":0,"text":" \""}}
+{"run":"r3bw-r4su","seq":565,"at":"2026-12-30T08:50:54.929531Z","payload":{"type":"code.delta","round":0,"text":"Allow"}}
+{"run":"r3bw-r4su","seq":566,"at":"2026-12-30T08:50:55.115089Z","payload":{"type":"code.delta","round":0,"text":"\""}}
+{"run":"r3bw-r4su","seq":567,"at":"2026-12-30T08:50:55.496769Z","payload":{"type":"code.delta","round":0,"text":"\n        Principal"}}
+{"run":"r3bw-r4su","seq":568,"at":"2026-12-30T08:50:55.686741Z","payload":{"type":"code.delta","round":0,"text":" ="}}
+{"run":"r3bw-r4su","seq":569,"at":"2026-12-30T08:50:56.073986Z","payload":{"type":"code.delta","round":0,"text":" {"}}
+{"run":"r3bw-r4su","seq":570,"at":"2026-12-30T08:50:56.765356Z","payload":{"type":"code.delta","round":0,"text":" Service"}}
+{"run":"r3bw-r4su","seq":571,"at":"2026-12-30T08:50:57.016634Z","payload":{"type":"code.delta","round":0,"text":" ="}}
+{"run":"r3bw-r4su","seq":572,"at":"2026-12-30T08:50:57.427693Z","payload":{"type":"code.delta","round":0,"text":" \""}}
+{"run":"r3bw-r4su","seq":573,"at":"2026-12-30T08:50:58.946944Z","payload":{"type":"code.delta","round":0,"text":"cloud"}}
+{"run":"r3bw-r4su","seq":574,"at":"2026-12-30T08:50:59.399318Z","payload":{"type":"code.delta","round":0,"text":"trail"}}
+{"run":"r3bw-r4su","seq":575,"at":"2026-12-30T08:50:59.596384Z","payload":{"type":"code.delta","round":0,"text":".amazonaws"}}
+{"run":"r3bw-r4su","seq":576,"at":"2026-12-30T08:50:59.821357Z","payload":{"type":"code.delta","round":0,"text":".com"}}
+{"run":"r3bw-r4su","seq":577,"at":"2026-12-30T08:51:00.067222Z","payload":{"type":"code.delta","round":0,"text":"\""}}
+{"run":"r3bw-r4su","seq":578,"at":"2026-12-30T08:51:00.329537Z","payload":{"type":"code.delta","round":0,"text":" }"}}
+{"run":"r3bw-r4su","seq":579,"at":"2026-12-30T08:51:01.188250Z","payload":{"type":"code.delta","round":0,"text":"\n        Action"}}
+{"run":"r3bw-r4su","seq":580,"at":"2026-12-30T08:51:01.608557Z","payload":{"type":"code.delta","round":0,"text":"    ="}}
+{"run":"r3bw-r4su","seq":581,"at":"2026-12-30T08:51:02.125022Z","payload":{"type":"code.delta","round":0,"text":" \""}}
+{"run":"r3bw-r4su","seq":582,"at":"2026-12-30T08:51:02.443355Z","payload":{"type":"code.delta","round":0,"text":"s"}}
+{"run":"r3bw-r4su","seq":583,"at":"2026-12-30T08:51:02.635362Z","payload":{"type":"code.delta","round":0,"text":"3"}}
+{"run":"r3bw-r4su","seq":584,"at":"2026-12-30T08:51:02.827482Z","payload":{"type":"code.delta","round":0,"text":":"}}
+{"run":"r3bw-r4su","seq":585,"at":"2026-12-30T08:51:03.013512Z","payload":{"type":"code.delta","round":0,"text":"Put"}}
+{"run":"r3bw-r4su","seq":586,"at":"2026-12-30T08:51:03.211870Z","payload":{"type":"code.delta","round":0,"text":"Object"}}
+{"run":"r3bw-r4su","seq":587,"at":"2026-12-30T08:51:03.400320Z","payload":{"type":"code.delta","round":0,"text":"\""}}
+{"run":"r3bw-r4su","seq":588,"at":"2026-12-30T08:51:03.819618Z","payload":{"type":"code.delta","round":0,"text":"\n        Resource"}}
+{"run":"r3bw-r4su","seq":589,"at":"2026-12-30T08:51:05.476850Z","payload":{"type":"code.delta","round":0,"text":"  ="}}
+{"run":"r3bw-r4su","seq":590,"at":"2026-12-30T08:51:07.132504Z","payload":{"type":"code.delta","round":0,"text":" \"${"}}
+{"run":"r3bw-r4su","seq":591,"at":"2026-12-30T08:51:08.062904Z","payload":{"type":"code.delta","round":0,"text":"aws"}}
+{"run":"r3bw-r4su","seq":592,"at":"2026-12-30T08:51:08.340832Z","payload":{"type":"code.delta","round":0,"text":"_s"}}
+{"run":"r3bw-r4su","seq":593,"at":"2026-12-30T08:51:08.677721Z","payload":{"type":"code.delta","round":0,"text":"3"}}
+{"run":"r3bw-r4su","seq":594,"at":"2026-12-30T08:51:09.211002Z","payload":{"type":"code.delta","round":0,"text":"_bucket"}}
+{"run":"r3bw-r4su","seq":595,"at":"2026-12-30T08:51:11.203634Z","payload":{"type":"code.delta","round":0,"text":".cloud"}}
+{"run":"r3bw-r4su","seq":596,"at":"2026-12-30T08:51:13.111281Z","payload":{"type":"code.delta","round":0,"text":"trail"}}
+{"run":"r3bw-r4su","seq":597,"at":"2026-12-30T08:51:14.150060Z","payload":{"type":"code.delta","round":0,"text":"."}}
+{"run":"r3bw-r4su","seq":598,"at":"2026-12-30T08:51:15.356578Z","payload":{"type":"code.delta","round":0,"text":"arn"}}
+{"run":"r3bw-r4su","seq":599,"at":"2026-12-30T08:51:16.363591Z","payload":{"type":"code.delta","round":0,"text":"}"}}
+{"run":"r3bw-r4su","seq":600,"at":"2026-12-30T08:51:18.456147Z","payload":{"type":"code.delta","round":0,"text":"/*"}}
+{"run":"r3bw-r4su","seq":601,"at":"2026-12-30T08:51:19.492648Z","payload":{"type":"code.delta","round":0,"text":"\""}}
+{"run":"r3bw-r4su","seq":602,"at":"2026-12-30T08:51:21.558248Z","payload":{"type":"code.delta","round":0,"text":"\n        Condition"}}
+{"run":"r3bw-r4su","seq":603,"at":"2026-12-30T08:51:22.278777Z","payload":{"type":"code.delta","round":0,"text":" ="}}
+{"run":"r3bw-r4su","seq":604,"at":"2026-12-30T08:51:23.303259Z","payload":{"type":"code.delta","round":0,"text":" {"}}
+{"run":"r3bw-r4su","seq":605,"at":"2026-12-30T08:51:24.558011Z","payload":{"type":"code.delta","round":0,"text":" String"}}
+{"run":"r3bw-r4su","seq":606,"at":"2026-12-30T08:51:25.288945Z","payload":{"type":"code.delta","round":0,"text":"Equals"}}
+{"run":"r3bw-r4su","seq":607,"at":"2026-12-30T08:51:26.043670Z","payload":{"type":"code.delta","round":0,"text":" ="}}
+{"run":"r3bw-r4su","seq":608,"at":"2026-12-30T08:51:27.228844Z","payload":{"type":"code.delta","round":0,"text":" {"}}
+{"run":"r3bw-r4su","seq":609,"at":"2026-12-30T08:51:28.228069Z","payload":{"type":"code.delta","round":0,"text":" \""}}
+{"run":"r3bw-r4su","seq":610,"at":"2026-12-30T08:51:28.881178Z","payload":{"type":"code.delta","round":0,"text":"aws"}}
+{"run":"r3bw-r4su","seq":611,"at":"2026-12-30T08:51:29.186913Z","payload":{"type":"code.delta","round":0,"text":":"}}
+{"run":"r3bw-r4su","seq":612,"at":"2026-12-30T08:51:29.363005Z","payload":{"type":"code.delta","round":0,"text":"Source"}}
+{"run":"r3bw-r4su","seq":613,"at":"2026-12-30T08:51:29.551079Z","payload":{"type":"code.delta","round":0,"text":"Account"}}
+{"run":"r3bw-r4su","seq":614,"at":"2026-12-30T08:51:29.733098Z","payload":{"type":"code.delta","round":0,"text":"\""}}
+{"run":"r3bw-r4su","seq":615,"at":"2026-12-30T08:51:30.026201Z","payload":{"type":"code.delta","round":0,"text":" ="}}
+{"run":"r3bw-r4su","seq":616,"at":"2026-12-30T08:51:30.209561Z","payload":{"type":"code.delta","round":0,"text":" data"}}
+{"run":"r3bw-r4su","seq":617,"at":"2026-12-30T08:51:30.390113Z","payload":{"type":"code.delta","round":0,"text":".aws"}}
+{"run":"r3bw-r4su","seq":618,"at":"2026-12-30T08:51:30.665931Z","payload":{"type":"code.delta","round":0,"text":"_call"}}
+{"run":"r3bw-r4su","seq":619,"at":"2026-12-30T08:51:30.856054Z","payload":{"type":"code.delta","round":0,"text":"er"}}
+{"run":"r3bw-r4su","seq":620,"at":"2026-12-30T08:51:31.037549Z","payload":{"type":"code.delta","round":0,"text":"_identity"}}
+{"run":"r3bw-r4su","seq":621,"at":"2026-12-30T08:51:31.216034Z","payload":{"type":"code.delta","round":0,"text":".current"}}
+{"run":"r3bw-r4su","seq":622,"at":"2026-12-30T08:51:31.400539Z","payload":{"type":"code.delta","round":0,"text":".account"}}
+{"run":"r3bw-r4su","seq":623,"at":"2026-12-30T08:51:31.585117Z","payload":{"type":"code.delta","round":0,"text":"_id"}}
+{"run":"r3bw-r4su","seq":624,"at":"2026-12-30T08:51:31.777553Z","payload":{"type":"code.delta","round":0,"text":" }"}}
+{"run":"r3bw-r4su","seq":625,"at":"2026-12-30T08:51:31.955337Z","payload":{"type":"code.delta","round":0,"text":" }"}}
+{"run":"r3bw-r4su","seq":626,"at":"2026-12-30T08:51:32.417479Z","payload":{"type":"code.delta","round":0,"text":"\n      }"}}
+{"run":"r3bw-r4su","seq":627,"at":"2026-12-30T08:51:32.871894Z","payload":{"type":"code.delta","round":0,"text":"\n    ]"}}
+{"run":"r3bw-r4su","seq":628,"at":"2026-12-30T08:51:33.237195Z","payload":{"type":"code.delta","round":0,"text":"\n  })"}}
+{"run":"r3bw-r4su","seq":629,"at":"2026-12-30T08:51:33.705870Z","payload":{"type":"code.delta","round":0,"text":"\n\n  depends"}}
+{"run":"r3bw-r4su","seq":630,"at":"2026-12-30T08:51:33.912530Z","payload":{"type":"code.delta","round":0,"text":"_on"}}
+{"run":"r3bw-r4su","seq":631,"at":"2026-12-30T08:51:34.442718Z","payload":{"type":"code.delta","round":0,"text":" ="}}
+{"run":"r3bw-r4su","seq":632,"at":"2026-12-30T08:51:34.643562Z","payload":{"type":"code.delta","round":0,"text":" ["}}
+{"run":"r3bw-r4su","seq":633,"at":"2026-12-30T08:51:34.830920Z","payload":{"type":"code.delta","round":0,"text":"aws"}}
+{"run":"r3bw-r4su","seq":634,"at":"2026-12-30T08:51:35.018500Z","payload":{"type":"code.delta","round":0,"text":"_s"}}
+{"run":"r3bw-r4su","seq":635,"at":"2026-12-30T08:51:35.208092Z","payload":{"type":"code.delta","round":0,"text":"3"}}
+{"run":"r3bw-r4su","seq":636,"at":"2026-12-30T08:51:35.393904Z","payload":{"type":"code.delta","round":0,"text":"_bucket"}}
+{"run":"r3bw-r4su","seq":637,"at":"2026-12-30T08:51:35.583106Z","payload":{"type":"code.delta","round":0,"text":"_public"}}
+{"run":"r3bw-r4su","seq":638,"at":"2026-12-30T08:51:35.782660Z","payload":{"type":"code.delta","round":0,"text":"_access"}}
+{"run":"r3bw-r4su","seq":639,"at":"2026-12-30T08:51:35.971536Z","payload":{"type":"code.delta","round":0,"text":"_block"}}
+{"run":"r3bw-r4su","seq":640,"at":"2026-12-30T08:51:36.172983Z","payload":{"type":"code.delta","round":0,"text":".cloud"}}
+{"run":"r3bw-r4su","seq":641,"at":"2026-12-30T08:51:36.417973Z","payload":{"type":"code.delta","round":0,"text":"trail"}}
+{"run":"r3bw-r4su","seq":642,"at":"2026-12-30T08:51:36.607312Z","payload":{"type":"code.delta","round":0,"text":"]"}}
+{"run":"r3bw-r4su","seq":643,"at":"2026-12-30T08:51:36.816069Z","payload":{"type":"code.delta","round":0,"text":"\n}"}}
+{"run":"r3bw-r4su","seq":644,"at":"2026-12-30T08:51:37.007127Z","payload":{"type":"code.delta","round":0,"text":"\n\nresource"}}
+{"run":"r3bw-r4su","seq":645,"at":"2026-12-30T08:51:37.190845Z","payload":{"type":"code.delta","round":0,"text":" \""}}
+{"run":"r3bw-r4su","seq":646,"at":"2026-12-30T08:51:37.379230Z","payload":{"type":"code.delta","round":0,"text":"aws"}}
+{"run":"r3bw-r4su","seq":647,"at":"2026-12-30T08:51:37.615369Z","payload":{"type":"code.delta","round":0,"text":"_s"}}
+{"run":"r3bw-r4su","seq":648,"at":"2026-12-30T08:51:37.876773Z","payload":{"type":"code.delta","round":0,"text":"3"}}
+{"run":"r3bw-r4su","seq":649,"at":"2026-12-30T08:51:38.066721Z","payload":{"type":"code.delta","round":0,"text":"_bucket"}}
+{"run":"r3bw-r4su","seq":650,"at":"2026-12-30T08:51:38.252076Z","payload":{"type":"code.delta","round":0,"text":"_server"}}
+{"run":"r3bw-r4su","seq":651,"at":"2026-12-30T08:51:38.506927Z","payload":{"type":"code.delta","round":0,"text":"_side"}}
+{"run":"r3bw-r4su","seq":652,"at":"2026-12-30T08:51:38.690890Z","payload":{"type":"code.delta","round":0,"text":"_enc"}}
+{"run":"r3bw-r4su","seq":653,"at":"2026-12-30T08:51:38.976629Z","payload":{"type":"code.delta","round":0,"text":"ryption"}}
+{"run":"r3bw-r4su","seq":654,"at":"2026-12-30T08:51:39.190090Z","payload":{"type":"code.delta","round":0,"text":"_configuration"}}
+{"run":"r3bw-r4su","seq":655,"at":"2026-12-30T08:51:39.721716Z","payload":{"type":"code.delta","round":0,"text":"\""}}
+{"run":"r3bw-r4su","seq":656,"at":"2026-12-30T08:51:39.919156Z","payload":{"type":"code.delta","round":0,"text":" \""}}
+{"run":"r3bw-r4su","seq":657,"at":"2026-12-30T08:51:40.117323Z","payload":{"type":"code.delta","round":0,"text":"cloud"}}
+{"run":"r3bw-r4su","seq":658,"at":"2026-12-30T08:51:40.303063Z","payload":{"type":"code.delta","round":0,"text":"trail"}}
+{"run":"r3bw-r4su","seq":659,"at":"2026-12-30T08:51:40.551734Z","payload":{"type":"code.delta","round":0,"text":"\""}}
+{"run":"r3bw-r4su","seq":660,"at":"2026-12-30T08:51:40.732037Z","payload":{"type":"code.delta","round":0,"text":" {"}}
+{"run":"r3bw-r4su","seq":661,"at":"2026-12-30T08:51:41.100107Z","payload":{"type":"code.delta","round":0,"text":"\n  bucket"}}
+{"run":"r3bw-r4su","seq":662,"at":"2026-12-30T08:51:41.280637Z","payload":{"type":"code.delta","round":0,"text":" ="}}
+{"run":"r3bw-r4su","seq":663,"at":"2026-12-30T08:51:41.455175Z","payload":{"type":"code.delta","round":0,"text":" aws"}}
+{"run":"r3bw-r4su","seq":664,"at":"2026-12-30T08:51:41.631300Z","payload":{"type":"code.delta","round":0,"text":"_s"}}
+{"run":"r3bw-r4su","seq":665,"at":"2026-12-30T08:51:41.810025Z","payload":{"type":"code.delta","round":0,"text":"3"}}
+{"run":"r3bw-r4su","seq":666,"at":"2026-12-30T08:51:41.998613Z","payload":{"type":"code.delta","round":0,"text":"_bucket"}}
+{"run":"r3bw-r4su","seq":667,"at":"2026-12-30T08:51:42.192105Z","payload":{"type":"code.delta","round":0,"text":".cloud"}}
+{"run":"r3bw-r4su","seq":668,"at":"2026-12-30T08:51:42.378082Z","payload":{"type":"code.delta","round":0,"text":"trail"}}
+{"run":"r3bw-r4su","seq":669,"at":"2026-12-30T08:51:42.589248Z","payload":{"type":"code.delta","round":0,"text":".id"}}
+{"run":"r3bw-r4su","seq":670,"at":"2026-12-30T08:51:43.298033Z","payload":{"type":"code.delta","round":0,"text":"\n\n  rule"}}
+{"run":"r3bw-r4su","seq":671,"at":"2026-12-30T08:51:43.478679Z","payload":{"type":"code.delta","round":0,"text":" {"}}
+{"run":"r3bw-r4su","seq":672,"at":"2026-12-30T08:51:43.836483Z","payload":{"type":"code.delta","round":0,"text":"\n    bucket"}}
+{"run":"r3bw-r4su","seq":673,"at":"2026-12-30T08:51:44.123031Z","payload":{"type":"code.delta","round":0,"text":"_key"}}
+{"run":"r3bw-r4su","seq":674,"at":"2026-12-30T08:51:44.316833Z","payload":{"type":"code.delta","round":0,"text":"_enabled"}}
+{"run":"r3bw-r4su","seq":675,"at":"2026-12-30T08:51:44.502812Z","payload":{"type":"code.delta","round":0,"text":" ="}}
+{"run":"r3bw-r4su","seq":676,"at":"2026-12-30T08:51:45.055992Z","payload":{"type":"code.delta","round":0,"text":" true"}}
+{"run":"r3bw-r4su","seq":677,"at":"2026-12-30T08:51:45.602692Z","payload":{"type":"code.delta","round":0,"text":"\n\n    apply"}}
+{"run":"r3bw-r4su","seq":678,"at":"2026-12-30T08:51:45.783065Z","payload":{"type":"code.delta","round":0,"text":"_server"}}
+{"run":"r3bw-r4su","seq":679,"at":"2026-12-30T08:51:45.973717Z","payload":{"type":"code.delta","round":0,"text":"_side"}}
+{"run":"r3bw-r4su","seq":680,"at":"2026-12-30T08:51:46.168231Z","payload":{"type":"code.delta","round":0,"text":"_enc"}}
+{"run":"r3bw-r4su","seq":681,"at":"2026-12-30T08:51:46.346921Z","payload":{"type":"code.delta","round":0,"text":"ryption"}}
+{"run":"r3bw-r4su","seq":682,"at":"2026-12-30T08:51:46.562676Z","payload":{"type":"code.delta","round":0,"text":"_by"}}
+{"run":"r3bw-r4su","seq":683,"at":"2026-12-30T08:51:46.730901Z","payload":{"type":"code.delta","round":0,"text":"_default"}}
+{"run":"r3bw-r4su","seq":684,"at":"2026-12-30T08:51:46.968366Z","payload":{"type":"code.delta","round":0,"text":" {"}}
+{"run":"r3bw-r4su","seq":685,"at":"2026-12-30T08:51:47.724651Z","payload":{"type":"code.delta","round":0,"text":"\n      s"}}
+{"run":"r3bw-r4su","seq":686,"at":"2026-12-30T08:51:48.409495Z","payload":{"type":"code.delta","round":0,"text":"se"}}
+{"run":"r3bw-r4su","seq":687,"at":"2026-12-30T08:51:48.803299Z","payload":{"type":"code.delta","round":0,"text":"_algorithm"}}
+{"run":"r3bw-r4su","seq":688,"at":"2026-12-30T08:51:50.932339Z","payload":{"type":"code.delta","round":0,"text":"     ="}}
+{"run":"r3bw-r4su","seq":689,"at":"2026-12-30T08:51:51.253952Z","payload":{"type":"code.delta","round":0,"text":" \""}}
+{"run":"r3bw-r4su","seq":690,"at":"2026-12-30T08:51:51.458226Z","payload":{"type":"code.delta","round":0,"text":"aws"}}
+{"run":"r3bw-r4su","seq":691,"at":"2026-12-30T08:51:51.652615Z","payload":{"type":"code.delta","round":0,"text":":k"}}
+{"run":"r3bw-r4su","seq":692,"at":"2026-12-30T08:51:51.853568Z","payload":{"type":"code.delta","round":0,"text":"ms"}}
+{"run":"r3bw-r4su","seq":693,"at":"2026-12-30T08:51:52.048380Z","payload":{"type":"code.delta","round":0,"text":"\""}}
+{"run":"r3bw-r4su","seq":694,"at":"2026-12-30T08:51:52.456748Z","payload":{"type":"code.delta","round":0,"text":"\n      kms"}}
+{"run":"r3bw-r4su","seq":695,"at":"2026-12-30T08:51:52.688427Z","payload":{"type":"code.delta","round":0,"text":"_master"}}
+{"run":"r3bw-r4su","seq":696,"at":"2026-12-30T08:51:52.890981Z","payload":{"type":"code.delta","round":0,"text":"_key"}}
+{"run":"r3bw-r4su","seq":697,"at":"2026-12-30T08:51:53.198070Z","payload":{"type":"code.delta","round":0,"text":"_id"}}
+{"run":"r3bw-r4su","seq":698,"at":"2026-12-30T08:51:53.702007Z","payload":{"type":"code.delta","round":0,"text":" ="}}
+{"run":"r3bw-r4su","seq":699,"at":"2026-12-30T08:51:55.526045Z","payload":{"type":"code.delta","round":0,"text":" aws"}}
+{"run":"r3bw-r4su","seq":700,"at":"2026-12-30T08:51:56.194222Z","payload":{"type":"code.delta","round":0,"text":"_k"}}
+{"run":"r3bw-r4su","seq":701,"at":"2026-12-30T08:51:59.313901Z","payload":{"type":"code.delta","round":0,"text":"ms"}}
+{"run":"r3bw-r4su","seq":702,"at":"2026-12-30T08:52:02.510025Z","payload":{"type":"code.delta","round":0,"text":"_key"}}
+{"run":"r3bw-r4su","seq":703,"at":"2026-12-30T08:52:02.697502Z","payload":{"type":"code.delta","round":0,"text":".cloud"}}
+{"run":"r3bw-r4su","seq":704,"at":"2026-12-30T08:52:02.895081Z","payload":{"type":"code.delta","round":0,"text":"trail"}}
+{"run":"r3bw-r4su","seq":705,"at":"2026-12-30T08:52:03.114145Z","payload":{"type":"code.delta","round":0,"text":"."}}
+{"run":"r3bw-r4su","seq":706,"at":"2026-12-30T08:52:03.439779Z","payload":{"type":"code.delta","round":0,"text":"arn"}}
+{"run":"r3bw-r4su","seq":707,"at":"2026-12-30T08:52:04.236027Z","payload":{"type":"code.delta","round":0,"text":"\n    }"}}
+{"run":"r3bw-r4su","seq":708,"at":"2026-12-30T08:52:04.703137Z","payload":{"type":"code.delta","round":0,"text":"\n  }"}}
+{"run":"r3bw-r4su","seq":709,"at":"2026-12-30T08:52:05.124327Z","payload":{"type":"code.delta","round":0,"text":"\n}"}}
+{"run":"r3bw-r4su","seq":710,"at":"2026-12-30T08:52:05.319341Z","payload":{"type":"code.delta","round":0,"text":"\n\nresource"}}
+{"run":"r3bw-r4su","seq":711,"at":"2026-12-30T08:52:05.512041Z","payload":{"type":"code.delta","round":0,"text":" \""}}
+{"run":"r3bw-r4su","seq":712,"at":"2026-12-30T08:52:05.692508Z","payload":{"type":"code.delta","round":0,"text":"aws"}}
+{"run":"r3bw-r4su","seq":713,"at":"2026-12-30T08:52:05.979237Z","payload":{"type":"code.delta","round":0,"text":"_s"}}
+{"run":"r3bw-r4su","seq":714,"at":"2026-12-30T08:52:06.407986Z","payload":{"type":"code.delta","round":0,"text":"3"}}
+{"run":"r3bw-r4su","seq":715,"at":"2026-12-30T08:52:07.019740Z","payload":{"type":"code.delta","round":0,"text":"_bucket"}}
+{"run":"r3bw-r4su","seq":716,"at":"2026-12-30T08:52:07.267634Z","payload":{"type":"code.delta","round":0,"text":"_logging"}}
+{"run":"r3bw-r4su","seq":717,"at":"2026-12-30T08:52:07.608422Z","payload":{"type":"code.delta","round":0,"text":"\""}}
+{"run":"r3bw-r4su","seq":718,"at":"2026-12-30T08:52:07.789471Z","payload":{"type":"code.delta","round":0,"text":" \""}}
+{"run":"r3bw-r4su","seq":719,"at":"2026-12-30T08:52:08.080614Z","payload":{"type":"code.delta","round":0,"text":"cloud"}}
+{"run":"r3bw-r4su","seq":720,"at":"2026-12-30T08:52:08.272830Z","payload":{"type":"code.delta","round":0,"text":"trail"}}
+{"run":"r3bw-r4su","seq":721,"at":"2026-12-30T08:52:08.490982Z","payload":{"type":"code.delta","round":0,"text":"\""}}
+{"run":"r3bw-r4su","seq":722,"at":"2026-12-30T08:52:08.762317Z","payload":{"type":"code.delta","round":0,"text":" {"}}
+{"run":"r3bw-r4su","seq":723,"at":"2026-12-30T08:52:09.263853Z","payload":{"type":"code.delta","round":0,"text":"\n  bucket"}}
+{"run":"r3bw-r4su","seq":724,"at":"2026-12-30T08:52:09.613517Z","payload":{"type":"code.delta","round":0,"text":"        ="}}
+{"run":"r3bw-r4su","seq":725,"at":"2026-12-30T08:52:09.782704Z","payload":{"type":"code.delta","round":0,"text":" aws"}}
+{"run":"r3bw-r4su","seq":726,"at":"2026-12-30T08:52:10.163477Z","payload":{"type":"code.delta","round":0,"text":"_s"}}
+{"run":"r3bw-r4su","seq":727,"at":"2026-12-30T08:52:10.346303Z","payload":{"type":"code.delta","round":0,"text":"3"}}
+{"run":"r3bw-r4su","seq":728,"at":"2026-12-30T08:52:10.532679Z","payload":{"type":"code.delta","round":0,"text":"_bucket"}}
+{"run":"r3bw-r4su","seq":729,"at":"2026-12-30T08:52:10.712139Z","payload":{"type":"code.delta","round":0,"text":".cloud"}}
+{"run":"r3bw-r4su","seq":730,"at":"2026-12-30T08:52:10.895826Z","payload":{"type":"code.delta","round":0,"text":"trail"}}
+{"run":"r3bw-r4su","seq":731,"at":"2026-12-30T08:52:11.067922Z","payload":{"type":"code.delta","round":0,"text":".id"}}
+{"run":"r3bw-r4su","seq":732,"at":"2026-12-30T08:52:12.068461Z","payload":{"type":"code.delta","round":0,"text":"\n  target"}}
+{"run":"r3bw-r4su","seq":733,"at":"2026-12-30T08:52:12.492025Z","payload":{"type":"code.delta","round":0,"text":"_bucket"}}
+{"run":"r3bw-r4su","seq":734,"at":"2026-12-30T08:52:12.674996Z","payload":{"type":"code.delta","round":0,"text":" ="}}
+{"run":"r3bw-r4su","seq":735,"at":"2026-12-30T08:52:12.858767Z","payload":{"type":"code.delta","round":0,"text":" aws"}}
+{"run":"r3bw-r4su","seq":736,"at":"2026-12-30T08:52:13.042601Z","payload":{"type":"code.delta","round":0,"text":"_s"}}
+{"run":"r3bw-r4su","seq":737,"at":"2026-12-30T08:52:13.229726Z","payload":{"type":"code.delta","round":0,"text":"3"}}
+{"run":"r3bw-r4su","seq":738,"at":"2026-12-30T08:52:13.427076Z","payload":{"type":"code.delta","round":0,"text":"_bucket"}}
+{"run":"r3bw-r4su","seq":739,"at":"2026-12-30T08:52:13.622631Z","payload":{"type":"code.delta","round":0,"text":".cloud"}}
+{"run":"r3bw-r4su","seq":740,"at":"2026-12-30T08:52:13.803424Z","payload":{"type":"code.delta","round":0,"text":"trail"}}
+{"run":"r3bw-r4su","seq":741,"at":"2026-12-30T08:52:13.987616Z","payload":{"type":"code.delta","round":0,"text":"_access"}}
+{"run":"r3bw-r4su","seq":742,"at":"2026-12-30T08:52:14.296716Z","payload":{"type":"code.delta","round":0,"text":".id"}}
+{"run":"r3bw-r4su","seq":743,"at":"2026-12-30T08:52:14.868777Z","payload":{"type":"code.delta","round":0,"text":"\n  target"}}
+{"run":"r3bw-r4su","seq":744,"at":"2026-12-30T08:52:15.067532Z","payload":{"type":"code.delta","round":0,"text":"_prefix"}}
+{"run":"r3bw-r4su","seq":745,"at":"2026-12-30T08:52:15.395583Z","payload":{"type":"code.delta","round":0,"text":" ="}}
+{"run":"r3bw-r4su","seq":746,"at":"2026-12-30T08:52:15.590001Z","payload":{"type":"code.delta","round":0,"text":" \""}}
+{"run":"r3bw-r4su","seq":747,"at":"2026-12-30T08:52:15.780784Z","payload":{"type":"code.delta","round":0,"text":"cloud"}}
+{"run":"r3bw-r4su","seq":748,"at":"2026-12-30T08:52:15.967432Z","payload":{"type":"code.delta","round":0,"text":"trail"}}
+{"run":"r3bw-r4su","seq":749,"at":"2026-12-30T08:52:16.152154Z","payload":{"type":"code.delta","round":0,"text":"/\""}}
+{"run":"r3bw-r4su","seq":750,"at":"2026-12-30T08:52:16.445135Z","payload":{"type":"code.delta","round":0,"text":"\n}"}}
+{"run":"r3bw-r4su","seq":751,"at":"2026-12-30T08:52:16.634761Z","payload":{"type":"code.delta","round":0,"text":"\n\nresource"}}
+{"run":"r3bw-r4su","seq":752,"at":"2026-12-30T08:52:17.099632Z","payload":{"type":"code.delta","round":0,"text":" \""}}
+{"run":"r3bw-r4su","seq":753,"at":"2026-12-30T08:52:17.354899Z","payload":{"type":"code.delta","round":0,"text":"aws"}}
+{"run":"r3bw-r4su","seq":754,"at":"2026-12-30T08:52:17.726277Z","payload":{"type":"code.delta","round":0,"text":"_s"}}
+{"run":"r3bw-r4su","seq":755,"at":"2026-12-30T08:52:17.907249Z","payload":{"type":"code.delta","round":0,"text":"3"}}
+{"run":"r3bw-r4su","seq":756,"at":"2026-12-30T08:52:18.090559Z","payload":{"type":"code.delta","round":0,"text":"_bucket"}}
+{"run":"r3bw-r4su","seq":757,"at":"2026-12-30T08:52:18.269708Z","payload":{"type":"code.delta","round":0,"text":"\""}}
+{"run":"r3bw-r4su","seq":758,"at":"2026-12-30T08:52:18.585233Z","payload":{"type":"code.delta","round":0,"text":" \""}}
+{"run":"r3bw-r4su","seq":759,"at":"2026-12-30T08:52:18.785883Z","payload":{"type":"code.delta","round":0,"text":"cloud"}}
+{"run":"r3bw-r4su","seq":760,"at":"2026-12-30T08:52:18.975082Z","payload":{"type":"code.delta","round":0,"text":"trail"}}
+{"run":"r3bw-r4su","seq":761,"at":"2026-12-30T08:52:19.197208Z","payload":{"type":"code.delta","round":0,"text":"_access"}}
+{"run":"r3bw-r4su","seq":762,"at":"2026-12-30T08:52:19.423018Z","payload":{"type":"code.delta","round":0,"text":"\""}}
+{"run":"r3bw-r4su","seq":763,"at":"2026-12-30T08:52:19.670716Z","payload":{"type":"code.delta","round":0,"text":" {"}}
+{"run":"r3bw-r4su","seq":764,"at":"2026-12-30T08:52:20.035071Z","payload":{"type":"code.delta","round":0,"text":"\n  bucket"}}
+{"run":"r3bw-r4su","seq":765,"at":"2026-12-30T08:52:20.222994Z","payload":{"type":"code.delta","round":0,"text":"_prefix"}}
+{"run":"r3bw-r4su","seq":766,"at":"2026-12-30T08:52:20.643053Z","payload":{"type":"code.delta","round":0,"text":" ="}}
+{"run":"r3bw-r4su","seq":767,"at":"2026-12-30T08:52:20.838989Z","payload":{"type":"code.delta","round":0,"text":" \""}}
+{"run":"r3bw-r4su","seq":768,"at":"2026-12-30T08:52:21.013159Z","payload":{"type":"code.delta","round":0,"text":"cloud"}}
+{"run":"r3bw-r4su","seq":769,"at":"2026-12-30T08:52:21.234292Z","payload":{"type":"code.delta","round":0,"text":"trail"}}
+{"run":"r3bw-r4su","seq":770,"at":"2026-12-30T08:52:21.428906Z","payload":{"type":"code.delta","round":0,"text":"-access"}}
+{"run":"r3bw-r4su","seq":771,"at":"2026-12-30T08:52:21.609543Z","payload":{"type":"code.delta","round":0,"text":"-"}}
+{"run":"r3bw-r4su","seq":772,"at":"2026-12-30T08:52:21.784705Z","payload":{"type":"code.delta","round":0,"text":"\""}}
+{"run":"r3bw-r4su","seq":773,"at":"2026-12-30T08:52:21.970720Z","payload":{"type":"code.delta","round":0,"text":"\n}"}}
+{"run":"r3bw-r4su","seq":774,"at":"2026-12-30T08:52:22.430933Z","payload":{"type":"code.delta","round":0,"text":"\n\nresource"}}
+{"run":"r3bw-r4su","seq":775,"at":"2026-12-30T08:52:22.968770Z","payload":{"type":"code.delta","round":0,"text":" \""}}
+{"run":"r3bw-r4su","seq":776,"at":"2026-12-30T08:52:23.150654Z","payload":{"type":"code.delta","round":0,"text":"aws"}}
+{"run":"r3bw-r4su","seq":777,"at":"2026-12-30T08:52:23.334710Z","payload":{"type":"code.delta","round":0,"text":"_s"}}
+{"run":"r3bw-r4su","seq":778,"at":"2026-12-30T08:52:23.518486Z","payload":{"type":"code.delta","round":0,"text":"3"}}
+{"run":"r3bw-r4su","seq":779,"at":"2026-12-30T08:52:23.703342Z","payload":{"type":"code.delta","round":0,"text":"_bucket"}}
+{"run":"r3bw-r4su","seq":780,"at":"2026-12-30T08:52:23.896074Z","payload":{"type":"code.delta","round":0,"text":"_public"}}
+{"run":"r3bw-r4su","seq":781,"at":"2026-12-30T08:52:24.085934Z","payload":{"type":"code.delta","round":0,"text":"_access"}}
+{"run":"r3bw-r4su","seq":782,"at":"2026-12-30T08:52:24.272494Z","payload":{"type":"code.delta","round":0,"text":"_block"}}
+{"run":"r3bw-r4su","seq":783,"at":"2026-12-30T08:52:24.456344Z","payload":{"type":"code.delta","round":0,"text":"\""}}
+{"run":"r3bw-r4su","seq":784,"at":"2026-12-30T08:52:24.771003Z","payload":{"type":"code.delta","round":0,"text":" \""}}
+{"run":"r3bw-r4su","seq":785,"at":"2026-12-30T08:52:24.970624Z","payload":{"type":"code.delta","round":0,"text":"cloud"}}
+{"run":"r3bw-r4su","seq":786,"at":"2026-12-30T08:52:25.166415Z","payload":{"type":"code.delta","round":0,"text":"trail"}}
+{"run":"r3bw-r4su","seq":787,"at":"2026-12-30T08:52:25.344895Z","payload":{"type":"code.delta","round":0,"text":"_access"}}
+{"run":"r3bw-r4su","seq":788,"at":"2026-12-30T08:52:25.738324Z","payload":{"type":"code.delta","round":0,"text":"\""}}
+{"run":"r3bw-r4su","seq":789,"at":"2026-12-30T08:52:25.956051Z","payload":{"type":"code.delta","round":0,"text":" {"}}
+{"run":"r3bw-r4su","seq":790,"at":"2026-12-30T08:52:26.342515Z","payload":{"type":"code.delta","round":0,"text":"\n  bucket"}}
+{"run":"r3bw-r4su","seq":791,"at":"2026-12-30T08:52:26.695059Z","payload":{"type":"code.delta","round":0,"text":"                  ="}}
+{"run":"r3bw-r4su","seq":792,"at":"2026-12-30T08:52:26.956176Z","payload":{"type":"code.delta","round":0,"text":" aws"}}
+{"run":"r3bw-r4su","seq":793,"at":"2026-12-30T08:52:27.132204Z","payload":{"type":"code.delta","round":0,"text":"_s"}}
+{"run":"r3bw-r4su","seq":794,"at":"2026-12-30T08:52:27.309777Z","payload":{"type":"code.delta","round":0,"text":"3"}}
+{"run":"r3bw-r4su","seq":795,"at":"2026-12-30T08:52:27.788689Z","payload":{"type":"code.delta","round":0,"text":"_bucket"}}
+{"run":"r3bw-r4su","seq":796,"at":"2026-12-30T08:52:28.317420Z","payload":{"type":"code.delta","round":0,"text":".cloud"}}
+{"run":"r3bw-r4su","seq":797,"at":"2026-12-30T08:52:28.492164Z","payload":{"type":"code.delta","round":0,"text":"trail"}}
+{"run":"r3bw-r4su","seq":798,"at":"2026-12-30T08:52:28.688209Z","payload":{"type":"code.delta","round":0,"text":"_access"}}
+{"run":"r3bw-r4su","seq":799,"at":"2026-12-30T08:52:28.882914Z","payload":{"type":"code.delta","round":0,"text":".id"}}
+{"run":"r3bw-r4su","seq":800,"at":"2026-12-30T08:52:29.518877Z","payload":{"type":"code.delta","round":0,"text":"\n  block"}}
+{"run":"r3bw-r4su","seq":801,"at":"2026-12-30T08:52:29.703310Z","payload":{"type":"code.delta","round":0,"text":"_public"}}
+{"run":"r3bw-r4su","seq":802,"at":"2026-12-30T08:52:30.049754Z","payload":{"type":"code.delta","round":0,"text":"_a"}}
+{"run":"r3bw-r4su","seq":803,"at":"2026-12-30T08:52:30.241173Z","payload":{"type":"code.delta","round":0,"text":"cls"}}
+{"run":"r3bw-r4su","seq":804,"at":"2026-12-30T08:52:30.626491Z","payload":{"type":"code.delta","round":0,"text":"       ="}}
+{"run":"r3bw-r4su","seq":805,"at":"2026-12-30T08:52:30.926423Z","payload":{"type":"code.delta","round":0,"text":" true"}}
+{"run":"r3bw-r4su","seq":806,"at":"2026-12-30T08:52:31.559066Z","payload":{"type":"code.delta","round":0,"text":"\n  block"}}
+{"run":"r3bw-r4su","seq":807,"at":"2026-12-30T08:52:31.751077Z","payload":{"type":"code.delta","round":0,"text":"_public"}}
+{"run":"r3bw-r4su","seq":808,"at":"2026-12-30T08:52:31.927642Z","payload":{"type":"code.delta","round":0,"text":"_policy"}}
+{"run":"r3bw-r4su","seq":809,"at":"2026-12-30T08:52:32.287287Z","payload":{"type":"code.delta","round":0,"text":"     ="}}
+{"run":"r3bw-r4su","seq":810,"at":"2026-12-30T08:52:32.473455Z","payload":{"type":"code.delta","round":0,"text":" true"}}
+{"run":"r3bw-r4su","seq":811,"at":"2026-12-30T08:52:33.699091Z","payload":{"type":"code.delta","round":0,"text":"\n  ignore"}}
+{"run":"r3bw-r4su","seq":812,"at":"2026-12-30T08:52:33.880987Z","payload":{"type":"code.delta","round":0,"text":"_public"}}
+{"run":"r3bw-r4su","seq":813,"at":"2026-12-30T08:52:34.067809Z","payload":{"type":"code.delta","round":0,"text":"_a"}}
+{"run":"r3bw-r4su","seq":814,"at":"2026-12-30T08:52:34.256440Z","payload":{"type":"code.delta","round":0,"text":"cls"}}
+{"run":"r3bw-r4su","seq":815,"at":"2026-12-30T08:52:34.611682Z","payload":{"type":"code.delta","round":0,"text":"      ="}}
+{"run":"r3bw-r4su","seq":816,"at":"2026-12-30T08:52:34.790409Z","payload":{"type":"code.delta","round":0,"text":" true"}}
+{"run":"r3bw-r4su","seq":817,"at":"2026-12-30T08:52:35.486740Z","payload":{"type":"code.delta","round":0,"text":"\n  restrict"}}
+{"run":"r3bw-r4su","seq":818,"at":"2026-12-30T08:52:35.678292Z","payload":{"type":"code.delta","round":0,"text":"_public"}}
+{"run":"r3bw-r4su","seq":819,"at":"2026-12-30T08:52:36.045077Z","payload":{"type":"code.delta","round":0,"text":"_buckets"}}
+{"run":"r3bw-r4su","seq":820,"at":"2026-12-30T08:52:36.230649Z","payload":{"type":"code.delta","round":0,"text":" ="}}
+{"run":"r3bw-r4su","seq":821,"at":"2026-12-30T08:52:36.405899Z","payload":{"type":"code.delta","round":0,"text":" true"}}
+{"run":"r3bw-r4su","seq":822,"at":"2026-12-30T08:52:36.790701Z","payload":{"type":"code.delta","round":0,"text":"\n}"}}
+{"run":"r3bw-r4su","seq":823,"at":"2026-12-30T08:52:36.982734Z","payload":{"type":"code.delta","round":0,"text":"\n\nresource"}}
+{"run":"r3bw-r4su","seq":824,"at":"2026-12-30T08:52:37.165538Z","payload":{"type":"code.delta","round":0,"text":" \""}}
+{"run":"r3bw-r4su","seq":825,"at":"2026-12-30T08:52:37.438079Z","payload":{"type":"code.delta","round":0,"text":"aws"}}
+{"run":"r3bw-r4su","seq":826,"at":"2026-12-30T08:52:37.634574Z","payload":{"type":"code.delta","round":0,"text":"_s"}}
+{"run":"r3bw-r4su","seq":827,"at":"2026-12-30T08:52:37.822241Z","payload":{"type":"code.delta","round":0,"text":"3"}}
+{"run":"r3bw-r4su","seq":828,"at":"2026-12-30T08:52:38.407731Z","payload":{"type":"code.delta","round":0,"text":"_bucket"}}
+{"run":"r3bw-r4su","seq":829,"at":"2026-12-30T08:52:38.663690Z","payload":{"type":"code.delta","round":0,"text":"_policy"}}
+{"run":"r3bw-r4su","seq":830,"at":"2026-12-30T08:52:39.023117Z","payload":{"type":"code.delta","round":0,"text":"\""}}
+{"run":"r3bw-r4su","seq":831,"at":"2026-12-30T08:52:39.200708Z","payload":{"type":"code.delta","round":0,"text":" \""}}
+{"run":"r3bw-r4su","seq":832,"at":"2026-12-30T08:52:39.457263Z","payload":{"type":"code.delta","round":0,"text":"cloud"}}
+{"run":"r3bw-r4su","seq":833,"at":"2026-12-30T08:52:39.649602Z","payload":{"type":"code.delta","round":0,"text":"trail"}}
+{"run":"r3bw-r4su","seq":834,"at":"2026-12-30T08:52:39.829482Z","payload":{"type":"code.delta","round":0,"text":"_access"}}
+{"run":"r3bw-r4su","seq":835,"at":"2026-12-30T08:52:40.016090Z","payload":{"type":"code.delta","round":0,"text":"\""}}
+{"run":"r3bw-r4su","seq":836,"at":"2026-12-30T08:52:40.201399Z","payload":{"type":"code.delta","round":0,"text":" {"}}
+{"run":"r3bw-r4su","seq":837,"at":"2026-12-30T08:52:40.691248Z","payload":{"type":"code.delta","round":0,"text":"\n  bucket"}}
+{"run":"r3bw-r4su","seq":838,"at":"2026-12-30T08:52:40.883988Z","payload":{"type":"code.delta","round":0,"text":" ="}}
+{"run":"r3bw-r4su","seq":839,"at":"2026-12-30T08:52:41.242676Z","payload":{"type":"code.delta","round":0,"text":" aws"}}
+{"run":"r3bw-r4su","seq":840,"at":"2026-12-30T08:52:41.435055Z","payload":{"type":"code.delta","round":0,"text":"_s"}}
+{"run":"r3bw-r4su","seq":841,"at":"2026-12-30T08:52:41.692398Z","payload":{"type":"code.delta","round":0,"text":"3"}}
+{"run":"r3bw-r4su","seq":842,"at":"2026-12-30T08:52:41.885083Z","payload":{"type":"code.delta","round":0,"text":"_bucket"}}
+{"run":"r3bw-r4su","seq":843,"at":"2026-12-30T08:52:42.069074Z","payload":{"type":"code.delta","round":0,"text":".cloud"}}
+{"run":"r3bw-r4su","seq":844,"at":"2026-12-30T08:52:42.253512Z","payload":{"type":"code.delta","round":0,"text":"trail"}}
+{"run":"r3bw-r4su","seq":845,"at":"2026-12-30T08:52:42.436441Z","payload":{"type":"code.delta","round":0,"text":"_access"}}
+{"run":"r3bw-r4su","seq":846,"at":"2026-12-30T08:52:42.613916Z","payload":{"type":"code.delta","round":0,"text":".id"}}
+{"run":"r3bw-r4su","seq":847,"at":"2026-12-30T08:52:43.140845Z","payload":{"type":"code.delta","round":0,"text":"\n  policy"}}
+{"run":"r3bw-r4su","seq":848,"at":"2026-12-30T08:52:43.578704Z","payload":{"type":"code.delta","round":0,"text":" ="}}
+{"run":"r3bw-r4su","seq":849,"at":"2026-12-30T08:52:44.110670Z","payload":{"type":"code.delta","round":0,"text":" json"}}
+{"run":"r3bw-r4su","seq":850,"at":"2026-12-30T08:52:44.425538Z","payload":{"type":"code.delta","round":0,"text":"encode"}}
+{"run":"r3bw-r4su","seq":851,"at":"2026-12-30T08:52:44.611305Z","payload":{"type":"code.delta","round":0,"text":"({"}}
+{"run":"r3bw-r4su","seq":852,"at":"2026-12-30T08:52:44.971202Z","payload":{"type":"code.delta","round":0,"text":"\n    Version"}}
+{"run":"r3bw-r4su","seq":853,"at":"2026-12-30T08:52:45.157860Z","payload":{"type":"code.delta","round":0,"text":" ="}}
+{"run":"r3bw-r4su","seq":854,"at":"2026-12-30T08:52:45.339010Z","payload":{"type":"code.delta","round":0,"text":" \""}}
+{"run":"r3bw-r4su","seq":855,"at":"2026-12-30T08:52:45.626003Z","payload":{"type":"code.delta","round":0,"text":"2"}}
+{"run":"r3bw-r4su","seq":856,"at":"2026-12-30T08:52:45.909473Z","payload":{"type":"code.delta","round":0,"text":"0"}}
+{"run":"r3bw-r4su","seq":857,"at":"2026-12-30T08:52:46.100789Z","payload":{"type":"code.delta","round":0,"text":"1"}}
+{"run":"r3bw-r4su","seq":858,"at":"2026-12-30T08:52:46.458625Z","payload":{"type":"code.delta","round":0,"text":"2"}}
+{"run":"r3bw-r4su","seq":859,"at":"2026-12-30T08:52:46.651209Z","payload":{"type":"code.delta","round":0,"text":"-"}}
+{"run":"r3bw-r4su","seq":860,"at":"2026-12-30T08:52:46.832555Z","payload":{"type":"code.delta","round":0,"text":"1"}}
+{"run":"r3bw-r4su","seq":861,"at":"2026-12-30T08:52:47.023282Z","payload":{"type":"code.delta","round":0,"text":"0"}}
+{"run":"r3bw-r4su","seq":862,"at":"2026-12-30T08:52:47.211164Z","payload":{"type":"code.delta","round":0,"text":"-"}}
+{"run":"r3bw-r4su","seq":863,"at":"2026-12-30T08:52:47.399026Z","payload":{"type":"code.delta","round":0,"text":"1"}}
+{"run":"r3bw-r4su","seq":864,"at":"2026-12-30T08:52:47.582139Z","payload":{"type":"code.delta","round":0,"text":"7"}}
+{"run":"r3bw-r4su","seq":865,"at":"2026-12-30T08:52:47.835936Z","payload":{"type":"code.delta","round":0,"text":"\""}}
+{"run":"r3bw-r4su","seq":866,"at":"2026-12-30T08:52:48.223185Z","payload":{"type":"code.delta","round":0,"text":"\n    Statement"}}
+{"run":"r3bw-r4su","seq":867,"at":"2026-12-30T08:52:48.407004Z","payload":{"type":"code.delta","round":0,"text":" ="}}
+{"run":"r3bw-r4su","seq":868,"at":"2026-12-30T08:52:48.651095Z","payload":{"type":"code.delta","round":0,"text":" ["}}
+{"run":"r3bw-r4su","seq":869,"at":"2026-12-30T08:52:49.691182Z","payload":{"type":"code.delta","round":0,"text":"\n      {"}}
+{"run":"r3bw-r4su","seq":870,"at":"2026-12-30T08:52:50.139327Z","payload":{"type":"code.delta","round":0,"text":"\n        Sid"}}
+{"run":"r3bw-r4su","seq":871,"at":"2026-12-30T08:52:50.504434Z","payload":{"type":"code.delta","round":0,"text":"       ="}}
+{"run":"r3bw-r4su","seq":872,"at":"2026-12-30T08:52:50.751070Z","payload":{"type":"code.delta","round":0,"text":" \""}}
+{"run":"r3bw-r4su","seq":873,"at":"2026-12-30T08:52:51.001474Z","payload":{"type":"code.delta","round":0,"text":"Den"}}
+{"run":"r3bw-r4su","seq":874,"at":"2026-12-30T08:52:51.195263Z","payload":{"type":"code.delta","round":0,"text":"y"}}
+{"run":"r3bw-r4su","seq":875,"at":"2026-12-30T08:52:51.536744Z","payload":{"type":"code.delta","round":0,"text":"In"}}
+{"run":"r3bw-r4su","seq":876,"at":"2026-12-30T08:52:51.728206Z","payload":{"type":"code.delta","round":0,"text":"secure"}}
+{"run":"r3bw-r4su","seq":877,"at":"2026-12-30T08:52:51.916551Z","payload":{"type":"code.delta","round":0,"text":"Transport"}}
+{"run":"r3bw-r4su","seq":878,"at":"2026-12-30T08:52:52.212084Z","payload":{"type":"code.delta","round":0,"text":"\""}}
+{"run":"r3bw-r4su","seq":879,"at":"2026-12-30T08:52:52.591936Z","payload":{"type":"code.delta","round":0,"text":"\n        Effect"}}
+{"run":"r3bw-r4su","seq":880,"at":"2026-12-30T08:52:52.963701Z","payload":{"type":"code.delta","round":0,"text":"    ="}}
+{"run":"r3bw-r4su","seq":881,"at":"2026-12-30T08:52:53.153052Z","payload":{"type":"code.delta","round":0,"text":" \""}}
+{"run":"r3bw-r4su","seq":882,"at":"2026-12-30T08:52:53.347075Z","payload":{"type":"code.delta","round":0,"text":"Den"}}
+{"run":"r3bw-r4su","seq":883,"at":"2026-12-30T08:52:53.542855Z","payload":{"type":"code.delta","round":0,"text":"y"}}
+{"run":"r3bw-r4su","seq":884,"at":"2026-12-30T08:52:53.735519Z","payload":{"type":"code.delta","round":0,"text":"\""}}
+{"run":"r3bw-r4su","seq":885,"at":"2026-12-30T08:52:54.600677Z","payload":{"type":"code.delta","round":0,"text":"\n        Principal"}}
+{"run":"r3bw-r4su","seq":886,"at":"2026-12-30T08:52:55.056526Z","payload":{"type":"code.delta","round":0,"text":" ="}}
+{"run":"r3bw-r4su","seq":887,"at":"2026-12-30T08:52:55.247476Z","payload":{"type":"code.delta","round":0,"text":" \"*"}}
+{"run":"r3bw-r4su","seq":888,"at":"2026-12-30T08:52:55.432603Z","payload":{"type":"code.delta","round":0,"text":"\""}}
+{"run":"r3bw-r4su","seq":889,"at":"2026-12-30T08:52:55.830893Z","payload":{"type":"code.delta","round":0,"text":"\n        Action"}}
+{"run":"r3bw-r4su","seq":890,"at":"2026-12-30T08:52:56.399991Z","payload":{"type":"code.delta","round":0,"text":"    ="}}
+{"run":"r3bw-r4su","seq":891,"at":"2026-12-30T08:52:56.749507Z","payload":{"type":"code.delta","round":0,"text":" \""}}
+{"run":"r3bw-r4su","seq":892,"at":"2026-12-30T08:52:56.936031Z","payload":{"type":"code.delta","round":0,"text":"s"}}
+{"run":"r3bw-r4su","seq":893,"at":"2026-12-30T08:52:57.121526Z","payload":{"type":"code.delta","round":0,"text":"3"}}
+{"run":"r3bw-r4su","seq":894,"at":"2026-12-30T08:52:57.305986Z","payload":{"type":"code.delta","round":0,"text":":*"}}
+{"run":"r3bw-r4su","seq":895,"at":"2026-12-30T08:52:57.493647Z","payload":{"type":"code.delta","round":0,"text":"\""}}
+{"run":"r3bw-r4su","seq":896,"at":"2026-12-30T08:52:57.866809Z","payload":{"type":"code.delta","round":0,"text":"\n        Resource"}}
+{"run":"r3bw-r4su","seq":897,"at":"2026-12-30T08:52:58.220094Z","payload":{"type":"code.delta","round":0,"text":"  ="}}
+{"run":"r3bw-r4su","seq":898,"at":"2026-12-30T08:52:58.495216Z","payload":{"type":"code.delta","round":0,"text":" ["}}
+{"run":"r3bw-r4su","seq":899,"at":"2026-12-30T08:52:58.672908Z","payload":{"type":"code.delta","round":0,"text":"aws"}}
+{"run":"r3bw-r4su","seq":900,"at":"2026-12-30T08:52:58.849591Z","payload":{"type":"code.delta","round":0,"text":"_s"}}
+{"run":"r3bw-r4su","seq":901,"at":"2026-12-30T08:52:59.061763Z","payload":{"type":"code.delta","round":0,"text":"3"}}
+{"run":"r3bw-r4su","seq":902,"at":"2026-12-30T08:52:59.404977Z","payload":{"type":"code.delta","round":0,"text":"_bucket"}}
+{"run":"r3bw-r4su","seq":903,"at":"2026-12-30T08:52:59.926690Z","payload":{"type":"code.delta","round":0,"text":".cloud"}}
+{"run":"r3bw-r4su","seq":904,"at":"2026-12-30T08:53:00.431237Z","payload":{"type":"code.delta","round":0,"text":"trail"}}
+{"run":"r3bw-r4su","seq":905,"at":"2026-12-30T08:53:01.075932Z","payload":{"type":"code.delta","round":0,"text":"_access"}}
+{"run":"r3bw-r4su","seq":906,"at":"2026-12-30T08:53:01.361832Z","payload":{"type":"code.delta","round":0,"text":"."}}
+{"run":"r3bw-r4su","seq":907,"at":"2026-12-30T08:53:01.554677Z","payload":{"type":"code.delta","round":0,"text":"arn"}}
+{"run":"r3bw-r4su","seq":908,"at":"2026-12-30T08:53:01.891951Z","payload":{"type":"code.delta","round":0,"text":","}}
+{"run":"r3bw-r4su","seq":909,"at":"2026-12-30T08:53:02.143330Z","payload":{"type":"code.delta","round":0,"text":" \"${"}}
+{"run":"r3bw-r4su","seq":910,"at":"2026-12-30T08:53:02.338985Z","payload":{"type":"code.delta","round":0,"text":"aws"}}
+{"run":"r3bw-r4su","seq":911,"at":"2026-12-30T08:53:02.604263Z","payload":{"type":"code.delta","round":0,"text":"_s"}}
+{"run":"r3bw-r4su","seq":912,"at":"2026-12-30T08:53:02.803795Z","payload":{"type":"code.delta","round":0,"text":"3"}}
+{"run":"r3bw-r4su","seq":913,"at":"2026-12-30T08:53:02.982707Z","payload":{"type":"code.delta","round":0,"text":"_bucket"}}
+{"run":"r3bw-r4su","seq":914,"at":"2026-12-30T08:53:03.162536Z","payload":{"type":"code.delta","round":0,"text":".cloud"}}
+{"run":"r3bw-r4su","seq":915,"at":"2026-12-30T08:53:03.341979Z","payload":{"type":"code.delta","round":0,"text":"trail"}}
+{"run":"r3bw-r4su","seq":916,"at":"2026-12-30T08:53:03.527007Z","payload":{"type":"code.delta","round":0,"text":"_access"}}
+{"run":"r3bw-r4su","seq":917,"at":"2026-12-30T08:53:03.711160Z","payload":{"type":"code.delta","round":0,"text":"."}}
+{"run":"r3bw-r4su","seq":918,"at":"2026-12-30T08:53:03.901405Z","payload":{"type":"code.delta","round":0,"text":"arn"}}
+{"run":"r3bw-r4su","seq":919,"at":"2026-12-30T08:53:04.078942Z","payload":{"type":"code.delta","round":0,"text":"}"}}
+{"run":"r3bw-r4su","seq":920,"at":"2026-12-30T08:53:04.311086Z","payload":{"type":"code.delta","round":0,"text":"/*"}}
+{"run":"r3bw-r4su","seq":921,"at":"2026-12-30T08:53:04.614777Z","payload":{"type":"code.delta","round":0,"text":"\"]"}}
+{"run":"r3bw-r4su","seq":922,"at":"2026-12-30T08:53:05.369993Z","payload":{"type":"code.delta","round":0,"text":"\n        Condition"}}
+{"run":"r3bw-r4su","seq":923,"at":"2026-12-30T08:53:05.771971Z","payload":{"type":"code.delta","round":0,"text":" ="}}
+{"run":"r3bw-r4su","seq":924,"at":"2026-12-30T08:53:05.961825Z","payload":{"type":"code.delta","round":0,"text":" {"}}
+{"run":"r3bw-r4su","seq":925,"at":"2026-12-30T08:53:06.273718Z","payload":{"type":"code.delta","round":0,"text":" Bool"}}
+{"run":"r3bw-r4su","seq":926,"at":"2026-12-30T08:53:06.601995Z","payload":{"type":"code.delta","round":0,"text":" ="}}
+{"run":"r3bw-r4su","seq":927,"at":"2026-12-30T08:53:06.906590Z","payload":{"type":"code.delta","round":0,"text":" {"}}
+{"run":"r3bw-r4su","seq":928,"at":"2026-12-30T08:53:07.201565Z","payload":{"type":"code.delta","round":0,"text":" \""}}
+{"run":"r3bw-r4su","seq":929,"at":"2026-12-30T08:53:07.384238Z","payload":{"type":"code.delta","round":0,"text":"aws"}}
+{"run":"r3bw-r4su","seq":930,"at":"2026-12-30T08:53:07.572907Z","payload":{"type":"code.delta","round":0,"text":":"}}
+{"run":"r3bw-r4su","seq":931,"at":"2026-12-30T08:53:07.760638Z","payload":{"type":"code.delta","round":0,"text":"Secure"}}
+{"run":"r3bw-r4su","seq":932,"at":"2026-12-30T08:53:07.940539Z","payload":{"type":"code.delta","round":0,"text":"Transport"}}
+{"run":"r3bw-r4su","seq":933,"at":"2026-12-30T08:53:08.143041Z","payload":{"type":"code.delta","round":0,"text":"\""}}
+{"run":"r3bw-r4su","seq":934,"at":"2026-12-30T08:53:08.331781Z","payload":{"type":"code.delta","round":0,"text":" ="}}
+{"run":"r3bw-r4su","seq":935,"at":"2026-12-30T08:53:08.518259Z","payload":{"type":"code.delta","round":0,"text":" \""}}
+{"run":"r3bw-r4su","seq":936,"at":"2026-12-30T08:53:08.704055Z","payload":{"type":"code.delta","round":0,"text":"false"}}
+{"run":"r3bw-r4su","seq":937,"at":"2026-12-30T08:53:08.961628Z","payload":{"type":"code.delta","round":0,"text":"\""}}
+{"run":"r3bw-r4su","seq":938,"at":"2026-12-30T08:53:09.150161Z","payload":{"type":"code.delta","round":0,"text":" }"}}
+{"run":"r3bw-r4su","seq":939,"at":"2026-12-30T08:53:09.333383Z","payload":{"type":"code.delta","round":0,"text":" }"}}
+{"run":"r3bw-r4su","seq":940,"at":"2026-12-30T08:53:09.793197Z","payload":{"type":"code.delta","round":0,"text":"\n      },"}}
+{"run":"r3bw-r4su","seq":941,"at":"2026-12-30T08:53:10.499962Z","payload":{"type":"code.delta","round":0,"text":"\n      {"}}
+{"run":"r3bw-r4su","seq":942,"at":"2026-12-30T08:53:11.152607Z","payload":{"type":"code.delta","round":0,"text":"\n        Sid"}}
+{"run":"r3bw-r4su","seq":943,"at":"2026-12-30T08:53:11.618286Z","payload":{"type":"code.delta","round":0,"text":"       ="}}
+{"run":"r3bw-r4su","seq":944,"at":"2026-12-30T08:53:11.826426Z","payload":{"type":"code.delta","round":0,"text":" \""}}
+{"run":"r3bw-r4su","seq":945,"at":"2026-12-30T08:53:12.011462Z","payload":{"type":"code.delta","round":0,"text":"Written"}}
+{"run":"r3bw-r4su","seq":946,"at":"2026-12-30T08:53:12.354192Z","payload":{"type":"code.delta","round":0,"text":"By"}}
+{"run":"r3bw-r4su","seq":947,"at":"2026-12-30T08:53:12.539322Z","payload":{"type":"code.delta","round":0,"text":"S"}}
+{"run":"r3bw-r4su","seq":948,"at":"2026-12-30T08:53:12.716149Z","payload":{"type":"code.delta","round":0,"text":"3"}}
+{"run":"r3bw-r4su","seq":949,"at":"2026-12-30T08:53:12.895288Z","payload":{"type":"code.delta","round":0,"text":"Access"}}
+{"run":"r3bw-r4su","seq":950,"at":"2026-12-30T08:53:13.150538Z","payload":{"type":"code.delta","round":0,"text":"Logs"}}
+{"run":"r3bw-r4su","seq":951,"at":"2026-12-30T08:53:13.360402Z","payload":{"type":"code.delta","round":0,"text":"\""}}
+{"run":"r3bw-r4su","seq":952,"at":"2026-12-30T08:53:13.763967Z","payload":{"type":"code.delta","round":0,"text":"\n        Effect"}}
+{"run":"r3bw-r4su","seq":953,"at":"2026-12-30T08:53:14.113890Z","payload":{"type":"code.delta","round":0,"text":"    ="}}
+{"run":"r3bw-r4su","seq":954,"at":"2026-12-30T08:53:14.301892Z","payload":{"type":"code.delta","round":0,"text":" \""}}
+{"run":"r3bw-r4su","seq":955,"at":"2026-12-30T08:53:14.489657Z","payload":{"type":"code.delta","round":0,"text":"Allow"}}
+{"run":"r3bw-r4su","seq":956,"at":"2026-12-30T08:53:14.676204Z","payload":{"type":"code.delta","round":0,"text":"\""}}
+{"run":"r3bw-r4su","seq":957,"at":"2026-12-30T08:53:15.401565Z","payload":{"type":"code.delta","round":0,"text":"\n        Principal"}}
+{"run":"r3bw-r4su","seq":958,"at":"2026-12-30T08:53:16.472019Z","payload":{"type":"code.delta","round":0,"text":" ="}}
+{"run":"r3bw-r4su","seq":959,"at":"2026-12-30T08:53:17.096796Z","payload":{"type":"code.delta","round":0,"text":" {"}}
+{"run":"r3bw-r4su","seq":960,"at":"2026-12-30T08:53:17.752014Z","payload":{"type":"code.delta","round":0,"text":" Service"}}
+{"run":"r3bw-r4su","seq":961,"at":"2026-12-30T08:53:18.102153Z","payload":{"type":"code.delta","round":0,"text":" ="}}
+{"run":"r3bw-r4su","seq":962,"at":"2026-12-30T08:53:18.489334Z","payload":{"type":"code.delta","round":0,"text":" \""}}
+{"run":"r3bw-r4su","seq":963,"at":"2026-12-30T08:53:19.940275Z","payload":{"type":"code.delta","round":0,"text":"logging"}}
+{"run":"r3bw-r4su","seq":964,"at":"2026-12-30T08:53:20.327382Z","payload":{"type":"code.delta","round":0,"text":".s"}}
+{"run":"r3bw-r4su","seq":965,"at":"2026-12-30T08:53:21.132461Z","payload":{"type":"code.delta","round":0,"text":"3"}}
+{"run":"r3bw-r4su","seq":966,"at":"2026-12-30T08:53:21.582701Z","payload":{"type":"code.delta","round":0,"text":".amazonaws"}}
+{"run":"r3bw-r4su","seq":967,"at":"2026-12-30T08:53:22.080556Z","payload":{"type":"code.delta","round":0,"text":".com"}}
+{"run":"r3bw-r4su","seq":968,"at":"2026-12-30T08:53:22.247296Z","payload":{"type":"code.delta","round":0,"text":"\""}}
+{"run":"r3bw-r4su","seq":969,"at":"2026-12-30T08:53:22.428197Z","payload":{"type":"code.delta","round":0,"text":" }"}}
+{"run":"r3bw-r4su","seq":970,"at":"2026-12-30T08:53:22.856082Z","payload":{"type":"code.delta","round":0,"text":"\n        Action"}}
+{"run":"r3bw-r4su","seq":971,"at":"2026-12-30T08:53:23.183388Z","payload":{"type":"code.delta","round":0,"text":"    ="}}
+{"run":"r3bw-r4su","seq":972,"at":"2026-12-30T08:53:23.348236Z","payload":{"type":"code.delta","round":0,"text":" \""}}
+{"run":"r3bw-r4su","seq":973,"at":"2026-12-30T08:53:23.610167Z","payload":{"type":"code.delta","round":0,"text":"s"}}
+{"run":"r3bw-r4su","seq":974,"at":"2026-12-30T08:53:23.807038Z","payload":{"type":"code.delta","round":0,"text":"3"}}
+{"run":"r3bw-r4su","seq":975,"at":"2026-12-30T08:53:23.984382Z","payload":{"type":"code.delta","round":0,"text":":"}}
+{"run":"r3bw-r4su","seq":976,"at":"2026-12-30T08:53:24.176479Z","payload":{"type":"code.delta","round":0,"text":"Put"}}
+{"run":"r3bw-r4su","seq":977,"at":"2026-12-30T08:53:24.363717Z","payload":{"type":"code.delta","round":0,"text":"Object"}}
+{"run":"r3bw-r4su","seq":978,"at":"2026-12-30T08:53:24.547443Z","payload":{"type":"code.delta","round":0,"text":"\""}}
+{"run":"r3bw-r4su","seq":979,"at":"2026-12-30T08:53:25.077701Z","payload":{"type":"code.delta","round":0,"text":"\n        Resource"}}
+{"run":"r3bw-r4su","seq":980,"at":"2026-12-30T08:53:25.722224Z","payload":{"type":"code.delta","round":0,"text":"  ="}}
+{"run":"r3bw-r4su","seq":981,"at":"2026-12-30T08:53:25.984782Z","payload":{"type":"code.delta","round":0,"text":" \"${"}}
+{"run":"r3bw-r4su","seq":982,"at":"2026-12-30T08:53:26.507449Z","payload":{"type":"code.delta","round":0,"text":"aws"}}
+{"run":"r3bw-r4su","seq":983,"at":"2026-12-30T08:53:26.699855Z","payload":{"type":"code.delta","round":0,"text":"_s"}}
+{"run":"r3bw-r4su","seq":984,"at":"2026-12-30T08:53:27.256819Z","payload":{"type":"code.delta","round":0,"text":"3"}}
+{"run":"r3bw-r4su","seq":985,"at":"2026-12-30T08:53:27.447414Z","payload":{"type":"code.delta","round":0,"text":"_bucket"}}
+{"run":"r3bw-r4su","seq":986,"at":"2026-12-30T08:53:27.851643Z","payload":{"type":"code.delta","round":0,"text":".cloud"}}
+{"run":"r3bw-r4su","seq":987,"at":"2026-12-30T08:53:28.047841Z","payload":{"type":"code.delta","round":0,"text":"trail"}}
+{"run":"r3bw-r4su","seq":988,"at":"2026-12-30T08:53:28.247209Z","payload":{"type":"code.delta","round":0,"text":"_access"}}
+{"run":"r3bw-r4su","seq":989,"at":"2026-12-30T08:53:28.431778Z","payload":{"type":"code.delta","round":0,"text":"."}}
+{"run":"r3bw-r4su","seq":990,"at":"2026-12-30T08:53:28.623161Z","payload":{"type":"code.delta","round":0,"text":"arn"}}
+{"run":"r3bw-r4su","seq":991,"at":"2026-12-30T08:53:28.811899Z","payload":{"type":"code.delta","round":0,"text":"}"}}
+{"run":"r3bw-r4su","seq":992,"at":"2026-12-30T08:53:29.004475Z","payload":{"type":"code.delta","round":0,"text":"/*"}}
+{"run":"r3bw-r4su","seq":993,"at":"2026-12-30T08:53:29.193168Z","payload":{"type":"code.delta","round":0,"text":"\""}}
+{"run":"r3bw-r4su","seq":994,"at":"2026-12-30T08:53:29.554777Z","payload":{"type":"code.delta","round":0,"text":"\n        Condition"}}
+{"run":"r3bw-r4su","seq":995,"at":"2026-12-30T08:53:29.754468Z","payload":{"type":"code.delta","round":0,"text":" ="}}
+{"run":"r3bw-r4su","seq":996,"at":"2026-12-30T08:53:30.042612Z","payload":{"type":"code.delta","round":0,"text":" {"}}
+{"run":"r3bw-r4su","seq":997,"at":"2026-12-30T08:53:30.241097Z","payload":{"type":"code.delta","round":0,"text":" String"}}
+{"run":"r3bw-r4su","seq":998,"at":"2026-12-30T08:53:30.568456Z","payload":{"type":"code.delta","round":0,"text":"Equals"}}
+{"run":"r3bw-r4su","seq":999,"at":"2026-12-30T08:53:30.754345Z","payload":{"type":"code.delta","round":0,"text":" ="}}
+{"run":"r3bw-r4su","seq":1000,"at":"2026-12-30T08:53:30.942812Z","payload":{"type":"code.delta","round":0,"text":" {"}}
+{"run":"r3bw-r4su","seq":1001,"at":"2026-12-30T08:53:31.134392Z","payload":{"type":"code.delta","round":0,"text":" \""}}
+{"run":"r3bw-r4su","seq":1002,"at":"2026-12-30T08:53:31.490651Z","payload":{"type":"code.delta","round":0,"text":"aws"}}
+{"run":"r3bw-r4su","seq":1003,"at":"2026-12-30T08:53:31.919131Z","payload":{"type":"code.delta","round":0,"text":":"}}
+{"run":"r3bw-r4su","seq":1004,"at":"2026-12-30T08:53:32.252788Z","payload":{"type":"code.delta","round":0,"text":"Source"}}
+{"run":"r3bw-r4su","seq":1005,"at":"2026-12-30T08:53:32.631748Z","payload":{"type":"code.delta","round":0,"text":"Account"}}
+{"run":"r3bw-r4su","seq":1006,"at":"2026-12-30T08:53:33.106927Z","payload":{"type":"code.delta","round":0,"text":"\""}}
+{"run":"r3bw-r4su","seq":1007,"at":"2026-12-30T08:53:33.454912Z","payload":{"type":"code.delta","round":0,"text":" ="}}
+{"run":"r3bw-r4su","seq":1008,"at":"2026-12-30T08:53:33.646314Z","payload":{"type":"code.delta","round":0,"text":" data"}}
+{"run":"r3bw-r4su","seq":1009,"at":"2026-12-30T08:53:33.832761Z","payload":{"type":"code.delta","round":0,"text":".aws"}}
+{"run":"r3bw-r4su","seq":1010,"at":"2026-12-30T08:53:34.078720Z","payload":{"type":"code.delta","round":0,"text":"_call"}}
+{"run":"r3bw-r4su","seq":1011,"at":"2026-12-30T08:53:34.301228Z","payload":{"type":"code.delta","round":0,"text":"er"}}
+{"run":"r3bw-r4su","seq":1012,"at":"2026-12-30T08:53:34.487332Z","payload":{"type":"code.delta","round":0,"text":"_identity"}}
+{"run":"r3bw-r4su","seq":1013,"at":"2026-12-30T08:53:34.673084Z","payload":{"type":"code.delta","round":0,"text":".current"}}
+{"run":"r3bw-r4su","seq":1014,"at":"2026-12-30T08:53:34.865510Z","payload":{"type":"code.delta","round":0,"text":".account"}}
+{"run":"r3bw-r4su","seq":1015,"at":"2026-12-30T08:53:35.047203Z","payload":{"type":"code.delta","round":0,"text":"_id"}}
+{"run":"r3bw-r4su","seq":1016,"at":"2026-12-30T08:53:35.230207Z","payload":{"type":"code.delta","round":0,"text":" }"}}
+{"run":"r3bw-r4su","seq":1017,"at":"2026-12-30T08:53:35.425454Z","payload":{"type":"code.delta","round":0,"text":" }"}}
+{"run":"r3bw-r4su","seq":1018,"at":"2026-12-30T08:53:35.904076Z","payload":{"type":"code.delta","round":0,"text":"\n      }"}}
+{"run":"r3bw-r4su","seq":1019,"at":"2026-12-30T08:53:36.398321Z","payload":{"type":"code.delta","round":0,"text":"\n    ]"}}
+{"run":"r3bw-r4su","seq":1020,"at":"2026-12-30T08:53:38.661036Z","payload":{"type":"code.delta","round":0,"text":"\n  })"}}
+{"run":"r3bw-r4su","seq":1021,"at":"2026-12-30T08:53:39.151907Z","payload":{"type":"code.delta","round":0,"text":"\n\n  depends"}}
+{"run":"r3bw-r4su","seq":1022,"at":"2026-12-30T08:53:39.388742Z","payload":{"type":"code.delta","round":0,"text":"_on"}}
+{"run":"r3bw-r4su","seq":1023,"at":"2026-12-30T08:53:39.584246Z","payload":{"type":"code.delta","round":0,"text":" ="}}
+{"run":"r3bw-r4su","seq":1024,"at":"2026-12-30T08:53:39.772848Z","payload":{"type":"code.delta","round":0,"text":" ["}}
+{"run":"r3bw-r4su","seq":1025,"at":"2026-12-30T08:53:39.963065Z","payload":{"type":"code.delta","round":0,"text":"aws"}}
+{"run":"r3bw-r4su","seq":1026,"at":"2026-12-30T08:53:40.158473Z","payload":{"type":"code.delta","round":0,"text":"_s"}}
+{"run":"r3bw-r4su","seq":1027,"at":"2026-12-30T08:53:40.401557Z","payload":{"type":"code.delta","round":0,"text":"3"}}
+{"run":"r3bw-r4su","seq":1028,"at":"2026-12-30T08:53:40.598079Z","payload":{"type":"code.delta","round":0,"text":"_bucket"}}
+{"run":"r3bw-r4su","seq":1029,"at":"2026-12-30T08:53:40.790407Z","payload":{"type":"code.delta","round":0,"text":"_public"}}
+{"run":"r3bw-r4su","seq":1030,"at":"2026-12-30T08:53:40.977246Z","payload":{"type":"code.delta","round":0,"text":"_access"}}
+{"run":"r3bw-r4su","seq":1031,"at":"2026-12-30T08:53:41.160814Z","payload":{"type":"code.delta","round":0,"text":"_block"}}
+{"run":"r3bw-r4su","seq":1032,"at":"2026-12-30T08:53:41.346717Z","payload":{"type":"code.delta","round":0,"text":".cloud"}}
+{"run":"r3bw-r4su","seq":1033,"at":"2026-12-30T08:53:41.536997Z","payload":{"type":"code.delta","round":0,"text":"trail"}}
+{"run":"r3bw-r4su","seq":1034,"at":"2026-12-30T08:53:41.734573Z","payload":{"type":"code.delta","round":0,"text":"_access"}}
+{"run":"r3bw-r4su","seq":1035,"at":"2026-12-30T08:53:42.048406Z","payload":{"type":"code.delta","round":0,"text":"]"}}
+{"run":"r3bw-r4su","seq":1036,"at":"2026-12-30T08:53:42.522471Z","payload":{"type":"code.delta","round":0,"text":"\n}"}}
+{"run":"r3bw-r4su","seq":1037,"at":"2026-12-30T08:53:42.763290Z","payload":{"type":"code.delta","round":0,"text":"\n\nresource"}}
+{"run":"r3bw-r4su","seq":1038,"at":"2026-12-30T08:53:43.016234Z","payload":{"type":"code.delta","round":0,"text":" \""}}
+{"run":"r3bw-r4su","seq":1039,"at":"2026-12-30T08:53:43.243091Z","payload":{"type":"code.delta","round":0,"text":"aws"}}
+{"run":"r3bw-r4su","seq":1040,"at":"2026-12-30T08:53:43.472592Z","payload":{"type":"code.delta","round":0,"text":"_s"}}
+{"run":"r3bw-r4su","seq":1041,"at":"2026-12-30T08:53:43.651025Z","payload":{"type":"code.delta","round":0,"text":"3"}}
+{"run":"r3bw-r4su","seq":1042,"at":"2026-12-30T08:53:43.827640Z","payload":{"type":"code.delta","round":0,"text":"_bucket"}}
+{"run":"r3bw-r4su","seq":1043,"at":"2026-12-30T08:53:44.013841Z","payload":{"type":"code.delta","round":0,"text":"_server"}}
+{"run":"r3bw-r4su","seq":1044,"at":"2026-12-30T08:53:44.198142Z","payload":{"type":"code.delta","round":0,"text":"_side"}}
+{"run":"r3bw-r4su","seq":1045,"at":"2026-12-30T08:53:44.384767Z","payload":{"type":"code.delta","round":0,"text":"_enc"}}
+{"run":"r3bw-r4su","seq":1046,"at":"2026-12-30T08:53:44.628793Z","payload":{"type":"code.delta","round":0,"text":"ryption"}}
+{"run":"r3bw-r4su","seq":1047,"at":"2026-12-30T08:53:44.823991Z","payload":{"type":"code.delta","round":0,"text":"_configuration"}}
+{"run":"r3bw-r4su","seq":1048,"at":"2026-12-30T08:53:45.007032Z","payload":{"type":"code.delta","round":0,"text":"\""}}
+{"run":"r3bw-r4su","seq":1049,"at":"2026-12-30T08:53:45.203342Z","payload":{"type":"code.delta","round":0,"text":" \""}}
+{"run":"r3bw-r4su","seq":1050,"at":"2026-12-30T08:53:45.388327Z","payload":{"type":"code.delta","round":0,"text":"cloud"}}
+{"run":"r3bw-r4su","seq":1051,"at":"2026-12-30T08:53:45.581005Z","payload":{"type":"code.delta","round":0,"text":"trail"}}
+{"run":"r3bw-r4su","seq":1052,"at":"2026-12-30T08:53:45.773402Z","payload":{"type":"code.delta","round":0,"text":"_access"}}
+{"run":"r3bw-r4su","seq":1053,"at":"2026-12-30T08:53:45.974039Z","payload":{"type":"code.delta","round":0,"text":"\""}}
+{"run":"r3bw-r4su","seq":1054,"at":"2026-12-30T08:53:46.158590Z","payload":{"type":"code.delta","round":0,"text":" {"}}
+{"run":"r3bw-r4su","seq":1055,"at":"2026-12-30T08:53:46.543227Z","payload":{"type":"code.delta","round":0,"text":"\n  bucket"}}
+{"run":"r3bw-r4su","seq":1056,"at":"2026-12-30T08:53:46.777579Z","payload":{"type":"code.delta","round":0,"text":" ="}}
+{"run":"r3bw-r4su","seq":1057,"at":"2026-12-30T08:53:46.970533Z","payload":{"type":"code.delta","round":0,"text":" aws"}}
+{"run":"r3bw-r4su","seq":1058,"at":"2026-12-30T08:53:47.225993Z","payload":{"type":"code.delta","round":0,"text":"_s"}}
+{"run":"r3bw-r4su","seq":1059,"at":"2026-12-30T08:53:47.482067Z","payload":{"type":"code.delta","round":0,"text":"3"}}
+{"run":"r3bw-r4su","seq":1060,"at":"2026-12-30T08:53:47.980708Z","payload":{"type":"code.delta","round":0,"text":"_bucket"}}
+{"run":"r3bw-r4su","seq":1061,"at":"2026-12-30T08:53:48.231386Z","payload":{"type":"code.delta","round":0,"text":".cloud"}}
+{"run":"r3bw-r4su","seq":1062,"at":"2026-12-30T08:53:48.635160Z","payload":{"type":"code.delta","round":0,"text":"trail"}}
+{"run":"r3bw-r4su","seq":1063,"at":"2026-12-30T08:53:48.891120Z","payload":{"type":"code.delta","round":0,"text":"_access"}}
+{"run":"r3bw-r4su","seq":1064,"at":"2026-12-30T08:53:49.090297Z","payload":{"type":"code.delta","round":0,"text":".id"}}
+{"run":"r3bw-r4su","seq":1065,"at":"2026-12-30T08:53:49.865511Z","payload":{"type":"code.delta","round":0,"text":"\n\n  rule"}}
+{"run":"r3bw-r4su","seq":1066,"at":"2026-12-30T08:53:50.072656Z","payload":{"type":"code.delta","round":0,"text":" {"}}
+{"run":"r3bw-r4su","seq":1067,"at":"2026-12-30T08:53:50.517440Z","payload":{"type":"code.delta","round":0,"text":"\n    apply"}}
+{"run":"r3bw-r4su","seq":1068,"at":"2026-12-30T08:53:50.705392Z","payload":{"type":"code.delta","round":0,"text":"_server"}}
+{"run":"r3bw-r4su","seq":1069,"at":"2026-12-30T08:53:50.941959Z","payload":{"type":"code.delta","round":0,"text":"_side"}}
+{"run":"r3bw-r4su","seq":1070,"at":"2026-12-30T08:53:51.130503Z","payload":{"type":"code.delta","round":0,"text":"_enc"}}
+{"run":"r3bw-r4su","seq":1071,"at":"2026-12-30T08:53:51.318998Z","payload":{"type":"code.delta","round":0,"text":"ryption"}}
+{"run":"r3bw-r4su","seq":1072,"at":"2026-12-30T08:53:51.512548Z","payload":{"type":"code.delta","round":0,"text":"_by"}}
+{"run":"r3bw-r4su","seq":1073,"at":"2026-12-30T08:53:51.761408Z","payload":{"type":"code.delta","round":0,"text":"_default"}}
+{"run":"r3bw-r4su","seq":1074,"at":"2026-12-30T08:53:51.971125Z","payload":{"type":"code.delta","round":0,"text":" {"}}
+{"run":"r3bw-r4su","seq":1075,"at":"2026-12-30T08:53:52.331909Z","payload":{"type":"code.delta","round":0,"text":"\n      s"}}
+{"run":"r3bw-r4su","seq":1076,"at":"2026-12-30T08:53:52.651280Z","payload":{"type":"code.delta","round":0,"text":"se"}}
+{"run":"r3bw-r4su","seq":1077,"at":"2026-12-30T08:53:52.845225Z","payload":{"type":"code.delta","round":0,"text":"_algorithm"}}
+{"run":"r3bw-r4su","seq":1078,"at":"2026-12-30T08:53:53.357452Z","payload":{"type":"code.delta","round":0,"text":" ="}}
+{"run":"r3bw-r4su","seq":1079,"at":"2026-12-30T08:53:53.546925Z","payload":{"type":"code.delta","round":0,"text":" \""}}
+{"run":"r3bw-r4su","seq":1080,"at":"2026-12-30T08:53:53.815216Z","payload":{"type":"code.delta","round":0,"text":"AES"}}
+{"run":"r3bw-r4su","seq":1081,"at":"2026-12-30T08:53:53.992256Z","payload":{"type":"code.delta","round":0,"text":"2"}}
+{"run":"r3bw-r4su","seq":1082,"at":"2026-12-30T08:53:54.187271Z","payload":{"type":"code.delta","round":0,"text":"5"}}
+{"run":"r3bw-r4su","seq":1083,"at":"2026-12-30T08:53:54.366753Z","payload":{"type":"code.delta","round":0,"text":"6"}}
+{"run":"r3bw-r4su","seq":1084,"at":"2026-12-30T08:53:54.549578Z","payload":{"type":"code.delta","round":0,"text":"\""}}
+{"run":"r3bw-r4su","seq":1085,"at":"2026-12-30T08:53:54.916017Z","payload":{"type":"code.delta","round":0,"text":"\n    }"}}
+{"run":"r3bw-r4su","seq":1086,"at":"2026-12-30T08:53:55.333160Z","payload":{"type":"code.delta","round":0,"text":"\n  }"}}
+{"run":"r3bw-r4su","seq":1087,"at":"2026-12-30T08:53:55.518412Z","payload":{"type":"code.delta","round":0,"text":"\n}"}}
+{"run":"r3bw-r4su","seq":1088,"at":"2026-12-30T08:53:55.885191Z","payload":{"type":"code.written","round":0,"code":"data \"aws_caller_identity\" \"current\" {}\n\nresource \"aws_cloudtrail\" \"cloudtrail\" {\n  name                       = \"cloudtrail\"\n  s3_bucket_name             = aws_s3_bucket.cloudtrail.id\n  is_multi_region_trail      = true\n  enable_log_file_validation = true\n  kms_key_id                 = aws_kms_key.cloudtrail.arn\n\n  event_selector {\n    read_write_type           = \"All\"\n    include_management_events = true\n\n    data_resource {\n      type   = \"AWS::S3::Object\"\n      values = [\"arn:aws:s3\"]\n    }\n  }\n\n  depends_on = [aws_s3_bucket_policy.cloudtrail]\n}\n\nresource \"aws_kms_key\" \"cloudtrail\" {\n  description         = \"Encrypts the audit trail\"\n  enable_key_rotation = true\n  policy = jsonencode({\n    Version = \"2012-10-17\"\n    Statement = [\n      {\n        Sid       = \"ManagedByThisAccount\"\n        Effect    = \"Allow\"\n        Principal = { AWS = \"arn:aws:iam::${data.aws_caller_identity.current.account_id}:root\" }\n        Action    = \"kms:*\"\n        Resource  = \"*\"\n      },\n      {\n        Sid       = \"UsedByCloudTrail\"\n        Effect    = \"Allow\"\n        Principal = { Service = \"cloudtrail.amazonaws.com\" }\n        Action    = [\"kms:GenerateDataKey*\", \"kms:DescribeKey\"]\n        Resource  = \"*\"\n        Condition = { StringEquals = { \"aws:SourceAccount\" = data.aws_caller_identity.current.account_id } }\n      }\n    ]\n  })\n}\n\nresource \"aws_s3_bucket\" \"cloudtrail\" {\n  bucket_prefix = \"cloudtrail-\"\n}\n\nresource \"aws_s3_bucket_public_access_block\" \"cloudtrail\" {\n  bucket                  = aws_s3_bucket.cloudtrail.id\n  block_public_acls       = true\n  block_public_policy     = true\n  ignore_public_acls      = true\n  restrict_public_buckets = true\n}\n\nresource \"aws_s3_bucket_policy\" \"cloudtrail\" {\n  bucket = aws_s3_bucket.cloudtrail.id\n  policy = jsonencode({\n    Version = \"2012-10-17\"\n    Statement = [\n      {\n        Sid       = \"DenyInsecureTransport\"\n        Effect    = \"Deny\"\n        Principal = \"*\"\n        Action    = \"s3:*\"\n        Resource  = [aws_s3_bucket.cloudtrail.arn, \"${aws_s3_bucket.cloudtrail.arn}/*\"]\n        Condition = { Bool = { \"aws:SecureTransport\" = \"false\" } }\n      },\n      {\n        Sid       = \"CheckedByCloudTrail\"\n        Effect    = \"Allow\"\n        Principal = { Service = \"cloudtrail.amazonaws.com\" }\n        Action    = \"s3:GetBucketAcl\"\n        Resource  = aws_s3_bucket.cloudtrail.arn\n        Condition = { StringEquals = { \"aws:SourceAccount\" = data.aws_caller_identity.current.account_id } }\n      },\n      {\n        Sid       = \"WrittenByCloudTrail\"\n        Effect    = \"Allow\"\n        Principal = { Service = \"cloudtrail.amazonaws.com\" }\n        Action    = \"s3:PutObject\"\n        Resource  = \"${aws_s3_bucket.cloudtrail.arn}/*\"\n        Condition = { StringEquals = { \"aws:SourceAccount\" = data.aws_caller_identity.current.account_id } }\n      }\n    ]\n  })\n\n  depends_on = [aws_s3_bucket_public_access_block.cloudtrail]\n}\n\nresource \"aws_s3_bucket_server_side_encryption_configuration\" \"cloudtrail\" {\n  bucket = aws_s3_bucket.cloudtrail.id\n\n  rule {\n    bucket_key_enabled = true\n\n    apply_server_side_encryption_by_default {\n      sse_algorithm     = \"aws:kms\"\n      kms_master_key_id = aws_kms_key.cloudtrail.arn\n    }\n  }\n}\n\nresource \"aws_s3_bucket_logging\" \"cloudtrail\" {\n  bucket        = aws_s3_bucket.cloudtrail.id\n  target_bucket = aws_s3_bucket.cloudtrail_access.id\n  target_prefix = \"cloudtrail/\"\n}\n\nresource \"aws_s3_bucket\" \"cloudtrail_access\" {\n  bucket_prefix = \"cloudtrail-access-\"\n}\n\nresource \"aws_s3_bucket_public_access_block\" \"cloudtrail_access\" {\n  bucket                  = aws_s3_bucket.cloudtrail_access.id\n  block_public_acls       = true\n  block_public_policy     = true\n  ignore_public_acls      = true\n  restrict_public_buckets = true\n}\n\nresource \"aws_s3_bucket_policy\" \"cloudtrail_access\" {\n  bucket = aws_s3_bucket.cloudtrail_access.id\n  policy = jsonencode({\n    Version = \"2012-10-17\"\n    Statement = [\n      {\n        Sid       = \"DenyInsecureTransport\"\n        Effect    = \"Deny\"\n        Principal = \"*\"\n        Action    = \"s3:*\"\n        Resource  = [aws_s3_bucket.cloudtrail_access.arn, \"${aws_s3_bucket.cloudtrail_access.arn}/*\"]\n        Condition = { Bool = { \"aws:SecureTransport\" = \"false\" } }\n      },\n      {\n        Sid       = \"WrittenByS3AccessLogs\"\n        Effect    = \"Allow\"\n        Principal = { Service = \"logging.s3.amazonaws.com\" }\n        Action    = \"s3:PutObject\"\n        Resource  = \"${aws_s3_bucket.cloudtrail_access.arn}/*\"\n        Condition = { StringEquals = { \"aws:SourceAccount\" = data.aws_caller_identity.current.account_id } }\n      }\n    ]\n  })\n\n  depends_on = [aws_s3_bucket_public_access_block.cloudtrail_access]\n}\n\nresource \"aws_s3_bucket_server_side_encryption_configuration\" \"cloudtrail_access\" {\n  bucket = aws_s3_bucket.cloudtrail_access.id\n\n  rule {\n    apply_server_side_encryption_by_default {\n      sse_algorithm = \"AES256\"\n    }\n  }\n}\n","use":{"model":"qwen2.5-coder:7b","digest":"dae161e27b0e90dd1856c8bb3209201fd6736d8eb66298e75ed87571486f4364","prompt":"generate@0b241d884ed4","options":{"seed":7,"num_ctx":8192,"num_predict":3072,"temperature":0.2},"prompt_tokens":1863,"output_tokens":1274,"seconds":613.07}}}
+{"run":"r3bw-r4su","seq":1089,"at":"2026-12-30T08:53:55.890051Z","payload":{"type":"stage.finished","stage":"generate","round":0,"seconds":613.11}}
+{"run":"r3bw-r4su","seq":1090,"at":"2026-12-30T08:53:55.895139Z","payload":{"type":"stage.started","stage":"screen","round":0}}
+{"run":"r3bw-r4su","seq":1091,"at":"2026-12-30T08:53:57.298514Z","payload":{"type":"code.screened","round":0,"problems":[]}}
+{"run":"r3bw-r4su","seq":1092,"at":"2026-12-30T08:53:57.304073Z","payload":{"type":"stage.finished","stage":"screen","round":0,"seconds":1.41}}
+{"run":"r3bw-r4su","seq":1093,"at":"2026-12-30T08:53:57.310151Z","payload":{"type":"stage.started","stage":"validate","round":0}}
+{"run":"r3bw-r4su","seq":1094,"at":"2026-12-30T08:53:57.660534Z","payload":{"type":"tool.finished","round":0,"step":"fmt","seconds":0.08}}
+{"run":"r3bw-r4su","seq":1095,"at":"2026-12-30T08:53:58.341930Z","payload":{"type":"tool.finished","round":0,"step":"init","seconds":0.68}}
+{"run":"r3bw-r4su","seq":1096,"at":"2026-12-30T08:54:01.432745Z","payload":{"type":"tool.finished","round":0,"step":"validate","seconds":3.09}}
+{"run":"r3bw-r4su","seq":1097,"at":"2026-12-30T08:54:01.808015Z","payload":{"type":"tool.finished","round":0,"step":"plan","seconds":3.46}}
+{"run":"r3bw-r4su","seq":1098,"at":"2026-12-30T08:54:03.861951Z","payload":{"type":"tool.finished","round":0,"step":"show","seconds":2.05}}
+{"run":"r3bw-r4su","seq":1099,"at":"2026-12-30T08:54:07.911608Z","payload":{"type":"tool.finished","round":0,"step":"resolve","seconds":4.05}}
+{"run":"r3bw-r4su","seq":1100,"at":"2026-12-30T08:54:08.216718Z","payload":{"type":"code.validated","round":0,"code":"data \"aws_caller_identity\" \"current\" {}\n\nresource \"aws_cloudtrail\" \"cloudtrail\" {\n  name                       = \"cloudtrail\"\n  s3_bucket_name             = aws_s3_bucket.cloudtrail.id\n  is_multi_region_trail      = true\n  enable_log_file_validation = true\n  kms_key_id                 = aws_kms_key.cloudtrail.arn\n\n  event_selector {\n    read_write_type           = \"All\"\n    include_management_events = true\n\n    data_resource {\n      type   = \"AWS::S3::Object\"\n      values = [\"arn:aws:s3\"]\n    }\n  }\n\n  depends_on = [aws_s3_bucket_policy.cloudtrail]\n}\n\nresource \"aws_kms_key\" \"cloudtrail\" {\n  description         = \"Encrypts the audit trail\"\n  enable_key_rotation = true\n  policy = jsonencode({\n    Version = \"2012-10-17\"\n    Statement = [\n      {\n        Sid       = \"ManagedByThisAccount\"\n        Effect    = \"Allow\"\n        Principal = { AWS = \"arn:aws:iam::${data.aws_caller_identity.current.account_id}:root\" }\n        Action    = \"kms:*\"\n        Resource  = \"*\"\n      },\n      {\n        Sid       = \"UsedByCloudTrail\"\n        Effect    = \"Allow\"\n        Principal = { Service = \"cloudtrail.amazonaws.com\" }\n        Action    = [\"kms:GenerateDataKey*\", \"kms:DescribeKey\"]\n        Resource  = \"*\"\n        Condition = { StringEquals = { \"aws:SourceAccount\" = data.aws_caller_identity.current.account_id } }\n      }\n    ]\n  })\n}\n\nresource \"aws_s3_bucket\" \"cloudtrail\" {\n  bucket_prefix = \"cloudtrail-\"\n}\n\nresource \"aws_s3_bucket_public_access_block\" \"cloudtrail\" {\n  bucket                  = aws_s3_bucket.cloudtrail.id\n  block_public_acls       = true\n  block_public_policy     = true\n  ignore_public_acls      = true\n  restrict_public_buckets = true\n}\n\nresource \"aws_s3_bucket_policy\" \"cloudtrail\" {\n  bucket = aws_s3_bucket.cloudtrail.id\n  policy = jsonencode({\n    Version = \"2012-10-17\"\n    Statement = [\n      {\n        Sid       = \"DenyInsecureTransport\"\n        Effect    = \"Deny\"\n        Principal = \"*\"\n        Action    = \"s3:*\"\n        Resource  = [aws_s3_bucket.cloudtrail.arn, \"${aws_s3_bucket.cloudtrail.arn}/*\"]\n        Condition = { Bool = { \"aws:SecureTransport\" = \"false\" } }\n      },\n      {\n        Sid       = \"CheckedByCloudTrail\"\n        Effect    = \"Allow\"\n        Principal = { Service = \"cloudtrail.amazonaws.com\" }\n        Action    = \"s3:GetBucketAcl\"\n        Resource  = aws_s3_bucket.cloudtrail.arn\n        Condition = { StringEquals = { \"aws:SourceAccount\" = data.aws_caller_identity.current.account_id } }\n      },\n      {\n        Sid       = \"WrittenByCloudTrail\"\n        Effect    = \"Allow\"\n        Principal = { Service = \"cloudtrail.amazonaws.com\" }\n        Action    = \"s3:PutObject\"\n        Resource  = \"${aws_s3_bucket.cloudtrail.arn}/*\"\n        Condition = { StringEquals = { \"aws:SourceAccount\" = data.aws_caller_identity.current.account_id } }\n      }\n    ]\n  })\n\n  depends_on = [aws_s3_bucket_public_access_block.cloudtrail]\n}\n\nresource \"aws_s3_bucket_server_side_encryption_configuration\" \"cloudtrail\" {\n  bucket = aws_s3_bucket.cloudtrail.id\n\n  rule {\n    bucket_key_enabled = true\n\n    apply_server_side_encryption_by_default {\n      sse_algorithm     = \"aws:kms\"\n      kms_master_key_id = aws_kms_key.cloudtrail.arn\n    }\n  }\n}\n\nresource \"aws_s3_bucket_logging\" \"cloudtrail\" {\n  bucket        = aws_s3_bucket.cloudtrail.id\n  target_bucket = aws_s3_bucket.cloudtrail_access.id\n  target_prefix = \"cloudtrail/\"\n}\n\nresource \"aws_s3_bucket\" \"cloudtrail_access\" {\n  bucket_prefix = \"cloudtrail-access-\"\n}\n\nresource \"aws_s3_bucket_public_access_block\" \"cloudtrail_access\" {\n  bucket                  = aws_s3_bucket.cloudtrail_access.id\n  block_public_acls       = true\n  block_public_policy     = true\n  ignore_public_acls      = true\n  restrict_public_buckets = true\n}\n\nresource \"aws_s3_bucket_policy\" \"cloudtrail_access\" {\n  bucket = aws_s3_bucket.cloudtrail_access.id\n  policy = jsonencode({\n    Version = \"2012-10-17\"\n    Statement = [\n      {\n        Sid       = \"DenyInsecureTransport\"\n        Effect    = \"Deny\"\n        Principal = \"*\"\n        Action    = \"s3:*\"\n        Resource  = [aws_s3_bucket.cloudtrail_access.arn, \"${aws_s3_bucket.cloudtrail_access.arn}/*\"]\n        Condition = { Bool = { \"aws:SecureTransport\" = \"false\" } }\n      },\n      {\n        Sid       = \"WrittenByS3AccessLogs\"\n        Effect    = \"Allow\"\n        Principal = { Service = \"logging.s3.amazonaws.com\" }\n        Action    = \"s3:PutObject\"\n        Resource  = \"${aws_s3_bucket.cloudtrail_access.arn}/*\"\n        Condition = { StringEquals = { \"aws:SourceAccount\" = data.aws_caller_identity.current.account_id } }\n      }\n    ]\n  })\n\n  depends_on = [aws_s3_bucket_public_access_block.cloudtrail_access]\n}\n\nresource \"aws_s3_bucket_server_side_encryption_configuration\" \"cloudtrail_access\" {\n  bucket = aws_s3_bucket.cloudtrail_access.id\n\n  rule {\n    apply_server_side_encryption_by_default {\n      sse_algorithm = \"AES256\"\n    }\n  }\n}\n","plan":"e62dd4fc53fe5ecb293d42a30e9a556be27a583b29c092e988faefd01e5b603a","problems":[]}}
+{"run":"r3bw-r4su","seq":1101,"at":"2026-12-30T08:54:08.222716Z","payload":{"type":"stage.finished","stage":"validate","round":0,"seconds":10.91}}
+{"run":"r3bw-r4su","seq":1102,"at":"2026-12-30T08:54:08.229267Z","payload":{"type":"stage.started","stage":"check","round":0}}
+{"run":"r3bw-r4su","seq":1103,"at":"2026-12-30T08:54:08.588970Z","payload":{"type":"tool.finished","round":0,"step":"opa","seconds":0.1}}
+{"run":"r3bw-r4su","seq":1104,"at":"2026-12-30T08:54:11.332212Z","payload":{"type":"tool.finished","round":0,"step":"checkov_source","seconds":2.85}}
+{"run":"r3bw-r4su","seq":1105,"at":"2026-12-30T08:54:11.341385Z","payload":{"type":"tool.finished","round":0,"step":"checkov_plan","seconds":2.86}}
+{"run":"r3bw-r4su","seq":1106,"at":"2026-12-30T08:54:11.432500Z","payload":{"type":"code.checked","round":0,"judged":{"dots":[{"dot":"cloudtrail-all-regions@aws_cloudtrail.cloudtrail","state":"holds","evidence":[{"tool":"opa","check":"pulli.cloudtrail_all_regions","resource":"aws_cloudtrail.cloudtrail","result":"pass","line":6,"says":null}]},{"dot":"cloudtrail-validate-logs@aws_cloudtrail.cloudtrail","state":"holds","evidence":[{"tool":"checkov","check":"CKV_AWS_36","resource":"aws_cloudtrail.cloudtrail","result":"pass","line":7,"says":null}]},{"dot":"cloudtrail-log-bucket-access@aws_cloudtrail.cloudtrail","state":"holds","evidence":[{"tool":"opa","check":"pulli.cloudtrail_log_bucket_access","resource":"aws_cloudtrail.cloudtrail","result":"pass","line":5,"says":null}]},{"dot":"cloudtrail-encrypt-with-kms@aws_cloudtrail.cloudtrail","state":"holds","evidence":[{"tool":"checkov","check":"CKV_AWS_35","resource":"aws_cloudtrail.cloudtrail","result":"pass","line":8,"says":null}]},{"dot":"cloudtrail-object-writes@aws_cloudtrail.cloudtrail","state":"holds","evidence":[{"tool":"opa","check":"pulli.cloudtrail_object_writes","resource":"aws_cloudtrail.cloudtrail","result":"pass","line":10,"says":null}]},{"dot":"cloudtrail-object-reads@aws_cloudtrail.cloudtrail","state":"holds","evidence":[{"tool":"opa","check":"pulli.cloudtrail_object_reads","resource":"aws_cloudtrail.cloudtrail","result":"pass","line":10,"says":null}]},{"dot":"kms-rotate-keys@aws_kms_key.cloudtrail","state":"holds","evidence":[{"tool":"opa","check":"pulli.kms_rotation","resource":"aws_kms_key.cloudtrail","result":"pass","line":25,"says":null}]},{"dot":"kms-no-public-principal@aws_kms_key.cloudtrail","state":"holds","evidence":[{"tool":"opa","check":"pulli.kms_no_public_principal","resource":"aws_kms_key.cloudtrail","result":"pass","line":32,"says":null}]},{"dot":"s3-block-public-access@aws_s3_bucket.cloudtrail","state":"holds","evidence":[{"tool":"opa","check":"pulli.s3_public_access_block","resource":"aws_s3_bucket.cloudtrail","result":"pass","line":48,"says":null},{"tool":"checkov","check":"CKV_AWS_53","resource":"aws_s3_bucket_public_access_block.cloudtrail","result":"pass","line":54,"says":null},{"tool":"checkov","check":"CKV_AWS_54","resource":"aws_s3_bucket_public_access_block.cloudtrail","result":"pass","line":55,"says":null},{"tool":"checkov","check":"CKV_AWS_55","resource":"aws_s3_bucket_public_access_block.cloudtrail","result":"pass","line":56,"says":null},{"tool":"checkov","check":"CKV_AWS_56","resource":"aws_s3_bucket_public_access_block.cloudtrail","result":"pass","line":57,"says":null}]},{"dot":"s3-require-tls@aws_s3_bucket.cloudtrail","state":"holds","evidence":[{"tool":"opa","check":"pulli.s3_require_tls","resource":"aws_s3_bucket.cloudtrail","result":"pass","line":71,"says":null}]},{"dot":"s3-encrypt-with-managed-key@aws_s3_bucket.cloudtrail","state":"holds","evidence":[{"tool":"opa","check":"pulli.s3_encryption","resource":"aws_s3_bucket.cloudtrail","result":"pass","line":102,"says":null}]},{"dot":"s3-no-public-principal@aws_s3_bucket.cloudtrail","state":"holds","evidence":[{"tool":"opa","check":"pulli.s3_no_public_principal","resource":"aws_s3_bucket.cloudtrail","result":"pass","line":68,"says":null}]},{"dot":"s3-block-public-access@aws_s3_bucket.cloudtrail_access","state":"holds","evidence":[{"tool":"opa","check":"pulli.s3_public_access_block","resource":"aws_s3_bucket.cloudtrail_access","result":"pass","line":114,"says":null},{"tool":"checkov","check":"CKV_AWS_53","resource":"aws_s3_bucket_public_access_block.cloudtrail_access","result":"pass","line":120,"says":null},{"tool":"checkov","check":"CKV_AWS_54","resource":"aws_s3_bucket_public_access_block.cloudtrail_access","result":"pass","line":121,"says":null},{"tool":"checkov","check":"CKV_AWS_55","resource":"aws_s3_bucket_public_access_block.cloudtrail_access","result":"pass","line":122,"says":null},{"tool":"checkov","check":"CKV_AWS_56","resource":"aws_s3_bucket_public_access_block.cloudtrail_access","result":"pass","line":123,"says":null}]},{"dot":"s3-require-tls@aws_s3_bucket.cloudtrail_access","state":"holds","evidence":[{"tool":"opa","check":"pulli.s3_require_tls","resource":"aws_s3_bucket.cloudtrail_access","result":"pass","line":137,"says":null}]},{"dot":"s3-encrypt-with-managed-key@aws_s3_bucket.cloudtrail_access","state":"holds","evidence":[{"tool":"opa","check":"pulli.s3_encryption","resource":"aws_s3_bucket.cloudtrail_access","result":"pass","line":158,"says":null}]},{"dot":"s3-no-public-principal@aws_s3_bucket.cloudtrail_access","state":"holds","evidence":[{"tool":"opa","check":"pulli.s3_no_public_principal","resource":"aws_s3_bucket.cloudtrail_access","result":"pass","line":134,"says":null}]}],"held":["checkov:CKV2_AWS_64@aws_kms_key.cloudtrail","checkov:CKV2_AWS_6@aws_s3_bucket.cloudtrail","checkov:CKV2_AWS_6@aws_s3_bucket.cloudtrail_access","checkov:CKV_AWS_145@aws_s3_bucket.cloudtrail","checkov:CKV_AWS_18@aws_s3_bucket.cloudtrail","checkov:CKV_AWS_18@aws_s3_bucket.cloudtrail_access","checkov:CKV_AWS_19@aws_s3_bucket.cloudtrail","checkov:CKV_AWS_19@aws_s3_bucket.cloudtrail_access","checkov:CKV_AWS_20@aws_s3_bucket.cloudtrail","checkov:CKV_AWS_20@aws_s3_bucket.cloudtrail_access","checkov:CKV_AWS_227@aws_kms_key.cloudtrail","checkov:CKV_AWS_251@aws_cloudtrail.cloudtrail","checkov:CKV_AWS_33@aws_kms_key.cloudtrail","checkov:CKV_AWS_35@aws_cloudtrail.cloudtrail","checkov:CKV_AWS_36@aws_cloudtrail.cloudtrail","checkov:CKV_AWS_41@aws.default","checkov:CKV_AWS_53@aws_s3_bucket_public_access_block.cloudtrail","checkov:CKV_AWS_53@aws_s3_bucket_public_access_block.cloudtrail_access","checkov:CKV_AWS_54@aws_s3_bucket_public_access_block.cloudtrail","checkov:CKV_AWS_54@aws_s3_bucket_public_access_block.cloudtrail_access","checkov:CKV_AWS_55@aws_s3_bucket_public_access_block.cloudtrail","checkov:CKV_AWS_55@aws_s3_bucket_public_access_block.cloudtrail_access","checkov:CKV_AWS_56@aws_s3_bucket_public_access_block.cloudtrail","checkov:CKV_AWS_56@aws_s3_bucket_public_access_block.cloudtrail_access","checkov:CKV_AWS_57@aws_s3_bucket.cloudtrail","checkov:CKV_AWS_57@aws_s3_bucket.cloudtrail_access","checkov:CKV_AWS_67@aws_cloudtrail.cloudtrail","checkov:CKV_AWS_70@aws_s3_bucket.cloudtrail","checkov:CKV_AWS_70@aws_s3_bucket.cloudtrail_access","checkov:CKV_AWS_70@aws_s3_bucket_policy.cloudtrail","checkov:CKV_AWS_70@aws_s3_bucket_policy.cloudtrail_access","checkov:CKV_AWS_7@aws_kms_key.cloudtrail","checkov:CKV_AWS_93@aws_s3_bucket.cloudtrail","checkov:CKV_AWS_93@aws_s3_bucket.cloudtrail_access","checkov:CKV_AWS_93@aws_s3_bucket_policy.cloudtrail","checkov:CKV_AWS_93@aws_s3_bucket_policy.cloudtrail_access","opa:pulli.cloudtrail_all_regions@aws_cloudtrail.cloudtrail","opa:pulli.cloudtrail_log_bucket_access@aws_cloudtrail.cloudtrail","opa:pulli.cloudtrail_object_reads@aws_cloudtrail.cloudtrail","opa:pulli.cloudtrail_object_writes@aws_cloudtrail.cloudtrail","opa:pulli.kms_no_public_principal@aws_kms_key.cloudtrail","opa:pulli.kms_rotation@aws_kms_key.cloudtrail","opa:pulli.s3_encryption@aws_s3_bucket.cloudtrail","opa:pulli.s3_encryption@aws_s3_bucket.cloudtrail_access","opa:pulli.s3_no_public_principal@aws_s3_bucket.cloudtrail","opa:pulli.s3_no_public_principal@aws_s3_bucket.cloudtrail_access","opa:pulli.s3_public_access_block@aws_s3_bucket.cloudtrail","opa:pulli.s3_public_access_block@aws_s3_bucket.cloudtrail_access","opa:pulli.s3_require_tls@aws_s3_bucket.cloudtrail","opa:pulli.s3_require_tls@aws_s3_bucket.cloudtrail_access"],"failed":["checkov:CKV2_AWS_10@aws_cloudtrail.cloudtrail","checkov:CKV2_AWS_61@aws_s3_bucket.cloudtrail","checkov:CKV2_AWS_61@aws_s3_bucket.cloudtrail_access","checkov:CKV2_AWS_62@aws_s3_bucket.cloudtrail","checkov:CKV2_AWS_62@aws_s3_bucket.cloudtrail_access","checkov:CKV_AWS_144@aws_s3_bucket.cloudtrail","checkov:CKV_AWS_144@aws_s3_bucket.cloudtrail_access","checkov:CKV_AWS_145@aws_s3_bucket.cloudtrail_access","checkov:CKV_AWS_21@aws_s3_bucket.cloudtrail","checkov:CKV_AWS_21@aws_s3_bucket.cloudtrail_access","checkov:CKV_AWS_252@aws_cloudtrail.cloudtrail"],"resources":["aws_cloudtrail.cloudtrail","aws_kms_key.cloudtrail","aws_s3_bucket.cloudtrail","aws_s3_bucket.cloudtrail_access","aws_s3_bucket_logging.cloudtrail","aws_s3_bucket_policy.cloudtrail","aws_s3_bucket_policy.cloudtrail_access","aws_s3_bucket_public_access_block.cloudtrail","aws_s3_bucket_public_access_block.cloudtrail_access","aws_s3_bucket_server_side_encryption_configuration.cloudtrail","aws_s3_bucket_server_side_encryption_configuration.cloudtrail_access"],"losses":[]},"newcomers":[],"newcomer_results":[],"advice":[{"tool":"checkov","check":"CKV_AWS_252","name":"Ensure CloudTrail defines an SNS Topic","resource":"aws_cloudtrail.cloudtrail","line":3},{"tool":"checkov","check":"CKV2_AWS_62","name":"Ensure S3 buckets should have event notifications enabled","resource":"aws_s3_bucket.cloudtrail","line":48},{"tool":"checkov","check":"CKV2_AWS_62","name":"Ensure S3 buckets should have event notifications enabled","resource":"aws_s3_bucket.cloudtrail_access","line":114},{"tool":"checkov","check":"CKV2_AWS_10","name":"Ensure CloudTrail trails are integrated with CloudWatch Logs","resource":"aws_cloudtrail.cloudtrail","line":3},{"tool":"checkov","check":"CKV2_AWS_61","name":"Ensure that an S3 bucket has a lifecycle configuration","resource":"aws_s3_bucket.cloudtrail","line":48},{"tool":"checkov","check":"CKV2_AWS_61","name":"Ensure that an S3 bucket has a lifecycle configuration","resource":"aws_s3_bucket.cloudtrail_access","line":114},{"tool":"checkov","check":"CKV_AWS_144","name":"Ensure that S3 bucket has cross-region replication enabled","resource":"aws_s3_bucket.cloudtrail","line":48},{"tool":"checkov","check":"CKV_AWS_144","name":"Ensure that S3 bucket has cross-region replication enabled","resource":"aws_s3_bucket.cloudtrail_access","line":114},{"tool":"checkov","check":"CKV_AWS_21","name":"Ensure all data stored in the S3 bucket have versioning enabled","resource":"aws_s3_bucket.cloudtrail","line":48},{"tool":"checkov","check":"CKV_AWS_21","name":"Ensure all data stored in the S3 bucket have versioning enabled","resource":"aws_s3_bucket.cloudtrail_access","line":114}],"findings":"fcfb5403f963de4f1632be416a86ed9d08aa6f996620370f1017680b7dbc1e72","keys_from_outside":[],"buckets_from_outside":[],"scripts_unread":[]}}
+{"run":"r3bw-r4su","seq":1107,"at":"2026-12-30T08:54:11.438810Z","payload":{"type":"stage.finished","stage":"check","round":0,"seconds":3.21}}
+{"run":"r3bw-r4su","seq":1108,"at":"2026-12-30T08:54:11.446000Z","payload":{"type":"round.settled","round":0,"accepted":true,"reasons":[]}}
+{"run":"r3bw-r4su","seq":1109,"at":"2026-12-30T08:54:11.452954Z","payload":{"type":"stage.started","stage":"prove","round":0}}
+{"run":"r3bw-r4su","seq":1110,"at":"2026-12-30T08:54:11.873184Z","payload":{"type":"proof.built","outcome":"closed","round":0,"bundle":"87c6d3018af2499f116ebfcdbe46eddf279223c0fd1e671fd58f749764b04d85","report":"7fc18835fa3690c5df4d2da217b3cef862bd4c8f8632e46b1f7769fac4befdc3"}}
+{"run":"r3bw-r4su","seq":1111,"at":"2026-12-30T08:54:11.878783Z","payload":{"type":"stage.finished","stage":"prove","round":0,"seconds":0.43}}
+{"run":"r3bw-r4su","seq":1112,"at":"2026-12-30T08:54:11.886182Z","payload":{"type":"run.finished","outcome":"closed"}}

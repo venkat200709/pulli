@@ -2,6 +2,40 @@
 
 Weaknesses found by using Pulli as its three users: an engineer, a review panel and a recruiter. Worst first. Each entry says what was seen, not what was expected.
 
+## Phase 7, 30 December 2026
+
+Pulli ran as a deployed copy beside the one for development. Workers were killed, the model and the sandbox were switched off, a table was dropped, and somebody new started from the repository.
+
+### Found and fixed
+
+| # | What was wrong | How it was seen | What changed |
+|---|---|---|---|
+| 1 | The settings of a deployed copy never reached its containers. They read the settings of the repository instead | The first deploy to staging, on the wrong port | Each place names its own file |
+| 2 | Traces and metrics were not started in a deployed copy, and nothing said so | Looking for Prometheus in staging | A deploy starts what its settings ask for |
+| 3 | The service that sends alerts could not start, because its folder was read-only. A new address for alerts was ignored until the next restart by hand | The first alert that never arrived | It starts, and a new address takes effect with the next deploy |
+| 4 | The runbook for a missing model named a setting that does not exist | Following the runbook | It names the right one |
+| 5 | The command for a new developer ended with an error, although Pulli ran | Starting from a fresh clone by the page | It ends without one |
+| 6 | A server that downloads and runs a script when it starts looked like any other. The first note about it stood in a closed list | The threat model, then the page read as an engineer | The page, the command line and the comment name each script. On the page it stands next to the headline. Pulli writes none itself |
+| 7 | An older version refused fields that a newer one had stored, so going back would have stopped Pulli | Planning the rollback | An older version ignores them, and a rehearsal goes back in 13 seconds |
+| 8 | One repair used an example address, and only the command line said so | Left open in phase 6 | The page says it too |
+| 9 | One visitor could keep the API busy alone, because only new runs were limited | Writing the threat model | 600 requests a minute for each person or address |
+| 10 | Somebody asked for a server that installs nginx when it starts. The page called the server "Runs nginx web server" and did not say that nothing installs it | A request that the model had not seen, read as an engineer | The page lists the script as left out |
+| 11 | On GitHub all journeys passed and the job was stopped all the same, at its limit of 35 minutes | The pull request of the benchmark | Desktop and phone run side by side |
+| 12 | The image for backups held a critical hole and four high ones that its publisher had not repaired yet | The scan on GitHub | It stands on another base, which has none |
+
+### Still open
+
+| # | Weakness | Plan |
+|---|---|---|
+| 1 | Sign-in and the webhook have only met a stand-in for GitHub | Venkatesan creates an OAuth app. The steps are in `docs/accounts.md` |
+| 2 | Nobody has applied the Terraform for an own server, because it costs money every month | Phase 8, when Venkatesan decides where Pulli runs |
+| 3 | The API is one process. It is full at about 100 answers a second, and its limits live in its memory | More processes when one is not enough. The limits would have to move to the database |
+| 4 | With the local model, one run at a time takes minutes. The model is the first thing to break when several people write | A hosted model, or a computer with a graphics card |
+| 5 | Releases are not signed while the repository is private | They are as soon as it is public |
+| 6 | A start-up script is named, not checked | Nothing planned |
+| 7 | Backups lie on the same computer unless somebody names another folder | The Terraform for a server copies them to a bucket every hour |
+| 8 | The database, Ollama and the tools for traces and alerts run in images of other people. They are pinned, but no job scans them | Phase 8, before Pulli can be reached from outside |
+
 ## Phase 6, 30 December 2026
 
 Pulli checked and repaired stacks that people wrote for IaC-Eval, its action blocked and passed a real pull request on GitHub, and the comment, the PDF and the pages were read as an engineer.
@@ -37,7 +71,7 @@ Pulli checked and repaired stacks that people wrote for IaC-Eval, its action blo
 | 3 | On the free plan a private repository cannot block a merge | Nothing planned. The check fails visibly |
 | 4 | A stack with a password in the code shows only that. The other checks come after the password is gone | Nothing planned |
 | 5 | A network that gets its rules at the edge from a repair lets in only port 443 and answers. Somebody who serves port 80 there has to add it | The change is shown with `--show` before it is written |
-| 6 | On the page, a repair does not yet say that an address is only an example. The command line and the MCP server do | With the next change to the Studio, in phase 7 |
+| 6 | On the page, a repair does not yet say that an address is only an example. The command line and the MCP server do | Fixed in phase 7 |
 
 ## Phase 5, 30 December 2026
 
@@ -128,10 +162,10 @@ Pulli got Terraform that it had not written, and the pages were read at 390, 820
 | # | Weakness | Plan |
 |---|---|---|
 | 1 | Nobody has reviewed the control mappings. The page says so beside each check | Venkatesan and Neethivendhan |
-| 2 | Whoever can open Pulli can open every run. Links for reading only matter once there are accounts | Phase 7 |
+| 2 | Whoever can open Pulli can open every run. Links for reading only matter once there are accounts | Fixed in phase 7 |
 | 3 | Modules, `.tfvars` files and a second AWS provider are refused with a reason | After the benchmark shows what people have |
 | 4 | A stack of five parts takes nine minutes on a computer without a graphics card, and the repair of a small file three | Phase 4 measures it, also with a hosted model |
-| 5 | The start-up script of a server is not read | Phase 7, with the threat model |
+| 5 | The start-up script of a server is not read | Named since phase 7, still not checked |
 | 6 | The speed numbers come from the workspace with a slowed connection and processor, not from a real phone | Phase 8, on the public address |
 | 7 | Terraform, its providers and Conftest are built with an older Go that has known holes. No newer releases exist yet. The sandbox has no network | Take new releases when they come |
 
@@ -165,7 +199,7 @@ Pulli ran on requests that the model had not seen, and its Terraform was read li
 | 3 | Every server in a stack may reach every database and folder in it | Fixed in phase 3 |
 | 4 | When a request asks for AES256 instead of a managed key, the repair undoes it. The page shows the open check and its repair, but does not say that the request was overruled | Fixed in phase 3 |
 | 5 | A stack of five parts takes nine minutes on a computer without a graphics card | Phase 4 measures it, also with a hosted model |
-| 6 | The start-up script of a server is not read | Phase 7, with the threat model |
+| 6 | The start-up script of a server is not read | Named since phase 7, still not checked |
 | 7 | Terraform, its providers and Conftest are built with an older Go that has known holes. No newer releases exist yet. The sandbox has no network | Take new releases when they come |
 
 ## Phase 1, 29 December 2026

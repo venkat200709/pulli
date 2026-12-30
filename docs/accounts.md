@@ -50,6 +50,8 @@ The pull request gate has its own list of accepted risks, in `.pulli.yaml`, beca
 
 ## Connected repositories
 
+With sign-in, this part is behind a flag, `PULLI_UNFINISHED=github-webhook`, because it has only met recorded messages and not GitHub itself.
+
 Live shows the results of the [gate](gate.md) for the pull requests of a connected repository. After you connect one, the Workspace page shows an address and a secret. In the repository on GitHub, open Settings, Webhooks, Add webhook, enter both, choose `application/json`, and pick only the event **Issue comments**. Pulli takes a message only when its signature fits and GitHub's own bot wrote the comment.
 
 A Pulli without sign-in cannot be reached by GitHub. It asks for the comments instead, every 15 minutes, or every 5 with `PULLI_GITHUB_TOKEN`.

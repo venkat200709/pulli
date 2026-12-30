@@ -1,0 +1,18 @@
+{
+  "runs": 120,
+  "workers_killed": 38,
+  "minutes": 19.7,
+  "ends": {
+    "finished": 88,
+    "waiting for an answer": 11,
+    "outside what Pulli builds": 21
+  },
+  "reached_an_end": 1.0,
+  "runs_interrupted_in_a_stage": 43,
+  "stages_interrupted": 74,
+  "finished_stages_repeated": 0,
+  "seconds_until_it_went_on": {
+    "median": 79.94223546981812,
+    "most": 115.86629486083984
+  }
+}

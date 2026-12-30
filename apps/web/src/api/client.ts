@@ -10,6 +10,7 @@ export type DotResult = Schemas["DotResult"];
 export type Judged = Schemas["Judged"];
 export type Problem = Schemas["Problem"];
 export type Advice = Schemas["Advice"];
+export type Recipe = Schemas["Recipe"];
 export type Question = Schemas["Question"];
 export type Outside = Schemas["Outside"];
 export type Given = Schemas["Given"];
@@ -45,6 +46,7 @@ export type Entry = Schemas["Entry"];
 export type Feedback = Schemas["Said"];
 export type Work = Schemas["Work"];
 export type Failed = Schemas["Failed"];
+export type Status = Schemas["Status"];
 
 export const nobody: Me = {
   sign_in: false,

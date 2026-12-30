@@ -11,7 +11,7 @@ from sqlalchemy import func, select, text, update
 from sqlalchemy.exc import IntegrityError
 
 from pulli.accounts.roles import HOME
-from pulli.accounts.rows import AuditRow, WorkspaceRow
+from pulli.accounts.rows import AuditRow, PersonRow, WorkspaceRow
 from pulli.gate.comment import MARK
 from pulli.library import Library
 from pulli.live.exceptions import today
@@ -23,6 +23,7 @@ from pulli.live.work import register as register_live
 from pulli.pipeline import Tools
 from pulli.queue import NOTICES, RUNS, UPKEEP
 from pulli.seal import Kolam
+from pulli.settings import Settings
 from pulli.stages.retrieve import Index
 from pulli.store import RunRow
 from pulli.worker import register
@@ -401,6 +402,16 @@ async def test_somebody_can_take_their_account_away(team: Team) -> None:
         assert await session.scalar(select(WorkspaceRow.id).where(WorkspaceRow.id == HOME)) == HOME
 
 
+async def test_somebody_who_was_removed_is_forgotten_at_night(team: Team) -> None:
+    async with team.office.of("olive") as olive:
+        people = {item["login"]: item["person"] for item in (await olive.get("/api/workspace")).json()["members"]}
+        await olive.request("DELETE", f"/api/workspace/members/{people['vik']}", json={})
+        await team.services.keeping.tidy()
+        async with team.services.store.session() as session:
+            left = set(await session.scalars(select(PersonRow.login)))
+        assert left == {"you", "olive", "eshan", "rosa"}
+
+
 async def test_a_person_leaves_every_workspace_or_none(team: Team) -> None:
     async with team.office.of("olive") as olive, team.office.of("eshan") as eshan:
         people = {item["login"]: item["person"] for item in (await olive.get("/api/workspace")).json()["members"]}
@@ -425,3 +436,12 @@ async def test_a_new_account_does_not_approve_what_the_old_one_asked(team: Team)
             asked = (await eshan.get("/api/workspace/exceptions")).json()[0]
             refused = await eshan.post(f"/api/exceptions/{asked['id']}/decision", json={"approve": True})
             assert refused.json()["message"] == "Nobody approves their own exception"
+
+
+async def test_an_unfinished_part_stays_off_until_somebody_wants_it() -> None:
+    async with opened(unfinished="") as office, office.of("olive") as olive:
+        refused = await olive.post("/api/workspace/repositories", json={"name": "team/shop"})
+        assert (refused.status_code, refused.json()["message"]) == (409, "Repositories cannot be connected here yet")
+        assert (await olive.get("/api/workspace")).json()["hearing"] == "not yet"
+    with pytest.raises(ValueError, match="unfinished"):
+        Settings(unfinished="github-webhok")

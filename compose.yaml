@@ -10,24 +10,26 @@ x-quiet: &quiet
 
 x-app: &app
   <<: *quiet
-  image: pulli/app:local
+  image: ${PULLI_APP_IMAGE:-pulli/app:local}
   build:
     context: .
     dockerfile: apps/api/Dockerfile
     target: app
   tmpfs: [/tmp]
-  env_file: [{ path: .env, required: false }]
+  env_file: [{ path: "${PULLI_SETTINGS:-.env}", required: false }]
   environment: &settings
     PULLI_DATABASE_URL: postgresql+psycopg://pulli:pulli@db:5432/pulli
     PULLI_OLLAMA_URL: ${PULLI_OLLAMA_URL:-http://ollama:11434}
     PULLI_RUNNER_SOCKET: /run/pulli/runner.sock
     PULLI_PUBLIC_URL: ${PULLI_PUBLIC_URL:-http://localhost:${PULLI_PORT:-3000}}
-    OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+    PULLI_WEB_URL: http://web:3000
+    OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: ${PULLI_TRACES_TO:-}
+    OTEL_EXPORTER_OTLP_METRICS_ENDPOINT: ${PULLI_METRICS_TO:-}
 
 services:
   web:
     <<: *quiet
-    image: pulli/web:local
+    image: ${PULLI_WEB_IMAGE:-pulli/web:local}
     build:
       context: .
       dockerfile: apps/web/Dockerfile
@@ -79,7 +81,7 @@ services:
 
   runner:
     <<: *quiet
-    image: pulli/runner:local
+    image: ${PULLI_RUNNER_IMAGE:-pulli/runner:local}
     build:
       context: .
       dockerfile: apps/api/Dockerfile
@@ -87,6 +89,8 @@ services:
     network_mode: none
     tmpfs: [/tmp]
     environment:
+      PULLI_SANDBOX_IMAGE: ${PULLI_SANDBOX_IMAGE:-pulli/sandbox:local}
+      PULLI_EMULATOR_IMAGE: ${PULLI_EMULATOR_IMAGE:-pulli/emulator:local}
       PULLI_EMULATOR: ${PULLI_EMULATOR:-aws}
       PULLI_LOCALSTACK_TOKEN: ${PULLI_LOCALSTACK_TOKEN:-}
     depends_on:
@@ -102,13 +106,13 @@ services:
     mem_limit: 256m
 
   sandbox:
-    image: pulli/sandbox:local
+    image: ${PULLI_SANDBOX_IMAGE:-pulli/sandbox:local}
     build: infra/sandbox
     entrypoint: ["true"]
     network_mode: none
 
   emulator:
-    image: pulli/emulator:local
+    image: ${PULLI_EMULATOR_IMAGE:-pulli/emulator:local}
     build: infra/emulator
     entrypoint: ["true"]
     network_mode: none
@@ -132,6 +136,23 @@ services:
       interval: 2s
       retries: 30
     mem_limit: 512m
+
+  backup:
+    <<: *quiet
+    image: ${PULLI_BACKUP_IMAGE:-pulli/backup:local}
+    build: infra/backup
+    tmpfs: [/tmp]
+    environment:
+      PGHOST: db
+      PGUSER: pulli
+      PGPASSWORD: pulli
+      PGDATABASE: pulli
+      KEEP: ${PULLI_BACKUPS_KEPT:-14}
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    networks: [data]
+    volumes: ["${PULLI_BACKUPS:-backups}:/backups"]
+    mem_limit: 256m
 
   ollama:
     image: ollama/ollama:0.40.26@sha256:668c3d617fb5909328accbb74eb435e2fde5573a6b8227636c6d90fa0abf52b5
@@ -159,10 +180,49 @@ services:
     profiles: [trace]
     ports: ["127.0.0.1:16686:16686"]
 
+  prometheus:
+    <<: *quiet
+    image: prom/prometheus:v3.17.0@sha256:a6f2ddb4d32d78318cb4b13444db5bc15121785be19b74599ae1067a9a20761c
+    profiles: [monitor]
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=30d
+      - --web.enable-otlp-receiver
+    ports: ["127.0.0.1:9090:9090"]
+    volumes: ["./infra/monitoring:/etc/prometheus:ro", "metrics:/prometheus"]
+    mem_limit: 512m
+
+  alertmanager:
+    <<: *quiet
+    image: prom/alertmanager:v0.35.1@sha256:4e3d029e69c7f61dd53a2b31a3dc427a2b81736cffca185c0854075e07969e36
+    profiles: [monitor]
+    command: ["--config.file=/etc/alertmanager/alerts.yml", "--storage.path=/tmp"]
+    read_only: false
+    environment: { PULLI_ALERTS_TO: "${PULLI_ALERTS_TO:-}" }
+    tmpfs: [/tmp]
+    configs: [{ source: alerts, target: /etc/alertmanager/alerts.yml }]
+    mem_limit: 128m
+
+configs:
+  alerts:
+    content: |
+      route: { receiver: people, group_by: [alertname], group_wait: 1m, repeat_interval: 12h }
+      receivers:
+        - name: people
+          slack_configs:
+            - api_url: "${PULLI_ALERTS_TO:-http://127.0.0.1:9/nobody}"
+              send_resolved: true
+              title: "{{ .CommonAnnotations.summary }}"
+              title_link: "{{ .CommonAnnotations.runbook_url }}"
+              text: "{{ if eq .Status \"resolved\" }}It is over.{{ else }}What to do: {{ .CommonAnnotations.runbook_url }}{{ end }}"
+
 networks:
   data: { internal: true }
 
 volumes:
+  backups:
+  metrics:
   db:
   models:
   runner:

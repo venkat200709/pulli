@@ -75,6 +75,7 @@ def report(library: Library, state: RunState, events: list[Event], tools: dict[s
         "about_the_account": len([item for item in library.not_visible if _concerns(item, set(), state.benchmark)]),
         "keys_from_outside": list(standing.keys_from_outside),
         "buckets_from_outside": list(standing.buckets_from_outside),
+        "scripts_unread": list(standing.scripts_unread),
         "submitted": {"files": list(state.given.files), "masked_lines": list(state.given.masked)}
         if state.given
         else None,
@@ -93,6 +94,7 @@ def report(library: Library, state: RunState, events: list[Event], tools: dict[s
         "files": {name: hashlib.sha256(text.encode()).hexdigest() for name, text in files_of(state).items()},
         "tools": tools,
         "library": library.version,
+        "recipe": state.recipe.model_dump() if state.recipe else None,
         "model_calls": _uses(events),
         "stage_seconds": [
             item.payload.model_dump(exclude={"type"}) for item in events if isinstance(item.payload, StageFinished)

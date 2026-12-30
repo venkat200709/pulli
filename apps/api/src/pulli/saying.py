@@ -45,6 +45,7 @@ def told(verdict: Verdict, advice: bool = False) -> str:
     lines += _listed("Missing", verdict.missing)
     for check in (*verdict.open, *verdict.accepted):
         lines += ["", *_check(check)]
+    lines += _listed("Start-up scripts, which Pulli does not check", verdict.scripts)
     if advice:
         lines += _listed("Advice that never blocks", verdict.advice)
     if verdict.uncovered and not verdict.faults:

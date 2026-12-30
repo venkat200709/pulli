@@ -1,0 +1,125 @@
+{
+  "api": [
+    {
+      "at_once": 10,
+      "answers_per_second": 99,
+      "wrong": 0.0,
+      "median_ms": 89,
+      "p95_ms": 221,
+      "said": {
+        "200": 792
+      }
+    },
+    {
+      "at_once": 25,
+      "answers_per_second": 103,
+      "wrong": 0.0,
+      "median_ms": 226,
+      "p95_ms": 522,
+      "said": {
+        "200": 822
+      }
+    },
+    {
+      "at_once": 50,
+      "answers_per_second": 105,
+      "wrong": 0.0,
+      "median_ms": 379,
+      "p95_ms": 1332,
+      "said": {
+        "200": 839
+      }
+    }
+  ],
+  "pages": [
+    {
+      "at_once": 10,
+      "answers_per_second": 42,
+      "wrong": 0.0,
+      "median_ms": 236,
+      "p95_ms": 425,
+      "said": {
+        "200": 336
+      }
+    },
+    {
+      "at_once": 25,
+      "answers_per_second": 56,
+      "wrong": 0.0,
+      "median_ms": 428,
+      "p95_ms": 783,
+      "said": {
+        "200": 447
+      }
+    },
+    {
+      "at_once": 50,
+      "answers_per_second": 58,
+      "wrong": 0.0,
+      "median_ms": 752,
+      "p95_ms": 1998,
+      "said": {
+        "200": 463
+      }
+    }
+  ],
+  "viewers": [
+    {
+      "viewers": 50,
+      "saw_the_whole_run": 50,
+      "events_each": 45,
+      "seconds": 20.3,
+      "broke": {}
+    },
+    {
+      "viewers": 100,
+      "saw_the_whole_run": 100,
+      "events_each": 45,
+      "seconds": 20.2,
+      "broke": {}
+    },
+    {
+      "viewers": 200,
+      "saw_the_whole_run": 200,
+      "events_each": 45,
+      "seconds": 22.1,
+      "broke": {}
+    },
+    {
+      "viewers": 400,
+      "saw_the_whole_run": 400,
+      "events_each": 45,
+      "seconds": 24.7,
+      "broke": {}
+    },
+    {
+      "viewers": 800,
+      "saw_the_whole_run": 652,
+      "events_each": 45,
+      "seconds": 32.9,
+      "broke": {
+        "ReadTimeout": 148
+      }
+    }
+  ],
+  "work": {
+    "runs": 30,
+    "seconds": 305.3,
+    "runs_per_hour": 354,
+    "ends": {
+      "run.finished": 30
+    }
+  },
+  "busiest": {
+    "api": {
+      "api": "106 % of one processor",
+      "web": "20 %",
+      "db": "50 %"
+    },
+    "pages": {
+      "web": "111 % of one processor",
+      "api": "81 %",
+      "db": "42 %"
+    }
+  }
+}

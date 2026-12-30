@@ -9,7 +9,7 @@ const log = [
   event(1, 0, { type: "run.created", request: "A bucket for logs", benchmark: "cis" }),
   event(2, 1, { type: "code.started", round: 0 }),
   event(3, 400, { type: "code.delta", round: 0, text: "one\n" }),
-  event(4, 400.1, { type: "code.written", round: 0, code: "one\n" }),
+  event(4, 400.1, { type: "code.written", round: 0, code: "one\n", use: { digest: "sha256:1" } }),
   event(5, 420, { type: "code.checked", round: 0, judged: null, advice: [], newcomer_results: [] }),
   event(6, 421, { type: "run.finished", outcome: "closed" }),
 ];

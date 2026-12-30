@@ -2,7 +2,7 @@
 
 `PULLI_SPEC.md` in this repository is the current spec. The project instructions hold an older copy. Where they differ, follow this repository.
 
-Phases 0 to 6 are done. Phase 6 ended with [a real pull request](https://github.com/venkat200709/pulli-gate/pull/1) in the public repository `pulli-gate`: GitHub refused to merge it, `pulli fix` repaired it, and it was merged. Phase 0 results are in `docs/decisions/0002-phase-0-results.md`. Phase 1 is one thin slice for S3: request, code, checks, repair and proof, in the Studio. Phase 2 sorts every CIS control, checks 32 of them, builds ten kinds of resources, and catches the hostile cases in `docs/decisions/0010-hostile-input.md`. Phase 3 is the full Studio in `docs/decisions/0011-full-studio.md`: replay, changes, map, runs, controls, sharing, and Terraform that somebody already has. Phase 4 is the benchmark in `docs/decisions/0012-benchmark.md`: 70 requests, four ways to use one model, one judge, and a page that shows every run. Phase 5 is Live in `docs/decisions/0013-live.md`: saved stacks that are checked again when a tool changes, news matched to them, and a watch on an emulator. The weaknesses of all phases are in `docs/REVIEW.md`. Phase 6 is the gate in `docs/decisions/0014-gate.md`: a check on pull requests, the command line, an MCP server, and exports.
+Phases 0 to 7 are done. Phase 6 ended with [a real pull request](https://github.com/venkat200709/pulli-gate/pull/1) in the public repository `pulli-gate`: GitHub refused to merge it, `pulli fix` repaired it, and it was merged. Phase 0 results are in `docs/decisions/0002-phase-0-results.md`. Phase 1 is one thin slice for S3: request, code, checks, repair and proof, in the Studio. Phase 2 sorts every CIS control, checks 32 of them, builds ten kinds of resources, and catches the hostile cases in `docs/decisions/0010-hostile-input.md`. Phase 3 is the full Studio in `docs/decisions/0011-full-studio.md`: replay, changes, map, runs, controls, sharing, and Terraform that somebody already has. Phase 4 is the benchmark in `docs/decisions/0012-benchmark.md`: 70 requests, four ways to use one model, one judge, and a page that shows every run. Phase 5 is Live in `docs/decisions/0013-live.md`: saved stacks that are checked again when a tool changes, news matched to them, and a watch on an emulator. The weaknesses of all phases are in `docs/REVIEW.md`. Phase 6 is the gate in `docs/decisions/0014-gate.md`: a check on pull requests, the command line, an MCP server, and exports. Phase 7 makes it ready for more than one person and for a server: accounts and roles in `docs/decisions/0015-accounts.md`, and releases, backups, alerts, the threat model and what was measured in `docs/decisions/0016-production.md`.
 
 ## Phase commits
 
@@ -17,6 +17,7 @@ Tags cannot be pushed from the workspace, because GitHub access here refuses the
 | 4 | `9b0090b5ed65ddf871b69a270319547a2d320d10`, the results of a hosted model follow |
 | 5 | `6a3ba8de5d20bd8a09aab1ed578d6328959f8cd8` |
 | 6 | `ce187f5f3d347cd51f198a608daf621ff39ebd03` |
+| 7 | The tag `v0.7.0`, which the release job sets |
 
 ## What the workspace can run
 
@@ -52,7 +53,7 @@ A new workspace starts empty: start `dockerd`, then run `scripts/build-images.sh
 | `pnpm journey`, in `apps/web` | Runs the browser journeys against the started stack, on desktop and phone |
 | `pnpm speed`, in `apps/web` | Measures the speed bars of section 12 on a slowed phone. Let the example requests for logs and for a web server with Postgres close once before |
 | `pnpm check` and `pnpm test`, in `apps/web` | Lints, checks types and runs unit tests |
-| `pnpm types`, in `apps/web` | Writes the API types again after `uv run python -m pulli.api.export openapi.json` in `apps/api` |
+| `pnpm types`, in `apps/web` | Writes the API types again after `uv run python -m pulli.api.export openapi.json ../../docs/api.md` in `apps/api` |
 | `uv run pytest -m "not sandbox and not solutions and not emulator"`, in `apps/api` | Tests without Docker. They need Postgres on port 55432, password `pulli` |
 | `uv run pytest -m sandbox`, in `apps/api` | Tests with the real tools in the sandbox |
 | `uv run pytest -m emulator -n 2`, in `apps/api` | Deploys every kind of stack to AWS Emulator, one to LocalStack, and makes a bucket public. About five minutes |
@@ -66,6 +67,13 @@ A new workspace starts empty: start `dockerd`, then run `scripts/build-images.sh
 | `uv run pulli check <folder>`, in `apps/api` | Checks a stack. `docs/command-line.md` has the rest |
 | `uv run python ../../proofs/phase-6/foreign.py check <data.csv> <result.json>`, then `fix`, in `apps/api` | Measures repairs on stacks that people wrote for IaC-Eval. `fix` needs the model and about an hour |
 | `scripts/sandbox.sh <folder>` | Plans and checks one stack, prints JSON |
+| `uv run pytest tests/test_evaluation.py -n 2`, in `apps/api` | The small evaluation: eleven recorded requests through the real tools, and twenty searches. A pull request that touches prompts, models or retrieval has to pass it |
+| `uv run python ../../scripts/licences.py`, in `apps/api` | Writes `docs/third-party.md` again. It stops at a licence that nobody has read |
+| `scripts/deploy.sh <place> <images.env>`, `scripts/rollback.sh <place>` | Start a version in a place, and go back. `docs/operations.md` says how |
+| `scripts/rehearse.sh <new.env> <old.env>` | Goes from the old version to the new one, back, and to the new one again, with a run after each step. The release job does it |
+| `scripts/restore.sh <name>.dump` | Puts a backup in the place of the database. CI does it after the journeys |
+| `python proofs/phase-7/interrupted.py <result.json>`, with Pulli's settings for an empty database | Kills workers while 120 runs go on, and counts what was lost. 20 minutes |
+| `python proofs/phase-7/load.py <address> <result.json>` | Finds out how many readers and runs one Pulli carries. Set `PULLI_REQUESTS_PER_MINUTE` very high for it. 9 minutes |
 
 ## Speed, measured in phase 3
 
@@ -83,13 +91,14 @@ Slow 4G and a processor slowed four times, on a phone-sized page, 29 December 20
 ## Next
 
 1. The benchmark goes on with `gpt-oss-120b`, a hosted model, on the 20 held-out prompts. Its answers are written in `pulli-benchmark`, about 100 a day on the free plan. It runs from commit `9b0090b5ed65ddf871b69a270319547a2d320d10`, so Pulli itself may change.
-2. Phase 7, production readiness.
+2. Sign-in against GitHub itself. It needs an OAuth app that Venkatesan creates, as `docs/accounts.md` describes. Until then it is proven against a stand-in.
+3. Phase 8.
 
 `pulli-benchmark` is public, approved by Venkatesan on 29 December 2026. `pulli-gate` is public, approved on 30 December 2026 for the checking part of Pulli and a sample stack. Neither approval covers `pulli` itself. `scripts/gate-repository.sh <folder>` packs `pulli-gate`, and every change there goes through a pull request, because its `main` is protected.
 
 ## Open items
 
-- The daily version job can open pull requests only when the repository allows it: Settings, Actions, General, "Allow GitHub Actions to create and approve pull requests". Until then it pushes the branch, runs the checks, and fails with a link to open the pull request by hand.
+- The daily version job may open pull requests since 2026-12-30, when Venkatesan allowed it in the settings of the repository. It has not opened one yet, because its last run found nothing newer.
 - LocalStack's current version has not been tried, because it needs a token.
 - The history of `pulli` holds a personal email address in the merge commits up to `e942ee6`. GitHub wrote it there. It has used a private address since 30 December 2026. Before `pulli` becomes public, Venkatesan has to choose between leaving it and publishing a copy without the old history.
 - When the project is finished and accepted, remind Venkatesan to make the repository public, after the checks in section 15 of `PULLI_SPEC.md`.

@@ -119,6 +119,9 @@ def _stack(library: Library, benchmark: str, stack: Stack, links: Links | None) 
     if held:
         listed = [f"- {library.controls[item.control].title}, {code(item.resource)}" for item in held[:MOST_ROWS]]
         lines += ["", f"<details><summary>{_held(len(held))}</summary>", "", *listed, "", "</details>"]
+    if found.scripts:
+        named = ", ".join(code(name) for name in found.scripts[:MOST_COPIED])
+        lines += ["", f"Pulli does not check what a server runs when it starts. Read that yourself: {named}"]
     if found.open:
         asked = "." if folder == "." else folder
         repair = code(f"pulli fix {asked}")

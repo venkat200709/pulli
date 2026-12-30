@@ -12,6 +12,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, StringConstraints
 
 from pulli import events as ev
+from pulli import measures
 from pulli.accounts.keeping import StillBusy
 from pulli.api.access import OPEN, Builder, Owner
 from pulli.api.benchmarks import results
@@ -21,12 +22,14 @@ from pulli.api.live import live as live_routes
 from pulli.api.reading import here, listing, reading, shared
 from pulli.api.risks import risks
 from pulli.api.site import Created, Refusal, RunId, Services, Site, begin, conflict, state_of, to_repair
+from pulli.api.status import status
 from pulli.api.workspace import workspace
 from pulli.intake import File, NotReadable, named, take_in
 from pulli.intent import IntentSpec
 from pulli.library import Benchmark, Check, Unchecked
 from pulli.models.base import ModelUnavailable
 from pulli.queue import enqueue
+from pulli.recipe import VERSION
 from pulli.settings import Settings
 from pulli.state import fold
 from pulli.store import OutOfDate
@@ -100,7 +103,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app = FastAPI(
         title="Pulli",
-        version="0.1.0",
+        version=VERSION,
         lifespan=lifespan,
         docs_url=None,
         redoc_url=None,
@@ -114,12 +117,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def access_log(request: Request, call_next: ...) -> Response:
         began = time.monotonic()
         response: Response = await call_next(request)
+        seconds = time.monotonic() - began
         fields = {
             "method": request.method,
             "path": SHARED.sub(r"\1hidden", request.url.path),
             "status": response.status_code,
-            "ms": round((time.monotonic() - began) * 1000),
+            "ms": round(seconds * 1000),
         }
+        route = getattr(request.scope.get("route"), "path", "unknown")
+        measures.answers.record(seconds, {"route": route, "status": f"{response.status_code // 100}xx"})
         if request.url.path != "/api/live":
             log.info("answered", extra={"fields": fields})
         return response
@@ -262,6 +268,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(results)
     app.include_router(live_routes)
     app.include_router(risks)
+    app.include_router(status)
     app.include_router(reading(here, "/api/runs/{run}"))
     app.include_router(reading(shared, "/api/shared/{token}", "shared_"))
     return app

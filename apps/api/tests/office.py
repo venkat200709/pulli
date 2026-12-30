@@ -57,7 +57,8 @@ async def opened(**given: Any) -> AsyncIterator[Office]:
         github_api="https://github.test",
         owners="Olive",
         runs_per_minute=1000,
-        **given,
+        requests_per_minute=100_000,
+        **{"unfinished": "github-webhook", **given},
     )
     app = create_app(settings)
     transport = httpx.ASGITransport(github())

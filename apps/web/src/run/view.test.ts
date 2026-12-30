@@ -4,6 +4,7 @@ import { marksFor } from "./marks";
 import {
   closedBy,
   dotsIn,
+  examplesIn,
   headline,
   missingIn,
   next,
@@ -37,13 +38,13 @@ const log = (...payloads: unknown[]): RunEvent[] =>
 
 const start = [
   { type: "run.created", request: "A private bucket for logs", benchmark: "cis-7.1.0" },
-  { type: "controls.found", dots: [dot("a"), dot("b")] },
+  { type: "controls.found", dots: [dot("a"), dot("b")], recipe: { id: "r1" } },
 ];
 const draft = [
   { type: "code.started", round: 0 },
   { type: "code.delta", round: 0, text: "one\n" },
   { type: "code.delta", round: 0, text: "two\n" },
-  { type: "code.written", round: 0, code: "one\ntwo\n" },
+  { type: "code.written", round: 0, code: "one\ntwo\n", use: { digest: "sha256:1" } },
   { type: "code.screened", round: 0, problems: [] },
   { type: "code.validated", round: 0, code: "one\ntwo\n", problems: [] },
   {
@@ -57,7 +58,7 @@ const draft = [
 ];
 const repair = (accepted: boolean, states: Record<string, "holds" | "open">) => [
   { type: "code.started", round: 1 },
-  { type: "code.written", round: 1, code: "one\nthree\n" },
+  { type: "code.written", round: 1, code: "one\nthree\n", use: { digest: "sha256:1" } },
   { type: "code.checked", round: 1, judged: judged(states), advice: [], newcomer_results: [] },
   {
     type: "round.settled",
@@ -68,6 +69,12 @@ const repair = (accepted: boolean, states: Record<string, "holds" | "open">) => 
 ];
 
 describe("a run rebuilt from its log", () => {
+  test("knows what made it", () => {
+    const view = project("k7m2-9xqp", log(...start, ...draft));
+    expect(view.recipe?.id).toBe("r1");
+    expect(view.digest).toBe("sha256:1");
+  });
+
   test("is the same in one go, event by event, and when events arrive twice", () => {
     const events = log(...start, ...draft, ...repair(true, { a: "holds", b: "holds" }));
     const whole = project("k7m2-9xqp", events);
@@ -96,6 +103,22 @@ describe("a run rebuilt from its log", () => {
 });
 
 describe("what a round shows", () => {
+  test("an example address counts only when it was not in the code before", () => {
+    const code = 'cidr_ipv4 = "203.0.113.0/24"\ncidr_ipv6 = "2001:DB8::/32"\n';
+    const view = project("k7m2-9xqp", log(...start, ...draft));
+    const round = { ...view.rounds[0], code } as (typeof view.rounds)[number];
+    expect(examplesIn(view, round)).toEqual(["2001:DB8::/32", "203.0.113.0/24"]);
+    const given = { code, repair: true };
+    expect(examplesIn({ ...view, given } as typeof view, round)).toEqual([]);
+  });
+
+  test("names the servers whose start-up script nobody checked", () => {
+    const checked = { type: "code.checked", round: 0, judged: null, advice: [], newcomer_results: [] };
+    const scripted = { ...checked, scripts_unread: ["aws_instance.web"] };
+    const view = project("k7m2-9xqp", log(...start, ...draft.slice(0, 4), scripted));
+    expect(view.rounds[0]?.scripts).toEqual(["aws_instance.web"]);
+  });
+
   test("nothing is proven before the first check", () => {
     const view = project("k7m2-9xqp", log(...start));
     const dots = dotsIn(view, undefined);

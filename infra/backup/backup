@@ -1,0 +1,74 @@
+#!/bin/sh
+set -eu
+umask 077
+cd "${BACKUPS:-/backups}"
+from=${PGDATABASE:-pulli}
+trial=${from}_trial
+export PGOPTIONS="-c timezone=UTC -c client_min_messages=warning"
+
+ask() { psql -XqAt -v ON_ERROR_STOP=1 "$@"; }
+newest() { ls -1 | grep '\.dump$' | sort | tail -n 1; }
+
+take() {
+  began=$(date +%s)
+  name=pulli-$(date -u +%Y%m%d-%H%M%S).dump
+  export PART="$name.part"
+  rm -f ./*.part
+  ask -d "$from" -o /tmp/numbers <<'SQL'
+begin isolation level repeatable read read only;
+select pg_export_snapshot() as snapshot \gset
+\setenv SNAPSHOT :snapshot
+\! pg_dump --format custom --snapshot "$SNAPSHOT" --file "$PART"
+\i /srv/numbers.sql
+commit;
+SQL
+  open_copy "$PART" "$trial"
+  ask -d "$trial" -o /tmp/restored -f /srv/numbers.sql
+  ask -d postgres -c "drop database $trial with (force)"
+  cmp -s /tmp/numbers /tmp/restored || { echo "The trial copy differs from the database"; diff /tmp/numbers /tmp/restored; return 1; }
+  mv "$PART" "$name"
+  seconds=$(($(date +%s) - began)) bytes=$(wc -c <"$name") rows=$(awk -F'|' '{ sum += $2 } END { printf "%.0f", sum }' /tmp/numbers)
+  ask -d "$from" -c "insert into backups (at, name, bytes, seconds, rows) values (now(), '$name', $bytes, $seconds, $rows)" ||
+    echo "The backup is good, but the database could not note it"
+  ls -1 | grep '\.dump$' | sort | head -n "-${KEEP:-14}" | xargs -r rm --
+  echo "$name holds $rows rows in $bytes bytes, and was restored on trial, in $seconds seconds"
+}
+
+open_copy() {
+  ask -d postgres -c "drop database if exists $2 with (force)" -c "create database $2"
+  pg_restore --exit-on-error --jobs 2 --dbname "$2" "$1"
+}
+
+restore() {
+  test -f "$1" || { echo "There is no $1. These are here:"; ls -1 | grep '\.dump$'; return 1; }
+  before=${from}_before_$(date -u +%Y%m%d_%H%M%S)
+  open_copy "$1" "${from}_next"
+  ask -d postgres -v ON_ERROR_STOP=1 \
+    -c "select pg_terminate_backend(pid) from pg_stat_activity where datname = '$from' and pid <> pg_backend_pid()" >/dev/null
+  if ask -d postgres -c "select 1 from pg_database where datname = '$from'" | grep -q 1; then
+    ask -d postgres -c "alter database $from rename to $before"
+    echo "The database from before is kept as $before"
+  fi
+  ask -d postgres -c "alter database ${from}_next rename to $from"
+  echo "$1 is the database now"
+}
+
+case ${1:-daily} in
+  now) take ;;
+  list) ls -1l | grep '\.dump$' || echo "There is no backup yet" ;;
+  newest) newest ;;
+  numbers) ask -d "$from" -f /srv/numbers.sql ;;
+  restore) restore "${2:-$(newest)}" ;;
+  daily)
+    trap 'exit 0' TERM INT
+    while :; do
+      due=$(ask -d "$from" -c "select count(*) = 0 from backups where at > now() - interval '1430 minutes'" || echo t)
+      if [ "$due" = t ]; then
+        take || echo "The backup failed. The next try is in 10 minutes"
+      fi
+      sleep 600 &
+      wait $!
+    done
+    ;;
+  *) echo "backup now | list | numbers | restore <name>" && exit 2 ;;
+esac

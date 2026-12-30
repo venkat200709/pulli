@@ -1,0 +1,10 @@
+global:
+  evaluation_interval: 30s
+rule_files: [alerts.yml]
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: ["alertmanager:9093"]
+storage:
+  tsdb:
+    out_of_order_time_window: 10m

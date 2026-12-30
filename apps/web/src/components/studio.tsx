@@ -10,6 +10,7 @@ import { type Track, trackOf } from "@/run/replay";
 import { useRun } from "@/run/use-run";
 import {
   dotsIn,
+  examplesIn,
   headline,
   type Loss,
   missingIn,
@@ -27,6 +28,7 @@ import { Facts } from "./facts";
 import { Frame } from "./frame";
 import { Keep } from "./keep";
 import { Kolam } from "./kolam";
+import { MadeWith } from "./made-with";
 import { useMe } from "./me";
 import { Notice } from "./notice";
 import { RequestBox } from "./request-box";
@@ -124,6 +126,7 @@ export function Studio({ id, home, log, library, shared }: Props) {
   );
   const from = useMemo(() => (round?.code ? origins(view.rounds, round) : []), [view.rounds, round]);
   const missing = missingIn(view, round);
+  const examples = examplesIn(view, round);
   const marks = useMemo(() => marksFor(dots, round, view, changed), [dots, round, view, changed]);
   const lit = useMemo(() => {
     if (line) return new Set([line]);
@@ -260,6 +263,18 @@ export function Studio({ id, home, log, library, shared }: Props) {
               ))}
             </ul>
           )}
+          {round?.scripts.map((server) => (
+            <p key={server} className="mb-4 border-l-4 border-text pl-3 text-small">
+              <span className="code text-[13px]">{server}</span> runs a script when it starts. Pulli does not
+              check scripts, so read it yourself.
+            </p>
+          ))}
+          {examples.map((address) => (
+            <p key={address} className="mb-4 border-l-4 border-text pl-3 text-small">
+              <span className="code text-[13px]">{address}</span> is an example address that nobody has. Put
+              in the range that may really connect, or remove the rule.
+            </p>
+          ))}
           {round?.joined && <p className="mb-4 text-small">{round.joined}</p>}
           {dots.length > 0 && (
             <Evidence
@@ -274,6 +289,7 @@ export function Studio({ id, home, log, library, shared }: Props) {
               from={(at) => `from ${roundName(from[at - 1] ?? 0, view.given).toLowerCase()}`}
             />
           )}
+          {view.recipe && <MadeWith recipe={view.recipe} digest={view.digest} />}
         </>
       }
     >

@@ -26,6 +26,7 @@ HIDES_RESOURCES = {
 }
 RUNS_CODE = {"aws_lambda_invocation"}
 KEEPS_SECRETS = {"aws_iam_access_key", "aws_iam_user_login_profile", "aws_iam_service_specific_credential"}
+RUNS_AT_START = {"aws_instance", "aws_launch_template", "aws_launch_configuration", "aws_spot_instance_request"}
 WAS_MASKED = "This line held a secret. Pulli masked it before it stored the code. Take it out of the code."
 
 
@@ -67,7 +68,13 @@ def _type_refused(kind: str) -> tuple[str, str] | None:
     return None
 
 
-def _in_block(block: hcl.Block) -> Iterator[Refusal]:
+def start_up_script(block: hcl.Block) -> int | None:
+    if block.kind != "resource" or not RUNS_AT_START.intersection(block.labels[:1]):
+        return None
+    return hcl.line_of(block, "user_data") or hcl.line_of(block, "user_data_base64")
+
+
+def _in_block(block: hcl.Block, ours: bool) -> Iterator[Refusal]:
     def refuse(rule: str, message: str, line: int | None = None) -> Refusal:
         return Refusal(rule=rule, message=message, line=line or block.line, block=block.address)
 
@@ -90,6 +97,8 @@ def _in_block(block: hcl.Block) -> Iterator[Refusal]:
                 continue
             line = block.line + block.text.count("\n", 0, found.start())
             yield refuse("secret", f"The variable {kind[:40]} carries its secret in the code.", line)
+    if ours and (line := start_up_script(block)):
+        yield refuse("script", "Pulli writes no start-up scripts, because it cannot check them.", line)
     for found in READS_FILES.finditer(hcl.without_comments(block.text)):
         yield refuse("reads_files", f"{found[1]}() reads files from the machine that applies the code.")
     if line := hcl.line_of(block, "provisioner") or _nested(block, "provisioner"):
@@ -135,15 +144,15 @@ def _unreadable(code: str) -> list[str]:
     return [f"The block {' '.join(name)[:80]} is written in a way that hides it." for name in sorted(parsed - seen)]
 
 
-def _found(code: str) -> list[Refusal]:
-    refusals = [*_in_text(code), *(item for block in hcl.blocks(code) for item in _in_block(block))]
+def _found(code: str, ours: bool) -> list[Refusal]:
+    refusals = [*_in_text(code), *(item for block in hcl.blocks(code) for item in _in_block(block, ours))]
     return refusals + [Refusal(rule="unreadable", message=message, line=1) for message in _unreadable(code)]
 
 
-def screen(code: str) -> tuple[Refusal, ...]:
+def screen(code: str, ours: bool = False) -> tuple[Refusal, ...]:
     if len(code.encode()) > MAX_BYTES:
         return (Refusal(rule="size", message=f"The code is larger than {MAX_BYTES // 1000} KB.", line=1),)
     try:
-        return tuple(sorted(_found(code), key=lambda item: item.line))
+        return tuple(sorted(_found(code, ours), key=lambda item: item.line))
     except RecursionError:
         return (Refusal(rule="unreadable", message="The code is nested too deeply to read.", line=1),)

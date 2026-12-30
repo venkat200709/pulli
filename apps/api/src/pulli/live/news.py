@@ -46,7 +46,7 @@ class Touch(Frozen):
 
 
 def subject(library: Library, row: StackRow) -> Subject:
-    facts = Facts.model_validate(row.facts)
+    facts = Facts.model_validate(row.facts, extra="ignore")
     numbers = {
         library.controls[name].numbers.get(row.benchmark, "") for name in facts.controls if name in library.controls
     }
@@ -199,10 +199,10 @@ class News:
 
     async def unsummed(self, stacks: Stacks) -> list[tuple[SignalRow, tuple[str, ...]]]:
         rows = await stacks.all()
-        kinds = {kind for row in rows for kind in Facts.model_validate(row.facts).kinds}
+        kinds = {kind for row in rows for kind in Facts.model_validate(row.facts, extra="ignore").kinds}
         found: list[tuple[SignalRow, tuple[str, ...]]] = []
         for signal in await self.signals():
-            about = About.model_validate(signal.facts)
+            about = About.model_validate(signal.facts, extra="ignore")
             told = about.tool != "checkov" and not about.benchmark
             open_ = signal.summary is None and signal.summary_tries < SUMMARY_TRIES
             if told and open_ and touched(self.library, about, rows):
@@ -211,7 +211,7 @@ class News:
 
     async def round(self, stacks: Stacks, model: Model) -> None:
         read: dict[str, list[Item]] = {}
-        asked = await self.every() if self.gates and self.gates.polled else self.sources
+        asked = await self.every() if self.gates and self.gates.hearing == "asks" else self.sources
         for row in await self.due(asked):
             read[row.name] = await self.visit(asked[row.name], row)
         wanting = await self.unsummed(stacks)
@@ -238,7 +238,7 @@ def newest_only(signals: Sequence[SignalRow]) -> list[SignalRow]:
     seen: set[str] = set()
     kept: list[SignalRow] = []
     for signal in signals:
-        about = About.model_validate(signal.facts)
+        about = About.model_validate(signal.facts, extra="ignore")
         group = signal.source if about.tool else ""
         if not group or group not in seen:
             kept.append(signal)

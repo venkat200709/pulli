@@ -148,7 +148,9 @@ class Said(Protocol):
 
 
 def _event(row: EventRow) -> ev.Event:
-    return ev.Event(run=row.log, seq=row.seq, at=row.at, payload=ev.payloads.validate_python(row.payload))
+    return ev.Event(
+        run=row.log, seq=row.seq, at=row.at, payload=ev.payloads.validate_python(row.payload, extra="ignore")
+    )
 
 
 class Store:

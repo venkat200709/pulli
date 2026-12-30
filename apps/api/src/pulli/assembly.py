@@ -1,11 +1,12 @@
 from pulli.library import Library
 from pulli.models.base import Model
 from pulli.pipeline import Tools
+from pulli.recipe import recipe
 from pulli.remote import RemoteSandbox
 from pulli.sandbox import DockerSandbox, Toolbox
 from pulli.seal import Kolam
 from pulli.settings import Settings
-from pulli.stages.retrieve import Index
+from pulli.stages.retrieve import MADE_WITH, Index
 
 
 def model(settings: Settings) -> Model:
@@ -15,6 +16,12 @@ def model(settings: Settings) -> Model:
     if settings.model_host == "openai":
         return OpenAICompatible(settings.openai_url, settings.model, settings.openai_key.get_secret_value())
     return Ollama(settings.ollama_url, settings.model)
+
+
+def _options(settings: Settings) -> dict[str, int | float]:
+    from pulli.models import ollama, openai
+
+    return openai.OPTIONS if settings.model_host == "openai" else ollama.OPTIONS
 
 
 def sandbox(settings: Settings) -> Toolbox:
@@ -32,4 +39,5 @@ def tools(settings: Settings) -> Tools:
         index=Index(library),
         kolam=Kolam(settings.kolam_dir),
         default_region=settings.default_region,
+        recipe=recipe(settings.model, _options(settings), library.version, MADE_WITH),
     )

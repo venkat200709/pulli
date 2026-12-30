@@ -2,6 +2,17 @@ import { type NextRequest, NextResponse } from "next/server";
 
 const api = process.env.PULLI_API_URL ?? "http://127.0.0.1:8000";
 const developing = process.env.NODE_ENV === "development";
+const nameOf = (host: string) => host.replace(/:\d+$/, "").toLowerCase();
+const known = new Set(["localhost", "127.0.0.1", "[::1]", nameOf(publicHost())]);
+
+function publicHost() {
+  return URL.parse(process.env.PULLI_PUBLIC_URL ?? "")?.host ?? "localhost";
+}
+
+function answersTo(host: string) {
+  const name = nameOf(host);
+  return known.has(name) || !/[.:]/.test(name);
+}
 
 function policy(nonce: string) {
   return [
@@ -22,10 +33,15 @@ function policy(nonce: string) {
 
 export function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
-  if (pathname.startsWith("/api/")) return NextResponse.rewrite(new URL(pathname + search, api));
-  const nonce = crypto.randomUUID().replaceAll("-", "");
+  const host = request.headers.get("host") ?? "";
+  if (!answersTo(host)) return new NextResponse("Pulli does not answer under this name.", { status: 421 });
   const headers = new Headers(request.headers);
+  headers.set("x-forwarded-host", host);
+  if (pathname.startsWith("/api/"))
+    return NextResponse.rewrite(new URL(pathname + search, api), { request: { headers } });
+  const nonce = crypto.randomUUID().replaceAll("-", "");
   headers.set("x-nonce", nonce);
+  headers.set("x-path", pathname + search);
   headers.set("content-security-policy", policy(nonce));
   const response = NextResponse.next({ request: { headers } });
   response.headers.set("Content-Security-Policy", policy(nonce));

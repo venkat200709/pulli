@@ -6,7 +6,9 @@ import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { startTransition, useDeferredValue, useState } from "react";
 import { type RunList, read } from "@/api/client";
+import { usePlace } from "@/workspace/place";
 import { type Command, useOffered } from "./commands";
+import { useMe } from "./me";
 import { Queries } from "./queries";
 import { useTheme } from "./theme";
 
@@ -17,6 +19,8 @@ function Search({ onClose }: { onClose: () => void }) {
   const router = useRouter();
   const theme = useTheme();
   const offered = useOffered();
+  const { may } = useMe();
+  const place = usePlace();
   const [words, setWords] = useState("");
   const asked = words.trim();
   const sent = useDeferredValue(asked);
@@ -32,13 +36,15 @@ function Search({ onClose }: { onClose: () => void }) {
     {
       label: "Go to",
       items: [
-        go("New request", "/"),
-        go("Check your own Terraform", "/check"),
+        ...(may("build") ? [go("New request", "/"), go("Check your own Terraform", "/check")] : []),
         go("Live", "/live"),
         go("Runs", "/runs"),
         go("Controls", "/controls"),
         go("Benchmarks", "/benchmarks"),
+        go("Workspace", "/workspace"),
+        ...place.others,
         { name: theme.name, run: theme.change },
+        ...place.leave,
       ],
     },
   ];

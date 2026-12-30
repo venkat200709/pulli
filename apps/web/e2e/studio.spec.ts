@@ -299,7 +299,10 @@ test("the start page is accessible, fits the screen and remembers the theme", as
   if (test.info().project.name === "phone") {
     await page.getByRole("button", { name: "Menu" }).click();
     await page.getByRole("option", { name: "Dark theme" }).click();
-  } else await page.getByRole("button", { name: "Dark theme" }).click();
+  } else {
+    await page.getByRole("button", { name: "More" }).click();
+    await page.getByRole("button", { name: "Dark theme" }).click();
+  }
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
 });

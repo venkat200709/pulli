@@ -7,6 +7,7 @@ from procrastinate import App, JobContext, RetryStrategy
 from sqlalchemy import select, text
 
 from pulli import events as ev
+from pulli.accounts.work import cleared
 from pulli.assembly import tools
 from pulli.live.assembly import at_work
 from pulli.live.work import register as register_live
@@ -48,6 +49,7 @@ def register(app: App, store: Store, given: Tools) -> None:
                 if context.job.attempts >= ATTEMPTS:
                     await store.append(run, GAVE_UP)
                 raise
+            await cleared(store, TASKS[RUNS], run)
             seconds = round(time.monotonic() - started, 1)
             log.info("ended", extra={"fields": {"outcome": state.outcome, "seconds": seconds}})
 
@@ -61,6 +63,7 @@ def register(app: App, store: Store, given: Tools) -> None:
             lost = (await session.scalars(select(RunRow.id).where(RunRow.status == "running", WITHOUT_A_JOB))).all()
         for run in lost:
             await enqueue(app, run)
+        await cleared(store, "pulli.recover")
 
 
 def places(settings: Settings) -> dict[tuple[str, ...], int]:

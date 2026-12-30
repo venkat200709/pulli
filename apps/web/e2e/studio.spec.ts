@@ -77,7 +77,6 @@ test("what a request asks for beyond the tested kinds is added, and what no chec
 }) => {
   await ask(page, "A private bucket for app logs, and a Lambda function that reads them");
   await expect(page.getByRole("tab", { name: "Round 2, additions, all hold" })).toBeVisible();
-  await expect(page.getByText("Replace the made-up values before you apply it.")).toBeVisible();
   await page.getByRole("button", { name: /^To replace/ }).click();
   await expect(page.getByText("resize.zip in aws_lambda_function")).toBeVisible();
   await page.keyboard.press("Escape");

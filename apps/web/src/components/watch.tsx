@@ -1,28 +1,16 @@
 "use client";
 
 import { useState } from "react";
-import { askWatch, type Dot, type Refusal, Refused, type StackView, type Wish } from "@/api/client";
+import { askWatch, type Dot, type StackView, type Wish } from "@/api/client";
 import type { useWatch } from "@/live/use-watch";
 import { type Change, differing, doing, secondsBetween, type WatchView } from "@/live/watch";
 import { nameOf } from "@/live/words";
+import { Refusing, useAttempt } from "./attempt";
 import { Button, field } from "./button";
+import { useMe } from "./me";
 import { Notice } from "./notice";
 import { useSeconds } from "./status";
 import { Clock } from "./when";
-
-export function useAsk(watch: string) {
-  const [refusal, setRefusal] = useState<Refusal | null>(null);
-  const ask = async (wish: Wish["wish"], resource: string | null = null) => {
-    setRefusal(null);
-    try {
-      await askWatch(watch, { wish, resource });
-    } catch (error) {
-      if (!(error instanceof Refused)) throw error;
-      setRefusal(error.refusal);
-    }
-  };
-  return { refusal, ask };
-}
 
 const value = (text: string | null | undefined) => text ?? "not set";
 
@@ -197,15 +185,18 @@ type Props = {
 
 export function Watch({ id, live, given, onAgain }: Props) {
   const { view } = live;
-  const { refusal, ask } = useAsk(id);
-  const busy = view.wishes.length > 0;
+  const { may } = useMe();
+  const { refusal, attempt } = useAttempt();
+  const ask = (wish: Wish["wish"], resource: string | null = null) =>
+    attempt(() => askWatch(id, { wish, resource }));
+  const busy = view.wishes.length > 0 || !may("build");
   const there = given.buckets.filter((bucket) => !view.leftOut.some((item) => item.resource === bucket));
   const said = refusal ?? view.refused;
   if (view.ended)
     return (
       <Notice
         title={view.ended.failed ? "The watch stopped" : "The watch has ended"}
-        actions={<Button onClick={onAgain}>Watch it again</Button>}
+        actions={may("build") && <Button onClick={onAgain}>Watch it again</Button>}
       >
         {view.ended.because}. The emulator and everything on it are gone.
       </Notice>
@@ -213,11 +204,7 @@ export function Watch({ id, live, given, onAgain }: Props) {
   return (
     <div className="space-y-6 wrap-anywhere">
       <Standing {...live} />
-      {said && (
-        <div role="alert">
-          <Notice title={said.message}>{said.next_step}</Notice>
-        </div>
-      )}
+      <Refusing refusal={said} />
       {view.changes.length > 0 && (
         <Seen view={view} dots={view.dots} ask={() => ask("put_back")} busy={busy} />
       )}
@@ -230,13 +217,15 @@ export function Watch({ id, live, given, onAgain }: Props) {
         />
       )}
       <Differences view={view} />
-      <Button
-        look="quiet"
-        onClick={() => ask("stop")}
-        disabled={view.wishes.some(({ wish }) => wish === "stop")}
-      >
-        Stop watching
-      </Button>
+      {may("build") && (
+        <Button
+          look="quiet"
+          onClick={() => ask("stop")}
+          disabled={view.wishes.some(({ wish }) => wish === "stop")}
+        >
+          Stop watching
+        </Button>
+      )}
     </div>
   );
 }

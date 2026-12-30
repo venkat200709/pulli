@@ -12,11 +12,16 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, StringConstraints
 
 from pulli import events as ev
+from pulli.accounts.keeping import StillBusy
+from pulli.api.access import OPEN, Builder, Owner
 from pulli.api.benchmarks import results
+from pulli.api.entry import entry
 from pulli.api.guard import guard, refused
 from pulli.api.live import live as live_routes
 from pulli.api.reading import here, listing, reading, shared
-from pulli.api.site import Created, Refusal, RunId, Services, Site, begin, conflict, state_of, to_repair, who
+from pulli.api.risks import risks
+from pulli.api.site import Created, Refusal, RunId, Services, Site, begin, conflict, state_of, to_repair
+from pulli.api.workspace import workspace
 from pulli.intake import File, NotReadable, named, take_in
 from pulli.intent import IntentSpec
 from pulli.library import Benchmark, Check, Unchecked
@@ -132,11 +137,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         where = ".".join(str(part) for part in first["loc"][1:])
         return refused(422, f"{where}: {first['msg']}", "Correct it and send it again.")
 
-    @app.get("/api/live")
+    @app.get("/api/live", dependencies=OPEN)
     async def live() -> dict[str, bool]:
         return {"ok": True}
 
-    @app.get("/api/health")
+    @app.get("/api/health", dependencies=OPEN)
     async def health(given: Site) -> Health:
         async def model_problem() -> str | None:
             try:
@@ -159,7 +164,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         message = "The database is not answering" if not ready else problem
         return Health(database=ready, model=problem is None, model_name=given.settings.model, message=message)
 
-    @app.get("/api/library")
+    @app.get("/api/library", dependencies=OPEN)
     async def library(given: Site) -> LibraryView:
         found = given.library
         return LibraryView(
@@ -173,30 +178,30 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         )
 
     @app.post("/api/runs", status_code=201)
-    async def create_run(new: NewRun, request: Request, given: Site) -> Created:
+    async def create_run(new: NewRun, seat: Builder, given: Site) -> Created:
         benchmark = new.benchmark or given.library.default_benchmark
-        return await begin(given, who(request), ev.RunCreated(request=new.request, benchmark=benchmark))
+        return await begin(given, seat, ev.RunCreated(request=new.request, benchmark=benchmark))
 
     @app.post("/api/runs/check", status_code=201)
-    async def check_code(sent: Submission, request: Request, given: Site) -> Created:
+    async def check_code(sent: Submission, seat: Builder, given: Site) -> Created:
         try:
             code = await asyncio.to_thread(take_in, sent.files, sent.repair)
         except NotReadable as error:
             raise HTTPException(422, {"message": error.message, "next_step": error.next_step}) from error
         benchmark = sent.benchmark or given.library.default_benchmark
-        return await begin(given, who(request), ev.RunCreated(request=named(code), benchmark=benchmark, given=code))
+        return await begin(given, seat, ev.RunCreated(request=named(code), benchmark=benchmark, given=code))
 
     @app.post("/api/runs/{run}/repair", status_code=201)
-    async def repair_run(run: RunId, request: Request, given: Site) -> Created:
+    async def repair_run(run: RunId, seat: Builder, given: Site) -> Created:
         before = await state_of(given, run)
         standing = before.standing if before.rounds else None
         if before.outcome in {None, "closed"} or standing is None or standing.code is None or standing.refused:
             raise conflict("There is nothing here that a repair can close", "Reload the page to see the run.")
         created = to_repair(before, standing.code)
-        return await begin(given, who(request), created)
+        return await begin(given, seat, created)
 
     @app.post("/api/runs/{run}/revise", status_code=201)
-    async def revise_run(run: RunId, revision: Revision, request: Request, given: Site) -> Created:
+    async def revise_run(run: RunId, revision: Revision, seat: Builder, given: Site) -> Created:
         before = await state_of(given, run)
         if before.intent is None:
             raise conflict("This run has no assumptions to change yet", "Wait for the first stage to finish.")
@@ -212,10 +217,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             intent=revision.intent,
             given=before.given if before.intent.declared else None,
         )
-        return await begin(given, who(request), created)
+        return await begin(given, seat, created)
 
     @app.post("/api/runs/{run}/answer", status_code=202)
-    async def answer_run(run: RunId, answer: Answer, given: Site) -> Created:
+    async def answer_run(run: RunId, answer: Answer, seat: Builder, given: Site) -> Created:
         events = await given.store.events(run)
         state = fold(run, (event.payload for event in events))
         seq = events[-1].seq if events else 0
@@ -236,16 +241,27 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return Created(id=run)
 
     @app.post("/api/runs/{run}/continue", status_code=202)
-    async def continue_run(run: RunId, given: Site) -> Created:
+    async def continue_run(run: RunId, seat: Builder, given: Site) -> Created:
         state = await state_of(given, run)
         if state.failed is None:
             raise conflict("This run did not stop", "Reload the page to see it.")
         await enqueue(given.jobs, run)
         return Created(id=run)
 
+    @app.delete("/api/runs/{run}")
+    async def delete_run(run: RunId, seat: Owner, given: Site) -> dict[str, bool]:
+        try:
+            await given.keeping.delete_run(seat, run)
+        except StillBusy as error:
+            raise conflict("This run is still going", "Wait for it to end, and stop its watch.") from error
+        return {"ok": True}
+
+    app.include_router(entry)
+    app.include_router(workspace)
     app.include_router(listing)
     app.include_router(results)
     app.include_router(live_routes)
+    app.include_router(risks)
     app.include_router(reading(here, "/api/runs/{run}"))
     app.include_router(reading(shared, "/api/shared/{token}", "shared_"))
     return app

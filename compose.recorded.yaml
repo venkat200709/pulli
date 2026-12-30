@@ -9,3 +9,30 @@ services:
     entrypoint: ["true"]
   api:
     environment: { PULLI_RUNS_PER_MINUTE: 60 }
+
+  github:
+    image: pulli/app:local
+    command: ["uvicorn", "github:github", "--factory", "--app-dir", "/recorded", "--host", "0.0.0.0", "--port", "9000"]
+    volumes: ["./apps/api/tests/recorded:/recorded:ro"]
+    ports: ["127.0.0.1:9000:9000"]
+    networks: { default: { aliases: [github.localhost] } }
+    healthcheck: { test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1', 9000))"] }
+  office-api:
+    extends: { file: compose.yaml, service: api }
+    build: !reset null
+    environment:
+      PULLI_PUBLIC_URL: http://127.0.0.1:3001
+      PULLI_GITHUB_CLIENT: stand-in
+      PULLI_GITHUB_SECRET: stand-in-only
+      PULLI_GITHUB_URL: http://github.localhost:9000
+      PULLI_GITHUB_API: http://github.localhost:9000
+      PULLI_OWNERS: olive
+      PULLI_RUNS_PER_MINUTE: 60
+  office-web:
+    extends: { file: compose.yaml, service: web }
+    build: !reset null
+    environment: { PULLI_API_URL: "http://office-api:8000", PULLI_PUBLIC_URL: "http://127.0.0.1:3001" }
+    ports: !override ["127.0.0.1:3001:3000"]
+    depends_on: !override
+      office-api: { condition: service_healthy }
+      github: { condition: service_healthy }

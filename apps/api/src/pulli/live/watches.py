@@ -5,6 +5,7 @@ from typing import Any
 from sqlalchemy import func, select, text, update
 
 from pulli.live.events import (
+    WATCH_TYPES,
     BucketOpened,
     PutBack,
     WatchAsked,
@@ -82,7 +83,7 @@ class Watches:
             return list(await session.scalars(select(WatchRow).where(WatchRow.ended_at.is_(None))))
 
     async def log(self, watch: str, after: int = 0) -> list[WatchEvent]:
-        return [_event(row) for row in await self.store.rows(watch, after)]
+        return [_event(row) for row in await self.store.rows(watch, after) if row.type in WATCH_TYPES]
 
     async def add(self, watch: str, *payloads: WatchPayload) -> None:
         async with self.store.session.begin() as session:

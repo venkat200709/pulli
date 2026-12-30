@@ -45,6 +45,10 @@ Save a finished stack, and the page Live looks after it.
 
 An emulator shows which settings are there. It does not prove that AWS would refuse a visitor.
 
+## With other people
+
+Without further settings Pulli is for one person, on one computer. With [sign-in through GitHub](docs/accounts.md) it has workspaces with four roles: Owner, Engineer, Reviewer and Viewer. An Engineer can ask to accept a risk for some time, and somebody else has to approve it. The line stays open at that dot, and the audit log keeps who did what.
+
 ## Where you already work
 
 - **On a pull request.** A GitHub Action checks the Terraform that changed, comments with the seal and the open checks, and blocks the merge while a check is open. [Set up the gate](docs/gate.md).

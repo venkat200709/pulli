@@ -7,7 +7,6 @@ from typing import Any
 
 import httpx
 import pytest
-from pydantic import ValidationError
 from sqlalchemy import delete, update
 
 from pulli.gate.comment import MARK
@@ -15,12 +14,11 @@ from pulli.library import Library
 from pulli.live.matching import About, Subject, bulletin, newer, why
 from pulli.live.news import News, pause, touched
 from pulli.live.rows import SignalRow, SourceRow
-from pulli.live.sources import Unreadable, aws_bulletins, plain, prowler, safe, security_hub, sources
+from pulli.live.sources import Unreadable, aws_bulletins, gate_source, plain, prowler, safe, security_hub, sources
 from pulli.live.stacks import Facts
 from pulli.live.summary import usable
 from pulli.migrate import migrate
 from pulli.models.base import ModelUnavailable
-from pulli.settings import Settings
 from pulli.store import Store
 from tests.fakes import FakeModel
 from tests.test_stacks import Desk
@@ -160,8 +158,8 @@ def remark(pull: int, text: str, author: str = "github-actions[bot]", **more: An
 
 
 def test_only_the_gate_itself_speaks_for_the_gate(library: Library) -> None:
-    gate = sources("secret", ("team/shop",))[-1]
-    blocked = f"{MARK}\n### Not ready to merge. 3 of 25 checks are open\n\nMore"
+    gate = gate_source("aaaa-aaaa", "team/shop", "secret")
+    blocked = f"{MARK}\n### Not ready to merge. 3 of 25 checks are open\n\n#### `stacks/shop`\n\nMore\n#### `.`"
     listed = [
         remark(4, blocked),
         remark(5, blocked, author="somebody"),
@@ -174,18 +172,12 @@ def test_only_the_gate_itself_speaks_for_the_gate(library: Library) -> None:
         "Pull request 4. Not ready to merge. 3 of 25 checks are open",
         "Pull request 8. Not ready to merge. 3 of 25 checks are open",
     ]
+    assert (found[0].about.repository, found[0].about.folders) == ("team/shop", ("stacks/shop", "."))
     assert safe(found[1].link, gate.links, gate.page) == "https://github.com/team/shop/pulls"
     assert gate.headers["Authorization"] == "Bearer secret" and gate.every == 300
     for body in (b"{}", b"null", b"[3]", b'[{"id": 1}]'):
         with pytest.raises(Unreadable):
             gate.read(body, library)
-
-
-def test_connected_repositories_are_named_in_the_settings() -> None:
-    assert Settings(repositories="team/shop, team/site,team/shop").connected == ("team/shop", "team/site")
-    assert Settings(repositories="").connected == ()
-    with pytest.raises(ValidationError):
-        Settings(repositories="https://github.com/team/shop")
 
 
 def test_a_summary_is_one_plain_sentence_without_a_verdict() -> None:
@@ -237,7 +229,7 @@ class Room(Desk):
     def __init__(self, store: Store, library: Library, index: Any, kolam: Any) -> None:
         super().__init__(store, library, index, kolam)
         self.web = Web()
-        self.news = News(store, library, sources()[:1], httpx.MockTransport(self.web))
+        self.news = News(store, library, sources()[:1], transport=httpx.MockTransport(self.web))
 
     def says(self, *items: tuple[str, str], **more: Any) -> None:
         self.web.bodies["aws.amazon.com"] = feed(*items, **more)

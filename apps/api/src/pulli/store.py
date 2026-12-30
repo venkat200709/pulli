@@ -1,6 +1,6 @@
 import hashlib
 import secrets
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Any, ClassVar, Literal, Protocol
@@ -37,6 +37,9 @@ STATUS: dict[str, str] = {
 }
 
 
+Tell = Callable[[AsyncSession], None]
+
+
 class Base(DeclarativeBase):
     type_annotation_map: ClassVar[dict[Any, Any]] = {
         dict[str, Any]: JSONB(),
@@ -67,8 +70,13 @@ class RunRow(Base):
     status: Mapped[str] = mapped_column(default="running")
     outcome: Mapped[str | None]
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    workspace: Mapped[str] = mapped_column(ForeignKey("workspaces.id", ondelete="CASCADE"), server_default="home")
+    made_by: Mapped[int | None] = mapped_column(ForeignKey("people.id", ondelete="SET NULL"))
 
-    __table_args__ = (Index("runs_newest_first", created_at.desc()),)
+    __table_args__ = (
+        Index("runs_newest_first", created_at.desc()),
+        Index("runs_of_workspace", workspace, created_at.desc()),
+    )
 
 
 class EventRow(Base):
@@ -151,11 +159,20 @@ class Store:
     async def close(self) -> None:
         await self.engine.dispose()
 
-    async def create(self, created: ev.RunCreated) -> str:
+    async def create(self, created: ev.RunCreated, workspace: str = "home", made_by: int | None = None) -> str:
         run = new_id()
         async with self.session.begin() as session:
             await self.open_log(session, run, "run")
-            session.add(RunRow(id=run, request=created.request, benchmark=created.benchmark, parent=created.parent))
+            session.add(
+                RunRow(
+                    id=run,
+                    request=created.request,
+                    benchmark=created.benchmark,
+                    parent=created.parent,
+                    workspace=workspace,
+                    made_by=made_by,
+                )
+            )
             await session.flush()
             await self._append(session, run, created)
         return run
@@ -185,7 +202,7 @@ class Store:
             return await session.get(RunRow, run)
 
     async def events(self, run: str, after: int = 0) -> list[ev.Event]:
-        return [_event(row) for row in await self.rows(run, after)]
+        return [_event(row) for row in await self.rows(run, after) if row.type in ev.TYPES]
 
     async def _append(self, session: AsyncSession, run: str, payload: ev.Payload, after: int | None = None) -> ev.Event:
         row = await self.write(session, run, payload, after)
@@ -211,8 +228,11 @@ class Store:
             row = await session.get(BlobRow, (run, digest))
             return row.body if row else None
 
-    async def runs(self, words: Sequence[str], found: Found | None, before: str | None, limit: int) -> list[RunRow]:
-        query = select(RunRow).order_by(RunRow.created_at.desc(), RunRow.id.desc()).limit(limit)
+    async def runs(
+        self, workspace: str, words: Sequence[str], found: Found | None, before: str | None, limit: int
+    ) -> list[RunRow]:
+        newest = (RunRow.created_at.desc(), RunRow.id.desc())
+        query = select(RunRow).where(RunRow.workspace == workspace).order_by(*newest).limit(limit)
         for word in words:
             query = query.where(or_(RunRow.request.icontains(word, autoescape=True), RunRow.id == word.lower()))
         if found:
@@ -238,13 +258,16 @@ class Store:
                 found[row.run] = rounds[here]
         return found
 
-    async def share(self, run: str) -> str:
+    async def share(self, run: str, tell: Tell) -> str:
         async with self.session.begin() as session:
-            await session.execute(
+            fresh = await session.scalar(
                 insert(ShareRow)
                 .values(token=secrets.token_urlsafe(24), run=run)
                 .on_conflict_do_nothing(index_elements=["run"], index_where=text("ended_at is null"))
+                .returning(ShareRow.token)
             )
+            if fresh:
+                tell(session)
             return await session.scalar(self._open_share(run)) or ""
 
     def _open_share(self, run: str) -> Select[str]:
@@ -254,11 +277,11 @@ class Store:
         async with self.session() as session:
             return await session.scalar(self._open_share(run))
 
-    async def unshare(self, run: str) -> None:
+    async def unshare(self, run: str, tell: Tell) -> None:
+        ending = update(ShareRow).where(ShareRow.run == run, ShareRow.ended_at.is_(None)).values(ended_at=func.now())
         async with self.session.begin() as session:
-            await session.execute(
-                update(ShareRow).where(ShareRow.run == run, ShareRow.ended_at.is_(None)).values(ended_at=func.now())
-            )
+            if await session.scalar(ending.returning(ShareRow.token)):
+                tell(session)
 
     async def shared(self, token: str) -> str | None:
         async with self.session() as session:

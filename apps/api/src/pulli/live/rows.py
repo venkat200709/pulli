@@ -1,7 +1,7 @@
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any
 
-from sqlalchemy import ForeignKey, Identity, Index, UniqueConstraint, func, text
+from sqlalchemy import CheckConstraint, ForeignKey, Identity, Index, UniqueConstraint, func, text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from pulli.store import Base, of_log
@@ -23,6 +23,48 @@ class StackRow(Base):
     saved_at: Mapped[datetime] = mapped_column(server_default=func.now())
     checked_at: Mapped[datetime] = mapped_column(server_default=func.now())
     removed_at: Mapped[datetime | None]
+    repository: Mapped[str | None]
+    folder: Mapped[str | None]
+
+
+class RepositoryRow(Base):
+    __tablename__ = "repositories"
+    __table_args__ = (Index("one_name_per_workspace", "workspace", text("lower(name)"), unique=True),)
+
+    id: Mapped[str] = mapped_column(primary_key=True)
+    workspace: Mapped[str] = mapped_column(ForeignKey("workspaces.id", ondelete="CASCADE"))
+    name: Mapped[str]
+    secret: Mapped[str]
+    added_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    heard_at: Mapped[datetime | None]
+
+
+class ExceptionRow(Base):
+    __tablename__ = "exceptions"
+    __table_args__ = (
+        CheckConstraint("approved is not true or decider <> asker", name="nobody_approves_their_own"),
+        CheckConstraint("(approved is null) = (decider is null)", name="a_decision_has_a_decider"),
+        Index("one_exception_per_dot", "stack", "dot", unique=True, postgresql_where=text("ended_at is null")),
+    )
+
+    id: Mapped[str] = mapped_column(primary_key=True)
+    stack: Mapped[str] = mapped_column(ForeignKey("stacks.id", ondelete="CASCADE"))
+    dot: Mapped[str]
+    title: Mapped[str]
+    resource: Mapped[str]
+    reason: Mapped[str]
+    owner: Mapped[str]
+    expires: Mapped[date]
+    asker: Mapped[int]
+    asked_by: Mapped[str]
+    asked_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    approved: Mapped[bool | None]
+    decider: Mapped[int | None]
+    decided_by: Mapped[str | None]
+    decided_at: Mapped[datetime | None]
+    answer: Mapped[str | None]
+    ended_at: Mapped[datetime | None]
+    ended_by: Mapped[str | None]
 
 
 class WatchRow(Base):
@@ -66,4 +108,4 @@ class SignalRow(Base):
     found_at: Mapped[datetime] = mapped_column(server_default=func.now())
 
 
-__all__ = ["Base", "SignalRow", "SourceRow", "StackRow", "WatchRow"]
+__all__ = ["Base", "ExceptionRow", "RepositoryRow", "SignalRow", "SourceRow", "StackRow", "WatchRow"]

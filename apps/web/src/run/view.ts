@@ -192,7 +192,7 @@ export function project(id: string, events: RunEvent[]): RunView {
   return events.reduce(next, empty(id));
 }
 
-export type State = "holds" | "open" | "unproven";
+export type State = "holds" | "open" | "excepted" | "unproven";
 export type Shown = Dot & { state: State; evidence: DotResult["evidence"] };
 
 function judgedFor(view: RunView, round: Round | undefined): Judged | null {
@@ -201,11 +201,13 @@ function judgedFor(view: RunView, round: Round | undefined): Judged | null {
   return view.rounds.find((item) => item.number === round.base)?.judged ?? null;
 }
 
-export function withStates(dots: Dot[], judged: Judged | null): Shown[] {
+export function withStates(dots: Dot[], judged: Judged | null, accepted?: ReadonlySet<string>): Shown[] {
   const results = new Map(judged?.dots.map((result) => [result.dot, result]));
   return dots.map((dot) => {
     const result = results.get(dot.id);
-    return { ...dot, state: result?.state ?? "unproven", evidence: result?.evidence ?? [] };
+    const state = result?.state ?? "unproven";
+    const excepted = state === "open" && accepted?.has(dot.id);
+    return { ...dot, state: excepted ? "excepted" : state, evidence: result?.evidence ?? [] };
   });
 }
 
@@ -220,15 +222,21 @@ export function missingIn(view: RunView, round: Round | undefined): Loss[] {
 
 const parts = (count: number) => (count === 1 ? "1 part" : `${count} parts`);
 
+export const acceptedLine = (many: number) =>
+  many === 1 ? "1 accepted risk keeps the line open" : `${many} accepted risks keep the line open`;
+
 export function headline(dots: Shown[], missing: Loss[]): string {
   const total = dots.length;
   const count = (state: State) => dots.filter((dot) => dot.state === state).length;
   if (!total) return "No checks yet";
   if (count("unproven") === total) return `${total} checks to pass`;
+  if (!count("open") && !missing.length && count("excepted")) return acceptedLine(count("excepted"));
   if (!count("open") && missing.length)
     return `The checks hold, but ${parts(missing.length)} of your request ${missing.length === 1 ? "is" : "are"} missing`;
   if (!count("open")) return `All ${total} checks hold`;
-  return `${count("open")} of ${total} checks ${count("open") === 1 ? "is" : "are"} open`;
+  const accepted = count("excepted");
+  const risks = accepted ? `, and ${accepted === 1 ? "1 risk is" : `${accepted} risks are`} accepted` : "";
+  return `${count("open")} of ${total} checks ${count("open") === 1 ? "is" : "are"} open${risks}`;
 }
 
 export function roundName(number: number, given?: Given | null): string {

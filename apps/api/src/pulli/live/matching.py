@@ -41,6 +41,8 @@ class About(Frozen):
     version: str | None = None
     benchmark: str | None = None
     numbers: tuple[str, ...] = ()
+    repository: str | None = None
+    folders: tuple[str, ...] = ()
 
 
 def bulletin(title: str) -> About:
@@ -73,6 +75,8 @@ class Subject(Frozen):
     tools: dict[str, str]
     benchmark: str
     numbers: tuple[str, ...]
+    repository: str | None = None
+    folder: str | None = None
 
 
 def _version(about: About, stack: Subject) -> str | None:
@@ -85,7 +89,16 @@ def _version(about: About, stack: Subject) -> str | None:
     return f"The notes name {_listed(shared)}" if shared else None
 
 
+def _folder(about: About, stack: Subject) -> str | None:
+    same = (stack.repository or "").lower() == (about.repository or "").lower()
+    if not same or stack.folder not in about.folders:
+        return None
+    return "It comes from this repository" if stack.folder == "." else f"It comes from the folder {stack.folder}"
+
+
 def why(about: About, stack: Subject) -> str | None:
+    if about.repository:
+        return _folder(about, stack)
     if about.tool:
         return _version(about, stack)
     if about.benchmark:

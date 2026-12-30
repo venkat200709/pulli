@@ -121,11 +121,13 @@ function Sources({ sources }: { sources: SourceState[] }) {
             {source.title}
           </a>
           <span className="block text-muted">
-            {often(source.every_minutes)}.{" "}
+            {source.told ? "GitHub tells Pulli" : often(source.every_minutes)}.{" "}
             {source.worked_at ? (
               <>
-                Last read <When at={source.worked_at} />
+                Last {source.told ? "heard" : "read"} <When at={source.worked_at} />
               </>
+            ) : source.told ? (
+              "Nothing heard yet"
             ) : (
               "Not read yet"
             )}

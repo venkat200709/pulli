@@ -9,6 +9,7 @@ import { primary } from "./button";
 import { Choices } from "./choices";
 import { Frame } from "./frame";
 import { Kolam } from "./kolam";
+import { useMe } from "./me";
 import { Notice } from "./notice";
 import { Queries } from "./queries";
 import { SearchBox } from "./search-box";
@@ -120,6 +121,7 @@ function Runs({ first, words: givenWords, filter: givenFilter }: Props) {
         ? picked.filter((item) => item.id !== run.id)
         : [...picked, run].slice(0, 2),
     );
+  const { may } = useMe();
   const searching = words !== "" || filter !== "all";
   const said = picked.length ? `${picked.length} of 2 runs picked` : "Pick two runs to compare them";
 
@@ -189,7 +191,7 @@ function Runs({ first, words: givenWords, filter: givenFilter }: Props) {
             !found.isFetching &&
             (searching ? "No run matches this search." : "There are no runs yet.")}
         </p>
-        {!runs.length && !searching && (
+        {!runs.length && !searching && may("build") && (
           <Link href="/" className={`mt-4 ${primary}`}>
             Start the first one
           </Link>

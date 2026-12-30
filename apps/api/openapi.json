@@ -438,6 +438,1005 @@
         }
       }
     },
+    "/api/runs/{run}": {
+      "delete": {
+        "summary": "Delete Run",
+        "operationId": "delete_run_api_runs__run__delete",
+        "parameters": [
+          {
+            "name": "run",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z2-9]{4}-[a-z2-9]{4}$",
+              "title": "Run"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "boolean"
+                  },
+                  "title": "Response Delete Run Api Runs  Run  Delete"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        }
+      }
+    },
+    "/api/me": {
+      "get": {
+        "summary": "Me",
+        "operationId": "me_api_me_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Me"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Forget Me",
+        "operationId": "forget_me_api_me_delete",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "boolean"
+                  },
+                  "type": "object",
+                  "title": "Response Forget Me Api Me Delete"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sign-in": {
+      "get": {
+        "summary": "Sign In",
+        "operationId": "sign_in_api_sign_in_get",
+        "parameters": [
+          {
+            "name": "then",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 600,
+              "default": "/",
+              "title": "Then"
+            }
+          }
+        ],
+        "responses": {
+          "303": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        }
+      }
+    },
+    "/api/sign-in/done": {
+      "get": {
+        "summary": "Signed In",
+        "operationId": "signed_in_api_sign_in_done_get",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 200,
+              "default": "",
+              "title": "Code"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 200,
+              "default": "",
+              "title": "State"
+            }
+          }
+        ],
+        "responses": {
+          "303": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        }
+      }
+    },
+    "/api/sign-out": {
+      "post": {
+        "summary": "Sign Out",
+        "operationId": "sign_out_api_sign_out_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Leaving"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "boolean"
+                  },
+                  "type": "object",
+                  "title": "Response Sign Out Api Sign Out Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/me/workspace": {
+      "post": {
+        "summary": "Turn To",
+        "operationId": "turn_to_api_me_workspace_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Whereto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "boolean"
+                  },
+                  "type": "object",
+                  "title": "Response Turn To Api Me Workspace Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/workspace": {
+      "get": {
+        "summary": "Read Workspace",
+        "operationId": "read_workspace_api_workspace_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "summary": "Rename Workspace",
+        "operationId": "rename_workspace_api_workspace_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Named"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete Workspace",
+        "operationId": "delete_workspace_api_workspace_delete",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Sure"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Gone"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/workspace/new": {
+      "post": {
+        "summary": "Open Workspace",
+        "operationId": "open_workspace_api_workspace_new_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Named"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Opened"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/workspace/members": {
+      "post": {
+        "summary": "Add Member",
+        "operationId": "add_member_api_workspace_members_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Added"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/workspace/members/{person}": {
+      "put": {
+        "summary": "Change Role",
+        "operationId": "change_role_api_workspace_members__person__put",
+        "parameters": [
+          {
+            "name": "person",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Person"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewRole"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceView"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        }
+      },
+      "delete": {
+        "summary": "Remove Member",
+        "operationId": "remove_member_api_workspace_members__person__delete",
+        "parameters": [
+          {
+            "name": "person",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Person"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceView"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        }
+      }
+    },
+    "/api/workspace/leave": {
+      "post": {
+        "summary": "Leave",
+        "operationId": "leave_api_workspace_leave_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "boolean"
+                  },
+                  "type": "object",
+                  "title": "Response Leave Api Workspace Leave Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/workspace/audit": {
+      "get": {
+        "summary": "Audit Log",
+        "operationId": "audit_log_api_workspace_audit_get",
+        "parameters": [
+          {
+            "name": "before",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Before"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        }
+      }
+    },
+    "/api/workspace/repositories": {
+      "post": {
+        "summary": "Connect Repository",
+        "operationId": "connect_repository_api_workspace_repositories_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewRepository"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/workspace/repositories/{repository}": {
+      "delete": {
+        "summary": "Disconnect Repository",
+        "operationId": "disconnect_repository_api_workspace_repositories__repository__delete",
+        "parameters": [
+          {
+            "name": "repository",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z2-9]{4}-[a-z2-9]{4}$",
+              "title": "Repository"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceView"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        }
+      }
+    },
+    "/api/workspace/webhook": {
+      "put": {
+        "summary": "Change Webhook",
+        "operationId": "change_webhook_api_workspace_webhook_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewWebhook"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/workspace/keep": {
+      "put": {
+        "summary": "Change Keeping",
+        "operationId": "change_keeping_api_workspace_keep_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Keep"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/workspace/export.zip": {
+      "get": {
+        "summary": "Export",
+        "operationId": "export_api_workspace_export_zip_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/workspace/exceptions": {
+      "get": {
+        "summary": "List Exceptions",
+        "operationId": "list_exceptions_api_workspace_exceptions_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Accepted"
+                  },
+                  "type": "array",
+                  "title": "Response List Exceptions Api Workspace Exceptions Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/workspace/feedback": {
+      "get": {
+        "summary": "List Feedback",
+        "operationId": "list_feedback_api_workspace_feedback_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Said"
+                  },
+                  "type": "array",
+                  "title": "Response List Feedback Api Workspace Feedback Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/workspace/feedback/{number}/settle": {
+      "post": {
+        "summary": "Settle Feedback",
+        "operationId": "settle_feedback_api_workspace_feedback__number__settle_post",
+        "parameters": [
+          {
+            "name": "number",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Said"
+                  },
+                  "title": "Response Settle Feedback Api Workspace Feedback  Number  Settle Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        }
+      }
+    },
+    "/api/workspace/work": {
+      "get": {
+        "summary": "List Work",
+        "operationId": "list_work_api_workspace_work_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Work"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/workspace/work/{job}/again": {
+      "post": {
+        "summary": "Try Again",
+        "operationId": "try_again_api_workspace_work__job__again_post",
+        "parameters": [
+          {
+            "name": "job",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Job"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Work"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        }
+      }
+    },
+    "/api/workspace/work/{job}": {
+      "delete": {
+        "summary": "Drop Work",
+        "operationId": "drop_work_api_workspace_work__job__delete",
+        "parameters": [
+          {
+            "name": "job",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Job"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Work"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        }
+      }
+    },
     "/api/runs/{run}/share": {
       "get": {
         "summary": "Read Share",
@@ -820,6 +1819,56 @@
         }
       }
     },
+    "/api/stacks/{stack}/home": {
+      "put": {
+        "summary": "Name Home",
+        "operationId": "name_home_api_stacks__stack__home_put",
+        "parameters": [
+          {
+            "name": "stack",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z2-9]{4}-[a-z2-9]{4}$",
+              "title": "Stack"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Home"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Kept"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        }
+      }
+    },
     "/api/stacks/{stack}/check": {
       "post": {
         "summary": "Check Stack",
@@ -1081,6 +2130,238 @@
         "responses": {
           "200": {
             "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        }
+      }
+    },
+    "/api/stacks/{stack}/exceptions": {
+      "post": {
+        "summary": "Ask Exception",
+        "operationId": "ask_exception_api_stacks__stack__exceptions_post",
+        "parameters": [
+          {
+            "name": "stack",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z2-9]{4}-[a-z2-9]{4}$",
+              "title": "Stack"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Asked"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Done"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        }
+      }
+    },
+    "/api/exceptions/{exception}/decision": {
+      "post": {
+        "summary": "Decide Exception",
+        "operationId": "decide_exception_api_exceptions__exception__decision_post",
+        "parameters": [
+          {
+            "name": "exception",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z2-9]{4}-[a-z2-9]{4}$",
+              "title": "Exception"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Decision"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Done"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        }
+      }
+    },
+    "/api/exceptions/{exception}/end": {
+      "post": {
+        "summary": "End Exception",
+        "operationId": "end_exception_api_exceptions__exception__end_post",
+        "parameters": [
+          {
+            "name": "exception",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z2-9]{4}-[a-z2-9]{4}$",
+              "title": "Exception"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Done"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        }
+      }
+    },
+    "/api/runs/{run}/feedback": {
+      "post": {
+        "summary": "Give Feedback",
+        "operationId": "give_feedback_api_runs__run__feedback_post",
+        "parameters": [
+          {
+            "name": "run",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z2-9]{4}-[a-z2-9]{4}$",
+              "title": "Run"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Opinion"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Done"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        }
+      }
+    },
+    "/api/github/{repository}": {
+      "post": {
+        "summary": "Github Tells",
+        "operationId": "github_tells_api_github__repository__post",
+        "parameters": [
+          {
+            "name": "repository",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z2-9]{4}-[a-z2-9]{4}$",
+              "title": "Repository"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Github Tells Api Github  Repository  Post"
+                }
+              }
+            }
           },
           "422": {
             "content": {
@@ -1516,6 +2797,175 @@
   },
   "components": {
     "schemas": {
+      "Accepted": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "stack": {
+            "type": "string",
+            "title": "Stack"
+          },
+          "stack_name": {
+            "type": "string",
+            "title": "Stack Name"
+          },
+          "dot": {
+            "type": "string",
+            "title": "Dot"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "resource": {
+            "type": "string",
+            "title": "Resource"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "owner": {
+            "type": "string",
+            "title": "Owner"
+          },
+          "expires": {
+            "type": "string",
+            "format": "date",
+            "title": "Expires"
+          },
+          "asker": {
+            "type": "integer",
+            "title": "Asker"
+          },
+          "asked_by": {
+            "type": "string",
+            "title": "Asked By"
+          },
+          "asked_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Asked At"
+          },
+          "phase": {
+            "type": "string",
+            "enum": [
+              "waiting",
+              "approved",
+              "declined",
+              "ended"
+            ],
+            "title": "Phase"
+          },
+          "decided_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided By"
+          },
+          "decided_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided At"
+          },
+          "answer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Answer"
+          },
+          "ended_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ended At"
+          },
+          "ended_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ended By"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "stack",
+          "stack_name",
+          "dot",
+          "title",
+          "resource",
+          "reason",
+          "owner",
+          "expires",
+          "asker",
+          "asked_by",
+          "asked_at",
+          "phase",
+          "decided_by",
+          "decided_at",
+          "answer",
+          "ended_at",
+          "ended_by"
+        ],
+        "title": "Accepted"
+      },
+      "Added": {
+        "properties": {
+          "login": {
+            "type": "string",
+            "maxLength": 60,
+            "title": "Login"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "owner",
+              "engineer",
+              "reviewer",
+              "viewer"
+            ],
+            "title": "Role"
+          }
+        },
+        "type": "object",
+        "required": [
+          "login",
+          "role"
+        ],
+        "title": "Added"
+      },
       "Advice": {
         "properties": {
           "tool": {
@@ -1685,6 +3135,39 @@
           "model_seconds"
         ],
         "title": "ArmNumbers"
+      },
+      "Asked": {
+        "properties": {
+          "dot": {
+            "type": "string",
+            "maxLength": 400,
+            "title": "Dot"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 10,
+            "title": "Reason"
+          },
+          "owner": {
+            "type": "integer",
+            "title": "Owner",
+            "description": "The member who answers for the risk"
+          },
+          "expires": {
+            "type": "string",
+            "format": "date",
+            "title": "Expires"
+          }
+        },
+        "type": "object",
+        "required": [
+          "dot",
+          "reason",
+          "owner",
+          "expires"
+        ],
+        "title": "Asked"
       },
       "Assumption": {
         "properties": {
@@ -1879,6 +3362,34 @@
           "answers"
         ],
         "title": "Attempt"
+      },
+      "AuditPage": {
+        "properties": {
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/Entry"
+            },
+            "type": "array",
+            "title": "Entries"
+          },
+          "next": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next"
+          }
+        },
+        "type": "object",
+        "required": [
+          "entries",
+          "next"
+        ],
+        "title": "AuditPage"
       },
       "Baseline": {
         "properties": {
@@ -2475,6 +3986,62 @@
         ],
         "title": "CodeWritten"
       },
+      "Connected": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Address",
+            "description": "Where GitHub sends its messages. Only an Owner sees it"
+          },
+          "secret": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Secret"
+          },
+          "heard_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Heard At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "address",
+          "secret",
+          "heard_at"
+        ],
+        "title": "Connected"
+      },
       "ControlsFound": {
         "properties": {
           "type": {
@@ -2591,6 +4158,25 @@
         ],
         "title": "Database"
       },
+      "Decision": {
+        "properties": {
+          "approve": {
+            "type": "boolean",
+            "title": "Approve"
+          },
+          "answer": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Answer",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "approve"
+        ],
+        "title": "Decision"
+      },
       "Difference": {
         "properties": {
           "better": {
@@ -2640,6 +4226,18 @@
           "cases_tied"
         ],
         "title": "Difference"
+      },
+      "Done": {
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "const": true,
+            "title": "Ok",
+            "default": true
+          }
+        },
+        "type": "object",
+        "title": "Done"
       },
       "Dot": {
         "properties": {
@@ -2847,6 +4445,59 @@
           "job"
         ],
         "title": "Duty"
+      },
+      "Entry": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "who": {
+            "type": "string",
+            "title": "Who"
+          },
+          "action": {
+            "type": "string",
+            "title": "Action"
+          },
+          "subject": {
+            "type": "string",
+            "title": "Subject"
+          },
+          "details": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "object",
+            "title": "Details"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "at",
+          "who",
+          "action",
+          "subject",
+          "details"
+        ],
+        "title": "Entry"
       },
       "Event": {
         "properties": {
@@ -3065,6 +4716,91 @@
         ],
         "title": "ExpiresEverything"
       },
+      "Failed": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "run",
+              "check",
+              "watch",
+              "message",
+              "upkeep"
+            ],
+            "title": "Kind"
+          },
+          "task": {
+            "type": "string",
+            "title": "Task"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "run": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run"
+          },
+          "stack": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stack"
+          },
+          "attempts": {
+            "type": "integer",
+            "title": "Attempts"
+          },
+          "at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "task",
+          "name",
+          "run",
+          "stack",
+          "attempts",
+          "at"
+        ],
+        "title": "Failed"
+      },
       "File": {
         "properties": {
           "name": {
@@ -3172,6 +4908,20 @@
           "repair"
         ],
         "title": "Given"
+      },
+      "Gone": {
+        "properties": {
+          "workspace": {
+            "type": "boolean",
+            "title": "Workspace",
+            "description": "False for the first workspace. It stays, and is empty"
+          }
+        },
+        "type": "object",
+        "required": [
+          "workspace"
+        ],
+        "title": "Gone"
       },
       "GrantsRights": {
         "properties": {
@@ -3334,6 +5084,33 @@
           "message"
         ],
         "title": "Health"
+      },
+      "Home": {
+        "properties": {
+          "repository": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Repository"
+          },
+          "folder": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Folder",
+            "default": "."
+          }
+        },
+        "type": "object",
+        "required": [
+          "repository"
+        ],
+        "title": "Home"
       },
       "IntentAnswered": {
         "properties": {
@@ -3620,6 +5397,28 @@
         ],
         "title": "Judged"
       },
+      "Keep": {
+        "properties": {
+          "days": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 3650.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Days"
+          }
+        },
+        "type": "object",
+        "required": [
+          "days"
+        ],
+        "title": "Keep"
+      },
       "KeepsVersions": {
         "properties": {
           "kind": {
@@ -3726,6 +5525,17 @@
           "says"
         ],
         "title": "Lack"
+      },
+      "Leaving": {
+        "properties": {
+          "everywhere": {
+            "type": "boolean",
+            "title": "Everywhere",
+            "default": false
+          }
+        },
+        "type": "object",
+        "title": "Leaving"
       },
       "LeftOut": {
         "properties": {
@@ -4013,6 +5823,181 @@
         ],
         "title": "Loss"
       },
+      "Me": {
+        "properties": {
+          "sign_in": {
+            "type": "boolean",
+            "title": "Sign In",
+            "description": "False when this Pulli runs for one person on their own computer"
+          },
+          "login": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Login"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "person": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Person"
+          },
+          "workspace": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Workspace"
+          },
+          "workspace_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Workspace Name"
+          },
+          "role": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "owner",
+                  "engineer",
+                  "reviewer",
+                  "viewer"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Role"
+          },
+          "rights": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "read",
+                "build",
+                "review",
+                "own"
+              ]
+            },
+            "type": "array",
+            "title": "Rights"
+          },
+          "workspaces": {
+            "items": {
+              "$ref": "#/components/schemas/Workspace"
+            },
+            "type": "array",
+            "title": "Workspaces"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sign_in",
+          "login",
+          "name",
+          "person",
+          "workspace",
+          "workspace_name",
+          "role",
+          "rights",
+          "workspaces"
+        ],
+        "title": "Me"
+      },
+      "Member": {
+        "properties": {
+          "person": {
+            "type": "integer",
+            "title": "Person"
+          },
+          "login": {
+            "type": "string",
+            "title": "Login"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "owner",
+              "engineer",
+              "reviewer",
+              "viewer"
+            ],
+            "title": "Role"
+          },
+          "added_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Added At"
+          },
+          "seen_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seen At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "person",
+          "login",
+          "name",
+          "role",
+          "added_at",
+          "seen_at"
+        ],
+        "title": "Member"
+      },
       "ModelUse": {
         "properties": {
           "model": {
@@ -4074,6 +6059,21 @@
         ],
         "title": "ModelUse"
       },
+      "Named": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 2,
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "Named"
+      },
       "Network": {
         "properties": {
           "name": {
@@ -4116,6 +6116,40 @@
         ],
         "title": "Network"
       },
+      "NewRepository": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 140,
+            "pattern": "^[\\w.-]+/[\\w.-]+$",
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "NewRepository"
+      },
+      "NewRole": {
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "owner",
+              "engineer",
+              "reviewer",
+              "viewer"
+            ],
+            "title": "Role"
+          }
+        },
+        "type": "object",
+        "required": [
+          "role"
+        ],
+        "title": "NewRole"
+      },
       "NewRun": {
         "properties": {
           "request": {
@@ -4142,6 +6176,20 @@
         ],
         "title": "NewRun"
       },
+      "NewWebhook": {
+        "properties": {
+          "url": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "url"
+        ],
+        "title": "NewWebhook"
+      },
       "OpenCheck": {
         "properties": {
           "number": {
@@ -4166,6 +6214,19 @@
         ],
         "title": "OpenCheck"
       },
+      "Opened": {
+        "properties": {
+          "workspace": {
+            "type": "string",
+            "title": "Workspace"
+          }
+        },
+        "type": "object",
+        "required": [
+          "workspace"
+        ],
+        "title": "Opened"
+      },
       "OpensTo": {
         "properties": {
           "kind": {
@@ -4189,6 +6250,33 @@
           "accounts"
         ],
         "title": "OpensTo"
+      },
+      "Opinion": {
+        "properties": {
+          "about": {
+            "type": "string",
+            "enum": [
+              "code",
+              "check",
+              "missing",
+              "unclear",
+              "other"
+            ],
+            "title": "About"
+          },
+          "words": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 5,
+            "title": "Words"
+          }
+        },
+        "type": "object",
+        "required": [
+          "about",
+          "words"
+        ],
+        "title": "Opinion"
       },
       "Outside": {
         "properties": {
@@ -5038,6 +7126,83 @@
         ],
         "title": "RunsEngine"
       },
+      "Said": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "run": {
+            "type": "string",
+            "title": "Run"
+          },
+          "request": {
+            "type": "string",
+            "title": "Request"
+          },
+          "said_by": {
+            "type": "string",
+            "title": "Said By"
+          },
+          "about": {
+            "type": "string",
+            "enum": [
+              "code",
+              "check",
+              "missing",
+              "unclear",
+              "other"
+            ],
+            "title": "About"
+          },
+          "words": {
+            "type": "string",
+            "title": "Words"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "settled_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Settled At"
+          },
+          "settled_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Settled By"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "run",
+          "request",
+          "said_by",
+          "about",
+          "words",
+          "at",
+          "settled_at",
+          "settled_by"
+        ],
+        "title": "Said"
+      },
       "Sensitivity": {
         "type": "string",
         "enum": [
@@ -5306,6 +7471,11 @@
               }
             ],
             "title": "Worked At"
+          },
+          "told": {
+            "type": "boolean",
+            "title": "Told",
+            "description": "True when GitHub tells Pulli by itself, and nobody has to ask"
           }
         },
         "type": "object",
@@ -5316,7 +7486,8 @@
           "every_minutes",
           "trouble",
           "checked_at",
-          "worked_at"
+          "worked_at",
+          "told"
         ],
         "title": "SourceState"
       },
@@ -5368,6 +7539,7 @@
               "enum": [
                 "holds",
                 "open",
+                "excepted",
                 "unproven"
               ]
             },
@@ -5385,6 +7557,41 @@
           "closed": {
             "type": "boolean",
             "title": "Closed"
+          },
+          "accepted_until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accepted Until",
+            "description": "The day when the first accepted risk of this stack runs out"
+          },
+          "repository": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Repository"
+          },
+          "folder": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Folder"
           },
           "saved_at": {
             "type": "string",
@@ -5421,6 +7628,12 @@
                 "$ref": "#/components/schemas/StackNotified"
               },
               {
+                "$ref": "#/components/schemas/StackExcepted"
+              },
+              {
+                "$ref": "#/components/schemas/StackExceptionEnded"
+              },
+              {
                 "$ref": "#/components/schemas/StackRemoved"
               }
             ],
@@ -5431,6 +7644,8 @@
               "mapping": {
                 "stack.checked": "#/components/schemas/StackChecked",
                 "stack.checking": "#/components/schemas/StackChecking",
+                "stack.excepted": "#/components/schemas/StackExcepted",
+                "stack.exception_ended": "#/components/schemas/StackExceptionEnded",
                 "stack.not_checked": "#/components/schemas/StackNotChecked",
                 "stack.notified": "#/components/schemas/StackNotified",
                 "stack.removed": "#/components/schemas/StackRemoved",
@@ -5460,6 +7675,9 @@
           "missing",
           "valid",
           "closed",
+          "accepted_until",
+          "repository",
+          "folder",
           "saved_at",
           "checked_at",
           "tools",
@@ -5614,6 +7832,12 @@
                 "$ref": "#/components/schemas/StackNotified"
               },
               {
+                "$ref": "#/components/schemas/StackExcepted"
+              },
+              {
+                "$ref": "#/components/schemas/StackExceptionEnded"
+              },
+              {
                 "$ref": "#/components/schemas/StackRemoved"
               }
             ],
@@ -5623,6 +7847,8 @@
               "mapping": {
                 "stack.checked": "#/components/schemas/StackChecked",
                 "stack.checking": "#/components/schemas/StackChecking",
+                "stack.excepted": "#/components/schemas/StackExcepted",
+                "stack.exception_ended": "#/components/schemas/StackExceptionEnded",
                 "stack.not_checked": "#/components/schemas/StackNotChecked",
                 "stack.notified": "#/components/schemas/StackNotified",
                 "stack.removed": "#/components/schemas/StackRemoved",
@@ -5640,6 +7866,94 @@
           "payload"
         ],
         "title": "StackEvent"
+      },
+      "StackExcepted": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "stack.excepted",
+            "title": "Type",
+            "default": "stack.excepted"
+          },
+          "dot": {
+            "type": "string",
+            "title": "Dot"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "resource": {
+            "type": "string",
+            "title": "Resource"
+          },
+          "owner": {
+            "type": "string",
+            "title": "Owner"
+          },
+          "approved_by": {
+            "type": "string",
+            "title": "Approved By"
+          },
+          "expires": {
+            "type": "string",
+            "format": "date",
+            "title": "Expires"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "dot",
+          "title",
+          "resource",
+          "owner",
+          "approved_by",
+          "expires"
+        ],
+        "title": "StackExcepted"
+      },
+      "StackExceptionEnded": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "stack.exception_ended",
+            "title": "Type",
+            "default": "stack.exception_ended"
+          },
+          "dot": {
+            "type": "string",
+            "title": "Dot"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "resource": {
+            "type": "string",
+            "title": "Resource"
+          },
+          "ended_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ended By",
+            "description": "Nobody, when the exception ran out by itself"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "dot",
+          "title",
+          "resource"
+        ],
+        "title": "StackExceptionEnded"
       },
       "StackNotChecked": {
         "properties": {
@@ -5741,6 +8055,21 @@
             "type": "array",
             "title": "Log"
           },
+          "exceptions": {
+            "items": {
+              "$ref": "#/components/schemas/Accepted"
+            },
+            "type": "array",
+            "title": "Exceptions"
+          },
+          "repositories": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Repositories",
+            "description": "The connected repositories that this stack can come from"
+          },
           "buckets": {
             "items": {
               "type": "string"
@@ -5769,6 +8098,8 @@
         "required": [
           "stack",
           "log",
+          "exceptions",
+          "repositories",
           "buckets",
           "emulator",
           "untried"
@@ -5985,6 +8316,20 @@
         "additionalProperties": false,
         "type": "object",
         "title": "Subnets"
+      },
+      "Sure": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 100,
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "Sure"
       },
       "ToolFinished": {
         "properties": {
@@ -6633,6 +8978,20 @@
         ],
         "title": "Way"
       },
+      "Whereto": {
+        "properties": {
+          "workspace": {
+            "type": "string",
+            "maxLength": 40,
+            "title": "Workspace"
+          }
+        },
+        "type": "object",
+        "required": [
+          "workspace"
+        ],
+        "title": "Whereto"
+      },
       "Wish": {
         "properties": {
           "wish": {
@@ -6687,6 +9046,134 @@
           "next_step"
         ],
         "title": "WishRefused"
+      },
+      "Work": {
+        "properties": {
+          "failed": {
+            "items": {
+              "$ref": "#/components/schemas/Failed"
+            },
+            "type": "array",
+            "title": "Failed"
+          },
+          "waiting": {
+            "type": "integer",
+            "title": "Waiting"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "failed",
+          "waiting"
+        ],
+        "title": "Work"
+      },
+      "Workspace": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "owner",
+              "engineer",
+              "reviewer",
+              "viewer"
+            ],
+            "title": "Role"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "role"
+        ],
+        "title": "Workspace"
+      },
+      "WorkspaceView": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "owner",
+              "engineer",
+              "reviewer",
+              "viewer"
+            ],
+            "title": "Role"
+          },
+          "members": {
+            "items": {
+              "$ref": "#/components/schemas/Member"
+            },
+            "type": "array",
+            "title": "Members"
+          },
+          "webhook": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Webhook",
+            "description": "Only the host. The rest of the address can be a secret"
+          },
+          "keep_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Keep Days"
+          },
+          "repositories": {
+            "items": {
+              "$ref": "#/components/schemas/Connected"
+            },
+            "type": "array",
+            "title": "Repositories"
+          },
+          "polled": {
+            "type": "boolean",
+            "title": "Polled",
+            "description": "True when Pulli asks GitHub itself, because GitHub cannot reach this computer"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "role",
+          "members",
+          "webhook",
+          "keep_days",
+          "repositories",
+          "polled"
+        ],
+        "title": "WorkspaceView"
       }
     }
   }

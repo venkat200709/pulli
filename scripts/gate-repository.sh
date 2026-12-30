@@ -9,6 +9,6 @@ git archive HEAD LICENSE action.yml comment controls infra/sandbox packages/kola
   apps/api/pyproject.toml apps/api/uv.lock apps/api/src/pulli | tar -x -C "$to"
 git archive HEAD:infra/gate | tar -x -C "$to"
 cd "$to/apps/api/src/pulli"
-rm -r accounts api benchmark live migrations operations prompts {atlas,mcp,migrate,patterns,prompting,queue,runner,store,worker}.py
-rm models/{ollama,openai}.py stages/{details,fitting,keeping,understand,write}.py
-rm -r "$to/controls/patterns" "$to/controls/example.tf"
+rm -r accounts api benchmark live migrations operations prompts {atlas,examples,mcp,migrate,patterns,prompting,provider,queue,runner,store,worker}.py
+rm models/{ollama,openai}.py stages/{details,extend,fitting,keeping,notice,restore,understand,write}.py
+rm -r "$to/controls/patterns" "$to/controls/extras" "$to/controls/example.tf" "$to/controls/provider.json.gz"

@@ -58,7 +58,7 @@ def told(verdict: Verdict, advice: bool = False) -> str:
 def told_all(result: Result, advice: bool = False) -> str:
     assert result.verdict is not None
     lines = [told(result.verdict, advice).rstrip("\n")]
-    lines += _listed("Repairs", result.rounds)
+    lines += _listed("After the first draft", result.rounds)
     lines += _listed("For you to do", result.to_do)
     lines += _listed("Assumed", result.assumed)
     lines += _listed("Left out", result.left_out)

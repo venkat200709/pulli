@@ -61,7 +61,7 @@ function explain(view: RunView, dots: Shown[], missing: Loss[], open: number): s
   if (view.outside) return "Change the request to start a new run.";
   if (view.outcome === "closed" && (open || missing.length))
     return "This is an earlier draft. A later round closed the line.";
-  if (view.outcome === "closed" && view.intent?.left_out?.length)
+  if (view.outcome === "closed" && (view.intent?.left_out?.length || view.leftOut.length))
     return "Every check holds. What was left out stands with your request.";
   if (view.outcome === "closed" && view.given)
     return "Every check holds, and the stack still does what it did.";
@@ -311,7 +311,12 @@ export function Studio({ id, home, log, library, kind = "own" }: Props) {
         )}
         <div className="mt-6 space-y-6">
           {view.intent && (
-            <Facts intent={view.intent} given={view.given} onRevise={locked ? undefined : revise} />
+            <Facts
+              intent={view.intent}
+              given={view.given}
+              leftOut={view.leftOut}
+              onRevise={locked ? undefined : revise}
+            />
           )}
           {refusal && (
             <div role="alert">

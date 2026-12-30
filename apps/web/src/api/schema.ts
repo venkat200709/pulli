@@ -1238,6 +1238,17 @@ export interface components {
              */
             expires: string;
         };
+        /** AskedSetting */
+        AskedSetting: {
+            /** Address */
+            address: string;
+            /** Setting */
+            setting: string;
+            /** Value */
+            value?: string | null;
+            /** Asked */
+            asked: string;
+        };
         /** Assumption */
         Assumption: {
             /** Field */
@@ -1529,6 +1540,11 @@ export interface components {
             type: "code.started";
             /** Round */
             round: number;
+            /**
+             * Adds
+             * @default []
+             */
+            adds: string[];
         };
         /** CodeValidated */
         CodeValidated: {
@@ -1788,6 +1804,15 @@ export interface components {
             /** Days */
             days: number;
         };
+        /** Extra */
+        Extra: {
+            /** Type */
+            type: string;
+            /** Name */
+            name: string;
+            /** Asked */
+            asked: string;
+        };
         /** Failed */
         Failed: {
             /** Id */
@@ -2028,6 +2053,16 @@ export interface components {
              * @default []
              */
             declared: string[];
+            /**
+             * Extras
+             * @default []
+             */
+            extras: components["schemas"]["Extra"][];
+            /**
+             * Settings
+             * @default []
+             */
+            settings: components["schemas"]["AskedSetting"][];
         };
         /** Judged */
         Judged: {
@@ -2313,6 +2348,13 @@ export interface components {
             /** Url */
             url: string;
         };
+        /** NotAdded */
+        NotAdded: {
+            /** What */
+            what: string;
+            /** Why */
+            why: string;
+        };
         /** OpenCheck */
         OpenCheck: {
             /** Number */
@@ -2466,6 +2508,8 @@ export interface components {
             bundle: string;
             /** Report */
             report: string;
+            /** Left Out */
+            left_out?: components["schemas"]["NotAdded"][] | null;
         };
         /** PutBack */
         PutBack: {
@@ -2704,6 +2748,11 @@ export interface components {
             accepted: boolean;
             /** Reasons */
             reasons: components["schemas"]["Reason"][];
+            /**
+             * Given Up
+             * @default []
+             */
+            given_up: string[];
         };
         /** RunCreated */
         RunCreated: {

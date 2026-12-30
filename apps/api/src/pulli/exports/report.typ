@@ -79,8 +79,12 @@
   #listed(found.checks.sorted(key: item => ("open", "excepted", "holds").position(state => state == item.state)))
 ]
 #if given.rounds.len() > 0 [
-  == The repairs
+  == After the first draft
   #for item in given.rounds [- #item]
+]
+#if report.at("left_out", default: ()).len() > 0 [
+  == Left out
+  #for item in report.left_out [- #item.what. #item.why.]
 ]
 
 == What this does not prove

@@ -156,7 +156,7 @@ class RoundSettled(Frozen):
     given_up: tuple[str, ...] = ()
 
 
-class LeftOut(Frozen):
+class NotAdded(Frozen):
     what: str
     why: str
 
@@ -167,7 +167,7 @@ class ProofBuilt(Frozen):
     round: int
     bundle: str
     report: str
-    left_out: tuple[LeftOut, ...] | None = None
+    left_out: tuple[NotAdded, ...] | None = None
 
 
 class RunFinished(Frozen):

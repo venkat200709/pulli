@@ -6,7 +6,7 @@ from typing import Any
 import pytest
 
 from pulli import hcl, wishes
-from pulli.intent import Bucket, Extra, IntentSpec, Sensitivity, Setting
+from pulli.intent import AskedSetting, Bucket, Extra, Group, IntentSpec, Sensitivity
 from pulli.library import Library
 from pulli.provider import distinctive, unsaid
 from pulli.ranges import impossible
@@ -87,6 +87,15 @@ async def test_what_only_sounds_similar_is_not_added(
     assert await noticed(library, spec, request_text, rest(missing(kind, words))) == ([], [])
 
 
+async def test_what_a_role_may_use_is_not_built(library: Library) -> None:
+    request = "A group for support staff who may look at EC2 instances and restart them, and an SSH key"
+    group = Group(name="support", purpose="support staff")
+    intent = IntentSpec(title="support", resources=(group,), sensitivity=Sensitivity.INTERNAL, region="us-east-1")
+    answer = rest(missing("aws_instance", "EC2 instances"))
+    assert "aws_instance" in Noticing(library.provider, request, {}, (group,)).types
+    assert await noticed(library, intent, request, answer) == ([], [])
+
+
 async def test_what_the_request_names_is_added_once(library: Library, spec: IntentSpec) -> None:
     request = 'A bucket for app logs with bucket name "team-logs" and transfer acceleration: accelerate configuration'
     kind = "aws_s3_bucket_accelerate_configuration"
@@ -131,7 +140,7 @@ resource "aws_subnet" "b" {
     "wanted", ["192.168.0.0/16", "172.16.4.0/22", "10.40.0.0/20", "10.0.0.0/12", "10.9.8.0/25", "10.9.8.0/27"]
 )
 def test_a_network_moves_with_its_subnets(wanted: str) -> None:
-    wish = Setting(address="aws_vpc.main", setting="cidr_block", value=f'"{wanted}"', asked=wanted)
+    wish = AskedSetting(address="aws_vpc.main", setting="cidr_block", value=f'"{wanted}"', asked=wanted)
     code = with_settings(VPC, [wish])
     texts = [hcl.settings(item.text)["cidr_block"] for item in hcl.blocks(code)]
     whole, *parts = [
@@ -153,14 +162,14 @@ def test_address_ranges_that_cannot_work_are_named() -> None:
 
 def test_a_name_replaces_the_prefix_that_would_clash_with_it() -> None:
     code = 'resource "aws_s3_bucket" "logs" {\n  bucket_prefix = "logs-"\n  force_destroy = false\n}\n'
-    wish = Setting(address="aws_s3_bucket.logs", setting="bucket", value='"team-logs"', asked="named team-logs")
+    wish = AskedSetting(address="aws_s3_bucket.logs", setting="bucket", value='"team-logs"', asked="named team-logs")
     changed = with_settings(code, [wish])
     assert "bucket_prefix" not in changed and 'bucket = "team-logs"' in " ".join(changed.split())
 
 
 def test_a_fast_disk_gets_the_room_that_aws_asks_for() -> None:
     code = 'resource "aws_db_instance" "main" {\n  allocated_storage = 20\n  storage_type      = "gp3"\n}\n'
-    wish = Setting(address="aws_db_instance.main", setting="storage_type", value='"io1"', asked="io1")
+    wish = AskedSetting(address="aws_db_instance.main", setting="storage_type", value='"io1"', asked="io1")
     changed = with_settings(code, [wish])
     settings = {name: changed[slice(*place)].strip() for name, place in hcl.settings(changed).items()}
     assert settings == {"allocated_storage": "100", "storage_type": '"io1"', "iops": "1000"}

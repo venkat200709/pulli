@@ -3438,6 +3438,45 @@
         ],
         "title": "Asked"
       },
+      "AskedSetting": {
+        "properties": {
+          "address": {
+            "type": "string",
+            "pattern": "^aws_[a-z0-9_]{1,80}\\.[a-z][a-z0-9_]{0,60}$",
+            "title": "Address"
+          },
+          "setting": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,60}$",
+            "title": "Setting"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "asked": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Asked"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "address",
+          "setting",
+          "asked"
+        ],
+        "title": "AskedSetting"
+      },
       "Assumption": {
         "properties": {
           "field": {
@@ -4180,6 +4219,14 @@
           "round": {
             "type": "integer",
             "title": "Round"
+          },
+          "adds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Adds",
+            "default": []
           }
         },
         "additionalProperties": false,
@@ -5023,6 +5070,33 @@
         ],
         "title": "ExpiresEverything"
       },
+      "Extra": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "pattern": "^aws_[a-z0-9_]{1,80}$",
+            "title": "Type"
+          },
+          "name": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,39}$",
+            "title": "Name"
+          },
+          "asked": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Asked"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "type",
+          "name",
+          "asked"
+        ],
+        "title": "Extra"
+      },
       "Failed": {
         "properties": {
           "id": {
@@ -5643,6 +5717,24 @@
             },
             "type": "array",
             "title": "Declared",
+            "default": []
+          },
+          "extras": {
+            "items": {
+              "$ref": "#/components/schemas/Extra"
+            },
+            "type": "array",
+            "maxItems": 12,
+            "title": "Extras",
+            "default": []
+          },
+          "settings": {
+            "items": {
+              "$ref": "#/components/schemas/AskedSetting"
+            },
+            "type": "array",
+            "maxItems": 24,
+            "title": "Settings",
             "default": []
           }
         },
@@ -6513,6 +6605,25 @@
         ],
         "title": "NewWebhook"
       },
+      "NotAdded": {
+        "properties": {
+          "what": {
+            "type": "string",
+            "title": "What"
+          },
+          "why": {
+            "type": "string",
+            "title": "Why"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "what",
+          "why"
+        ],
+        "title": "NotAdded"
+      },
       "OpenCheck": {
         "properties": {
           "number": {
@@ -6883,6 +6994,20 @@
           "report": {
             "type": "string",
             "title": "Report"
+          },
+          "left_out": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/NotAdded"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Left Out"
           }
         },
         "additionalProperties": false,
@@ -7470,6 +7595,14 @@
             },
             "type": "array",
             "title": "Reasons"
+          },
+          "given_up": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Given Up",
+            "default": []
           }
         },
         "additionalProperties": false,

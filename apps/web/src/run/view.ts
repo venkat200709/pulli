@@ -5,6 +5,7 @@ import type {
   Given,
   Intent,
   Judged,
+  NotAdded,
   Outside,
   Payload,
   Problem,
@@ -31,6 +32,7 @@ export type Round = {
   accepted: boolean | null;
   reasons: string[];
   joined: string | null;
+  adds: string[];
 };
 
 export type RunView = {
@@ -50,6 +52,7 @@ export type RunView = {
   recipe: Recipe | null;
   digest: string | null;
   proven: boolean;
+  leftOut: NotAdded[];
   outcome: Of<"run.finished">["outcome"] | null;
   failed: Of<"run.failed"> | null;
   started: string;
@@ -74,6 +77,7 @@ export function empty(id: string): RunView {
     current: 0,
     stage: null,
     proven: false,
+    leftOut: [],
     outcome: null,
     failed: null,
     started: "",
@@ -88,7 +92,7 @@ function inRound(view: RunView, number: number, change: (round: Round) => Partia
   return { ...view, rounds };
 }
 
-function begin(view: RunView, number: number): RunView {
+function begin(view: RunView, number: number, adds: string[] = []): RunView {
   const fresh: Round = {
     number,
     base: view.current,
@@ -103,6 +107,7 @@ function begin(view: RunView, number: number): RunView {
     accepted: null,
     reasons: [],
     joined: null,
+    adds,
   };
   return { ...view, rounds: [...view.rounds.filter((round) => round.number !== number), fresh] };
 }
@@ -156,7 +161,7 @@ function apply(view: RunView, payload: Payload, at: string): RunView {
     case "dots.joined":
       return join(view, payload);
     case "code.started":
-      return begin(view, payload.round);
+      return begin(view, payload.round, payload.adds);
     case "code.delta":
       return inRound(view, payload.round, ({ text }) => ({ text: text + payload.text }));
     case "code.written":
@@ -185,7 +190,7 @@ function apply(view: RunView, payload: Payload, at: string): RunView {
     case "round.settled":
       return settle(view, payload);
     case "proof.built":
-      return { ...view, proven: true };
+      return { ...view, proven: true, leftOut: payload.left_out ?? [] };
     case "run.finished":
       return { ...view, outcome: payload.outcome, stage: null, ended: at };
     case "run.failed":
@@ -264,6 +269,11 @@ export function roundName(number: number, given?: Given | null): string {
 }
 
 export function roundNote(round: Round): string {
+  const note = resultOf(round);
+  return round.adds.length ? ["additions", note].filter(Boolean).join(", ") : note;
+}
+
+function resultOf(round: Round): string {
   if (round.accepted === false) return "rejected";
   if (refused(round)) return "refused";
   if (round.problems.length) return "did not validate";

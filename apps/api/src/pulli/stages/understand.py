@@ -33,6 +33,7 @@ from pulli.prompting import ask, prompt, quoted, total
 from pulli.stages import details
 from pulli.stages.notice import MOST_KINDS, Beyond, notice
 
+FILLERS = {"a", "an", "basic", "example", "my", "new", "our", "resource", "sample", "simple", "the"}
 PLACES = {
     "ap-northeast-1": "tokyo|japan",
     "ap-northeast-2": "seoul|korea",
@@ -535,7 +536,8 @@ def _still_out(names: Iterable[str], beyond: Beyond) -> tuple[str, ...]:
     def met(name: str) -> bool:
         if name in EXTRAS:
             return any(re.match(rf"(?:{EXTRAS[name]})(?:_|$)", kind) for kind in kinds)
-        return name.split()[-1] in values or all(re.search(rf"\b{re.escape(it)}", said) for it in name.lower().split())
+        words = [word for word in name.lower().split() if word not in FILLERS]
+        return name.split()[-1] in values or all(re.search(rf"\b{re.escape(word)}", said) for word in words)
 
     return tuple(name for name in dict.fromkeys(names) if not met(name))[:MOST]
 

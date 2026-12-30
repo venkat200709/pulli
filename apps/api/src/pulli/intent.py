@@ -330,7 +330,7 @@ class Extra(Frozen):
         return self.address
 
 
-class Setting(Frozen):
+class AskedSetting(Frozen):
     address: str = Field(pattern=r"^aws_[a-z0-9_]{1,80}\.[a-z][a-z0-9_]{0,60}$")
     setting: str = Field(pattern=r"^[a-z][a-z0-9_]{0,60}$")
     value: str | None = Field(default=None, max_length=1000)
@@ -368,7 +368,7 @@ class IntentSpec(Frozen):
     named_buckets: tuple[str, ...] = Field(default=(), max_length=16)
     declared: tuple[str, ...] = ()
     extras: tuple[Extra, ...] = Field(default=(), max_length=12)
-    settings: tuple[Setting, ...] = Field(default=(), max_length=24)
+    settings: tuple[AskedSetting, ...] = Field(default=(), max_length=24)
 
     @model_validator(mode="after")
     def names_are_unique(self) -> Self:

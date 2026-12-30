@@ -7,7 +7,7 @@ from pydantic import BaseModel, ValidationError
 
 from pulli import hcl
 from pulli.events import ModelUse
-from pulli.intent import Extra, IntentSpec, Required, Setting
+from pulli.intent import AskedSetting, Extra, Group, IntentSpec, Required, Role
 from pulli.library import Library
 from pulli.models.base import Model, ModelUnavailable
 from pulli.prompting import ask, prompt, quoted
@@ -58,7 +58,7 @@ class Rest(BaseModel):
 
 class Beyond(NamedTuple):
     extras: tuple[Extra, ...] = ()
-    settings: tuple[Setting, ...] = ()
+    settings: tuple[AskedSetting, ...] = ()
     placed: bool = False
 
 
@@ -240,10 +240,17 @@ def _squeezed(text: str) -> str:
     return re.sub(r"[^a-z0-9]+", "", text.lower())
 
 
+def _acted_on(seen: Noticing, words: str) -> bool:
+    before = ""
+    if any(isinstance(part, Role | Group) for part in seen.parts):
+        before = re.split(r"[.;!?\n]", seen.request.lower().partition(words.lower())[0])[-1]
+    return re.search(ACTED_ON, f"{before} {words}", re.IGNORECASE) is not None
+
+
 def _meant(seen: Noticing, kind: str, words: str) -> bool:
     if kind in seen.likely:
         return True
-    if unsaid(kind, seen.request) - OFTEN_LEFT_OUT or re.search(ACTED_ON, words, re.IGNORECASE):
+    if unsaid(kind, seen.request) - OFTEN_LEFT_OUT or _acted_on(seen, words):
         return False
     return unsaid(kind, words) != set(distinctive(kind)) and not seen.has_longer(kind, words)
 
@@ -272,8 +279,8 @@ def _extras(seen: Noticing, found: Iterable[Missing]) -> tuple[Extra, ...]:
     return tuple(extras.values())[:MOST_KINDS]
 
 
-def _settings(seen: Noticing, found: Iterable[Value]) -> tuple[Setting, ...]:
-    settings: dict[str, Setting] = {}
+def _settings(seen: Noticing, found: Iterable[Value]) -> tuple[AskedSetting, ...]:
+    settings: dict[str, AskedSetting] = {}
     for item in found:
         kind = seen.settings.get(item.setting)
         if kind is None or not _asked(seen.request, item.words):
@@ -283,7 +290,7 @@ def _settings(seen: Noticing, found: Iterable[Value]) -> tuple[Setting, ...]:
             continue
         value = None if kind == "block" else written(kind, item.value)
         if (value is None) == (kind == "block") and value != seen.now(item.setting):
-            settings[item.setting] = Setting(address=address, setting=name, value=value, asked=item.words[:200])
+            settings[item.setting] = AskedSetting(address=address, setting=name, value=value, asked=item.words[:200])
     return tuple(settings.values())
 
 

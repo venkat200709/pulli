@@ -166,7 +166,7 @@ export function filmOf(run: string, events: RunEvent[]): Film | null {
     dots: whole.dots.map(({ id, title, number, resource }) => ({ id, title, number, resource })),
     scenes: written.map((round) => sceneOf(whole, round)),
     beats,
-    rounds: whole.rounds.length - 1,
+    rounds: whole.rounds.filter((round) => round.number && !round.adds.length).length,
     opened: whole.rounds[0] ? openIn(whole.rounds[0]) : 0,
     outcome: whole.outcome,
     given: whole.given !== null,

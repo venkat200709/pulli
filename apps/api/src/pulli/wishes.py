@@ -2,17 +2,17 @@ import re
 from collections.abc import Iterable
 
 from pulli import hcl
-from pulli.intent import Extra, IntentSpec, Setting
+from pulli.intent import AskedSetting, Extra, IntentSpec
 from pulli.places import squeezed
 
-Wish = Extra | Setting
+Wish = Extra | AskedSetting
 
 
 def of(intent: IntentSpec | None) -> tuple[Wish, ...]:
     return (*intent.settings, *intent.extras) if intent else ()
 
 
-def _set(block: hcl.Block, wish: Setting) -> bool:
+def _set(block: hcl.Block, wish: AskedSetting) -> bool:
     if wish.value is None:
         inside = block.text[block.text.index("{") + 1 : block.text.rindex("}")]
         return any(wish.setting in {item.kind, *item.labels[:1]} for item in hcl.blocks(inside))

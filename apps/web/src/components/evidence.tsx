@@ -3,6 +3,7 @@
 import { type ReactNode, useState } from "react";
 import type { Advice, Library } from "@/api/client";
 import type { Borrowed, Shown } from "@/run/view";
+import { kindOf } from "./kinds";
 import { Section } from "./section";
 import { StateMark, stateWord } from "./state-mark";
 
@@ -138,7 +139,7 @@ export function Evidence({
   const order = { open: 0, excepted: 1, unproven: 2, holds: 3 };
   const sorted = [...dots].sort((one, other) => order[one.state] - order[other.state]);
   const listed = all || sorted.length <= 8 ? sorted : sorted.slice(0, 8);
-  const kinds = new Set(dots.map((dot) => dot.resource.split(".")[0]));
+  const kinds = new Set(dots.map((dot) => kindOf(dot.resource)));
   const here = (item: Unproven) =>
     benchmark in item.numbers && item.applies_to.some((kind) => kinds.has(kind));
   const hidden = library.not_visible.filter(here);

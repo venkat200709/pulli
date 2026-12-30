@@ -2,9 +2,9 @@
 
 import { Popover } from "@base-ui/react/popover";
 import { type FormEvent, type ReactNode, useState } from "react";
-import type { Given, Intent, Part } from "@/api/client";
+import type { Given, Intent, NotAdded, Part } from "@/api/client";
 import { Button, field } from "./button";
-import { kindWord } from "./kinds";
+import { kindWord, nameOf } from "./kinds";
 
 const regions = {
   "us-east-1": "N. Virginia",
@@ -34,9 +34,19 @@ type FactProps = {
   onSave?: ((form: FormData) => void) | undefined;
   children?: ReactNode;
   extra?: ReactNode;
+  action?: string;
 };
 
-function Fact({ name, value, because, said, onSave, children, extra }: FactProps) {
+function Fact({
+  name,
+  value,
+  because,
+  said,
+  onSave,
+  children,
+  extra,
+  action = "Write it again with this",
+}: FactProps) {
   const [open, setOpen] = useState(false);
   const save = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -63,7 +73,7 @@ function Fact({ name, value, because, said, onSave, children, extra }: FactProps
             {onSave && (
               <form onSubmit={save} className="mt-3 space-y-4">
                 {children}
-                <Button type="submit">Write it again with this</Button>
+                <Button type="submit">{action}</Button>
               </form>
             )}
           </Popover.Popup>
@@ -324,9 +334,69 @@ function PartFacts({ part, servers, buckets, online, because, onChange }: PartPr
   }
 }
 
-type Props = { intent: Intent; given: Given | null; onRevise: ((intent: Intent) => void) | undefined };
+type BesideProps = {
+  intent: Intent;
+  leftOut: NotAdded[];
+  revise: ((name: string, change: Partial<Intent>) => void) | undefined;
+};
 
-export function Facts({ intent, given, onRevise }: Props) {
+const besideOf = ({ extras = [], settings = [] }: Intent) => [
+  ...extras.map((item) => ({
+    id: `${item.type}.${item.name}`,
+    name: kindWord(item.type),
+    value: item.name,
+    asked: item.asked,
+    is: (what: string) => what === `${item.type}.${item.name}`,
+  })),
+  ...settings.map((item) => ({
+    id: `${item.address}.${item.setting}`,
+    name: `${nameOf(item.address)}, ${item.setting.replaceAll("_", " ")}`,
+    value: item.value?.replace(/^"(.*)"$/, "$1") ?? "yes",
+    asked: item.asked,
+    is: (what: string) => what.split(" ")[0] === item.setting && what.endsWith(` on ${item.address}`),
+  })),
+];
+
+function Beside({ intent, leftOut, revise }: BesideProps) {
+  const without = (id: string) => ({
+    extras: intent.extras?.filter((item) => `${item.type}.${item.name}` !== id) ?? [],
+    settings: intent.settings?.filter((item) => `${item.address}.${item.setting}` !== id) ?? [],
+  });
+  const found = besideOf(intent);
+  const last = found.length === 1 && !intent.resources.length;
+  return (
+    <div className="flex flex-wrap items-center sm:gap-2">
+      <span className="w-full pt-4 pb-2 text-muted sm:w-auto sm:p-0 sm:pr-2">Also asked for</span>
+      {found.map(({ id, name, value, asked, is }) => {
+        const missing = leftOut.find((item) => is(item.what));
+        return (
+          <Fact
+            key={id}
+            name={name}
+            value={missing ? `${value}, left out` : value}
+            because={
+              missing
+                ? `${missing.why}. The rest of the stack stands without it.`
+                : `Your words: “${asked}”. Pulli has no tested file for every such part, so read it before you use it.`
+            }
+            said
+            action="Write it again without this"
+            onSave={revise && !last ? () => revise(id, without(id)) : undefined}
+          />
+        );
+      })}
+    </div>
+  );
+}
+
+type Props = {
+  intent: Intent;
+  given: Given | null;
+  leftOut: NotAdded[];
+  onRevise: ((intent: Intent) => void) | undefined;
+};
+
+export function Facts({ intent, given, leftOut, onRevise }: Props) {
   const because = (name: string) => intent.assumptions?.find((item) => item.field === name)?.because;
   const revise =
     onRevise &&
@@ -416,6 +486,7 @@ export function Facts({ intent, given, onRevise }: Props) {
           />
         </div>
       ))}
+      {besideOf(intent).length > 0 && <Beside intent={intent} leftOut={leftOut} revise={revise} />}
       {several && (
         <button
           type="button"

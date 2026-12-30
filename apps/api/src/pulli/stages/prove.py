@@ -5,7 +5,7 @@ import zipfile
 from typing import Any
 
 from pulli import wishes
-from pulli.events import CodeWritten, Event, IntentAsked, IntentRead, LeftOut, Outcome, StageFinished
+from pulli.events import CodeWritten, Event, IntentAsked, IntentRead, NotAdded, Outcome, StageFinished
 from pulli.intake import split
 from pulli.library import Library, Unchecked
 from pulli.plan import kind_of
@@ -34,12 +34,12 @@ def _why(state: RunState, wish: wishes.Wish) -> str:
     return NO_TRIES_LEFT if closed else NOT_CLOSED
 
 
-def left_out(state: RunState) -> tuple[LeftOut, ...]:
+def left_out(state: RunState) -> tuple[NotAdded, ...]:
     if state.intent is None:
         return ()
     unmet = wishes.unmet(state.intent, state.standing.code or "")
-    named = [LeftOut(what=name, why=NO_WAY) for name in state.intent.left_out]
-    return (*named, *(LeftOut(what=wishes.said(wish), why=_why(state, wish)) for wish in unmet))
+    named = [NotAdded(what=name, why=NO_WAY) for name in state.intent.left_out]
+    return (*named, *(NotAdded(what=wishes.said(wish), why=_why(state, wish)) for wish in unmet))
 
 
 def files_of(state: RunState) -> dict[str, str]:

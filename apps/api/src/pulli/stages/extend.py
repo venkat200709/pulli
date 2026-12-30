@@ -2,7 +2,7 @@ from collections.abc import Collection, Iterable, Sequence
 from ipaddress import IPv4Network
 
 from pulli import hcl, ranges, wishes
-from pulli.intent import Extra, Setting
+from pulli.intent import AskedSetting, Extra
 from pulli.library import Library
 from pulli.models.base import Prompt
 from pulli.places import squeezed
@@ -59,7 +59,7 @@ def extension_prompt(library: Library, state: RunState, code: str, wanted: Seque
     return prompt("extend", "\n\n".join(parts))
 
 
-def with_settings(code: str, wanted: Iterable[Setting]) -> str:
+def with_settings(code: str, wanted: Iterable[AskedSetting]) -> str:
     for wish in wanted:
         block = next((item for item in hcl.blocks(code) if item.address == wish.address), None)
         if block is None or wish.value is None:
@@ -153,7 +153,7 @@ def extended(code: str, answer: str, wanted: Sequence[wishes.Wish]) -> str:
     changes: list[str] = []
     for block in theirs:
         if mine := known.get(block.address):
-            add = [wish.setting for wish in wanted if isinstance(wish, Setting) and wish.address == block.address]
+            add = [wish.setting for wish in wanted if isinstance(wish, AskedSetting) and wish.address == block.address]
             text = _linked(mine.text, block.text, names, add)
             if squeezed(text) != squeezed(mine.text):
                 changes.append(text)
@@ -189,7 +189,7 @@ def tries(state: RunState) -> list[Round]:
 def carried(state: RunState) -> str:
     standing = state.standing.code or ""
     pending = wishes.unmet(state.intent, standing, state.given_up)
-    code = with_settings(standing, (wish for wish in pending if isinstance(wish, Setting)))
+    code = with_settings(standing, (wish for wish in pending if isinstance(wish, AskedSetting)))
     failed = tries(state)
     last = failed[-1].code if failed else None
     if last is None:
@@ -206,7 +206,7 @@ def mended(state: RunState, answer: str, broken: Collection[str]) -> str:
     returned = {block.address for block in hcl.blocks(answer)}
     asked = {wish.address for wish in pending}
     last = without(code, standing, set(broken) - returned - asked)
-    settled = with_settings(standing, (wish for wish in pending if isinstance(wish, Setting)))
+    settled = with_settings(standing, (wish for wish in pending if isinstance(wish, AskedSetting)))
     return extended(settled, hcl.splice(last, answer), pending)
 
 
@@ -252,7 +252,7 @@ def to_give_up(library: Library, state: RunState, item: Round, reasons: Sequence
         return ()
     pending = [wish for wish in wishes.of(state.intent) if wish.id in item.adds]
     writes = [wish for wish in pending if isinstance(wish, Extra) or wish.value is None]
-    sets = [wish for wish in pending if wish not in writes and isinstance(wish, Setting)]
+    sets = [wish for wish in pending if wish not in writes and isinstance(wish, AskedSetting)]
     blamed = _blocks_at(item) or _opened(library, state.standing, item) or _named(item, reasons)
     near = [wish for wish in sets if wish.address in blamed]
     named = [wish for wish in near if any(wishes.names(text, wish.setting) for text in blamed[wish.address])]

@@ -7,7 +7,7 @@ import type { RunEvent } from "@/api/client";
 import { spent } from "@/run/replay";
 import { dotsIn, headline, missingIn, project, type RunView, type Shown, type State } from "@/run/view";
 import { Frame } from "./frame";
-import { kindWord } from "./kinds";
+import { kindOf, kindWord } from "./kinds";
 import { Kolam } from "./kolam";
 import { StateMark } from "./state-mark";
 
@@ -45,10 +45,8 @@ function checksOf(sides: Side[]) {
 }
 
 function contents({ intent, dots }: RunView): string {
-  const types = intent?.resources.map((part) => part.type) ?? [];
-  const seen = types.length
-    ? types
-    : [...new Set(dots.map((dot) => dot.resource))].map((item) => item.split(".")[0] ?? "");
+  const types = [...(intent?.resources ?? []), ...(intent?.extras ?? [])].map((part) => part.type);
+  const seen = types.length ? types : [...new Set(dots.map((dot) => dot.resource))].map(kindOf);
   const counted = new Map<string, number>();
   for (const type of seen) counted.set(type, (counted.get(type) ?? 0) + 1);
   return [...counted]
@@ -57,7 +55,7 @@ function contents({ intent, dots }: RunView): string {
 }
 
 function facts({ view, said, code }: Side): Record<string, string> {
-  const rounds = view.rounds.filter((round) => round.number).length;
+  const rounds = view.rounds.filter((round) => round.number && !round.adds.length).length;
   return {
     Result: said,
     "What it builds": contents(view) || "nothing",

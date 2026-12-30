@@ -38,7 +38,7 @@ def _items(block: str) -> list[Item]:
     return sorted(found, key=lambda item: item.start)
 
 
-def _speaks_of(text: str, keys: Sequence[str]) -> bool:
+def speaks_of(text: str, keys: Sequence[str]) -> bool:
     if not keys:
         return False
     names = "|".join(re.escape(name) for key in keys for name in (key, *ALSO.get(key, ())))
@@ -46,7 +46,7 @@ def _speaks_of(text: str, keys: Sequence[str]) -> bool:
 
 
 def _names_one(blocks: Sequence[str], keys: Sequence[str]) -> bool:
-    return any(_speaks_of(f"{item.name} =", keys) for block in blocks for item in _items(_opened(block)))
+    return any(speaks_of(f"{item.name} =", keys) for block in blocks for item in _items(_opened(block)))
 
 
 def _replaced(text: str, old: Sequence[tuple[int, int]], new: Sequence[str]) -> str:
@@ -70,7 +70,7 @@ def merged(mine: str, new: str, keys: Sequence[str], more: bool = False) -> str:
         )
         for name in names
     }
-    touched = [name for name, (old, fresh) in texts.items() if any(_speaks_of(text, keys) for text in (*old, *fresh))]
+    touched = [name for name, (old, fresh) in texts.items() if any(speaks_of(text, keys) for text in (*old, *fresh))]
     swapped = any(texts[name][0] and not texts[name][1] for name in touched)
     if swapped or more:
         touched += [name for name, (old, _) in texts.items() if not old and name not in touched]
@@ -78,7 +78,7 @@ def merged(mine: str, new: str, keys: Sequence[str], more: bool = False) -> str:
         old, fresh = texts[name]
         pairs = list(zip(old, fresh, strict=False))
         nested = all(item.nested for item in (*before, *after) if item.name == name)
-        if nested and len(old) == len(fresh) and not _speaks_of(f"{name} =", keys):
+        if nested and len(old) == len(fresh) and not speaks_of(f"{name} =", keys):
             fresh = [merged(*pair, keys, _names_one(pair, keys)) for pair in pairs]
         places = [(item.start, item.end) for item in _items(mine) if item.name == name]
         mine = _replaced(mine, places, fresh)
@@ -98,7 +98,7 @@ def _open(library: Library, state: RunState) -> dict[tuple[str, str], tuple[list
                 home = (check.written_in or check.through or "").split(".")[0]
                 keys, places = found.setdefault((resource, home), ([], set()))
                 keys += [check.line] if check.line else []
-                places |= failing | {resource}
+                places |= failing
     return found
 
 

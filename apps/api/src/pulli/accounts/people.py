@@ -24,6 +24,10 @@ class NotInvited(Exception):
     pass
 
 
+class NoOwner(Exception):
+    pass
+
+
 class LastOwner(Exception):
     pass
 
@@ -110,11 +114,16 @@ class Accounts:
             if owns_home:
                 await self._own_home(session, person, profile)
             if await session.scalar(select(MemberRow.person).where(MemberRow.person == person).limit(1)) is None:
-                raise NotInvited
+                raise NotInvited if await self._has_owner(session) else NoOwner
             await session.execute(update(PersonRow).where(PersonRow.id == person).values(seen_at=func.now()))
             await session.execute(delete(SessionRow).where(SessionRow.person == person, self._over()))
             session.add(SessionRow(digest=digest(token), person=person))
         return token
+
+    async def _has_owner(self, session: AsyncSession) -> bool:
+        query = select(MemberRow.person).join(PersonRow, PersonRow.id == MemberRow.person)
+        owners = query.where(MemberRow.workspace == HOME, MemberRow.role == "owner", PersonRow.github.is_not(None))
+        return await session.scalar(owners.limit(1)) is not None
 
     async def _own_home(self, session: AsyncSession, person: int, profile: Profile) -> None:
         await self._locked(session, HOME)

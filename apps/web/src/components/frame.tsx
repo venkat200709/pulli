@@ -18,7 +18,7 @@ const places = [
   { href: "/controls", name: "Controls" },
   { href: "/benchmarks", name: "Benchmarks" },
 ] as const;
-const onPhone = new Set<string>(["/live", "/runs", "/controls"]);
+const always = new Set<string>(["/live", "/runs", "/controls"]);
 
 function Menu() {
   const here = usePathname();
@@ -44,7 +44,7 @@ function Menu() {
   return (
     <nav
       aria-label="Main"
-      className="flex grow items-center justify-end gap-3.5 text-small max-sm:dense sm:gap-7"
+      className="flex grow items-center justify-end gap-3.5 text-small whitespace-nowrap max-sm:dense @min-[40rem]:gap-5 @min-[47rem]:gap-7"
     >
       {places
         .filter((place) => !("needs" in place) || me.may(place.needs))
@@ -54,15 +54,18 @@ function Menu() {
             key={href}
             href={href}
             aria-current={here === href || here.startsWith(`${href}/`) ? "page" : undefined}
-            className={`${textual} aria-[current]:font-semibold ${onPhone.has(href) ? "" : "max-sm:hidden"}`}
+            className={`${textual} aria-[current]:font-semibold ${always.has(href) ? "" : "@max-[40rem]:hidden"}`}
           >
             {name}
           </Link>
         ))}
       <button type="button" aria-keyshortcuts="Control+K Meta+K" onClick={show} className={textual}>
-        <span className="sm:hidden">Menu</span>
-        <span className="max-sm:hidden">
-          Search <kbd className="dense rounded border border-rule px-1.5 font-sans text-muted">Ctrl K</kbd>
+        <span className="@min-[40rem]:hidden">Menu</span>
+        <span className="@max-[40rem]:hidden">
+          Search{" "}
+          <kbd className="dense @max-[47rem]:hidden rounded border border-rule px-1.5 font-sans text-muted">
+            Ctrl K
+          </kbd>
         </span>
       </button>
       <More />
@@ -85,7 +88,7 @@ export function Frame({ children, strip, border, name = "Checks", closing, note 
   return (
     <div className="flex min-h-dvh flex-col wide:grid wide:grid-cols-[minmax(0,65fr)_minmax(0,35fr)]">
       <div className="flex min-w-0 grow flex-col">
-        <header className="flex items-center justify-between gap-4 px-5 pt-8 sm:gap-6 pb-8 sm:px-8 wide:px-14 wide:pt-7 wide:pb-12">
+        <header className="@container flex items-center justify-between gap-4 px-5 pt-8 sm:gap-6 pb-8 sm:px-8 wide:px-14 wide:pt-7 wide:pb-12">
           {note !== undefined ? (
             <>
               <Mark />

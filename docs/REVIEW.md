@@ -2,6 +2,16 @@
 
 Weaknesses found by using Pulli as its three users: an engineer, a review panel and a recruiter. Worst first. Each entry says what was seen, not what was expected.
 
+## The first installation outside the workspace, 30 December 2026
+
+Venkatesan installed Pulli on a Windows laptop, with sign-in through GitHub.
+
+| # | What was wrong | How it was seen | What changed |
+|---|---|---|---|
+| 1 | A new installation turned its own owner away with "Ask an Owner to add your GitHub name". There was no Owner yet | The first sign-in | It says that there is no Owner, and which line makes one. The guide says that nobody gets in without that line |
+| 2 | "New request" and "Search" broke into two lines at the width of a laptop, next to a GitHub name of twelve letters | The first page after signing in | The bar goes by its own width. A test holds it at ten widths with the longest name |
+| 3 | The Studio, the page for submitted code and the controls scrolled sideways on phones narrower than 368 pixels | Measuring the bar at every width | Choice lists shrink with the page. The same test holds it |
+
 ## Phase 8, 30 December 2026
 
 The first page was read as a stranger, the demo ran behind HTTPS with its own certificate, a visitor used up their runs, and a year of AWS bulletins was held against the rules of Live.
@@ -58,7 +68,7 @@ Pulli ran as a deployed copy beside the one for development. Workers were killed
 
 | # | Weakness | Plan |
 |---|---|---|
-| 1 | Sign-in and the webhook have only met a stand-in for GitHub | Venkatesan creates an OAuth app. The steps are in `docs/accounts.md` |
+| 1 | The webhook has only met a stand-in for GitHub. Sign-in met GitHub itself on 30 December 2026, on Venkatesan's laptop | The first Pulli with an address on the internet |
 | 2 | Nobody has applied the Terraform for an own server, because it costs money every month | The public demo needs a much smaller server, see `docs/demo.md`. This one is for a team with its own model |
 | 3 | The API is one process. It is full at about 100 answers a second, and its limits live in its memory | More processes when one is not enough. The limits would have to move to the database |
 | 4 | With the local model, one run at a time takes minutes. The model is the first thing to break when several people write | A hosted model, or a computer with a graphics card |

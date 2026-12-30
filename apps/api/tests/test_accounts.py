@@ -60,9 +60,17 @@ async def test_signing_out_everywhere_ends_every_session(office: Office) -> None
 
 
 async def test_a_stranger_is_turned_away(office: Office) -> None:
-    async with office.browser() as client:
+    async with office.of("olive"), office.browser() as client:
         assert (await office.through(client, "sam")).headers["location"] == "/sign-in?problem=not-invited"
         assert (await client.get("/api/runs")).status_code == 401
+
+
+async def test_without_an_owner_the_first_person_learns_how_to_become_one() -> None:
+    async with opened(owners="") as office, office.browser() as client:
+        assert (await office.through(client, "olive")).headers["location"] == "/sign-in?problem=no-owner"
+        assert (await client.get("/api/runs")).status_code == 401
+    async with opened() as office, office.of("olive") as client:
+        assert (await me(client))["role"] == "owner"
 
 
 async def test_a_code_from_another_browser_does_not_sign_in(office: Office) -> None:

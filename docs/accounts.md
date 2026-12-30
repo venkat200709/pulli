@@ -5,9 +5,9 @@ As it starts, Pulli is for one person. It answers on the computer that runs it, 
 ## Switch sign-in on
 
 1. On GitHub, open Settings, Developer settings, OAuth Apps, **New OAuth App**.
-2. Homepage URL: the address of your Pulli, such as `https://pulli.example.com`. Authorization callback URL: the same address with `/api/sign-in/done` behind it.
+2. Homepage URL: the address of your Pulli, such as `https://pulli.example.com`. Authorization callback URL: the same address with `/api/sign-in/done` behind it. On your own computer that is `http://localhost:3000` and `http://localhost:3000/api/sign-in/done`.
 3. Press **Generate a new client secret**.
-4. Put these into `.env` and start Pulli again:
+4. Put these into `.env`, and leave the first line out on your own computer:
 
 ```
 PULLI_PUBLIC_URL=https://pulli.example.com
@@ -16,7 +16,9 @@ PULLI_GITHUB_SECRET=the client secret
 PULLI_OWNERS=your-github-name
 ```
 
-The people in `PULLI_OWNERS` become Owners of the first workspace when they sign in. They add everybody else by GitHub name on the Workspace page. Somebody whom nobody added gets no further than the sign-in page.
+5. Run `docker compose up --detach`. `docker compose restart` does not read `.env` again.
+
+The people in `PULLI_OWNERS` become Owners of the first workspace when they sign in. Without that line nobody can get in. They add everybody else by GitHub name on the Workspace page. Somebody whom nobody added gets no further than the sign-in page.
 
 Pulli asks GitHub for no right at all. It learns the number, the name and the display name of an account. It cannot see repositories or e-mail addresses, and it forgets GitHub's token as soon as it knows the name.
 

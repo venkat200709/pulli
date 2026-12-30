@@ -11,11 +11,45 @@ test("a stranger is asked to sign in, and comes back to the page they wanted", a
 });
 
 test("a person whom nobody added is told what to do", async ({ browser }) => {
+  await enter(browser, "olive");
   const sam = await signIn(browser, "sam", "/runs");
   await expect(sam).toHaveURL(`${OFFICE}/sign-in?problem=not-invited`);
   await expect(
     sam.getByRole("heading", { name: "Your GitHub account is in no workspace here" }),
   ).toBeVisible();
+});
+
+test("whoever installs Pulli is told how to become its first Owner", async ({ page }) => {
+  await page.goto(`${OFFICE}/sign-in?problem=no-owner`);
+  await expect(page.getByRole("heading", { name: "This Pulli has no Owner yet" })).toBeVisible();
+  await expect(page.getByText("PULLI_OWNERS=your-github-name")).toBeVisible();
+  expect(await sideways(page)).toBe(0);
+  await accessible(page);
+});
+
+test("the top bar stays on one line, and no page scrolls sideways, at every width", async ({ browser }) => {
+  const olive = await enter(browser, "olive");
+  for (const path of ["/studio", "/check", "/controls"]) {
+    await olive.goto(path);
+    const bar = olive.getByRole("banner");
+    await bar.locator("[popovertarget]").evaluate((button) => {
+      button.textContent = "a-github-name-of-the-longest-kind-there-is";
+    });
+    for (const width of [320, 360, 640, 760, 900, 1024, 1240, 1280, 1420, 1536]) {
+      await olive.setViewportSize({ width, height: 800 });
+      const [tallest, closest] = await bar.evaluate((header) => {
+        const items = [...header.querySelectorAll("a, nav > button, [popovertarget]")]
+          .filter((item) => item.checkVisibility())
+          .map((item) => item.getBoundingClientRect());
+        const gaps = items.slice(1).map((item, index) => item.left - (items[index]?.right ?? 0));
+        return [Math.max(...items.slice(1).map((item) => item.height)), Math.min(...gaps)] as const;
+      });
+      const where = `${path} at ${width}`;
+      expect(tallest, where).toBeLessThan(30);
+      expect(closest, where).toBeGreaterThan(12);
+      expect(await sideways(olive), where).toBe(0);
+    }
+  }
 });
 
 test("each role is shown only what it may do", async ({ browser }) => {

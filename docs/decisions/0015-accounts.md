@@ -17,6 +17,6 @@ Date: 30 December 2026. Status: accepted.
 | The outgoing webhook may only go to a public HTTPS address once there is sign-in. The address is looked up once, and the connection goes to exactly that one | An Owner could otherwise make the server call machines inside its own network | Nothing planned |
 | Rate limits live in the memory of the API process | There is one API process. Two would each allow the full number | A second API process |
 
-## Not proven yet
+## What is proven, and where
 
-Sign-in has only been tried against a stand-in for GitHub (`apps/api/tests/recorded/github.py`), because a real OAuth app has to be created by a person with an account. The stand-in checks the client, the secret, the return address and the PKCE value the way GitHub documents them. The incoming webhook has been tried with messages in GitHub's documented form, signed with the secret.
+Sign-in met GitHub itself on 30 December 2026: Venkatesan created an OAuth app, signed in on the laptop, and became the first Owner. The tests use a stand-in (`apps/api/tests/recorded/github.py`), which checks the client, the secret, the return address and the PKCE value the way GitHub documents them. The incoming webhook has only been tried with messages in GitHub's documented form, signed with the secret.

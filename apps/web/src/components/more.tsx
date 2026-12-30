@@ -39,8 +39,8 @@ export function More() {
       </a>
     );
   return (
-    <div className="max-sm:hidden">
-      <button type="button" popoverTarget={id} className={textual}>
+    <div className="@max-[40rem]:hidden">
+      <button type="button" popoverTarget={id} className={`${textual} block max-w-32 truncate`}>
         {me.login ?? "More"}
       </button>
       <div

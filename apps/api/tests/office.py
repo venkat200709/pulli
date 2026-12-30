@@ -69,6 +69,7 @@ async def opened(**given: Any) -> AsyncIterator[Office]:
         httpx.AsyncClient(transport=transport, base_url="https://github.test") as hub,
     ):
         async with services.store.engine.begin() as connection:
+            await connection.exec_driver_sql("truncate procrastinate_jobs cascade")
             await connection.exec_driver_sql("delete from people where github is not null")
             await connection.exec_driver_sql(f"delete from workspaces where id <> '{HOME}'")
         yield Office(app, hub)

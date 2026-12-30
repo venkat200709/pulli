@@ -15,6 +15,7 @@ from pulli.intent import (
     Key,
     Network,
     PasswordPolicy,
+    Port,
     Required,
     Role,
     Server,
@@ -112,6 +113,12 @@ STACKS: dict[str, tuple[Required, ...]] = {
         Bucket(name="ledgers", purpose="ledgers"),
         Server(name="books", purpose="keeps the books", stores_in=("ledgers",)),
         Database(name="entries", purpose="entries"),
+    ),
+    "outsiders": (
+        Network(name="main", purpose="holds the rest"),
+        Server(name="chat", purpose="talks", open_to_internet=True, port=Port(protocol="udp", number=27015)),
+        Role(name="inspectors", purpose="look at everything", used_by=("111111111111",), reads_everything=True),
+        Group(name="support", purpose="look at everything", reads_everything=True),
     ),
     "alone": (
         Network(name="main", purpose="holds the rest"),

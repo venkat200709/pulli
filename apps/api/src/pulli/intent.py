@@ -96,11 +96,20 @@ class RunsEngine(Frozen):
         return f"run {self.engine}"
 
 
-class ServesWeb(Frozen):
-    kind: Literal["serves_web"] = "serves_web"
+class Port(Frozen):
+    protocol: Literal["tcp", "udp"] = "tcp"
+    number: int = Field(ge=1, le=65535)
 
     def __str__(self) -> str:
-        return "answer HTTPS from the internet"
+        return f"{self.protocol.upper()} port {self.number}"
+
+
+class ServesWeb(Frozen):
+    kind: Literal["serves_web"] = "serves_web"
+    port: Port | None = None
+
+    def __str__(self) -> str:
+        return f"answer {self.port or 'HTTPS'} from the internet"
 
 
 class StaysInside(Frozen):
@@ -272,6 +281,7 @@ class Folder(Part):
 class Server(Part):
     type: Literal["aws_instance"] = "aws_instance"
     open_to_internet: bool = False
+    port: Port | None = None
     stores_in: tuple[Name, ...] = ()
 
 
@@ -295,10 +305,13 @@ class Key(Part):
 
 class Role(Part):
     type: Literal["aws_iam_role"] = "aws_iam_role"
+    used_by: tuple[Account, ...] = ()
+    reads_everything: bool = False
 
 
 class Group(Part):
     type: Literal["aws_iam_group"] = "aws_iam_group"
+    reads_everything: bool = False
 
 
 class PasswordPolicy(Part):
@@ -449,7 +462,7 @@ class IntentSpec(Frozen):
                 return [self._reached(part, FOLDER_PORT), *self._own_key(part)]
             case Server():
                 files = [StoresFiles(buckets=part.stores_in)] if part.stores_in else []
-                return [ServesWeb() if part.open_to_internet else StaysInside(), *files]
+                return [ServesWeb(port=part.port) if part.open_to_internet else StaysInside(), *files]
             case Network():
                 return self._network_jobs(part)
             case Key(alias=alias, used_by=accounts):

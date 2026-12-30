@@ -402,3 +402,39 @@ def test_names_are_made_safe_and_unique() -> None:
     bucket = {**BUCKET, "name": "2024 App-Logs!"}
     found = spec("two buckets", buckets=[bucket, bucket])
     assert [item.name for item in found.resources] == ["app_logs", "app_logs_2"]
+
+
+@pytest.mark.parametrize(
+    ("words", "opened", "port"),
+    [
+        ("listens on UDP port 27015, open to people from anywhere", True, "UDP port 27015"),
+        ("answers from everywhere on port 8443/tcp", True, "TCP port 8443"),
+        ("takes requests from anywhere on port 443", True, None),
+        ("must not be reached from anywhere on port 5000", False, None),
+        ("takes SSH on port 22 from anywhere", False, None),
+        ("talks to an API on port 9000", False, None),
+    ],
+)
+def test_the_port_that_everybody_may_use_is_read_from_the_words(words: str, opened: bool, port: str | None) -> None:
+    server = parts(f"A chat server that {words}", thing("server", "chat"))["aws_instance.chat"]
+    assert (server.open_to_internet, str(server.port) if server.port else None) == (opened, port)
+
+
+def test_a_port_with_two_answers_is_left_to_the_person() -> None:
+    server = parts("A server, from anywhere on port 7000 and port 7001", thing("server", "chat"))["aws_instance.chat"]
+    assert server.open_to_internet and server.port is None
+
+
+def test_a_role_for_another_account_that_reads_everything() -> None:
+    said = "Inspectors in account 210987654321 may assume a role that can see all resources and edit none of them"
+    role = parts(said, thing("role", "inspectors"))["aws_iam_role.inspectors"]
+    assert (role.used_by, role.reads_everything) == (("210987654321",), True)
+    plain = parts("A role that reads the bucket reports", thing("role", "reader"))["aws_iam_role.reader"]
+    assert (plain.used_by, plain.reads_everything) == ((), False)
+
+
+def test_the_bucket_to_create_is_built_beside_its_role() -> None:
+    said = "We keep podcasts in S3. Create the bucket, plus a role that lets a server add podcasts to it."
+    found = parts(said, thing("role", "adds"), buckets=[{**BUCKET, "name": "podcasts"}])
+    assert list(found) == ["aws_s3_bucket.podcasts", "aws_iam_role.adds"]
+    assert "the" not in spec(said, others=[thing("role", "adds")]).named_buckets

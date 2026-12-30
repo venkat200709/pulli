@@ -295,10 +295,14 @@ function PartFacts({ part, servers, buckets, online, because, onChange }: PartPr
         <>
           <Pick
             name="Reached from"
-            value={part.open_to_internet ? "the internet, port 443" : "nobody outside"}
+            value={
+              part.open_to_internet
+                ? `the internet, ${part.port ? `${part.port.protocol.toUpperCase()} ` : ""}port ${part.port?.number ?? 443}`
+                : "nobody outside"
+            }
             because={because("open_to_internet")}
             label="People on the internet"
-            options={{ no: "Cannot reach it", yes: "Can reach it over HTTPS" }}
+            options={{ no: "Cannot reach it", yes: part.port ? "Can reach this port" : "Can reach it over HTTPS" }}
             chosen={part.open_to_internet ? "yes" : "no"}
             onPick={
               onChange && ((option) => onChange("open_to_internet", { open_to_internet: option === "yes" }))

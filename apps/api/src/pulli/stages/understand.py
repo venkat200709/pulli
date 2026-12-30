@@ -138,6 +138,7 @@ ACCESS_LOGS = r"(?:s3|bucket|server) (?:server )?access logs?\b"
 RECORDS = r"trails?\b|audit|cloudtrail|api (?:calls?|activity)"
 WEB = r"web|sites?\b|https?\b|public|internet|visitors|online|browser"
 REMOTE = r"ssh|rdp|remote (?:desktop|work|access|login)"
+REMOTE_PORTS, WEB_PORTS = {22, 3389}, {80, 443}
 REMOTE_CLOSED = "CIS lets nobody on the internet reach SSH or remote desktop, so the server stays closed."
 VERSIONS = r"version|history|undo|previous|restor|recover|roll ?back|overwrit"
 KEPT = r"(?:never|nothing|not|don't|no)\b[^.,;]*\b(?:delet|expir|remov)|forever\b|indefinitely\b|permanently\b"
@@ -146,6 +147,11 @@ PRIVATE_MATTERS = (
     "students?|pupils?|marks|grades?|exams?|invoices?|payments?|payroll|salar(?:y|ies)|tax|bank|financ|medical|patients?|health|passports?|identity|"
     "personal|legal|contracts?|confidential|sensitive"
 )
+MADE = (
+    r"\b(?:create|make|set up|build|add|need|want|provision|deploy)\s+(?:me\s+|us\s+)?"
+    r"(?:the|this|that|our|my|its|their)\s+(?:[\w-]+\s+){0,3}?buckets?\b"
+)
+NOT_A_NAME = {"the", "and", "plus", "for", "with", "that", "this", "our", "one", "two", "from", "which", "where"}
 EXISTING = r"\b(?:the|this|that|our|my|its|their|existing)\s+(?:[\w-]+\s+){0,3}?buckets?\b"
 BUCKET_NAME = r"[a-z0-9][a-z0-9.-]*[a-z0-9]"
 BESIDE_BUCKET = (
@@ -395,9 +401,9 @@ class _Stack:
                 first = not any(isinstance(part, Key) for part in self.parts)
                 self.parts.append(Key(name=name, purpose=purpose, alias=self._alias() if first else None))
             case "role":
-                self.parts.append(Role(name=name, purpose=purpose))
+                self.parts.append(Role(name=name, purpose=purpose, reads_everything=self._reads_everything()))
             case "group":
-                self.parts.append(Group(name=name, purpose=purpose))
+                self.parts.append(Group(name=name, purpose=purpose, reads_everything=self._reads_everything()))
             case "password_policy":
                 self.parts.append(PasswordPolicy(name=ACCOUNT_WIDE, purpose=purpose))
             case "something_else":
@@ -429,10 +435,35 @@ class _Stack:
         if keys and named:
             self.parts[keys[0]] = self.parts[keys[0]].model_copy(update={"used_by": named})
 
+    def _reads_everything(self) -> bool:
+        return details.reads_everything(self.request) and not any(isinstance(part, Bucket) for part in self.parts)
+
+    def _open_role(self) -> None:
+        roles = [at for at, part in enumerate(self.parts) if isinstance(part, Role)]
+        named = tuple(dict.fromkeys(re.findall(r"(?<!\d)\d{12}(?!\d)", self.request)))
+        if len(roles) == 1 and named and not any(isinstance(part, Key | Bucket) for part in self.parts):
+            self.parts[roles[0]] = self.parts[roles[0]].model_copy(update={"used_by": named})
+
+    def _open_server(self) -> None:
+        places = [at for at, part in enumerate(self.parts) if isinstance(part, Server)]
+        if len(places) != 1 or not isinstance(server := self.parts[places[0]], Server):
+            return
+        port, everyone = details.port_in(self.request), details.from_anywhere(self.request)
+        remote = _word(self.request, REMOTE) or (port is not None and port.number in REMOTE_PORTS)
+        if everyone and not remote and not server.open_to_internet:
+            field = f"{server.name}.open_to_internet"
+            self.assumed = [item for item in self.assumed if item.field != field]
+            server = server.model_copy(update={"open_to_internet": True})
+        if server.open_to_internet and port and not remote and port.number not in WEB_PORTS:
+            server = server.model_copy(update={"port": port})
+        self.parts[places[0]] = server
+
     def complete(self, placed: bool) -> tuple[Required, ...]:
         self._connect()
         self._archive()
         self._open_key()
+        self._open_role()
+        self._open_server()
         placed = placed or any(isinstance(part, PLACED) for part in self.parts)
         if placed and not any(isinstance(part, Network) for part in self.parts):
             name = self.name("main", "main")
@@ -479,6 +510,8 @@ def kinds_of(things: list[Thing]) -> set[str]:
 
 
 def _only_mentioned(request: str, things: list[Thing]) -> bool:
+    if re.search(MADE, request, re.IGNORECASE):
+        return False
     named = len(re.findall(r"\bbuckets?\b", request, re.IGNORECASE))
     return bool({"role", "group"} & kinds_of(things)) and 0 < named == len(re.findall(EXISTING, request, re.IGNORECASE))
 
@@ -486,7 +519,8 @@ def _only_mentioned(request: str, things: list[Thing]) -> bool:
 def _named_buckets(request: str) -> tuple[str, ...]:
     beside = [name for pattern in BESIDE_BUCKET for name in re.findall(pattern, request.lower())]
     joined = re.findall(r"\b[a-z0-9]+(?:[.-][a-z0-9]+)+\b", request.lower())
-    return tuple(dict.fromkeys(name for name in (*beside, *joined) if 3 <= len(name) <= 63))[:16]
+    names = dict.fromkeys(name for name in (*beside, *joined) if 3 <= len(name) <= 63)
+    return tuple(name for name in names if name not in NOT_A_NAME)[:16]
 
 
 def _built(request: str, reading: Reading) -> _Stack:

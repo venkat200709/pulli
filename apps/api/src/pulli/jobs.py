@@ -214,8 +214,8 @@ def does(job: Job, plan: Plan, address: str, findings: Sequence[dict[str, Any]] 
             return written and _without_key(plan, address)
         case RunsEngine(engine=engine):
             return values_of(plan, address).get("engine") == engine
-        case ServesWeb():
-            return reach.serves_web(plan, address)
+        case ServesWeb(port=port):
+            return reach.serves_web(plan, address, port)
         case StaysInside():
             return reach.stays_inside(plan, address)
         case ReachedByServers(port=port, servers=servers, kept_out=kept_out):
@@ -293,7 +293,7 @@ def losses(
     found = [missing(address) for address in wanted if address not in present]
     found += _unmet([*duties, *(baseline.duties if baseline else ())], present, plan, findings)
     named = [account for item in intent.resources if isinstance(item, Bucket) for account in item.read_by]
-    named += [account for item in intent.resources if isinstance(item, Key) for account in item.used_by]
+    named += [account for item in intent.resources if isinstance(item, Key | Role) for account in item.used_by]
     for address, who in rights.strangers(plan, [*named, *(baseline.accounts if baseline else ())]):
         found.append(
             Loss(resource=address, job=f"lets in {who}", does=f"keep out {who}, whom the request does not name")

@@ -2,7 +2,7 @@ import re
 from collections.abc import Iterable, Sequence
 from ipaddress import ip_network
 
-from pulli.intent import Bucket, Database, Folder, Group, Key, Network, Required, Server, Subnets, Trail
+from pulli.intent import Bucket, Database, Folder, Group, Key, Network, Port, Required, Server, Subnets, Trail
 
 NUMBERS = {
     "ten": 10,
@@ -41,6 +41,12 @@ ISOLATED = (
     r"\b(?:vpcs?|networks?|subnets?)\b[^.,;]{0,20}\b(?:isolated|air[- ]?gapped)\b|\bcut off from the internet\b|"
     r"\b(?:no|without)(?: any| an)? (?:internet (?:access|gateway|connection)|way (?:in|out)\b|"
     r"(?:access|connection|route|way) to the internet)"
+)
+FROM_ANYWHERE = r"from (?:any|every)where\b|from the (?:whole )?internet\b|from any (?:address|ip)\b"
+PORT = r"(?:\b(tcp|udp)\b[^.;,\d]{0,12})?\bports?\s+(\d{1,5})\b(?:\s*/?\s*\(?(tcp|udp)\b)?"
+READS_EVERYTHING = (
+    r"(?:read|see|view|look at) (?:everything|(?:all|every) resources?\b)|"
+    r"read[- ]only (?:access|rights?) to (?:everything|(?:the|our) (?:whole |entire )?account\b)"
 )
 REPLICA = r"(?:read[- ])?replicas?\b|read[- ]only cop(?:y|ies)\b"
 RANGE = r"(?<![\d.])\d{1,3}(?:\.\d{1,3}){3}(?:/\d{1,2})?(?![\d.])"
@@ -146,6 +152,22 @@ def _asks(request: str, words: str) -> bool:
         not re.search(NEGATED, request[: found.start()], re.IGNORECASE)
         for found in re.finditer(rf"\b(?:{words})", request, re.IGNORECASE)
     )
+
+
+def from_anywhere(request: str) -> bool:
+    return _asks(request, FROM_ANYWHERE)
+
+
+def port_in(request: str) -> Port | None:
+    found = {((it[1] or it[3] or "tcp").lower(), it[2]) for it in re.finditer(PORT, request, re.IGNORECASE)}
+    if len(found) != 1:
+        return None
+    [(protocol, number)] = found
+    return Port.model_validate({"protocol": protocol, "number": number}) if 1 <= int(number) <= 65535 else None
+
+
+def reads_everything(request: str) -> bool:
+    return _asks(request, READS_EVERYTHING)
 
 
 def _public(text: str) -> bool:

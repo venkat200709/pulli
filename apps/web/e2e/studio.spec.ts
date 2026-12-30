@@ -257,14 +257,15 @@ test("the controls say what is checked, what code cannot show and what is missin
 test("the benchmark leads from a number to each run behind it", async ({ page, complaints }) => {
   await page.goto("/benchmarks");
   await expect(page.getByRole("heading", { name: "Runs that are secure and hold everything" })).toBeVisible();
-  await expect(page.getByText(/^\d+ of 20 prompts pass in all 3 runs$/).first()).toBeAttached();
+  await expect(page.getByText(/^\d+ of 50 prompts pass in all 3 runs$/).first()).toBeAttached();
   await accessible(page);
   expect(await sideways(page)).toBe(0);
-  await page.getByRole("link", { name: /^IaC-Eval/ }).click();
-  await expect(page).toHaveURL(/group=iac_eval/);
   await expect(page.getByText("with its authors' own check")).toBeVisible();
+  await page.getByRole("link", { name: /^Known, public/ }).click();
+  await expect(page).toHaveURL(/group=open_public/);
+  await expect(page.getByText("used to improve Pulli, so they flatter it")).toBeVisible();
   const runs = page.getByRole("list", { name: "Every run" });
-  await expect(runs.getByRole("listitem")).toHaveCount(20);
+  await expect(runs.getByRole("listitem")).toHaveCount(40);
   await runs
     .getByRole("link", { name: /Pulli's finished code, run 1/ })
     .first()

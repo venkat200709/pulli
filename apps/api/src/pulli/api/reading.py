@@ -131,7 +131,7 @@ def _drawn(
     files = [File(name=name, text=text) for name, text in code.items()]
     found = verdict(library, state, json.loads(told), files, events)
     if kept == "report.sarif":
-        return sarif(library, found.benchmark, [("", found)])
+        return sarif(library, found.benchmark, [("", found, code)])
     return pdf(library, found, bundle, code, rounds_of(state))
 
 

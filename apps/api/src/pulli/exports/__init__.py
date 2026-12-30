@@ -19,7 +19,7 @@ def exported(kind: str, library: Library, result: Result) -> bytes:
     if kind == "json":
         return json.dumps(told_as_data(result), indent=2, ensure_ascii=False).encode() + b"\n"
     if kind == "sarif":
-        return sarif(library, result.verdict.benchmark, [("", result.verdict)])
+        return sarif(library, result.verdict.benchmark, [("", result.verdict, result.code)])
     assert result.bundle is not None
     if kind == "zip":
         return result.bundle

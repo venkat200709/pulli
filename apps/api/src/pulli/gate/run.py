@@ -15,6 +15,7 @@ from pulli.library import Library
 from pulli.local import checking_tools
 from pulli.names import new_id
 from pulli.pipeline import Tools
+from pulli.places import Place
 from pulli.saying import plain
 from pulli.settings import Settings
 from pulli.verdict import Fault, Verdict
@@ -28,7 +29,9 @@ async def _one(tools: Tools, repository: Repository, entries: list[Entry], bench
     try:
         return await check(tools, await repository.files(entries), benchmark)
     except NotReadable as error:
-        fault = Fault(summary=error.message, detail=error.next_step)
+        meant = next((entry for entry in entries if entry.name in error.message), entries[0])
+        place = Place(file=meant.name, line=1)
+        fault = Fault(summary=error.message, detail=error.next_step, place=place)
         return Result(verdict=Verdict(run=new_id(), name="", benchmark=benchmark, checks=(), faults=(fault,)))
 
 
@@ -95,7 +98,9 @@ def annotations(result: GateResult) -> list[str]:
 def _keep(home: Path, tools: Tools, result: GateResult, results: dict[str, Result]) -> None:
     home.mkdir(parents=True, exist_ok=True)
     (home / "gate.json").write_text(result.model_dump_json(indent=2))
-    verdicts = [("" if item.folder == "." else item.folder, item.verdict) for item in result.stacks]
+    verdicts = [
+        ("" if item.folder == "." else item.folder, item.verdict, results[item.folder].code) for item in result.stacks
+    ]
     (home / "pulli.sarif").write_bytes(sarif(tools.library, result.benchmark, verdicts))
     for item in results.values():
         if item.verdict and item.bundle:

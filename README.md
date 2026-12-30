@@ -77,6 +77,13 @@ Without further settings Pulli is for one person, on one computer. With [sign-in
 The same requests go to the same model, with and without Pulli. A run passes when its Terraform plans, every check that applies holds, and everything the request names is there. The share of runs that pass, with its 95 % interval:
 
 <!-- numbers:start -->
+| | 50 public prompts nobody had read | 40 public prompts used to improve Pulli | 50 prompts of our own used to improve Pulli |
+|---|---|---|---|
+| `qwen2.5-coder:7b` alone | **5 %** (0 to 12) | **10 %** (2 to 19) | **5 %** (1 to 9) |
+| `qwen2.5-coder:7b` with Pulli | **35 %** (22 to 48) | **39 %** (25 to 53) | **99 %** (96 to 100) |
+
+The first measurement, with an earlier Pulli and other prompts:
+
 | | 20 prompts kept aside | 30 prompts used to improve Pulli | 20 public prompts |
 |---|---|---|---|
 | `qwen2.5-coder:7b` alone | **3 %** (0 to 8) | **6 %** (0 to 12) | **10 %** (0 to 25) |

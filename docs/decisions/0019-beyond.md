@@ -36,7 +36,7 @@ The first benchmark showed three weak points. Pulli built ten kinds of resources
 
 ## What it brought
 
-The first measurement could not judge this work, because its prompts had shown what to change. So 50 more prompts were drawn by chance from IaC-Eval before the work began, and nobody read them until every answer was in. `qwen2.5-coder:7b` answered 140 prompts, each three times in four ways, which makes 1,680 runs.
+The first measurement could not judge this work, because its prompts had shown what to change. So 50 more prompts were drawn by chance from IaC-Eval before the work began, and nobody read them until every answer was in. `qwen2.5-coder:7b` answered 140 prompts, each three times in four ways, which makes 1,680 runs. The runs were judged twice on different machines, and all 1,680 came out the same.
 
 | Share of runs that pass | 50 public prompts nobody had read | 40 public prompts used to improve Pulli | 50 of our own used to improve Pulli |
 |---|---|---|---|

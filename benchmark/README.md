@@ -54,6 +54,15 @@ The intervals hold 95 % of 10,000 draws. Whole prompts are drawn, not single run
 The share of runs that pass, with its 95 % interval:
 
 <!-- numbers:start -->
+With `qwen2.5-coder:7b`, each prompt 3 times, finished on 2026-12-30, 1680 runs in [`results/qwen2.5-coder-7b-0.9`](results/qwen2.5-coder-7b-0.9/result.json):
+
+| | 50 prompts from the public IaC-Eval data set, that nobody read before Pulli was measured | 40 prompts from the public IaC-Eval data set, used to improve Pulli | 50 prompts of our own, used to improve Pulli |
+|---|---|---|---|
+| The model alone | **5 %** (0 to 12) | **10 %** (2 to 19) | **5 %** (1 to 9) |
+| The model, told to follow CIS | **2 %** (0 to 5) | **8 %** (1 to 18) | **7 %** (2 to 14) |
+| Pulli's first draft | **19 %** (9 to 31) | **26 %** (13 to 40) | **87 %** (78 to 96) |
+| What Pulli hands over | **35 %** (22 to 48) | **39 %** (25 to 53) | **99 %** (96 to 100) |
+
 With `qwen2.5-coder:7b`, each prompt 3 times, finished on 2026-12-29, 840 runs in [`results/qwen2.5-coder-7b`](results/qwen2.5-coder-7b/result.json):
 
 | | 20 prompts of our own, kept aside while Pulli was improved | 30 prompts of our own, used to improve Pulli | 20 prompts from the public IaC-Eval data set |

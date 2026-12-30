@@ -20,7 +20,7 @@ The people in `PULLI_OWNERS` become Owners of the first workspace when they sign
 
 Pulli asks GitHub for no right at all. It learns the number, the name and the display name of an account. It cannot see repositories or e-mail addresses, and it forgets GitHub's token as soon as it knows the name.
 
-An address on the internet needs HTTPS. The web container speaks HTTP on port 3000, so put a proxy with a certificate in front of it, let it pass the `Host` header on, and set `PULLI_PROXIES=2`. `compose.demo.yaml` holds one that fetches its certificate by itself.
+An address on the internet needs HTTPS. The web container speaks HTTP on port 3000, so put a proxy with a certificate in front of it and let it pass the `Host` header on. It must write the address of the visitor into `X-Forwarded-For`, as Caddy does by itself, because the limits count by address. Behind two proxies set `PULLI_PROXIES=2`. `compose.demo.yaml` holds one that fetches its certificate by itself.
 
 ## Workspaces
 

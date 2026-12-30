@@ -31,7 +31,7 @@ function usePlayback({ beats }: Film) {
     let before = performance.now();
     let frame = 0;
     const step = (now: number) => {
-      time.current += Math.min(now - before, LONGEST_FRAME);
+      time.current += Math.min(Math.max(0, now - before), LONGEST_FRAME);
       before = now;
       const reached = beats.findLastIndex((beat) => beat.at <= time.current);
       setIndex(Math.max(0, reached));

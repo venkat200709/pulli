@@ -250,7 +250,7 @@ jobs:
         with:
           node-version: 24
       - run: docker compose up --build --detach
-      - run: docker compose up --detach --wait --no-deps web office-web demo-web
+      - run: docker compose up --detach --wait --no-deps web office-web visitor-web
       - name: List what the images contain, and look for known holes with a fix
         if: matrix.screen == 'desktop'
         run: docker builder prune --all --force >/dev/null && df -h / && scripts/scan.sh

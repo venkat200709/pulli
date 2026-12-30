@@ -15,8 +15,10 @@ The first page was read as a stranger, the demo ran behind HTTPS with its own ce
 | 3 | A hosted model that was busy for a moment ended the run | Reading the limits of the free plan: 8,000 tokens a minute | Pulli waits as long as the host asks for, up to two minutes, then stops with a reason, and the run can go on later |
 | 4 | The first page showed an empty code window for seconds, because the model had read for minutes before its first word | The first version of the page, as a stranger | The clock of the picture starts again at the first word |
 | 5 | The page for submitted code let a visitor paste a stack and press the button, although no run was left | Writing the test for it | It says so first, and leads to the recorded runs |
-| 6 | The proxy could not start, because its settings could not be written into a container that is read-only | The first start of the demo | They are a file in the repository |
-| 7 | Three bulletins about RDS and IAM would have been missed, because their titles leave "Amazon" and "AWS" out | A year of bulletins | The rules know both ways to write them |
+| 6 | Behind a proxy all visitors shared one address, so three runs would have been the whole day for everybody. The limit for sign-ins from phase 7 had the same fault. The web container does not add itself to the list of addresses, and we had counted it | The journey of a visitor, and a server that writes down what it is asked | The address is the last one in the list. Two visitors from two addresses were counted apart behind the real proxy |
+| 7 | With motion switched off the picture sometimes stopped one step before the end | The same journeys | Time cannot run backwards between two frames |
+| 8 | The proxy could not start, because its settings could not be written into a container that is read-only | The first start of the demo | They are a file in the repository |
+| 9 | Three bulletins about RDS and IAM would have been missed, because their titles leave "Amazon" and "AWS" out | A year of bulletins | The rules know both ways to write them |
 
 ### Still open
 

@@ -1,3 +1,4 @@
+import re
 from collections.abc import Collection, Iterable, Sequence
 from ipaddress import IPv4Network
 
@@ -11,8 +12,11 @@ from pulli.repair_rule import Reason
 from pulli.stages.keeping import items, merged
 from pulli.state import Round, RunState
 
+MOST_LINKS = 3
 FAST_DISK = {'"io1"', '"io2"'}
 FAST_DISK_NEEDS = {"allocated_storage": 100, "iops": 1000}
+REFERENCE = r"(?<![\w.\"])(aws_\w+)\.([a-z]\w*)"
+WRITTEN_BY_THE_MODEL = "aws_iam_"
 PREFIXED = {"name": "name_prefix", "bucket": "bucket_prefix", "identifier": "identifier_prefix"}
 
 
@@ -179,6 +183,50 @@ def without(code: str, before: str, dropped: Collection[str]) -> str:
         gone |= more
         grown = bool(more)
     return hcl.without(code, [block for block in fresh if block.address in gone])
+
+
+def _missing(code: str, before: str) -> list[tuple[str, str]]:
+    have = {block.address for block in hcl.blocks(code)}
+    known = {block.address: squeezed(block.text) for block in hcl.blocks(before)}
+    fresh = [block for block in hcl.blocks(code) if known.get(block.address) != squeezed(block.text)]
+    found = dict.fromkeys(pair for block in fresh for pair in re.findall(REFERENCE, block.text))
+    return [(kind, label) for kind, label in found if f"{kind}.{label}" not in have]
+
+
+def _pointed_elsewhere(code: str, before: str, kind: str, label: str, instead: str) -> str:
+    fresh = {block.address for block in additions(before, code)}
+    for block in reversed(hcl.blocks(code)):
+        if block.address in fresh:
+            code = code[: block.start] + hcl.renamed(block.text, kind, label, instead) + code[block.end :]
+    return code
+
+
+def _in_its_place(code: str, before: str, kind: str, labels: Sequence[str]) -> list[str]:
+    same = [block.labels[1] for block in hcl.blocks(before) if block.labels[:1] == (kind,)]
+    if kind == "aws_subnet":
+        return [name for name in same if "private" in name] or same
+    used = any(hcl.mentions(block, f"{kind}.{name}") for block in additions(before, code) for name in same)
+    return same if kind == "aws_vpc" or (len(same) == len(labels) == 1 and not used) else []
+
+
+def completed(library: Library, before: str, code: str) -> str:
+    for _ in range(MOST_LINKS):
+        missing = [pair for pair in _missing(code, before) if pair[0] in library.provider.kinds]
+        old = code
+        for kind in dict.fromkeys(kind for kind, _ in missing):
+            labels = [label for other, label in missing if other == kind]
+            if instead := _in_its_place(code, before, kind, labels):
+                for at, label in enumerate(labels):
+                    code = _pointed_elsewhere(code, before, kind, label, instead[at % len(instead)])
+            elif not kind.startswith(WRITTEN_BY_THE_MODEL):
+                for label in labels:
+                    have = [block.address for block in hcl.blocks(code)]
+                    example = library.examples.of(kind, label, have)
+                    known = [block for block in hcl.blocks(example) if block.address in have]
+                    code = hcl.splice(code, hcl.without(example, known))
+        if code == old:
+            break
+    return code
 
 
 def tries(state: RunState) -> list[Round]:

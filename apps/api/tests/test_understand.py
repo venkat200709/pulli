@@ -3,7 +3,8 @@ from typing import Any
 import pytest
 
 from pulli.events import IntentAsked, IntentOutside, IntentRead
-from pulli.stages.understand import Reading, answered, interpret, region_in
+from pulli.stages.notice import Beyond
+from pulli.stages.understand import Reading, answered, interpret, region_in, sure
 from tests.fakes import BUCKET, READING
 
 
@@ -438,3 +439,17 @@ def test_the_bucket_to_create_is_built_beside_its_role() -> None:
     found = parts(said, thing("role", "adds"), buckets=[{**BUCKET, "name": "podcasts"}])
     assert list(found) == ["aws_s3_bucket.podcasts", "aws_iam_role.adds"]
     assert "the" not in spec(said, others=[thing("role", "adds")]).named_buckets
+
+
+@pytest.mark.parametrize(
+    ("words", "kinds"),
+    [
+        ("Run our tests with AWS CodeBuild inside a VPC", ["aws_codebuild_project"]),
+        ("Deliver the clicks through Amazon Kinesis Firehose", ["aws_kinesis_firehose_delivery_stream"]),
+        ("A server that may read passwords from AWS Secrets Manager", []),
+        ("A bucket for our backup files", []),
+    ],
+)
+def test_a_service_that_the_request_names_is_never_overlooked(words: str, kinds: list[str]) -> None:
+    reading = Reading.model_validate({**READING, "buckets": [], "others": []})
+    assert [item.type for item in sure(words, reading, Beyond()).extras] == kinds

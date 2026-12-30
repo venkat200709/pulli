@@ -7,6 +7,9 @@ from pulli import hcl
 from pulli.provider import Provider
 
 NETWORK = "main"
+SHORT_NAMES = {"aws_lb", "aws_lb_target_group"}
+LONG_PREFIX = r'(name_prefix\s*= "[^"]{1,4}[^"-])[^"]+"'
+PATTERNS = ("aws_efs_file_system", "aws_kms_key", "aws_s3_bucket", "aws_vpc")
 PLACED_BY = {"vpc_id", "subnet_id", "subnet_ids", "subnets", "vpc_zone_identifier"}
 
 
@@ -15,7 +18,12 @@ def _called(text: str, base: str, name: str) -> str:
         if len(block.labels) == 2 and re.fullmatch(rf"{base}(?:_\w+)?", block.labels[1]):
             text = hcl.renamed(text, block.labels[0], block.labels[1], name + block.labels[1].removeprefix(base))
     said, instead = base.replace("_", "-"), name.replace("_", "-")[:24].rstrip("-")
-    return re.sub(rf'(?<=["/]){re.escape(said)}(?=[-"])', instead, text)
+    text = re.sub(rf'(?<=["/]){re.escape(said)}(?=[-"])', instead, text)
+    text = re.sub(r'(\bdatabase_name\s*= )"([^"]+)"', lambda it: f'{it[1]}"{it[2].replace("-", "_")}"', text)
+    for block in reversed(hcl.blocks(text)):
+        if block.labels[:1] and block.labels[0] in SHORT_NAMES:
+            text = text[: block.start] + re.sub(LONG_PREFIX, r'\1-"', block.text) + text[block.end :]
+    return text
 
 
 def _in_stack(text: str, stack: list[list[str]]) -> str:
@@ -33,7 +41,7 @@ def _in_stack(text: str, stack: list[list[str]]) -> str:
 
 class Examples:
     def __init__(self, home: Path, provider: Provider) -> None:
-        self.home, self.provider = home, provider
+        self.home, self.patterns, self.provider = home / "extras", home / "patterns", provider
 
     @cached_property
     def texts(self) -> dict[str, str]:
@@ -54,6 +62,8 @@ class Examples:
     def _text(self, kind: str) -> str:
         if kind in self.texts:
             return self.texts[kind]
+        if kind in PATTERNS:
+            return (self.patterns / kind / "part.tf").read_text()
         blocks = hcl.blocks(self.texts.get(self._beside.get(kind, ""), ""))
         return "\n\n".join(block.text for block in blocks if block.labels[:1] == (kind,))
 

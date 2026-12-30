@@ -35,7 +35,7 @@ BASE = IntentSpec(
 def stack(library: Library) -> str:
     code = library.patterns.stack(BASE)
     have = [block.address for block in hcl.blocks(code)]
-    texts = [library.examples.of(kind, f"x{at}", have) for at, kind in enumerate(library.examples.texts)]
+    texts = [library.examples.of(kind, f"my_x{at}", have) for at, kind in enumerate(library.examples.texts)]
     code = "\n\n".join([code, *(text for text in texts if "aws_cloudtrail" not in text)])
     for path in library.examples.home.glob("beside/*/*.tf"):
         wanted = Extra(type=path.stem, name=f"beside_{path.stem[-4:]}", asked="the words")
@@ -45,7 +45,7 @@ def stack(library: Library) -> str:
 
 def test_an_example_takes_the_name_and_the_network_of_the_stack(library: Library) -> None:
     text = library.examples.of("aws_lb", "front_door", ["aws_vpc.office", "aws_s3_bucket.logs"])
-    assert 'resource "aws_lb" "front_door"' in text and '"front-door-"' in text
+    assert 'resource "aws_lb" "front_door"' in text and '"front-"' in text
     assert "aws_vpc.office.id" in text and "aws_subnet.office_private_a.id" in text
     assert "shop" not in text.replace("shop.example.com", "")
 

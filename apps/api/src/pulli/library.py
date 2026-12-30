@@ -79,7 +79,7 @@ class Library:
     def examples(self) -> "Examples":
         from pulli.examples import Examples
 
-        return Examples(self.home / "extras", self.provider)
+        return Examples(self.home, self.provider)
 
     @cached_property
     def default_benchmark(self) -> str:

@@ -6,13 +6,14 @@ from typing import Any
 import pytest
 
 from pulli import hcl, wishes
-from pulli.intent import AskedSetting, Bucket, Extra, Group, IntentSpec, Sensitivity, Trail
+from pulli.intent import AskedSetting, Bucket, Extra, Group, IntentSpec, Network, Sensitivity, Trail
 from pulli.invented import invented
 from pulli.library import Library
 from pulli.provider import distinctive, unsaid
 from pulli.ranges import impossible
+from pulli.repair_rule import Reason
 from pulli.seal import Kolam
-from pulli.stages.extend import extended, with_settings
+from pulli.stages.extend import completed, extended, with_settings
 from pulli.stages.notice import Noticing, notice, stated
 from pulli.stages.prove import left_out, without_a_check
 from pulli.stages.retrieve import Index
@@ -325,3 +326,51 @@ resource "aws_iam_role_policy" "events" {
     )
     known = "Use arn:aws:iam::123456789012:role/firehose, my-bucket, ami-0abcdef1234567890 and curl https://example.com/start"
     assert invented(known, code) == ()
+
+
+def test_what_an_addition_points_to_is_added_too(library: Library) -> None:
+    network = Network(name="office", purpose="everything inside")
+    before = library.patterns.stack(
+        IntentSpec(title="x", resources=(network,), sensitivity=Sensitivity.INTERNAL, region="us-east-1")
+    )
+    code = f"""{before}
+
+resource "aws_msk_cluster" "events" {{
+  subnet_ids = [aws_subnet.one.id, aws_subnet.two.id]
+  vpc_id     = aws_vpc.other.id
+  bucket     = aws_s3_bucket.broker_logs.id
+  role       = aws_iam_role.broker.arn
+  group      = data.aws_security_group.mine.id
+}}
+"""
+    done = completed(library, before, code)
+    added = {block.address: block.text for block in hcl.blocks(done)}
+    assert "aws_vpc.office.id" in added["aws_msk_cluster.events"]
+    assert "[aws_subnet.office_private_a.id, aws_subnet.office_private_b.id]" in added["aws_msk_cluster.events"]
+    assert {"aws_s3_bucket.broker_logs", "aws_s3_bucket_public_access_block.broker_logs"} <= added.keys()
+    assert "aws_iam_role.broker" not in added and "data.aws_security_group.mine" not in added
+    assert done.startswith(before.strip()[:200])
+
+
+def test_a_database_name_of_an_example_has_no_dash(library: Library) -> None:
+    assert '"sales_reports"' in library.examples.of("aws_redshift_cluster", "sales_reports")
+
+
+def test_what_a_tested_example_dropped_is_named(spec: IntentSpec) -> None:
+    extra = Extra(type="aws_codebuild_project", name="builds", asked="a build project")
+    more = "\n\n  secondary_sources {\n  }\n\n  queued_timeout = 1"
+    first = f'resource "aws_codebuild_project" "builds" {{\n  name = "a"{more}\n}}\n'
+    last = 'resource "aws_codebuild_project" "builds" {\n  name = "a"\n}\n'
+    reason = Reason(rule="valid", message="It did not validate")
+    state = RunState(
+        id="x",
+        request="A build project with secondary sources",
+        intent=spec.model_copy(update={"extras": (extra,)}),
+        rounds=(
+            Round(number=0, code="", accepted=True),
+            Round(number=1, code=first, adds=(extra.address,), accepted=False, reasons=(reason,)),
+            Round(number=2, code=last, adds=(extra.address,), accepted=True),
+        ),
+        current=2,
+    )
+    assert [item.what for item in left_out(state)] == ["secondary_sources on aws_codebuild_project.builds"]

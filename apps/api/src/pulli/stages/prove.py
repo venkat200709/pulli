@@ -17,6 +17,7 @@ from pulli.state import RunState
 
 EPOCH = (2026, 1, 1, 0, 0, 0)
 NO_WAY = "Pulli knows no way to build it that keeps every check closed"
+SETTING = r"(?m)^ {2}(\w+)\s*[={]"
 ADDRESS_RANGE = "the address range "
 NO_TRIES_LEFT = "Pulli ran out of tries"
 NOT_CLOSED = "The rest of the stack has to be closed first"
@@ -48,12 +49,32 @@ def _there(name: str, state: RunState) -> bool:
     return len(words) > 1 and any(words <= kind for kind in kinds)
 
 
+def _dropped(state: RunState) -> list[NotAdded]:
+    final = {block.address: set(re.findall(SETTING, block.text)) for block in hcl.blocks(state.standing.code or "")}
+    extras = {item.address for item in (state.intent.extras if state.intent else ())}
+    said = set(re.findall(r"[a-z0-9]+", state.request.lower()))
+    found: dict[str, NotAdded] = {}
+    for item in state.rounds:
+        if not item.adds or item.accepted is not False:
+            continue
+        why = item.reasons[0].message if item.reasons else NO_WAY
+        for block in hcl.blocks(item.code or ""):
+            if block.address not in extras or block.address not in final:
+                continue
+            for name in sorted(set(re.findall(SETTING, block.text)) - final[block.address]):
+                if "_" in name and all({word, word.removesuffix("s")} & said for word in name.split("_")):
+                    what = f"{name} on {block.address}"
+                    found[what] = NotAdded(what=what, why=why)
+    return list(found.values())
+
+
 def left_out(state: RunState) -> tuple[NotAdded, ...]:
     if state.intent is None:
         return ()
     unmet = wishes.unmet(state.intent, state.standing.code or "")
     named = [NotAdded(what=name, why=NO_WAY) for name in state.intent.left_out if not _there(name, state)]
-    return (*named, *(NotAdded(what=wishes.said(wish), why=_why(state, wish)) for wish in unmet))
+    missing = [NotAdded(what=wishes.said(wish), why=_why(state, wish)) for wish in unmet]
+    return (*named, *missing, *_dropped(state))
 
 
 def made_up(state: RunState) -> tuple[str, ...]:

@@ -307,7 +307,7 @@ async def _extension(
     lacking = [wish for wish in extend.to_write(state) if not wishes.met(wish, code)]
     if lacking:
         answer, use = await _asked(model, extend.extension_prompt(library, state, code, lacking), show)
-        code = extend.extended(code, answer, lacking)
+        code = extend.completed(library, state.standing.code or "", extend.extended(code, answer, lacking))
         return code, use, () if hcl.blocks(answer) else (NO_CODE,)
     if not failed or failed[-1].given_up:
         return code, await unused(model), ()
@@ -317,13 +317,14 @@ async def _extension(
     seen = _as_if_accepted(state, failed[-1])
     answer, use = await _repair(model, library, seen, show)
     broken = {block.address for block in broken_blocks(failed[-1])} if failed[-1].judged is None else set[str]()
-    return extend.mended(state, answer, broken), use, () if hcl.blocks(answer) else (NO_CODE,)
+    code = extend.completed(library, state.standing.code or "", extend.mended(state, answer, broken))
+    return code, use, () if hcl.blocks(answer) else (NO_CODE,)
 
 
 async def _whole(model: Model, library: Library, state: RunState, show: Show) -> tuple[str, ModelUse]:
     wanted = extend.to_write(state)
     answer, use = await _asked(model, extend.extension_prompt(library, state, "", wanted), show)
-    return extend.extended("", answer, wanted) or answer, use
+    return extend.completed(library, "", extend.extended("", answer, wanted) or answer), use
 
 
 async def write(

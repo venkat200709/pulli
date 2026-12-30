@@ -139,6 +139,22 @@ ACCESS_LOGS = r"(?:s3|bucket|server) (?:server )?access logs?\b"
 RECORDS = r"trails?\b|audit|cloudtrail|api (?:calls?|activity)"
 WEB = r"web|sites?\b|https?\b|public|internet|visitors|online|browser"
 REMOTE = r"ssh|rdp|remote (?:desktop|work|access|login)"
+NAMED_SERVICES = {
+    "aws_backup_plan": "backup",
+    "aws_cloudwatch_event_rule": "eventbridge",
+    "aws_codebuild_project": "code ?build",
+    "aws_codepipeline": "code ?pipeline",
+    "aws_cognito_user_pool": "cognito",
+    "aws_ecr_repository": "ecr",
+    "aws_kinesis_firehose_delivery_stream": "(?:kinesis )?(?:data )?firehose",
+    "aws_neptune_cluster": "neptune",
+    "aws_route53_zone": "route ?53",
+    "aws_secretsmanager_secret": "secrets manager",
+    "aws_sfn_state_machine": "step functions",
+    "aws_wafv2_web_acl": "waf",
+}
+USING = r"(?:using|with|via|through|on)\s+(?:(?:aws|amazon)\s+)?|\b(?:aws|amazon)\s+"
+ONLY_USED = r"\b(?:may|can|could|able to|allowed to|reads?|writes?|access|policy|permissions?)\b"
 REMOTE_PORTS, WEB_PORTS = {22, 3389}, {80, 443}
 REMOTE_CLOSED = "CIS lets nobody on the internet reach SSH or remote desktop, so the server stays closed."
 VERSIONS = r"version|history|undo|previous|restor|recover|roll ?back|overwrit"
@@ -589,6 +605,13 @@ def sure(request: str, reading: Reading, beyond: Beyond) -> Beyond:
         name = next((name for name in needs if re.match(rf"aws_(?:{EXTRAS.get(name, '-')})(?:_|$)", kind)), None)
         said = re.search(rf"\b(?:{words})\b", request, re.IGNORECASE)
         if name and said and kind not in known:
+            found.append(Extra(type=kind, name="main", asked=said[0]))
+    known |= {item.type for item in found}
+    for kind, words in NAMED_SERVICES.items():
+        said = re.search(rf"\b(?:{USING})({words})\b", request, re.IGNORECASE)
+        sentence = re.split(r"[.;!?\n]", request[: said.start()])[-1] if said else ""
+        beside = any(other.split("_")[1] == kind.split("_")[1] for other in known)
+        if said and not beside and not re.search(ONLY_USED, sentence, re.IGNORECASE):
             found.append(Extra(type=kind, name="main", asked=said[0]))
     return beyond._replace(extras=(*beyond.extras, *found)[:MOST_KINDS])
 

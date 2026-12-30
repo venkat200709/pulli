@@ -9,6 +9,7 @@ import {
   groupOf,
   groupSays,
   inside,
+  lasting,
   machinesOf,
   modelOf,
   often,
@@ -45,7 +46,7 @@ function Options({
           href={href}
           scroll={false}
           aria-current={here || undefined}
-          className="px-3.5 py-1.5 text-muted transition-colors duration-150 hover:text-text aria-[current]:bg-raised aria-[current]:font-semibold aria-[current]:text-text"
+          className="px-2 py-1.5 text-muted transition-colors duration-150 hover:text-text aria-[current]:bg-raised sm:px-3.5 aria-[current]:font-semibold aria-[current]:text-text"
         >
           {name}
         </Link>
@@ -158,7 +159,7 @@ const measures: [string, (arm: ArmNumbers) => string][] = [
   ["Files with a password in them", (arm) => whole.format(arm.secrets)],
   ["Answers that were cut off", (arm) => whole.format(arm.cut_off)],
   ["Tokens written for a run", (arm) => whole.format(arm.output_tokens)],
-  ["Minutes the model writes", (arm) => short.format(arm.model_seconds / 60)],
+  ["Time the model writes", (arm) => lasting(arm.model_seconds)],
 ];
 
 function Rest({ group }: { group: GroupNumbers }) {
@@ -400,7 +401,7 @@ export function Benchmark({
             <Options
               label="Model"
               items={results.map((item) => ({
-                name: item.model,
+                name: item.model.replace(/^.*\//, ""),
                 href: to(item.name, group.group),
                 here: item === result,
               }))}

@@ -90,7 +90,8 @@ The benchmark asked the same model 70 requests in four ways. Only the answers to
 | 3 | A read replica, the users of a group, a NAT gateway, object lock, CloudWatch Logs for a trail and a firewall for one address range are left out, and the page says so | With number 1 |
 | 4 | Sizes, such as 100 GB of disk or 14 days of backups, are written by the model and not proven | With number 1 |
 | 5 | The held-out prompts have been read now. The next benchmark that follows changes to Pulli needs new ones | Before Pulli is changed because of these results |
-| 6 | One run takes three minutes of model time on four cores, three times as long as the model alone | A hosted model, measured next |
+| 6 | One run takes three minutes of model time on four cores, three times as long as the model alone | A hosted model needs a second and passes as many prompts. It can be set, and requests then leave the computer |
+| 7 | The hosted model got each of 20 prompts once, because the free plan allows 100 answers a day | More repeats, if a decision ever depends on it |
 
 ## Phase 3, 29 December 2026
 

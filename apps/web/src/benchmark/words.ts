@@ -87,6 +87,9 @@ export function modelOf({ model, digest, thinking: asked }: Result): string {
   return [model, version, ...(asked ? [thinking[asked]] : [])].join(", ");
 }
 
+export const lasting = (seconds: number) =>
+  seconds < 60 ? `${Math.round(seconds)} s` : `${(seconds / 60).toFixed(1)} min`;
+
 export const often = (count: number) => (count === 1 ? "once" : `${count} times`);
 
 export const percent = (value: number) => `${Math.round(value * 100)} %`;

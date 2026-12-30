@@ -215,7 +215,9 @@ def test_the_model_with_the_most_runs_comes_first_and_then_the_best(tmp_path: Pa
     for item in (worse, small):
         store(home, item, [])
     assert list(Results(home).found) == ["fake", "a-worse", "a-small"]
-    assert "`fake` without thinking, each prompt once" in numbers([fake.model_copy(update={"thinking": "off"})])
+    assert "`fake`, asked not to think first, each prompt once" in numbers(
+        [fake.model_copy(update={"thinking": "off"})]
+    )
 
 
 def test_a_result_with_a_run_missing_is_not_published(tmp_path: Path) -> None:

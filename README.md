@@ -66,7 +66,7 @@ With `qwen2.5-coder:7b`, each prompt 3 times, finished on 2026-12-29, 840 runs i
 | Pulli's first draft | **75 %** (55 to 95) | **86 %** (72 to 97) | **20 %** (5 to 40) |
 | Pulli after its repairs | **75 %** (55 to 95) | **87 %** (73 to 97) | **20 %** (5 to 40) |
 
-With `mimo-v2.6:9b` without thinking, each prompt 3 times, finished on 2026-12-30, 840 runs in [`benchmark/results/mimo-v2.6-9b`](benchmark/results/mimo-v2.6-9b/result.json):
+With `mimo-v2.6:9b`, asked not to think first, each prompt 3 times, finished on 2026-12-30, 840 runs in [`benchmark/results/mimo-v2.6-9b`](benchmark/results/mimo-v2.6-9b/result.json):
 
 | | 20 prompts of our own, kept aside while Pulli was improved | 30 prompts of our own, used to improve Pulli | 20 prompts from the public IaC-Eval data set |
 |---|---|---|---|
@@ -74,10 +74,20 @@ With `mimo-v2.6:9b` without thinking, each prompt 3 times, finished on 2026-12-3
 | The model, told to follow CIS | **0 %** (0 to 0) | **0 %** (0 to 0) | **0 %** (0 to 0) |
 | Pulli's first draft | **60 %** (40 to 80) | **67 %** (50 to 82) | **20 %** (5 to 40) |
 | Pulli after its repairs | **60 %** (40 to 80) | **70 %** (53 to 84) | **22 %** (5 to 40) |
+
+With `openai/gpt-oss-120b`, asked to think only a little, each prompt once, finished on 2026-12-30, 80 runs in [`benchmark/results/gpt-oss-120b`](benchmark/results/gpt-oss-120b/result.json):
+
+| | 20 prompts of our own, kept aside while Pulli was improved |
+|---|---|
+| The model alone | **20 %** (5 to 40) |
+| The model, told to follow CIS | **20 %** (5 to 40) |
+| Pulli's first draft | **70 %** (50 to 90) |
+| Pulli after its repairs | **75 %** (55 to 90) |
 <!-- numbers:end -->
 
 - Pulli's tested files make the difference. The repairs add next to nothing here, because the first draft already holds.
 - On the public prompts Pulli does less well. It builds a fixed set of parts and says what it leaves out, so `qwen2.5-coder:7b` alone gives people what they asked for more often there. Most of those files leave checks open.
+- With Pulli, the small model on a laptop passes as many of the held-out prompts as a hosted one with 120 billion parameters. Without Pulli, the large one is better.
 - `qwen2.5-coder:7b` is the default model. The newer `mimo-v2.6:9b` fits the same laptop, passes fewer prompts and takes longer.
 - The judge knows the controls that Pulli checks, and no others.
 

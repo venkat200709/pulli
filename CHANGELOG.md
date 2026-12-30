@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.7.0, 2026-12-30
 
 ### Added
 
@@ -36,7 +36,15 @@
 - A status page for everybody, fed by a look at every part once a minute.
 - A backup every day that counts only when it was restored into a second database and every table came out the same. `scripts/restore.sh` puts one back.
 - Metrics, nine alerts, and a runbook for each of them.
+- Every run says what made it: the version of Pulli, the model and its settings, the prompts, the controls and the search index.
+- A small evaluation on each pull request that touches prompts, models or retrieval: eleven requests and twenty searches with known answers.
+- Releases with one set of images for every place, a script that deploys and goes back by itself when the new version does not work, and `scripts/rollback.sh`.
+- An own server on AWS as Terraform, behind Pulli's own gate.
+- The Apache License 2.0, a list of every licence in the images, a model card, a threat model with a test for each risk, a list of what is stored and for how long, and first steps for a new developer.
+- One person or address can send 600 requests and start 10 runs a minute.
 
 ### Changed
 
 - `PULLI_REPOSITORIES` and `PULLI_WEBHOOK_URL` are gone. Both are set on the Workspace page.
+- Pulli writes no start-up script for a server. In somebody's own code it names each one, because no check reads them.
+- The Studio says when a repair holds an example address, and what to put there.

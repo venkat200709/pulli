@@ -29,5 +29,7 @@ On 4 processors and 16 GB, with recorded model answers, on 30 December 2026. The
 | People who follow one run live | 400 saw every event. With 800, 148 waited longer than 30 seconds for the first one |
 | Runs | 354 in an hour when the model answers at once, two at a time. The sandbox uses the processors. With the local model, one run takes minutes, so the model is what breaks first in real use |
 | Deploy, back, and again | 18 to 26 seconds for a new version, 13 seconds back. Runs from both versions opened in both, also those with fields that the older version does not know |
+| A backup put back after the table with all events was dropped | Pulli ran again after 18 seconds, with the same 39 runs and 1,790 events, compared by content |
+| The model and the sandbox switched off | An alert for each, 10 minutes and 5 minutes after Prometheus saw it, with a link to its runbook. Both ended by themselves after the parts were back |
 
 Two versions of phase 7 were used for the rehearsal. The version from phase 6 refuses fields that it does not know, so going back that far is not supported. It was never released.

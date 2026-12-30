@@ -1,6 +1,17 @@
 import { expect, test } from "vitest";
-import type { Brief } from "@/api/client";
-import { armName, inside, machinesOf, often, onDay, percent, points, sayRun, standingOf } from "./words";
+import type { Brief, Result } from "@/api/client";
+import {
+  armName,
+  inside,
+  machinesOf,
+  modelOf,
+  often,
+  onDay,
+  percent,
+  points,
+  sayRun,
+  standingOf,
+} from "./words";
 
 const run: Brief = {
   run: "s3-01-1-plain",
@@ -28,6 +39,13 @@ test("a run that does not plan is not the same as one that falls short", () => {
 test("the way it was measured fits into a line", () => {
   expect(machinesOf({ "4 x EPYC": 3, "4 x Xeon": 2 })).toBe("5 answers, on 2 kinds of processor");
   expect(machinesOf({ Groq: 4 })).toBe("4 answers, on Groq");
+  const asked = { model: "gpt-oss-120b", digest: null, thinking: "low" } as Result;
+  expect(modelOf(asked)).toBe(
+    "gpt-oss-120b, hosted, so its version is not known, asked to think only a little",
+  );
+  expect(modelOf({ ...asked, digest: "sha256:0123456789abcdef", thinking: null })).toBe(
+    "gpt-oss-120b, 0123456789ab",
+  );
   expect([often(1), often(3), onDay("2026-12-29")]).toEqual(["once", "3 times", "29 December 2026"]);
 });
 

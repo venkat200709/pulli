@@ -37,6 +37,7 @@ REFUSED = {
     "size": "#" * (MAX_BYTES + 1),
     "unreadable depth": "locals {\n  x = " + "[" * 5000 + "]" * 5000 + "\n}",
     "unreadable depth in a string": 'locals {\n  x = "' + '${"' * 5000 + '"}' * 5000 + '"\n}',
+    "unreadable twice": 'resource "aws_s3_bucket" "a" {\n  rule = []\n  rule {\n  }\n}\n',
     "unreadable": 'locals { x = 1 }  module "b" { source = "git::https://example.com" }\n',
 }
 

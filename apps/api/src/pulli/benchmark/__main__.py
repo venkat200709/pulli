@@ -88,7 +88,8 @@ def publish(given: argparse.Namespace) -> None:
     kept = Library(Settings().controls_dir)
     records, answers = _records(_place(given)), Answers(given.batches)
     options = {key: value for key, value in (openai if given.hosted else ollama).OPTIONS.items() if key != "seed"}
-    found = result(given.name, records, _chosen(given), answers, options, kept.version, given.source)
+    thinking = "off" if given.no_thinking else "low" if given.little_thinking else None
+    found = result(given.name, records, _chosen(given), answers, options, kept.version, given.source, thinking)
     store(given.out, found, records)
     if given.out == HOME / "results":
         write(ROOT / "README.md", list(Results(given.out).found.values()))

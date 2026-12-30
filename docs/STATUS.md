@@ -14,7 +14,7 @@ Tags cannot be pushed from the workspace, because GitHub access here refuses the
 | 1 | `06abd4926959bdfb45bddca98999dd974d2874b7` |
 | 2 | `786b20d3ed6e71b77c4302bd009028aa1186c42c` |
 | 3 | `4c5f96dfa286bed073116a885e1511602369977e` |
-| 4 | `9b0090b5ed65ddf871b69a270319547a2d320d10`, the results of two more models follow |
+| 4 | `9b0090b5ed65ddf871b69a270319547a2d320d10`, the results of a hosted model follow |
 | 5 | `6a3ba8de5d20bd8a09aab1ed578d6328959f8cd8` |
 
 ## What the workspace can run
@@ -81,7 +81,7 @@ Slow 4G and a processor slowed four times, on a phone-sized page, 29 December 20
 
 ## Next
 
-1. The benchmark goes on with two more models: `mimo-v2.6:9b`, a newer one that fits the laptop, and `gpt-oss-120b`, a hosted one. Their answers are written in `pulli-benchmark`. Until both are in, do not change controls, patterns, prompts, the reading of a request or the judge. The results then choose the default model.
+1. The benchmark goes on with `gpt-oss-120b`, a hosted model, on the 20 held-out prompts. Its answers are written in `pulli-benchmark`, about 100 a day on the free plan. It runs from commit `9b0090b5ed65ddf871b69a270319547a2d320d10`, so Pulli itself may change.
 2. The test repository for the gate, `pulli-gate`. It needs Venkatesan's yes, because it is public. `scripts/gate-repository.sh <folder>` packs its content.
 3. Phase 7, production readiness.
 

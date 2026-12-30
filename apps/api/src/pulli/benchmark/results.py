@@ -3,6 +3,7 @@ from collections import Counter
 from collections.abc import Iterable, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Literal
 
 from pydantic import Field
 
@@ -54,6 +55,7 @@ class Result(Frozen):
     finished: str
     repeats: int
     options: dict[str, int | float]
+    thinking: Literal["off", "low"] | None = Field(None, description="Set for a model that can think before it answers")
     library: str
     prompts: dict[str, str]
     machines: dict[str, int] = Field(description="Which processors wrote the answers, and how many each")
@@ -116,6 +118,7 @@ def result(
     options: dict[str, int | float],
     library: str,
     source: str,
+    thinking: Literal["off", "low"] | None = None,
 ) -> Result:
     cases = views(chosen)
     repeats = max((item.repeat for item in records), default=0)
@@ -131,6 +134,7 @@ def result(
         finished=datetime.now(UTC).date().isoformat(),
         repeats=repeats,
         options=options,
+        thinking=thinking,
         library=library,
         prompts={writer: prompt(writer, "").version for writer in WRITERS},
         machines=dict(Counter(item["machine"] for item in said).most_common()),
@@ -153,11 +157,16 @@ def store(home: Path, result: Result, records: Sequence[Attempt]) -> None:
         (place / "runs" / f"{case.id}.json").write_text(f"[\n{text}\n]\n")
 
 
+def _most_runs_then_best(item: Result) -> tuple[int, float, str]:
+    best = next((arm.passed.value for group in item.groups for arm in group.arms if arm.arm == "repaired"), 0.0)
+    return -len(item.runs), -best, item.name
+
+
 class Results:
     def __init__(self, home: Path) -> None:
         self.home = home
-        paths = sorted(home.glob("*/result.json"))
-        self.found = {path.parent.name: Result.model_validate_json(path.read_text()) for path in paths}
+        found = [Result.model_validate_json(path.read_text()) for path in home.glob("*/result.json")]
+        self.found = {item.name: item for item in sorted(found, key=_most_runs_then_best)}
 
     def run(self, name: str, run: str) -> Attempt | None:
         result = self.found.get(name)

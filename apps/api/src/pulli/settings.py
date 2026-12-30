@@ -1,11 +1,13 @@
 from pathlib import Path
-from typing import Literal
+from typing import Literal, get_args
 from urllib.parse import urlsplit
 
 from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ROOT = Path(__file__).resolve().parents[4]
+Unfinished = Literal["github-webhook"]
+Hearing = Literal["asks", "is told", "not yet"]
 
 
 class Settings(BaseSettings):
@@ -22,11 +24,14 @@ class Settings(BaseSettings):
     ollama_url: str = "http://127.0.0.1:11434"
     openai_url: str = ""
     openai_key: SecretStr = SecretStr("")
+    price_prompt: float = Field(default=0, ge=0)
+    price_answer: float = Field(default=0, ge=0)
 
     sandbox_image: str = "pulli/sandbox:local"
     sandbox_seconds: int = Field(default=120, ge=10, le=600)
     runner_socket: Path | None = None
 
+    unfinished: str = Field(default="", pattern=rf"^({'|'.join(get_args(Unfinished))}|[,\s])*$")
     news: bool = True
     github_token: SecretStr = SecretStr("")
     github_client: str = ""
@@ -36,6 +41,7 @@ class Settings(BaseSettings):
     owners: str = ""
     proxies: int = Field(default=1, ge=0, le=5)
     public_url: str = "http://localhost:3000"
+    web_url: str = ""
 
     emulator: Literal["aws", "localstack"] = "aws"
     emulator_image: str = "pulli/emulator:local"
@@ -48,10 +54,20 @@ class Settings(BaseSettings):
 
     worker_runs: int = Field(default=2, ge=1, le=16)
     runs_per_minute: int = Field(default=10, ge=1)
+    requests_per_minute: int = Field(default=600, ge=1)
 
     @property
     def signs_in(self) -> bool:
         return bool(self.github_client and self.github_secret.get_secret_value())
+
+    def tries(self, name: Unfinished) -> bool:
+        return name in self.unfinished.replace(",", " ").split()
+
+    @property
+    def hearing(self) -> Hearing:
+        if not self.signs_in:
+            return "asks"
+        return "is told" if self.tries("github-webhook") else "not yet"
 
     @property
     def public_host(self) -> str:

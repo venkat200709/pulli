@@ -52,7 +52,7 @@ A new workspace starts empty: start `dockerd`, then run `scripts/build-images.sh
 | `pnpm journey`, in `apps/web` | Runs the browser journeys against the started stack, on desktop and phone |
 | `pnpm speed`, in `apps/web` | Measures the speed bars of section 12 on a slowed phone. Let the example requests for logs and for a web server with Postgres close once before |
 | `pnpm check` and `pnpm test`, in `apps/web` | Lints, checks types and runs unit tests |
-| `pnpm types`, in `apps/web` | Writes the API types again after `uv run python -m pulli.api.export openapi.json` in `apps/api` |
+| `pnpm types`, in `apps/web` | Writes the API types again after `uv run python -m pulli.api.export openapi.json ../../docs/api.md` in `apps/api` |
 | `uv run pytest -m "not sandbox and not solutions and not emulator"`, in `apps/api` | Tests without Docker. They need Postgres on port 55432, password `pulli` |
 | `uv run pytest -m sandbox`, in `apps/api` | Tests with the real tools in the sandbox |
 | `uv run pytest -m emulator -n 2`, in `apps/api` | Deploys every kind of stack to AWS Emulator, one to LocalStack, and makes a bucket public. About five minutes |
@@ -90,6 +90,6 @@ Slow 4G and a processor slowed four times, on a phone-sized page, 29 December 20
 
 ## Open items
 
-- The daily version job can open pull requests only when the repository allows it: Settings, Actions, General, "Allow GitHub Actions to create and approve pull requests". Until then it pushes the branch, runs the checks, and fails with a link to open the pull request by hand.
+- The daily version job may open pull requests since 2026-12-30, when Venkatesan allowed it in the settings of the repository. It has not opened one yet, because its last run found nothing newer.
 - LocalStack's current version has not been tried, because it needs a token.
 - When the project is finished and accepted, remind Venkatesan to make the repository public, after the checks in section 15 of `PULLI_SPEC.md`.

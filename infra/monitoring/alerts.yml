@@ -1,0 +1,87 @@
+groups:
+  - name: numbers
+    rules:
+      - record: pulli:runs_stopped:share1h
+        expr: >-
+          sum(increase(pulli_runs_ended_total{outcome=~"stopped|gave up"}[1h]))
+          / sum(increase(pulli_runs_ended_total[1h]))
+      - record: pulli:model_dollars:day
+        expr: >-
+          sum(sum by (kind) (increase(pulli_model_tokens_total[1d]))
+          * on (kind) max by (kind) (pulli_model_price)) / 1e6
+
+  - name: alerts
+    rules:
+      - alert: NobodyReports
+        expr: absent(pulli_part_works)
+        for: 5m
+        labels: { severity: page }
+        annotations:
+          summary: The worker of Pulli has not reported for 10 minutes
+          runbook_url: https://github.com/venkat200709/pulli/blob/main/docs/runbooks/nobody-reports.md
+
+      - alert: PagesDown
+        expr: max(pulli_part_works{part="website"}) == 0
+        for: 5m
+        labels: { severity: page }
+        annotations:
+          summary: Pulli's pages do not answer
+          runbook_url: https://github.com/venkat200709/pulli/blob/main/docs/runbooks/pages-down.md
+
+      - alert: ModelDown
+        expr: max(pulli_part_works{part="model"}) == 0
+        for: 10m
+        labels: { severity: page }
+        annotations:
+          summary: The model does not answer, so nothing new can be written
+          runbook_url: https://github.com/venkat200709/pulli/blob/main/docs/runbooks/model-down.md
+
+      - alert: SandboxDown
+        expr: max(pulli_part_works{part="sandbox"}) == 0
+        for: 5m
+        labels: { severity: page }
+        annotations:
+          summary: The sandbox does not answer, so no Terraform can be checked
+          runbook_url: https://github.com/venkat200709/pulli/blob/main/docs/runbooks/sandbox-down.md
+
+      - alert: WorkWaits
+        expr: max by (queue) (pulli_jobs_oldest_seconds) > 900
+        for: 5m
+        labels: { severity: page }
+        annotations:
+          summary: "Work in the queue {{ $labels.queue }} has waited for more than 15 minutes"
+          runbook_url: https://github.com/venkat200709/pulli/blob/main/docs/runbooks/work-waits.md
+
+      - alert: RunsStop
+        expr: pulli:runs_stopped:share1h > 0.1 and sum(increase(pulli_runs_ended_total[1h])) > 5
+        for: 5m
+        labels: { severity: page }
+        annotations:
+          summary: "{{ $value | humanizePercentage }} of the runs of the last hour stopped before their end"
+          runbook_url: https://github.com/venkat200709/pulli/blob/main/docs/runbooks/runs-stop.md
+
+      - alert: AnswersFail
+        expr: >-
+          sum(rate(pulli_http_seconds_count{status="5xx"}[10m]))
+          / sum(rate(pulli_http_seconds_count[10m])) > 0.05
+        for: 10m
+        labels: { severity: page }
+        annotations:
+          summary: "{{ $value | humanizePercentage }} of the answers are errors inside Pulli"
+          runbook_url: https://github.com/venkat200709/pulli/blob/main/docs/runbooks/answers-fail.md
+
+      - alert: NoFreshBackup
+        expr: max(pulli_part_works{part="backup"}) == 0
+        for: 6h
+        labels: { severity: ticket }
+        annotations:
+          summary: The newest backup that was restored on trial is older than 30 hours
+          runbook_url: https://github.com/venkat200709/pulli/blob/main/docs/runbooks/no-fresh-backup.md
+
+      - alert: DiskFull
+        expr: min(pulli_disk_free) < 0.1
+        for: 10m
+        labels: { severity: page }
+        annotations:
+          summary: "Only {{ $value | humanizePercentage }} of the disk is free"
+          runbook_url: https://github.com/venkat200709/pulli/blob/main/docs/runbooks/disk-full.md

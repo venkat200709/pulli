@@ -36,13 +36,13 @@ jobs:
         run: |
           changed=$(git diff --name-only "$BASE" HEAD)
           note() { grep -qE "$2" <<<"$changed" && echo "$1=true" >>"$GITHUB_OUTPUT" || echo "$1=false" >>"$GITHUB_OUTPUT"; }
-          note api '^(apps/api|benchmark|README\.md|controls|packages/kolam|\.github/workflows/ci\.yml)'
-          note sandbox '^(infra/sandbox|controls|apps/api/(src/pulli/(sandbox|hcl|plan|dots|jobs|library|reach|rights|observed|patterns|screen|intake|intent|repair_rule|seal|shapes)\.py|src/pulli/stages/(validate|check|fitting|retrieve)\.py|tests/test_(sandbox|hostile)\.py)|\.github/workflows/ci\.yml)'
+          note api '^(apps/api|benchmark|README\.md|docs/(api|runbooks)|controls|packages/kolam|compose|infra/[a-z]+/Dockerfile|infra/monitoring|action\.yml|comment/|\.github/workflows)'
+          note sandbox '^(infra/sandbox|controls|apps/api/(src/pulli/(sandbox|hcl|plan|dots|jobs|library|reach|rights|observed|patterns|screen|intake|intent|repair_rule|seal|shapes|pipeline|prompting|mend)\.py|src/pulli/(stages|prompts|models)/|src/pulli/benchmark/(needs|judge|code)\.py|tests/(recorded/|evaluation\.yaml|test_(sandbox|hostile|evaluation|threats)\.py))|\.github/workflows/ci\.yml)'
           note judge '^(benchmark/.*\.yaml|apps/api/(src/pulli/(benchmark/(needs|judge|code|cases)|jobs|reach|rights)\.py|tests/(test_)?solutions\.py))'
           note emulator '^(infra/(sandbox|emulator)|controls/patterns|apps/api/(src/pulli/live/(watchroom|emulation|tending|watches)\.py|tests/(test_emulator|solutions)\.py)|\.github/workflows/ci\.yml)'
           note stack '^(apps|benchmark/results|controls|packages|infra|scripts|compose|package\.json|pnpm-|\.dockerignore|\.grype|\.github/workflows/ci\.yml)'
-          note gate '^(action\.yml|comment/|infra/(gate|sandbox)|scripts/gate-repository|apps/api/(uv\.lock|src/pulli/(gate/|(cli|actions|local|assembly|settings|sandbox)\.py))|\.github/workflows/ci\.yml)'
-          note web '^(apps/web|apps/api/openapi\.json|packages/|package\.json|pnpm-|\.github/workflows/ci\.yml)'
+          note gate '^(action\.yml|comment/|infra/(gate|host|sandbox)|\.pulli\.yaml|scripts/gate-repository|apps/api/(uv\.lock|src/pulli/(gate/|(cli|actions|local|assembly|settings|sandbox)\.py))|\.github/workflows/ci\.yml)'
+          note web '^(apps/web|apps/api/(openapi\.json|uv\.lock)|scripts/licences\.py|docs/third-party\.md|packages/|package\.json|pnpm-|\.github/workflows/ci\.yml)'
 
   secrets:
     runs-on: ubuntu-24.04
@@ -139,6 +139,10 @@ jobs:
       - uses: ./copy
         with:
           code: sample
+      - name: Our own servers stand behind the same gate
+        run: |
+          copy/apps/api/.venv/bin/pulli gate --repository . --output "$RUNNER_TEMP/own"
+          cat "$RUNNER_TEMP/own/summary.md" >>"$GITHUB_STEP_SUMMARY"
 
   judge:
     needs: changes
@@ -205,6 +209,11 @@ jobs:
         working-directory: .
       - run: pnpm types && git diff --exit-code src/api/schema.ts
       - run: pnpm check
+      - name: Is every package under a licence that was read
+        run: |
+          pip install --quiet uv==0.11.32
+          uv run --quiet --locked --no-dev --project apps/api python scripts/licences.py --check
+        working-directory: .
       - run: pnpm test
       - run: pnpm build
 
@@ -215,6 +224,7 @@ jobs:
     timeout-minutes: 35
     env:
       COMPOSE_FILE: compose.yaml:compose.recorded.yaml
+      COMPOSE_PROFILES: office
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -240,6 +250,18 @@ jobs:
       - if: ${{ !cancelled() }}
         run: pnpm journey
         working-directory: apps/web
+      - name: Take a backup, put it back, and compare every run
+        run: |
+          kept() { docker compose exec -T backup backup numbers | grep -E '^(runs|events|blobs|stacks|audit)\|'; }
+          docker compose exec -T backup backup now
+          kept >before.txt
+          scripts/restore.sh "$(docker compose exec -T backup backup newest)"
+          kept | diff before.txt - && cat before.txt
+          curl --fail --silent http://127.0.0.1:3000/api/status
+      - name: Test the alerts
+        run: >
+          docker run --rm --network none -v "$PWD/infra/monitoring:/rules:ro" --entrypoint promtool
+          "$(docker compose --profile monitor config --images | grep '^prom/prometheus')" test rules /rules/alerts.test.yml
       - run: docker stats --no-stream --format 'table {{.Name}}\t{{.MemUsage}}'
       - if: failure()
         run: docker compose logs --no-color --tail 200

@@ -11,6 +11,6 @@ if [[ -n "${SSL_CERT_FILE:-}" ]]; then
 fi
 
 if [[ $# -eq 0 ]]; then
-  set -- sandbox emulator api runner web
+  set -- sandbox emulator api runner web backup
 fi
 docker buildx bake --file compose.yaml "${bake[@]}" --load "$@"

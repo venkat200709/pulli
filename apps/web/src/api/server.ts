@@ -15,6 +15,7 @@ import type {
   RunEvent,
   RunList,
   StackView,
+  Status,
   WatchEvent,
   Work,
   Workspace,
@@ -50,6 +51,7 @@ export const readLibrary = () => read<Library>("library");
 export const readResults = () => read<Result[]>("benchmarks");
 export const readBenchmarkRun = (name: string, run: string) =>
   read<BenchmarkRun>(`benchmarks/${encodeURIComponent(name)}/${encodeURIComponent(run)}`);
+export const readStatus = () => read<Status>("status");
 export const readHealth = () => read<Health>("health");
 export const readRuns = (search: string) => read<RunList>(`runs?${search}`);
 export const readShared = (token: string) => read<RunEvent[]>(`shared/${encodeURIComponent(token)}/log`);

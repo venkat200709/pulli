@@ -97,6 +97,8 @@ class Keeping:
         async with self.store.session.begin() as session:
             unused = SessionRow.used_at < func.now() - UNUSED_SESSIONS_KEPT
             await session.execute(delete(SessionRow).where(unused))
+            nowhere = PersonRow.id.not_in(select(MemberRow.person))
+            await session.execute(delete(PersonRow).where(PersonRow.github.is_not(None), nowhere))
             await session.execute(OLD_JOBS, {"days": FAILED_JOBS_KEPT.days})
             limits = await session.execute(
                 select(WorkspaceRow.id, WorkspaceRow.keep_days).where(WorkspaceRow.keep_days.is_not(None))

@@ -53,7 +53,7 @@ def schema() -> None:
 
 @pytest.fixture
 async def site(library: Library, index: Index, kolam: Kolam) -> AsyncIterator[Site]:
-    app = create_app(Settings(database_url=URL, runs_per_minute=1000))
+    app = create_app(Settings(database_url=URL, runs_per_minute=1000, requests_per_minute=100_000))
     given = Tools(FakeModel(), FakeSandbox(), library, index, kolam, "us-east-1")
     services = app.state.services
     services.model = given.model
@@ -350,3 +350,14 @@ def test_the_limit_refills_over_time() -> None:
     assert limit.allows("b", 0)
     assert limit.allows("a", 30)
     assert not limit.allows("a", 30)
+
+
+async def test_a_flood_of_requests_is_turned_away() -> None:
+    app = create_app(Settings(database_url=URL, requests_per_minute=3))
+    caller = httpx.AsyncClient(transport=httpx.ASGITransport(app), base_url="http://localhost")
+    async with app.router.lifespan_context(app), caller as client:
+        person = [(await client.get("/api/runs")).status_code for _ in range(4)]
+        address = [(await client.get("/api/status")).status_code for _ in range(4)]
+        again = await client.get("/api/runs")
+    assert (person, address) == ([200, 200, 200, 429], [200, 200, 200, 429])
+    assert again.json()["next_step"] == "Wait a minute, then try again."

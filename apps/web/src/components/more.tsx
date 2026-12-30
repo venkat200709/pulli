@@ -52,6 +52,11 @@ export function More() {
               Workspace
             </Link>
           </li>
+          <li>
+            <Link href="/status" className={row}>
+              Status
+            </Link>
+          </li>
           {place.others.map((other) => (
             <Choice key={other.name} {...other} />
           ))}

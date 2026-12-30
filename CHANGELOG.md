@@ -33,6 +33,9 @@
 - Exceptions: a person asks to accept the risk of an open check, with a reason, an owner and a last day, and somebody else decides. The line stays open at that dot.
 - The Workspace page: members, repositories, the webhook, feedback, failed work, how long runs are kept, export, deletion, and an audit log that nobody can change.
 - GitHub tells Pulli about gate results by itself. A saved stack can say which repository and folder it lives in.
+- A status page for everybody, fed by a look at every part once a minute.
+- A backup every day that counts only when it was restored into a second database and every table came out the same. `scripts/restore.sh` puts one back.
+- Metrics, nine alerts, and a runbook for each of them.
 
 ### Changed
 

@@ -1,4 +1,5 @@
 import asyncio
+import json
 import os
 
 import pytest
@@ -81,6 +82,16 @@ async def test_a_run_from_before_live_is_still_there_after_the_migration(store: 
     assert [event.payload for event in await store.events(run)] == [CREATED, ev.CodeStarted(round=0)]
     assert await store.append(run, ev.CodeDelta(round=0, text="resource"))
     assert await store.fetch(run, digest) == b"plan"
+
+
+async def test_an_older_version_reads_what_a_newer_one_wrote(store: Store) -> None:
+    run = await store.create(CREATED)
+    async with store.engine.begin() as connection:
+        later = "insert into events (log, seq, type, payload) values (:run, :seq, :type, cast(:payload as jsonb))"
+        for seq, kind in ((2, "code.started"), (3, "code.dreamt")):
+            payload = json.dumps({"type": kind, "round": 0, "later": True})
+            await connection.execute(text(later), {"run": run, "seq": seq, "type": kind, "payload": payload})
+    assert [event.payload for event in await store.events(run)] == [CREATED, ev.CodeStarted(round=0)]
 
 
 def test_the_migration_can_be_undone_and_redone() -> None:

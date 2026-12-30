@@ -117,7 +117,7 @@ async def _excepted(given: Services, rows: Sequence[StackRow]) -> dict[str, dict
 
 
 def _shown(row: StackRow, last: StackPayload, watch: str | None, accepted: dict[int, date]) -> Stack:
-    standing = Standing.model_validate(row.standing)
+    standing = Standing.model_validate(row.standing, extra="ignore")
     excepted = {place: day for place, day in accepted.items() if standing.states[place] == "open"}
     return Stack(
         id=row.id,
@@ -166,7 +166,7 @@ async def live_view(seat: Reader, given: Site) -> LiveView:
                 published=item.published_at is not None,
                 summary=item.summary,
                 summary_by=item.summary_by,
-                touches=touched(given.library, About.model_validate(item.facts), rows),
+                touches=touched(given.library, About.model_validate(item.facts, extra="ignore"), rows),
             )
             for item in signals
         ],
@@ -179,7 +179,7 @@ async def live_view(seat: Reader, given: Site) -> LiveView:
                 trouble=known[name].trouble,
                 checked_at=known[name].checked_at,
                 worked_at=known[name].worked_at,
-                told=name not in given.news.sources and not given.gates.polled,
+                told=name not in given.news.sources and given.gates.hearing == "is told",
             )
             for name, source in asked.items()
         ],
@@ -252,7 +252,7 @@ async def check_stack(stack: RunId, seat: Builder, given: Site) -> Kept:
 async def repair_stack(stack: RunId, seat: Builder, given: Site) -> Created:
     row = await _stack(given, stack)
     state = await given.stacks.run_of(row.run)
-    if Standing.model_validate(row.standing).closed or not state.standing.code:
+    if Standing.model_validate(row.standing, extra="ignore").closed or not state.standing.code:
         raise conflict("The line of this stack is closed", "Reload the page to see it.")
     return await begin(given, seat, to_repair(state, state.standing.code))
 

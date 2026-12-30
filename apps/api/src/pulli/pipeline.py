@@ -9,6 +9,7 @@ from typing import Any, TypedDict
 from langgraph.graph import END, START, StateGraph
 
 from pulli import events as ev
+from pulli import measures
 from pulli.dots import fixed, newcomers
 from pulli.intake import MAX_CHECKS, read
 from pulli.intent import Outside
@@ -64,9 +65,15 @@ class Pipeline:
     async def _stage(self, stage: ev.Stage, number: int = 0) -> AsyncGenerator[None]:
         started = time.monotonic()
         await self._add(ev.StageStarted(stage=stage, round=number))
-        with span(stage, **{"pulli.run": self.state.id, "pulli.round": number}):
-            yield
-        await self._add(ev.StageFinished(stage=stage, round=number, seconds=round(time.monotonic() - started, 2)))
+        try:
+            with span(stage, **{"pulli.run": self.state.id, "pulli.round": number}):
+                yield
+        except Exception as error:
+            measures.broken_stages.add(1, {"stage": stage, "error": type(error).__name__})
+            raise
+        seconds = time.monotonic() - started
+        measures.stages.record(seconds, {"stage": stage})
+        await self._add(ev.StageFinished(stage=stage, round=number, seconds=round(seconds, 2)))
 
     async def _tool(self, step: str, seconds: float) -> None:
         await self._add(ev.ToolFinished(round=self.state.last.number, step=step, seconds=seconds))

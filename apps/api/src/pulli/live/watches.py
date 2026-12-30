@@ -37,7 +37,9 @@ class Attention(Frozen):
 
 
 def _event(row: Any) -> WatchEvent:
-    return WatchEvent(watch=row.log, seq=row.seq, at=row.at, payload=watch_payloads.validate_python(row.payload))
+    return WatchEvent(
+        watch=row.log, seq=row.seq, at=row.at, payload=watch_payloads.validate_python(row.payload, extra="ignore")
+    )
 
 
 def pending(events: Sequence[WatchEvent]) -> list[WatchAsked]:

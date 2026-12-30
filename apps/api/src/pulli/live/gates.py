@@ -14,6 +14,7 @@ from pulli.accounts.roles import Seat
 from pulli.live.rows import RepositoryRow, SignalRow, SourceRow, StackRow
 from pulli.live.sources import GATES, Item, Source, Unreadable, gate_results, gate_source, safe
 from pulli.names import new_id
+from pulli.settings import Hearing
 from pulli.shapes import Frozen
 from pulli.store import RunRow, Store
 
@@ -21,6 +22,10 @@ MOST_REPOSITORIES = 50
 
 
 class Full(Exception):
+    pass
+
+
+class NotYet(Exception):
     pass
 
 
@@ -47,8 +52,9 @@ def told(event: str, body: bytes, repository: str) -> Item | None:
 
 
 class Gates:
-    def __init__(self, store: Store, token: str, polled: bool) -> None:
-        self.store, self.token, self.polled = store, token, polled
+    def __init__(self, store: Store, token: str, hearing: Hearing) -> None:
+        self.store, self.token = store, token
+        self.hearing: Hearing = hearing
 
     async def listed(self, workspace: str | None = None) -> list[Repository]:
         query = select(RepositoryRow).order_by(RepositoryRow.added_at, RepositoryRow.id)
@@ -62,6 +68,8 @@ class Gates:
         return [gate_source(item.id, item.name, self.token) for item in await self.listed(workspace)]
 
     async def connect(self, seat: Seat, name: str) -> None:
+        if self.hearing == "not yet":
+            raise NotYet
         async with self.store.session.begin() as session:
             here = RepositoryRow.workspace == seat.workspace
             if (await session.scalar(select(func.count()).select_from(RepositoryRow).where(here)) or 0) >= (
@@ -91,6 +99,8 @@ class Gates:
             await session.delete(row)
 
     async def hear(self, repository: str, event: str, body: bytes, signed: str) -> bool:
+        if self.hearing != "is told":
+            return False
         async with self.store.session() as session:
             row = await session.get(RepositoryRow, repository)
         secret = row.secret if row else secrets.token_urlsafe(32)

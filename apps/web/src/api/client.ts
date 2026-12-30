@@ -45,6 +45,7 @@ export type Entry = Schemas["Entry"];
 export type Feedback = Schemas["Said"];
 export type Work = Schemas["Work"];
 export type Failed = Schemas["Failed"];
+export type Status = Schemas["Status"];
 
 export const nobody: Me = {
   sign_in: false,

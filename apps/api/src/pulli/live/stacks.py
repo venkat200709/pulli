@@ -98,7 +98,9 @@ def differences(before: Mapping[str, str], now: Mapping[str, str]) -> tuple[str,
 
 
 def _event(row: Any) -> StackEvent:
-    return StackEvent(stack=row.log, seq=row.seq, at=row.at, payload=stack_payloads.validate_python(row.payload))
+    return StackEvent(
+        stack=row.log, seq=row.seq, at=row.at, payload=stack_payloads.validate_python(row.payload, extra="ignore")
+    )
 
 
 class Stacks:

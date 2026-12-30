@@ -37,11 +37,11 @@ function Copied({ name, value }: { name: string; value: string }) {
 
 function Repository({
   item,
-  polled,
+  hearing,
   onChange,
 }: {
   item: Connected;
-  polled: boolean;
+  hearing: Workspace["hearing"];
   onChange: () => unknown;
 }) {
   const { may } = useMe();
@@ -57,7 +57,7 @@ function Repository({
               <>
                 Last heard <When at={item.heard_at} />
               </>
-            ) : polled ? (
+            ) : hearing === "asks" ? (
               "Pulli asks GitHub every few minutes"
             ) : (
               "Nothing heard yet"
@@ -106,16 +106,18 @@ export function Repositories({ view, onChange }: Props) {
   return (
     <>
       <p className="max-w-[60ch] text-small text-muted">
-        Live shows what the gate said about their pull requests, and which saved stack that concerns.
+        {view.hearing === "not yet"
+          ? "Repositories cannot be connected here yet. Whoever runs Pulli can try it out with a setting."
+          : "Live shows what the gate said about their pull requests, and which saved stack that concerns."}
       </p>
       {view.repositories.length > 0 && (
         <ul aria-label="Connected repositories" className="mt-3 border-b border-rule">
           {view.repositories.map((item) => (
-            <Repository key={item.id} item={item} polled={view.polled} onChange={onChange} />
+            <Repository key={item.id} item={item} hearing={view.hearing} onChange={onChange} />
           ))}
         </ul>
       )}
-      {may("own") && (
+      {may("own") && view.hearing !== "not yet" && (
         <form onSubmit={connect} className="mt-4 flex flex-wrap items-end gap-3 text-small">
           <label className="min-w-48 grow">
             Owner and name, such as team/shop

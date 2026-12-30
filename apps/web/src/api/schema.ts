@@ -863,6 +863,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Status */
+        get: operations["read_status_api_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/runs/{run}/log": {
         parameters: {
             query?: never;
@@ -1512,6 +1529,16 @@ export interface components {
             own_key: boolean;
             /** Reached By */
             reached_by?: string[] | null;
+        };
+        /** Day */
+        Day: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Held */
+            held: number;
         };
         /** Decision */
         Decision: {
@@ -2254,6 +2281,20 @@ export interface components {
             /** Seconds */
             seconds: number;
         };
+        /** PartState */
+        PartState: {
+            /** Part */
+            part: ("website" | "worker" | "model" | "sandbox" | "news" | "backup") | "database";
+            /**
+             * Works
+             * @description Null when nobody has looked in the last minutes
+             */
+            works: boolean | null;
+            /** At */
+            at: string | null;
+            /** Days */
+            days: components["schemas"]["Day"][];
+        };
         /** PasswordPolicy */
         PasswordPolicy: {
             /** Name */
@@ -2988,6 +3029,16 @@ export interface components {
             /** Watch */
             watch: string;
         };
+        /** Status */
+        Status: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Parts */
+            parts: components["schemas"]["PartState"][];
+        };
         /** StaysInside */
         StaysInside: {
             /**
@@ -3395,10 +3446,11 @@ export interface components {
             /** Repositories */
             repositories: components["schemas"]["Connected"][];
             /**
-             * Polled
-             * @description True when Pulli asks GitHub itself, because GitHub cannot reach this computer
+             * Hearing
+             * @description How gate results arrive: Pulli asks GitHub, or GitHub tells Pulli
+             * @enum {string}
              */
-            polled: boolean;
+            hearing: "asks" | "is told" | "not yet";
         };
     };
     responses: never;
@@ -5270,6 +5322,35 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Refusal"];
+                };
+            };
+        };
+    };
+    read_status_api_status_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Status"];
                 };
             };
             /** @description Unprocessable Content */

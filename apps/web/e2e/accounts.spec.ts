@@ -137,3 +137,24 @@ test("signing out closes every page", async ({ browser }) => {
   await olive.goto("/runs");
   await expect(olive).toHaveURL(/\/sign-in\?then=/);
 });
+
+test("everybody can see which parts of Pulli work", async ({ page }) => {
+  await page.goto(`${OFFICE}/sign-in`);
+  await page.getByRole("link", { name: "status page" }).click();
+  await expect(page).toHaveURL(`${OFFICE}/status`);
+  const row = (name: string) => page.getByRole("listitem").filter({ hasText: name });
+  await expect(row("Runs and files")).toContainText("Works.");
+  for (const part of ["The model", "The sandbox", "Work in the background"])
+    await expect(row(part)).toContainText(/Worked [\d.]+% of the time/, { timeout: 90_000 });
+  expect(await sideways(page)).toBe(0);
+  await accessible(page);
+});
+
+test("the status page answers when the API does not", async ({ page, complaints }) => {
+  await page.goto(`${OFFICE}/status`);
+  await page.route("**/api/status", (route) => route.fulfill({ status: 503, body: "" }));
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Runs and files cannot be read", {
+    timeout: 45_000,
+  });
+  complaints.length = 0;
+});

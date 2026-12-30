@@ -2376,6 +2376,34 @@
         }
       }
     },
+    "/api/status": {
+      "get": {
+        "summary": "Read Status",
+        "operationId": "read_status_api_status_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Status"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/runs/{run}/log": {
       "get": {
         "summary": "Run Log",
@@ -4157,6 +4185,26 @@
           "purpose"
         ],
         "title": "Database"
+      },
+      "Day": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "held": {
+            "type": "number",
+            "title": "Held"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "day",
+          "held"
+        ],
+        "title": "Day"
       },
       "Decision": {
         "properties": {
@@ -6338,6 +6386,69 @@
         ],
         "title": "PartReady"
       },
+      "PartState": {
+        "properties": {
+          "part": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "website",
+                  "worker",
+                  "model",
+                  "sandbox",
+                  "news",
+                  "backup"
+                ]
+              },
+              {
+                "type": "string",
+                "const": "database"
+              }
+            ],
+            "title": "Part"
+          },
+          "works": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Works",
+            "description": "Null when nobody has looked in the last minutes"
+          },
+          "at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "At"
+          },
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/Day"
+            },
+            "type": "array",
+            "title": "Days"
+          }
+        },
+        "type": "object",
+        "required": [
+          "part",
+          "works",
+          "at",
+          "days"
+        ],
+        "title": "PartState"
+      },
       "PasswordPolicy": {
         "properties": {
           "name": {
@@ -8194,6 +8305,28 @@
         ],
         "title": "Started"
       },
+      "Status": {
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "parts": {
+            "items": {
+              "$ref": "#/components/schemas/PartState"
+            },
+            "type": "array",
+            "title": "Parts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "at",
+          "parts"
+        ],
+        "title": "Status"
+      },
       "StaysInside": {
         "properties": {
           "kind": {
@@ -9156,10 +9289,15 @@
             "type": "array",
             "title": "Repositories"
           },
-          "polled": {
-            "type": "boolean",
-            "title": "Polled",
-            "description": "True when Pulli asks GitHub itself, because GitHub cannot reach this computer"
+          "hearing": {
+            "type": "string",
+            "enum": [
+              "asks",
+              "is told",
+              "not yet"
+            ],
+            "title": "Hearing",
+            "description": "How gate results arrive: Pulli asks GitHub, or GitHub tells Pulli"
           }
         },
         "type": "object",
@@ -9171,7 +9309,7 @@
           "webhook",
           "keep_days",
           "repositories",
-          "polled"
+          "hearing"
         ],
         "title": "WorkspaceView"
       }

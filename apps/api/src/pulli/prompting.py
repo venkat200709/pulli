@@ -7,6 +7,7 @@ from typing import Any
 
 from opentelemetry import trace
 
+from pulli import measures
 from pulli.events import ModelUse
 from pulli.models.base import Finished, Model, Prompt
 
@@ -71,6 +72,8 @@ async def ask(
                 output_tokens=piece.output_tokens,
                 seconds=piece.seconds,
             )
+            measures.tokens.add(piece.prompt_tokens, {"kind": "prompt", "model": info.name})
+            measures.tokens.add(piece.output_tokens, {"kind": "answer", "model": info.name})
             current.set_attributes(
                 {
                     "gen_ai.request.model": info.name,

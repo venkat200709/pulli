@@ -1,0 +1,80 @@
+rule_files: [alerts.yml]
+evaluation_interval: 1m
+
+tests:
+  - name: Everything works
+    interval: 1m
+    input_series:
+      - { series: 'pulli_part_works{part="website"}', values: "1x60" }
+      - { series: 'pulli_part_works{part="model"}', values: "1x60" }
+      - { series: 'pulli_part_works{part="sandbox"}', values: "1x60" }
+      - { series: 'pulli_part_works{part="backup"}', values: "1x60" }
+      - { series: 'pulli_jobs_oldest_seconds{queue="runs"}', values: "20x60" }
+      - { series: 'pulli_runs_ended_total{outcome="closed"}', values: "0+1x60" }
+      - { series: 'pulli_http_seconds_count{status="2xx"}', values: "0+100x60" }
+      - { series: "pulli_disk_free", values: "0.5x60" }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertstate="firing"})', eval_time: 1h, exp_samples: [] }
+
+  - name: The worker went away
+    interval: 1m
+    input_series:
+      - { series: 'pulli_part_works{part="model"}', values: "1x10 _x30" }
+    alert_rule_test:
+      - { alertname: NobodyReports, eval_time: 12m, exp_alerts: [] }
+      - alertname: NobodyReports
+        eval_time: 21m
+        exp_alerts:
+          - exp_labels: { severity: page }
+            exp_annotations:
+              summary: The worker of Pulli has not reported for 10 minutes
+              runbook_url: https://github.com/venkat200709/pulli/blob/main/docs/runbooks/nobody-reports.md
+
+  - name: Parts do not answer
+    interval: 1m
+    input_series:
+      - { series: 'pulli_part_works{part="website"}', values: "1x5 0x40" }
+      - { series: 'pulli_part_works{part="model"}', values: "1x5 0x40" }
+      - { series: 'pulli_part_works{part="sandbox"}', values: "1x5 0x40" }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertstate="firing"})', eval_time: 9m, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertstate="firing"})', eval_time: 30m, exp_samples: [{ labels: "{}", value: 3 }] }
+
+  - name: Runs stop, work waits, answers fail and the disk fills up
+    interval: 1m
+    input_series:
+      - { series: 'pulli_part_works{part="model"}', values: "1x90" }
+      - { series: 'pulli_runs_ended_total{outcome="closed"}', values: "0+1x90" }
+      - { series: 'pulli_runs_ended_total{outcome="gave up"}', values: "0+1x90" }
+      - { series: 'pulli_jobs_oldest_seconds{queue="runs"}', values: "0+60x90" }
+      - { series: 'pulli_http_seconds_count{status="2xx"}', values: "0+90x90" }
+      - { series: 'pulli_http_seconds_count{status="5xx"}', values: "0+10x90" }
+      - { series: "pulli_disk_free", values: "0.05x90" }
+    promql_expr_test:
+      - expr: 'count by (alertname) (ALERTS{alertstate="firing"})'
+        eval_time: 80m
+        exp_samples:
+          - { labels: '{alertname="AnswersFail"}', value: 1 }
+          - { labels: '{alertname="DiskFull"}', value: 1 }
+          - { labels: '{alertname="RunsStop"}', value: 1 }
+          - { labels: '{alertname="WorkWaits"}', value: 1 }
+
+  - name: The backup is old
+    interval: 1m
+    input_series:
+      - { series: 'pulli_part_works{part="backup"}', values: "0x480" }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="NoFreshBackup",alertstate="firing"})', eval_time: 5h, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="NoFreshBackup",alertstate="firing"})', eval_time: 7h, exp_samples: [{ labels: "{}", value: 1 }] }
+
+  - name: What the model costs
+    interval: 1m
+    input_series:
+      - { series: 'pulli_model_tokens_total{kind="prompt",model="a"}', values: "0+1000x1440" }
+      - { series: 'pulli_model_tokens_total{kind="answer",model="a"}', values: "0+100x1440" }
+      - { series: 'pulli_model_price{kind="prompt"}', values: "0.15x1440" }
+      - { series: 'pulli_model_price{kind="answer"}', values: "0.60x1440" }
+    promql_expr_test:
+      - expr: round(pulli:model_dollars:day, 0.001)
+        eval_time: 1d
+        exp_samples: [{ labels: "{}", value: 0.302 }]

@@ -1,4 +1,4 @@
-import type { Dot, Stack, StackEvent } from "@/api/client";
+import type { Dot, Signal, Stack, StackEvent } from "@/api/client";
 
 type Checked = Extract<StackEvent["payload"], { type: "stack.checked" }>;
 export type Line = { seq: number; at: string; title: string; more: string[] };
@@ -24,6 +24,14 @@ export function reasonOf({ last }: Stack): string | null {
 
 const lowered = (because: string[]) =>
   because.map((text) => text.replace(/^(The|It|Somebody)\b/, (word) => word.toLowerCase())).join(", and ");
+
+export const fromGate = ({ source }: Pick<Signal, "source">) => source.startsWith("gate:");
+
+export function reachOf({ source, touches }: Pick<Signal, "source" | "touches">): string {
+  if (fromGate({ source })) return "In a connected repository";
+  if (!touches.length) return "No saved stack is affected";
+  return `Touches ${touches.length === 1 ? "1 saved stack" : `${touches.length} saved stacks`}`;
+}
 
 export const nameOf = (dots: Dot[], id: string) => {
   const dot = dots.find((item) => item.id === id);

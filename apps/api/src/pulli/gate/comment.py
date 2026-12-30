@@ -9,7 +9,7 @@ from pulli.places import Place
 from pulli.saying import plain
 from pulli.verdict import Check
 
-MARK = "<!-- pulli-gate "
+MARK = "<!-- pulli-gate -->"
 MOST_ROWS = 60
 MOST_COPIED = 10
 MOST_LETTERS = 60_000
@@ -146,6 +146,4 @@ def summary(library: Library, result: GateResult, links: Links | None = None) ->
 
 
 def body(library: Library, result: GateResult, links: Links) -> str:
-    total, open_, accepted = result.counted
-    told = {"checks": total, "open": open_, "accepted": accepted, "passes": result.passes}
-    return f"{MARK}{json.dumps(told)} -->\n{summary(library, result, links)}"
+    return f"{MARK}\n{summary(library, result, links)}"

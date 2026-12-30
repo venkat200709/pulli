@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { type LiveView, read, type Signal, type SourceState, type Stack } from "@/api/client";
-import { reasonOf, standingOf } from "@/live/words";
+import { fromGate, reachOf, reasonOf, standingOf } from "@/live/words";
 import { primary } from "./button";
 import { Frame } from "./frame";
 import { Kolam } from "./kolam";
@@ -56,7 +56,6 @@ type ItemProps = {
 };
 
 function Item({ signal, stacks, source, chosen, onChoose, keep }: ItemProps) {
-  const touched = signal.touches.length;
   const nameOf = (id: string) => stacks.find((stack) => stack.id === id)?.name ?? id;
   return (
     <li className="border-t border-rule">
@@ -75,11 +74,7 @@ function Item({ signal, stacks, source, chosen, onChoose, keep }: ItemProps) {
           </span>
         </span>
         <span className="block font-semibold break-words">{signal.title}</span>
-        <span className="block text-small text-muted">
-          {touched
-            ? `Touches ${touched === 1 ? "1 saved stack" : `${touched} saved stacks`}`
-            : "No saved stack is affected"}
-        </span>
+        <span className="block text-small text-muted">{reachOf(signal)}</span>
       </button>
       {chosen && (
         <div className="space-y-3 pb-4 text-small">
@@ -89,7 +84,7 @@ function Item({ signal, stacks, source, chosen, onChoose, keep }: ItemProps) {
               <span className="block text-muted">Summed up by {signal.summary_by}. It does not judge.</span>
             </p>
           )}
-          {touched > 0 && (
+          {signal.touches.length > 0 && (
             <ul aria-label="Stacks that it touches" className="space-y-2">
               {signal.touches.map(({ stack, why }) => (
                 <li key={stack}>
@@ -107,7 +102,7 @@ function Item({ signal, stacks, source, chosen, onChoose, keep }: ItemProps) {
             rel="noreferrer"
             className="inline-block underline underline-offset-4"
           >
-            Read it at the source
+            {fromGate(signal) ? "Open the pull request" : "Read it at the source"}
           </a>
         </div>
       )}

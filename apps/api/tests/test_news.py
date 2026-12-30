@@ -7,8 +7,10 @@ from typing import Any
 
 import httpx
 import pytest
+from pydantic import ValidationError
 from sqlalchemy import delete, update
 
+from pulli.gate.comment import MARK
 from pulli.library import Library
 from pulli.live.matching import About, Subject, bulletin, newer, why
 from pulli.live.news import News, pause, touched
@@ -18,6 +20,7 @@ from pulli.live.stacks import Facts
 from pulli.live.summary import usable
 from pulli.migrate import migrate
 from pulli.models.base import ModelUnavailable
+from pulli.settings import Settings
 from pulli.store import Store
 from tests.fakes import FakeModel
 from tests.test_stacks import Desk
@@ -143,6 +146,46 @@ def test_a_control_list_is_compared_with_the_one_in_use(library: Library) -> Non
     assert found[0].about.numbers == (str(rows[0]["Id"]),) and "1 number" in found[0].title
     with pytest.raises(Unreadable):
         security_hub(b"# A page without the table", library)
+
+
+def remark(pull: int, text: str, author: str = "github-actions[bot]", **more: Any) -> dict[str, Any]:
+    return {
+        "id": pull,
+        "body": text,
+        "user": {"login": author},
+        "issue_url": f"https://api.github.com/repos/team/shop/issues/{pull}",
+        "html_url": f"https://github.com/team/shop/pull/{pull}#issuecomment-{pull}",
+        "updated_at": "2026-12-21T09:00:00Z",
+    } | more
+
+
+def test_only_the_gate_itself_speaks_for_the_gate(library: Library) -> None:
+    gate = sources("secret", ("team/shop",))[-1]
+    blocked = f"{MARK}\n### Not ready to merge. 3 of 25 checks are open\n\nMore"
+    listed = [
+        remark(4, blocked),
+        remark(5, blocked, author="somebody"),
+        remark(6, f"Look:\n{blocked}"),
+        remark(7, f"{MARK}\n### Nothing to check. No Terraform changed\n"),
+        remark(8, blocked, html_url="https://evil.test/"),
+    ]
+    found = gate.read(json.dumps(listed).encode(), library)
+    assert [item.title for item in found] == [
+        "Pull request 4. Not ready to merge. 3 of 25 checks are open",
+        "Pull request 8. Not ready to merge. 3 of 25 checks are open",
+    ]
+    assert safe(found[1].link, gate.links, gate.page) == "https://github.com/team/shop/pulls"
+    assert gate.headers["Authorization"] == "Bearer secret" and gate.every == 300
+    for body in (b"{}", b"null", b"[3]", b'[{"id": 1}]'):
+        with pytest.raises(Unreadable):
+            gate.read(body, library)
+
+
+def test_connected_repositories_are_named_in_the_settings() -> None:
+    assert Settings(repositories="team/shop, team/site,team/shop").connected == ("team/shop", "team/site")
+    assert Settings(repositories="").connected == ()
+    with pytest.raises(ValidationError):
+        Settings(repositories="https://github.com/team/shop")
 
 
 def test_a_summary_is_one_plain_sentence_without_a_verdict() -> None:

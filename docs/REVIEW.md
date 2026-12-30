@@ -20,6 +20,11 @@ The three weak points of the first benchmark, on 74 prompts that were already kn
 | 8 | A closed line said nothing about added parts that no check looks at | Reading a finished run as a stranger | The Studio, the terminal and the report name them |
 | 9 | A fault inside the runner left a run waiting for ever | A test that hung | The run stops and says what happened |
 | 10 | Every stack with a module blocked the gate | Phase 6 | Modules of the same repository are read as part of the stack that uses them |
+| 11 | A closed stack held `arn:aws:iam::123456789012:role/...`, an account nobody has | Reading a delivery stream that passed its judge | Values that the request did not give are listed as "to replace" |
+| 12 | Many additions failed because they pointed to a bucket or a network that was not there | The reasons of 40 rejected rounds | What an addition points to is added too, from a tested file, or joined to what the stack has |
+| 13 | A tested example with a longer name did not plan: a load balancer may only have a prefix of six characters, and a database name no dash | Giving every example a name of two words in the test | Both are cut to what AWS takes, and the test keeps the longer names |
+| 14 | When a tested example took over, a detail that only the model had written went missing in silence | A build project "with secondary sources" | Such a detail is named as left out |
+| 15 | A request for a load balancer alone stopped Pulli with an error, because its network needs no model and the count of the model's work was empty | The first start of the second measurement. Two of 24 parts stopped, and the prompts were not read | A draft may consist of tested files only |
 
 ### Still open
 

@@ -28,7 +28,7 @@ def _often(count: int) -> str:
     return "once" if count == 1 else f"{count} times"
 
 
-THINKING = {None: "", "off": " without thinking", "low": " with little thinking"}
+THINKING = {None: "", "off": ", asked not to think first", "low": ", asked to think only a little"}
 
 
 def _table(result: Result) -> list[str]:

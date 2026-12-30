@@ -45,9 +45,18 @@ The numbers are in the README and on the page. This is how we read them.
 - On IaC-Eval, Pulli is better at being secure and worse at holding everything asked for. It builds ten kinds of resources, and those prompts ask for more. This is the first thing to improve after the plan is done.
 - Pulli never wrote a password into a file. The model alone did in every group of prompts.
 
+## What came out with gpt-oss-120b
+
+A hosted model on the free plan of Groq, about 100 answers a day. So it got only the 20 held-out prompts, once each, and was asked to think only a little. Its intervals are wide.
+
+- Alone it passes more prompts than the small models, and still leaves most of them insecure or incomplete. Telling it to follow CIS changes nothing here.
+- With Pulli it passes as many held-out prompts as `qwen2.5-coder:7b` does. All five that it misses lack a part that was asked for. Three of them no model passes, because Pulli does not build that part.
+- After the repairs every one of its files plans and every check holds.
+- It writes a whole stack in about a second. That is the reason to choose a hosted model, and not the quality.
+
 ## The default model
 
-`qwen2.5-coder:7b` stays the default. `mimo-v2.6:9b` is newer and fits the same laptop. Both got the same questions.
+`qwen2.5-coder:7b` stays the default. `mimo-v2.6:9b` is newer and fits the same laptop. Both got the same questions. A hosted model stays a choice in the settings, because requests would leave the computer.
 
 - After Pulli's repairs, qwen is better on 9 of the 70 prompts and worse on 1. The interval of the difference does not hold zero. It also needs about a third less time for a run.
 - mimo was asked not to think first. Thinking adds many more tokens, and a computer without a graphics card writes about four of them in a second.

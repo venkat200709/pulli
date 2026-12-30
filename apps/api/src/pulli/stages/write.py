@@ -289,7 +289,7 @@ async def _first_draft(model: Model, library: Library, state: RunState, show: Sh
             if block.address in present or owners.get(block.address, part.address) != part.address
         ]
         code = "\n\n".join(filter(None, [code.strip(), hcl.without(answer, theirs).strip()]))
-    return code + "\n", total(used)
+    return code + "\n", total(used) if used else await unused(model)
 
 
 def _as_if_accepted(state: RunState, item: Round) -> RunState:

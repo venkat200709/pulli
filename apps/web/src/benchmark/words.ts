@@ -24,7 +24,8 @@ export const armGets: Record<Arm, string> = {
   plain: "The model gets the request and the rules for one Terraform file.",
   told: "The model also gets the instruction to follow the CIS benchmark.",
   retrieved: "The model gets Pulli's controls and tested Terraform. Nothing is repaired.",
-  repaired: "What Pulli hands over: the first draft, repaired where a check was open, and with what else the request asks for.",
+  repaired:
+    "What Pulli hands over: the first draft, repaired where a check was open, and with what else the request asks for.",
 };
 
 export const groupName: Record<string, string> = {

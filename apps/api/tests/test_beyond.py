@@ -6,6 +6,7 @@ from typing import Any
 import pytest
 
 from pulli import hcl, wishes
+from pulli.events import IntentRead
 from pulli.intent import AskedSetting, Bucket, Extra, Group, IntentSpec, Network, Sensitivity, Trail
 from pulli.invented import invented
 from pulli.library import Library
@@ -14,9 +15,11 @@ from pulli.ranges import impossible
 from pulli.repair_rule import Reason
 from pulli.seal import Kolam
 from pulli.stages.extend import completed, extended, with_settings
-from pulli.stages.notice import Noticing, notice, stated
+from pulli.stages.notice import Beyond, Noticing, notice, stated
 from pulli.stages.prove import left_out, without_a_check
 from pulli.stages.retrieve import Index
+from pulli.stages.understand import Reading, interpret
+from pulli.stages.write import write
 from pulli.state import Round, RunState
 from tests.fakes import CLOSED, READING, Bench, FakeModel, block, fenced
 
@@ -260,6 +263,20 @@ def test_what_the_finished_stack_holds_is_not_called_left_out(spec: IntentSpec) 
     code += 'resource "aws_vpc_dhcp_options" "x" {\n  domain_name_servers = ["9.9.9.9"]\n}\n'
     state = RunState(id="r", intent=spec.model_copy(update={"left_out": names}), rounds=[Round(number=0, code=code)])
     assert [item.what for item in left_out(state)] == ["the address range 1.1.1.1", "a queue"]
+
+
+async def quiet(text: str) -> None:
+    return
+
+
+async def test_an_added_network_alone_needs_no_model(library: Library) -> None:
+    beyond = Beyond((Extra(type="aws_lb", name="front", asked="a load balancer"),), (), True)
+    reading = Reading.model_validate({**READ, "buckets": [], "others": []})
+    read = interpret("Create a load balancer", reading, "us-east-1", beyond)
+    assert isinstance(read, IntentRead) and [part.type for part in read.intent.resources] == ["aws_vpc"]
+    state = RunState(id="x", request="Create a load balancer", intent=read.intent, rounds=(Round(number=0),))
+    code, use, problems = await write(FakeModel(), library, state, quiet)
+    assert 'resource "aws_vpc"' in code and use.output_tokens == 0 and problems == ()
 
 
 async def test_words_with_a_typing_mistake_still_count(library: Library, spec: IntentSpec) -> None:

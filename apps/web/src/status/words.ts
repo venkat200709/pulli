@@ -37,12 +37,12 @@ const parts: Record<PartState["part"], Words> = {
   news: {
     name: "Live signals",
     down: "Some live signals arrive late",
-    still: "Everything else works.",
+    still: "Runs and checks do not need them.",
   },
   backup: {
     name: "Backups",
     down: "There is no fresh backup",
-    still: "Nothing is lost, and everything else works.",
+    still: "Nothing is lost.",
   },
 };
 

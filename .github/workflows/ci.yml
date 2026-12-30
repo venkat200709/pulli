@@ -222,6 +222,10 @@ jobs:
     if: github.event_name != 'push' && needs.changes.outputs.stack == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        screen: [desktop, phone]
     env:
       COMPOSE_FILE: compose.yaml:compose.recorded.yaml
       COMPOSE_PROFILES: office
@@ -235,8 +239,9 @@ jobs:
       - run: docker compose up --build --detach
       - run: docker compose up --detach --wait --no-deps web office-web
       - name: List what the images contain, and look for known holes with a fix
+        if: matrix.screen == 'desktop'
         run: docker builder prune --all --force >/dev/null && df -h / && scripts/scan.sh
-      - if: ${{ !cancelled() }}
+      - if: ${{ !cancelled() && matrix.screen == 'desktop' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: sbom
@@ -248,9 +253,10 @@ jobs:
         run: pnpm exec playwright install --with-deps --only-shell chromium
         working-directory: apps/web
       - if: ${{ !cancelled() }}
-        run: pnpm journey
+        run: pnpm journey --project ${{ matrix.screen }}
         working-directory: apps/web
       - name: Take a backup, put it back, and compare every run
+        if: matrix.screen == 'phone'
         run: |
           kept() { docker compose exec -T backup backup numbers | grep -E '^(runs|events|blobs|stacks|audit)\|'; }
           docker compose exec -T backup backup now
@@ -259,6 +265,7 @@ jobs:
           kept | diff before.txt - && cat before.txt
           curl --fail --silent http://127.0.0.1:3000/api/status
       - name: Test the alerts
+        if: matrix.screen == 'phone'
         run: >
           docker run --rm --network none -v "$PWD/infra/monitoring:/rules:ro" --entrypoint promtool
           "$(docker compose --profile monitor config --images | grep '^prom/prometheus')" test rules /rules/alerts.test.yml

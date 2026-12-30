@@ -2,9 +2,11 @@ import json
 import subprocess
 from datetime import date
 from pathlib import Path
+from textwrap import dedent
 from typing import Any
 
 import pytest
+import yaml
 
 from pulli.actions import Stopped
 from pulli.gate.comment import Links, body, headline, summary
@@ -15,7 +17,7 @@ from pulli.gate.run import annotations, examine, gate
 from pulli.library import Library
 from pulli.pipeline import Tools
 from pulli.seal import Kolam
-from pulli.settings import Settings
+from pulli.settings import ROOT, Settings
 from pulli.verdict import Check, Fault, Verdict
 from tests.desk import desk
 from tests.fakes import CLOSED, KMS, TLS, block
@@ -248,3 +250,14 @@ async def test_the_gate_leaves_everything_the_comment_needs(
     assert uri["physicalLocation"]["artifactLocation"]["uri"] == "infra/logs/main.tf"
     assert await gate(Settings(), shop.home, "none", out) is False
     assert "There is no commit none" in (out / "summary.md").read_text()
+
+
+@pytest.mark.parametrize("name", ["pulli.yml", "pulli-comment.yml"])
+def test_the_docs_show_the_workflows_that_are_used(name: str) -> None:
+    used = yaml.safe_load((ROOT / "infra/gate/.github/workflows" / name).read_text())
+    told = (ROOT / "docs/gate.md").read_text().split(f"`.github/workflows/{name}`")[1]
+    shown = yaml.safe_load(dedent(told.split("```yaml\n")[1].split("```")[0]))
+    assert shown["permissions"] == used["permissions"]
+    assert shown[True].items() <= used[True].items()
+    for job, said in shown["jobs"].items():
+        assert said.items() <= used["jobs"][job].items()

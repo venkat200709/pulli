@@ -57,7 +57,8 @@ async def examine(
         if rules.covers(folder) and (base is None or folder in touched)
     }
     if len(stacks) > MOST:
-        raise Stopped(f"{len(stacks)} stacks changed, and Pulli checks {MOST} at once", "Split the change.")
+        said = f"{len(stacks)} stacks {'changed' if base else 'are here'}, and Pulli checks {MOST} at once"
+        raise Stopped(said, "Split the change." if base else f"Name fewer of them under stacks in {FILE}.")
     places = asyncio.Semaphore(AT_ONCE)
 
     async def work(entries: list[Entry]) -> Result:

@@ -18,6 +18,7 @@ Pulli checked and repaired stacks that people wrote for IaC-Eval, its action ran
 | 6 | A path with a space made the SARIF file point nowhere | Reading the format against the code | Paths are encoded |
 | 7 | The report of an old run would have ended in an error once a check is renamed | Reading the export code | The page says why and offers everything as a ZIP |
 | 8 | An assistant that asked for a wrong folder heard "Error executing tool check" and no reason | Using the MCP server from a real client | It hears the reason and what to do |
+| 9 | The results for `main` never reached GitHub's Security page, because the second workflow skipped pushes. A pull request had nothing to be compared with | Reading both workflows beside the code that they call | It answers a push too, and a test compares the workflows in the docs with the ones that are used |
 
 ### Still open
 

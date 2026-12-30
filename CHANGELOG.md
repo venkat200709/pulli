@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.8.0, 2026-12-30
+
+### Added
+
+- A first page that plays a real run in under 20 seconds: the request, the code as it was written, the checks as they closed, and the time it really took.
+- Recorded runs that anybody can open, replay and download, without an account and without a model.
+- A public demo: visitors without an account start a few runs a day in a workspace of their own, which is deleted a day later. `scripts/demo.sh https://<address>` starts one behind HTTPS.
+- A limit in dollars for what a hosted model may cost in a day. Pulli sets the most that an answer can cost aside before it asks.
+- A page about the dots, the line, and who made Pulli.
+- The line looks like rice flour in the moment it closes, drawn with WebGL.
+- 25 questions about Pulli with short answers, for a course review.
+- A list of the known holes in other people's images, with every pull request, and a job that starts Pulli from a fresh clone with the real model.
+
+### Changed
+
+- The Studio moved from `/` to `/studio`.
+- A hosted model that is busy is asked again for up to two minutes, before a run stops.
+- The time of a run starts when a worker takes it, not when it was asked for.
+- News about "RDS" and "IAM" is matched to saved stacks also when AWS leaves "Amazon" or "AWS" out of the title.
+- What is old is deleted every hour, not once a night.
+
 ## 0.7.0, 2026-12-30
 
 ### Added

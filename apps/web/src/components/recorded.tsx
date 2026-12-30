@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Recording, RunEvent } from "@/api/client";
 import { standing } from "@/run/listed";
-import { spent } from "@/run/replay";
+import { began, spent } from "@/run/replay";
 import { Kolam } from "./kolam";
 
 const day = new Intl.DateTimeFormat("en-GB", { dateStyle: "long", timeZone: "UTC" });
@@ -41,7 +41,7 @@ export function Recorded({ log, given }: { log: RunEvent[]; given: boolean }) {
     <p className="mb-5 flex flex-wrap gap-x-5 gap-y-1 text-small text-muted">
       <span>
         A recorded run from {day.format(new Date(first.at))}. It took{" "}
-        {spent(Date.parse(last.at) - Date.parse(first.at))}
+        {spent(Date.parse(last.at) - Date.parse(began(log)))}
       </span>
       <Link href={again} className="text-text underline underline-offset-4">
         {given ? "Check code of your own" : "Start this request live"}

@@ -127,13 +127,14 @@ def override(address, values):
 
 def resolve(plan, log):
     test = WORK / "pulli_resolve.tftest.hcl"
+    plan.setdefault("resource_changes", [])
     given = stand_ins(plan, region_of(plan))
     test.write_text("\n".join(override(*item) for item in given.items()) + '\nrun "resolve" {\n  command = apply\n}\n')
     done = log.run("resolve", ["terraform", "test", "-json", "-verbose", f"-filter={test.name}"])
     test.unlink()
     states = [json.loads(line) for line in done.stdout.splitlines()]
     state = next(item["test_state"] for item in states if item["type"] == "test_state")
-    known = {item["address"]: item["values"] for item in resources(state["root_module"])}
+    known = {item["address"]: item["values"] for item in resources(state.get("root_module", {}))}
     return linked(flat(fill(plan, known, given)))
 
 

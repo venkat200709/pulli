@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parents[4]
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_prefix="PULLI_", env_file=".env", extra="ignore")
+    model_config = SettingsConfigDict(env_prefix="PULLI_", env_file=ROOT / ".env", extra="ignore")
 
     database_url: str = "postgresql+psycopg://pulli:pulli@127.0.0.1:5432/pulli"
     controls_dir: Path = ROOT / "controls"

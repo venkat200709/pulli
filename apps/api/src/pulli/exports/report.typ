@@ -54,7 +54,10 @@
   columns: (1fr, 42mm),
   gutter: 8mm,
   [
-    = #found.name
+    #[
+      #show heading.where(level: 1): set text(if found.name.len() > 90 { 13pt } else { 20pt })
+      = #found.name
+    ]
     #text(13pt, weight: "bold", fill: if found.passes { colours.holds } else { colours.open }, found.headline + ".")
 
     #report.benchmark.title \

@@ -87,6 +87,17 @@ async def test_a_request_becomes_a_closed_line_with_evidence(site: Site) -> None
     assert scanned.json()["runs"][0]["results"] == []
 
 
+async def test_a_run_older_than_the_checks_still_gives_its_evidence(site: Site) -> None:
+    site.answers(json.dumps(READING), fenced(CLOSED))
+    run = await site.start("A private bucket for app logs, " + "and for the logs of every other app " * 12)
+    await site.work()
+    assert (await site.client.get(f"/api/runs/{run}/report.pdf")).status_code == 200
+    del site.services.library.controls["s3-require-tls"]
+    refused = await site.client.get(f"/api/runs/{run}/report.pdf")
+    assert refused.status_code == 409 and "older" in refused.json()["message"]
+    assert (await site.client.get(f"/api/runs/{run}/evidence.zip")).status_code == 200
+
+
 async def test_the_stream_replays_then_resumes_from_the_last_event(site: Site) -> None:
     site.answers(json.dumps(READING), fenced(CLOSED))
     run = await site.start()

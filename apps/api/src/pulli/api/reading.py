@@ -189,6 +189,8 @@ def reading(run_id: Callable[..., Awaitable[str]], prefix: str, named: str = "")
             return Response(bundle, media_type=kind, headers=headers)
         if kept == "report.json":
             return Response(told, media_type=kind, headers=headers)
+        if any(dot.control not in given.library.controls for dot in state.dots or ()):
+            raise conflict("This run is older than Pulli's checks", "Download everything instead, it holds the same.")
         async with given.drawing:
             body = await asyncio.to_thread(_drawn, kept, given.library, state, events, told, bundle)
         return Response(body, media_type=kind, headers=headers)

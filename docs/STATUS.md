@@ -14,7 +14,7 @@ Tags cannot be pushed from the workspace, because GitHub access here refuses the
 | 1 | `06abd4926959bdfb45bddca98999dd974d2874b7` |
 | 2 | `786b20d3ed6e71b77c4302bd009028aa1186c42c` |
 | 3 | `4c5f96dfa286bed073116a885e1511602369977e` |
-| 4 | `9b0090b5ed65ddf871b69a270319547a2d320d10`, the results of a hosted model follow |
+| 4 | `9b0090b5ed65ddf871b69a270319547a2d320d10`, without the results of two more models |
 | 5 | `6a3ba8de5d20bd8a09aab1ed578d6328959f8cd8` |
 | 6 | `ce187f5f3d347cd51f198a608daf621ff39ebd03` |
 | 7 | The tag `v0.7.0`, which the release job sets |
@@ -90,9 +90,9 @@ Slow 4G and a processor slowed four times, on a phone-sized page, 29 December 20
 
 ## Next
 
-1. The benchmark goes on with `gpt-oss-120b`, a hosted model, on the 20 held-out prompts. Its answers are written in `pulli-benchmark`, about 100 a day on the free plan. It runs from commit `9b0090b5ed65ddf871b69a270319547a2d320d10`, so Pulli itself may change.
-2. Sign-in against GitHub itself. It needs an OAuth app that Venkatesan creates, as `docs/accounts.md` describes. Until then it is proven against a stand-in.
-3. Phase 8.
+1. Sign-in against GitHub itself. It needs an OAuth app that Venkatesan creates, as `docs/accounts.md` describes. Until then it is proven against a stand-in.
+2. Phase 8.
+3. After phase 8, the parts that people ask for and Pulli leaves out. That is first under phase 4 in `docs/REVIEW.md`, and it needs new held-out prompts, because the ones we have were read.
 
 `pulli-benchmark` is public, approved by Venkatesan on 29 December 2026. `pulli-gate` is public, approved on 30 December 2026 for the checking part of Pulli and a sample stack. Neither approval covers `pulli` itself. `scripts/gate-repository.sh <folder>` packs `pulli-gate`, and every change there goes through a pull request, because its `main` is protected.
 

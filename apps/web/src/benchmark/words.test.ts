@@ -3,6 +3,7 @@ import type { Brief, Result } from "@/api/client";
 import {
   armName,
   inside,
+  lasting,
   machinesOf,
   modelOf,
   often,
@@ -46,6 +47,7 @@ test("the way it was measured fits into a line", () => {
   expect(modelOf({ ...asked, digest: "sha256:0123456789abcdef", thinking: null })).toBe(
     "gpt-oss-120b, 0123456789ab",
   );
+  expect([lasting(1.05), lasting(60.3), lasting(193.9)]).toEqual(["1 s", "1.0 min", "3.2 min"]);
   expect([often(1), often(3), onDay("2026-12-29")]).toEqual(["once", "3 times", "29 December 2026"]);
 });
 

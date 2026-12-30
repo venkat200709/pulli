@@ -29,8 +29,9 @@ The first page was read as a stranger, the demo ran behind HTTPS with its own ce
 | 1 | The demo has run behind HTTPS in the workspace only, and has not met the hosted model from there, because a key belongs to Venkatesan | It needs a server and a key, which are theirs to choose |
 | 2 | Somebody with many addresses can take all live runs of a day | Nothing planned. The cost has a limit, and the recorded runs stay |
 | 3 | "A network for a three-tier application in Singapore, with separate subnets for web, app and database" gets one public and two private subnets that are not named after the tiers, and the page does not say so. It was recorded for the first page and left out for this reason | With the other parts that people ask for, under phase 4 |
-| 4 | The newest image of Caddy, which faces the internet in a demo, is built with a Go that has four known ways to waste its time or memory. None of them lets anybody in | It has 128 MB and starts again by itself. Take the next image. The scan in CI names what it closes |
-| 5 | Nobody outside the project has read the first page | Ask the first visitors. The feedback list is only for people with an account |
+| 4 | The newest image of Caddy, which faces the internet in a demo, is built with a Go that has four known ways to waste its time or memory. None of them lets anybody in. Its zlib has a critical hole that is repaired elsewhere | It has 128 MB and starts again by itself. Take the next image. The scan in CI names what it closes |
+| 5 | The newest image of Postgres still carries 4 critical holes that are repaired elsewhere: three in the Go of its small start helper, one in Kerberos | Only the other containers can reach the database. Take the next image |
+| 6 | Nobody outside the project has read the first page | Ask the first visitors. The feedback list is only for people with an account |
 
 ## Phase 7, 30 December 2026
 

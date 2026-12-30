@@ -5,10 +5,16 @@ branding:
   icon: check-circle
   color: green
 
+inputs:
+  code:
+    description: A folder that already holds the code as a Git repository. Leave it out, and the action fetches the code
+    default: ""
+
 runs:
   using: composite
   steps:
     - name: Fetch the code without keeping the token
+      if: ${{ !inputs.code }}
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       with:
         path: .pulli-code
@@ -34,11 +40,12 @@ runs:
       shell: bash
       env:
         BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || '' }}
+        CODE: ${{ inputs.code || '.pulli-code' }}
         OUT: ${{ runner.temp }}/pulli
       run: |
         status=0
         "$GITHUB_ACTION_PATH/apps/api/.venv/bin/pulli" gate \
-          --repository .pulli-code ${BASE:+--base "$BASE"} --output "$OUT" || status=$?
+          --repository "$CODE" ${BASE:+--base "$BASE"} --output "$OUT" || status=$?
         cat "$OUT/summary.md" >>"$GITHUB_STEP_SUMMARY"
         echo "status=$status" >>"$GITHUB_OUTPUT"
     - name: Keep the result and the evidence

@@ -4,9 +4,10 @@ WORKDIR /src
 COPY package.json pnpm-workspace.yaml pnpm-lock.yaml ./
 COPY packages packages
 COPY apps/web/package.json apps/web/
-RUN --mount=type=secret,id=ca,target=/run/ca.crt \
+RUN --mount=type=secret,id=ca,target=/run/ca.crt --mount=type=cache,target=/root/.local/share/pnpm/store \
     if [ -s /run/ca.crt ]; then export NODE_EXTRA_CA_CERTS=/run/ca.crt; fi; \
-    corepack enable && pnpm install --frozen-lockfile
+    corepack enable; \
+    n=0; until pnpm install --frozen-lockfile; do n=$((n + 1)); [ $n -lt 5 ] || exit 1; sleep 5; done
 COPY apps/web apps/web
 RUN pnpm --filter @pulli/web build
 

@@ -26,22 +26,26 @@ def test_a_control_is_checked_or_not_but_never_both(library: Library) -> None:
     assert max(slugs.values()) == 1
     checked = {number for item in library.controls.values() for number in item.numbers.items()}
     unchecked = {number for item in (*library.not_visible, *library.not_covered) for number in item.numbers.items()}
-    assert checked & unchecked == {("cis-aws-7.1.0", "2.21")}
+    assert checked & unchecked == {("cis-aws-7.1.0", "2.21"), ("cis-aws-7.1.0", "6.1.1"), ("cis-aws-5.0.0", "5.1.1")}
+
+
+def named_by(source: str, benchmark: str, number: str) -> list[str]:
+    lists = PUBLISHED[source]
+    return [
+        name
+        for part in ("numbers", "beside_the_table")
+        for name in lists.get(part, {}).get(benchmark, {}).get(number, [])
+    ]
 
 
 def test_every_mapping_agrees_with_the_published_lists(library: Library) -> None:
     for control in library.controls.values():
         for source, names in control.seen_in.items():
-            lists = PUBLISHED[source]["numbers"]
             found = {
-                name
-                for benchmark, number in control.numbers.items()
-                for name in lists.get(benchmark, {}).get(number, [])
+                name for benchmark, number in control.numbers.items() for name in named_by(source, benchmark, number)
             }
             assert set(names) <= found, control.slug
-        security_hub = PUBLISHED["security_hub"]["numbers"]["cis-aws-5.0.0"].get(
-            control.numbers.get("cis-aws-5.0.0"), []
-        )
+        security_hub = named_by("security_hub", "cis-aws-5.0.0", control.numbers.get("cis-aws-5.0.0", ""))
         assert sorted(control.seen_in.get("security_hub", ())) == security_hub, control.slug
 
 

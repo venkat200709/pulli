@@ -37,6 +37,8 @@ Control 2.21 in v7.1.0 is counted twice. Pulli reads the policies of buckets and
 
 ## Our reading, not yet reviewed by a person
 
+Held against open sources on 30 December 2026, in [0018](0018-mapping-check.md).
+
 - 6.1.1 is about encrypting volumes by default in the account. A stack shows its own volumes, so those must be encrypted, or the stack must turn on the default.
 - 6.2 covers the default network ACL of every network. A stack that does not take it over keeps the open one.
 - A range wider than `/8` in IPv4 or `/16` in IPv6 counts as the internet.

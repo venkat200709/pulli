@@ -76,7 +76,7 @@ Three runs a day for one address, twenty for all, and a limit in dollars that is
 ## Limits
 
 **22. Is a closed line the same as CIS compliant?**
-No. v7.1.0 has 94 controls. Pulli checks 32, 26 cannot be seen from code at all, and the others are not covered yet. Every report lists what was not checked. Our mapping of controls to checks has not been reviewed by a person yet, and the field `reviewed_by` is empty for that reason. [`mapping.yaml`](../controls/mapping.yaml), page Controls.
+No. v7.1.0 has 94 controls. Pulli has 32 checks for 31 of them, 26 cannot be seen from code at all, and the other 37 are not covered yet. Every report lists what was not checked. Claude held the mapping against three open sources, which confirmed every number and led to corrections in nine rules. A person has not reviewed it yet, and the field `reviewed_by` is empty for that reason. [`mapping.yaml`](../controls/mapping.yaml), [the check](decisions/0018-mapping-check.md), page Controls.
 
 **23. Your proposal names v5.0.0. Why does Pulli use v7.1.0?**
 It is the current version. Both are supported and can be chosen for each run. Control numbers change between versions, so each control has a name of our own and carries both numbers. [`mapping.yaml`](../controls/mapping.yaml).
@@ -91,4 +91,4 @@ Claude wrote nearly all of the code, tests and documents, from a specification b
 
 - Start Pulli and let the request for app logs close once, so that the model is loaded.
 - Have the recorded runs open in a second tab. They need no model and no network.
-- Read five entries of `controls/mapping.yaml` against the public Security Hub list, and put your name into `reviewed_by` for those you have checked. It is the question where a real answer helps most.
+- Answer the five questions at the end of [the mapping check](decisions/0018-mapping-check.md), and put your name into `reviewed_by` for the entries you have checked. It is the question where a real answer helps most.

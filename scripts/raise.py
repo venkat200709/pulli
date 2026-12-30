@@ -70,7 +70,7 @@ def provider():
 def lists():
     before = yaml.safe_load(published.OUT.read_text())
     found = published.found()
-    if all(before[whose]["numbers"] == found[whose]["numbers"] for whose in ("prowler", "security_hub")):
+    if before["prowler"]["numbers"] == found["prowler"]["numbers"] and before["security_hub"] == found["security_hub"]:
         return None
     published.write(found)
     return f"the control lists to Prowler {found['prowler']['version']}", found["prowler"]["source"]

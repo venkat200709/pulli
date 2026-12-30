@@ -70,7 +70,7 @@ def _stem(word: str) -> str:
 
 
 def said_in(request: str) -> set[str]:
-    words = re.findall(r"[a-z0-9]+", request.lower())
+    words = [word for word in re.findall(r"[a-z0-9]+", request.lower()) if word != "v2"]
     joined = [f"{one}{two}" for one, two in pairwise(words)]
     known = [part for word in (*words, *joined) for part in SAME.get(word, word).split()]
     return {_stem(word) for word in (*known, *words)}
@@ -86,7 +86,7 @@ def heard(word: str, said: set[str]) -> float:
 
 
 def _words(name: str) -> list[str]:
-    return [_stem(word) for word in re.split(r"[._]", name.removeprefix("aws_")) if word]
+    return [_stem(word.removesuffix("v2")) for word in re.split(r"[._]", name.removeprefix("aws_")) if word]
 
 
 def distinctive(name: str) -> list[str]:

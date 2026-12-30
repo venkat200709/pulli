@@ -41,10 +41,11 @@ No account, key or AWS access is needed, and Pulli never connects to an AWS acco
 4. **Screen** it for anything that could run code or read secrets.
 5. **Validate** it with Terraform in a throwaway container without a network.
 6. **Check** it with Checkov and with our own OPA policies, there as well.
-7. **Repair** what is open, at most three times. A repair that opens a closed check, or drops something you asked for, is rejected.
-8. **Prove** it: the code, the evidence for every check, and checksums, in one file.
+7. **Repair** what is open, at most three times. Pulli puts its own tested blocks back first, and asks the model only when that is not enough. A repair that opens a closed check, or drops something you asked for, is rejected.
+8. **Add** what else you asked for, once the line is closed. An addition stays only if nothing opens. What does not work out is named, with the reason.
+9. **Prove** it: the code, the evidence for every check, and checksums, in one file.
 
-It builds with S3, EC2, RDS, EFS, VPC, IAM, KMS and CloudTrail, and says so when a request needs more than that. Its library has 32 checks for 31 of the 94 CIS controls, and names the ones it cannot check.
+It has tested files for S3, EC2, RDS, EFS, VPC, IAM, KMS and CloudTrail, and tested examples for 38 more parts, such as a load balancer, a function or a queue. Any other resource of the AWS provider is written from its description alone. When no check looks at a part, Pulli says so. Its library has 32 checks for 31 of the 94 CIS controls, and names the ones it cannot check.
 
 You can also give it Terraform that you already have, under "Check your own Terraform". It is checked and repaired the same way, a repair may not take away what the stack does today, and secrets are masked before anything is stored. Every run can be replayed, compared with another one, and shown as a map of who reaches what.
 

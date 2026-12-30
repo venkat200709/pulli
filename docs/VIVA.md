@@ -17,12 +17,12 @@ In a kolam the dots come first, and the drawing is only finished when the line c
 Checkov finds problems in code that exists. It does not write code, repair it, or say when the work is done. Pulli uses Checkov as one of its two judges and has rules of its own for 22 controls where Checkov answers a different question or none. For example, Checkov stops at the first rule of a security group that allows the group itself, so an open rule after it passes. [0008](decisions/0008-control-library.md), [`controls/policy`](../controls/policy).
 
 **5. Who would use it?**
-An engineer who needs a small, safe piece of AWS and has to show why it is safe. It is not for a whole company's infrastructure. It builds ten kinds of resources. [Product brief](product.md).
+An engineer who needs a small, safe piece of AWS and has to show why it is safe. It is not for a whole company's infrastructure. It has tested files for ten kinds of resources and adds others around them. [Product brief](product.md).
 
 ## How it works
 
 **6. Walk us through a run.**
-Understand, find the controls, write, screen, plan, check, repair at most three times, prove. Each step reads the state from the run's event log and adds to it. [Architecture](architecture.md), [`pipeline.py`](../apps/api/src/pulli/pipeline.py).
+Understand, find the controls, write, screen, plan, check, repair at most three times, add what else was asked for, prove. Each step reads the state from the run's event log and adds to it. [Architecture](architecture.md), [`pipeline.py`](../apps/api/src/pulli/pipeline.py).
 
 **7. Where is the AI, and where is it not?**
 The model does four things: it reads the request into a form, writes Terraform, repairs blocks, and sums up news in one sentence. It never decides whether a check holds. That is plain code reading the results of Checkov and OPA. [`verdict.py`](../apps/api/src/pulli/verdict.py), [model card](model-card.md).

@@ -31,6 +31,30 @@ ONLY_THERE = {"replica_mode", "replicate_source_db", "replicate_source_db_cluste
 CODE = r"jsonencode|\$\{|^\s*\{\s*\"|\b(?:aws|data|var|local|module)[_.]\w+\.\w+"
 A_NUMBER = r"\b(?:one|two|three|four|five|six|seven|eight|nine|ten|twelve|a|an|half)\b"
 ENOUGH_WORDS = 0.7
+MAKING = "create|set up|provision|deploy|build|configure|generate|make|launch|add|define|want|need"
+STATED = rf"\b(?:(?:{MAKING})\s+(?:me\s+|us\s+)?(?:an?\s+|the\s+|new\s+)?|(?:and|with|plus)\s+(?:an?|another)\s+)"
+JOINING = {
+    *(
+        "and",
+        "as",
+        "at",
+        "behind",
+        "by",
+        "called",
+        "for",
+        "from",
+        "in",
+        "inside",
+        "into",
+        "logging",
+        "named",
+        "of",
+        "on",
+    ),
+    *("or", "over", "running", "so", "than", "that", "the", "then", "to", "using", "where", "which", "with", "without"),
+}
+ALLOWED = r"\b(?:may|can|could|able to|allowed to|lets?|permission to|rights? to)\b"
+CALLED = r"\s+(?:named|called)\s+[\"“'`]?([\w-]+)"
 _CALLED = {
     "aws_cloudtrail": "cloudtrail",
     "aws_db_instance": "rds",
@@ -96,14 +120,14 @@ class Noticing:
         self.provider, self.request, self.plan, self.parts = provider, request, plan, parts
         self.likely = tuple(likely)
         self.kinds = {address.split(".")[0] for address in plan}
-        strong = {name for name in provider.named_in(request, STRONG) if self._may(name)}
+        strong = {name for name in provider.named_in(request, STRONG) if self.may(name)}
         strong |= {name for name in provider.kinds if name.startswith(OF_A_BUCKET) and self._named(name)}
         self.missing = {name for name in strong - self.kinds if not self.has_longer(name, request)}
         self.types = self._types()
         self.homes = self._homes(strong)
         self.settings = self._settings()
 
-    def _may(self, kind: str) -> bool:
+    def may(self, kind: str) -> bool:
         return kind not in NEVER and refused_kind(kind) is None
 
     def _named(self, kind: str) -> bool:
@@ -116,7 +140,7 @@ class Noticing:
         return any(mine < other and (other - mine) & said for other in longer)
 
     def _types(self) -> list[str]:
-        found = [name for name in self.provider.named_in(self.request) if name not in self.kinds and self._may(name)]
+        found = [name for name in self.provider.named_in(self.request) if name not in self.kinds and self.may(name)]
         return list(dict.fromkeys([*self.likely, *found]))[:MOST_KINDS]
 
     def _homes(self, strong: set[str]) -> list[str]:
@@ -271,6 +295,11 @@ def _worth_setting(seen: Noticing, setting: str, kind: str, value: str) -> bool:
     return setting not in NAMES and setting.endswith(("_identifier", "_id"))
 
 
+def _already(item: Missing, other: Extra) -> bool:
+    mine, theirs = set(distinctive(item.type)), set(distinctive(other.type))
+    return mine <= theirs <= said_in(item.words) or item.type == other.type
+
+
 def _extras(seen: Noticing, found: Iterable[Missing]) -> tuple[Extra, ...]:
     extras: dict[str, Extra] = {}
     for item in found:
@@ -283,7 +312,36 @@ def _extras(seen: Noticing, found: Iterable[Missing]) -> tuple[Extra, ...]:
         if not any(item.type in ONCE or other.asked == item.words[:200] for other in twice):
             extra = Extra(type=item.type, name=name, asked=item.words[:200])
             extras[extra.address] = extra
+    for item in stated(seen):
+        name = _free(_slug(item.name) or "main", item.type, [*seen.plan, *extras])
+        if not any(_already(item, other) for other in extras.values()):
+            extras[f"{item.type}.{name}"] = Extra(type=item.type, name=name, asked=item.words[:200])
     return tuple(extras.values())[:MOST_KINDS]
+
+
+def _phrase(text: str) -> list[str]:
+    words: list[str] = []
+    for word in re.split(r"\s+", re.split(r"[.,;:!?()\n\"“]", text, maxsplit=1)[0]):
+        if not word or word.lower() in JOINING:
+            break
+        words.append(word)
+    return words[:8]
+
+
+def stated(seen: Noticing) -> Iterable[Missing]:
+    for intro in re.finditer(STATED, seen.request, re.IGNORECASE):
+        before = re.split(r"[.;!?\n]", seen.request[: intro.start()])[-1]
+        words = _phrase(seen.request[intro.end() :])
+        for start in range(max(0, len(words) - 1)):
+            said = " ".join(words[start:])
+            kind = f"aws_{re.sub(r'[^a-z0-9]+', '_', said.lower())}"
+            kind = kind if kind in seen.provider.kinds else kind.removesuffix("s")
+            if kind in seen.provider.kinds and kind not in seen.kinds and seen.may(kind):
+                if not re.search(ALLOWED, before, re.IGNORECASE):
+                    after = seen.request[intro.end() :].partition(said)[2]
+                    name = re.match(CALLED, after, re.IGNORECASE)
+                    yield Missing(type=kind, name=name[1] if name else said, words=" ".join(words))
+                break
 
 
 def _settings(seen: Noticing, found: Iterable[Value]) -> tuple[AskedSetting, ...]:

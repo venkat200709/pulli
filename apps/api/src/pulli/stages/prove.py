@@ -1,6 +1,7 @@
 import hashlib
 import io
 import json
+import re
 import zipfile
 from typing import Any
 
@@ -39,6 +40,8 @@ def _there(name: str, state: RunState) -> bool:
     code = state.standing.code or ""
     if name.startswith(ADDRESS_RANGE):
         return name.removeprefix(ADDRESS_RANGE) in code
+    if re.search(rf'"{re.escape(name)}"', code) or f'"{name.lower().replace(" ", "_")}" {{' in code:
+        return True
     kinds = [set(block.labels[0].split("_")) for block in hcl.blocks(code) if block.kind == "resource"]
     words = set(name.lower().replace("_", " ").split()) - wishes.FILLERS
     return len(words) > 1 and any(words <= kind for kind in kinds)

@@ -61,11 +61,12 @@ BUILT = {
     "audit_trail": "cloudtrail|audit(?:ing|ed)?|trails?|api (?:calls?|activity)|who did what",
     "encryption_key": "kms|keys?",
     "role": "roles?|permissions?|rights|access",
-    "group": "(?<!security )(?<!subnet )(?<!log )groups?|teams?|people|staff|colleagues|analysts|developers|engineers",
+    "group": "".join(f"(?<!{word} )" for word in details.NOT_PEOPLE)
+    + "groups?|teams?|people|staff|colleagues|analysts|developers|engineers",
     "password_policy": "passwords?",
 }
 NOT_TESTED = {
-    "a function": "lambda|functions?|serverless",
+    "a function": "lambda|functions?|serverless (?:functions?|code|apps?|applications?)",
     "a queue": "sqs|sns|queues?|kafka|kinesis|rabbitmq",
     "a content delivery network": "cloudfront|cdn|static (?:web)?sites?",
     "a load balancer": "load balancers?|alb|nlb",
@@ -132,7 +133,6 @@ OTHER_ENGINES = {
     "a MongoDB database": "mongo(?:db)?|documentdb",
 }
 ENGINES: dict[Engine, str] = {"postgres": "postgres(?:ql)?", "mysql": "mysql", "mariadb": "mariadb"}
-BUILDS = "S3, EC2, RDS, EFS, VPC, IAM, KMS and CloudTrail"
 ENCRYPTED = r"own[^.,;]{0,20} key|encrypt[^.;]*\bkeys?\b|customer[- ]managed"
 ACCESS_LOGS = r"(?:s3|bucket|server) (?:server )?access logs?\b"
 RECORDS = r"trails?\b|audit|cloudtrail|api (?:calls?|activity)"
@@ -177,7 +177,10 @@ PUBLIC = Outside(
     ),
 )
 NOTHING = Outside(
-    needs=(), message=f"This does not say what to build. Pulli builds {BUILDS}. Describe what you need and who uses it."
+    needs=(),
+    message=(
+        "This does not say what to build. Name the parts, such as a bucket, a server or a queue, and say who uses them."
+    ),
 )
 PLACED = (Server, Database, Folder)
 STORES = (Bucket, Database, Folder)

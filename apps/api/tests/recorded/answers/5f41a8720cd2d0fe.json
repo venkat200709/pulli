@@ -1,0 +1,10 @@
+{
+  "model": "qwen2.5-coder:7b",
+  "digest": "dae161e27b0e90dd1856c8bb3209201fd6736d8eb66298e75ed87571486f4364",
+  "prompt": "<request>\nRecord every API call in this account and keep the records for a year\n</request>\n\nThe plan has:\n- aws_cloudtrail.api_calls\n- aws_kms_key.api_calls\n- aws_s3_bucket.api_calls\n- aws_s3_bucket_public_access_block.api_calls\n- aws_s3_bucket_policy.api_calls\n- aws_s3_bucket_server_side_encryption_configuration.api_calls\n- aws_s3_bucket_logging.api_calls\n- aws_s3_bucket.api_calls_access\n- aws_s3_bucket_public_access_block.api_calls_access\n- aws_s3_bucket_policy.api_calls_access\n- aws_s3_bucket_server_side_encryption_configuration.api_calls_access\n- aws_s3_bucket_lifecycle_configuration.api_calls\n\nTypes to choose from:\n- aws_api_gateway_account\n- aws_route53_record\n- aws_api_gateway_api_key\n- aws_api_gateway_rest_api\n- aws_ivs_recording_configuration\n- aws_api_gateway_rest_api_policy\n- aws_route53_records_exclusive\n- aws_cognito_user_in_group\n- aws_organizations_account\n- aws_api_gateway_resource\n- aws_lakeformation_opt_in\n- aws_securityhub_account",
+  "response": "{\n  \"resources\": [\n    {\n      \"type\": \"aws_api_gateway_account\",\n      \"name\": \"api_gateway_account\",\n      \"words\": \"Record every API call in this account\"\n    }\n  ]\n}",
+  "done_reason": "stop",
+  "prompt_eval_count": 519,
+  "eval_count": 46,
+  "total_duration": 127707935350
+}

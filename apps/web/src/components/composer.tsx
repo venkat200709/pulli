@@ -176,8 +176,8 @@ export function Composer({ library, health, asked }: Props) {
             </li>
           </ul>
           <p className="border-t border-rule pt-3 text-small text-muted">
-            Pulli builds S3, EC2, RDS, EFS, VPC, IAM, KMS and CloudTrail. It says so when a request needs more
-            than that.
+            Pulli knows S3, EC2, RDS, EFS, VPC, IAM, KMS and CloudTrail best. It adds other parts around them,
+            and names what it could not add.
           </p>
         </section>
       </div>

@@ -51,7 +51,7 @@ sequenceDiagram
   W->>D: take the job
   W->>M: read the request into facts
   W->>D: facts, and the fixed list of checks
-  loop at most four rounds
+  loop at most four rounds, then at most four that add what else was asked for
     W->>M: write or repair
     W->>W: screen the code
     W->>S: plan

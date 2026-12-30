@@ -6,7 +6,7 @@
 
 **What Pulli does.** It fixes the list of checks before it writes any code. It writes from tested files, checks with real tools in a closed sandbox, repairs what is open, and refuses a repair that breaks something else. Every check is a dot. The line around the dots closes only when all of them hold, and anybody can open the proof.
 
-**What it does not do.** It never touches an AWS account. It never lets a model decide whether a check holds. It does not build everything: outside its ten kinds of resources it says so and writes nothing.
+**What it does not do.** It never touches an AWS account. It never lets a model decide whether a check holds. It does not build everything: around its ten tested kinds of resources it adds what else was asked for, and it names what does not work out.
 
 **How we know that it works.** The same requests go to the same model in four ways, and one judge counts. On the 20 prompts kept aside, Pulli's drafts pass 75 % against 3 %. On 20 public prompts it is 20 % against 10 %, because many of them ask for parts that Pulli does not build.
 

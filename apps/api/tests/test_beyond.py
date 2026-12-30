@@ -12,7 +12,7 @@ from pulli.provider import distinctive, unsaid
 from pulli.ranges import impossible
 from pulli.seal import Kolam
 from pulli.stages.extend import extended, with_settings
-from pulli.stages.notice import Noticing, notice
+from pulli.stages.notice import Noticing, notice, stated
 from pulli.stages.prove import left_out, without_a_check
 from pulli.stages.retrieve import Index
 from pulli.state import Round, RunState
@@ -264,3 +264,23 @@ async def test_words_with_a_typing_mistake_still_count(library: Library, spec: I
     kind, said = "aws_s3_bucket_accelerate_configuration", "Attach an acclerate configuration resource to the bucket"
     answer = rest(missing(kind, "accelerate configuration resource"))
     assert await noticed(library, spec, said, answer) == ([kind], [])
+
+
+@pytest.mark.parametrize(
+    ("request_text", "kinds"),
+    [
+        ("Set up a small Redshift cluster with a parameter group", ["aws_redshift_cluster"]),
+        (
+            "Create an SQS queue called jobs, and a DynamoDB table for the results",
+            ["aws_sqs_queue", "aws_dynamodb_table"],
+        ),
+        ("Create a Kinesis stream consumer.", ["aws_kinesis_stream_consumer"]),
+        ("A bucket for app logs", []),
+        ("Developers who may create a DynamoDB table and delete it", []),
+        ("Reads from the SQS queue and writes to an SNS topic", []),
+    ],
+)
+def test_what_is_asked_for_by_its_own_name_is_found_without_the_model(
+    library: Library, request_text: str, kinds: list[str]
+) -> None:
+    assert [item.type for item in stated(Noticing(library.provider, request_text, {}, ()))] == kinds

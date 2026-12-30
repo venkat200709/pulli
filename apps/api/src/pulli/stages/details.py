@@ -51,8 +51,12 @@ READS_EVERYTHING = (
 REPLICA = r"(?:read[- ])?replicas?\b|read[- ]only cop(?:y|ies)\b"
 RANGE = r"(?<![\d.])\d{1,3}(?:\.\d{1,3}){3}(?:/\d{1,2})?(?![\d.])"
 NEGATED = r"\b(?:no|not|without|never)\b[^.,;]*$|n't\b[^.,;]*$"
+NOT_PEOPLE = (
+    *("security", "subnet", "log", "target", "parameter", "option", "scaling", "placement", "node", "replication"),
+    *("resource", "consumer", "listener", "volume", "instance"),
+)
 RIGHTS = (
-    r"\ban?\s+((?:(?!security|subnet|log|target)[\w-]+\s+){0,2}?)(?:iam\s+)?(group|role)\b"
+    rf"\ban?\s+((?:(?!{'|'.join(NOT_PEOPLE)})[\w-]+\s+){{0,2}}?)(?:iam\s+)?(group|role)\b"
     r"(?!\s+(?:in|of|model)\b)\s*([^.,;]*)"
 )
 TRAIL = r"\bcloudtrail\b(?!['\"]?s?\s+(?:logs?|files?|records|events?|buckets?)\b)"

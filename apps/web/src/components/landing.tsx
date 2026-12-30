@@ -111,7 +111,7 @@ type Props = {
 export function Landing({ film, recordings, result, library, me, source }: Props) {
   const controls = library.controls.filter((control) => library.default_benchmark in control.numbers);
   const limits = [
-    "It builds with S3, EC2, RDS, EFS, VPC, IAM, KMS and CloudTrail. When a request needs more, it says what it left out.",
+    "It has tested files for S3, EC2, RDS, EFS, VPC, IAM, KMS and CloudTrail. It adds other parts around them, and says which ones no check looks at and what it left out.",
     "It never connects to an AWS account. You get the code and the evidence, and you decide where it runs.",
     `It checks what code can show, which is ${controls.length} controls of the ${library.benchmarks[library.default_benchmark]?.title}. The others need a look at the account, and every run lists them.`,
     "A closed line is not an audit and not a certificate. Read the code before you use it.",

@@ -14,7 +14,7 @@ class Case(Frozen):
     needs: tuple[Need, ...] = ()
     rego: str | None = None
     files_for_everyone: bool = False
-    group: Literal["open", "held_out", "iac_eval"] = "open"
+    group: Literal["new_public", "open_public", "open_own"] = "open_own"
 
 
 def _read(path: Path) -> Any:
@@ -22,7 +22,10 @@ def _read(path: Path) -> Any:
 
 
 def cases(home: Path) -> tuple[Case, ...]:
-    own, others = _read(home / "prompts.yaml"), _read(home / "iac-eval.yaml")
-    held_out = set(own["held_out"])
-    mine = [Case(**item, group="held_out" if item["id"] in held_out else "open") for item in own["prompts"]]
-    return (*mine, *(Case(**item, group="iac_eval") for item in others["prompts"]))
+    own, known, new = (_read(home / name) for name in ("prompts.yaml", "iac-eval.yaml", "iac-eval-2.yaml"))
+    unread = set(new["held_out"])
+    public = [
+        Case(**item, group="new_public" if item["id"] in unread else "open_public")
+        for item in (*new["prompts"], *known["prompts"])
+    ]
+    return (*public, *(Case(**item, group="open_own") for item in own["prompts"]))

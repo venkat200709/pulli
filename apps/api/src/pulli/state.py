@@ -9,8 +9,9 @@ from pulli.intake import Given
 from pulli.intent import Baseline, IntentSpec, Outside, Question
 from pulli.recipe import Recipe
 from pulli.repair_rule import Judged, Problem, Reason
+from pulli.wishes import unmet
 
-ROUNDS = 3
+ROUNDS, ADDITIONS = 3, 4
 
 Step = Literal[
     "understand", "retrieve", "write", "screen", "validate", "check", "settle", "join", "prove", "finish", "pause"
@@ -33,6 +34,8 @@ class Round(BaseModel):
     scripts_unread: tuple[str, ...] = ()
     accepted: bool | None = None
     reasons: tuple[Reason, ...] = ()
+    adds: tuple[str, ...] = ()
+    given_up: tuple[str, ...] = ()
 
     @property
     def refused(self) -> bool:
@@ -55,6 +58,7 @@ class RunState(BaseModel):
     recipe: Recipe | None = None
     rounds: list[Round] = []
     current: int = 0
+    given_up: tuple[str, ...] = ()
     proof: ev.ProofBuilt | None = None
     outcome: ev.Outcome | None = None
     failed: ev.RunFailed | None = None
@@ -93,7 +97,7 @@ def apply(state: RunState, payload: ev.Payload) -> RunState:
             state.recipe = payload.recipe
         case ev.CodeStarted():
             if payload.round == len(state.rounds):
-                state.rounds.append(Round(number=payload.round))
+                state.rounds.append(Round(number=payload.round, adds=payload.adds))
         case ev.CodeWritten():
             _round(state, payload.round).code = payload.code
         case ev.CodeScreened():
@@ -113,6 +117,8 @@ def apply(state: RunState, payload: ev.Payload) -> RunState:
         case ev.RoundSettled():
             item = _round(state, payload.round)
             item.accepted, item.reasons = payload.accepted, payload.reasons
+            item.given_up = payload.given_up
+            state.given_up = (*state.given_up, *payload.given_up)
             if payload.accepted:
                 state.current = payload.round
         case ev.DotsJoined():
@@ -139,6 +145,21 @@ def fold(run: str, payloads: Iterable[ev.Payload]) -> RunState:
     return state
 
 
+def _closed(state: RunState) -> bool:
+    judged = state.standing.judged
+    return judged is not None and judged.closed
+
+
+def adding(state: RunState) -> tuple[str, ...]:
+    if not state.rounds or not _closed(state) or sum(1 for item in state.rounds if item.adds) >= ADDITIONS:
+        return ()
+    return tuple(wish.id for wish in unmet(state.intent, state.standing.code or "", state.given_up))
+
+
+def _repairs_left(state: RunState) -> bool:
+    return not _closed(state) and sum(1 for item in state.rounds[1:] if not item.adds) < ROUNDS
+
+
 def _within_round(item: Round, dots_known: bool) -> Step | None:
     if item.code is None:
         return "write"
@@ -156,7 +177,7 @@ def next_step(state: RunState) -> Step:
         return "pause"
     if state.intent is None:
         return "understand"
-    if state.dots is None and not state.intent.declared:
+    if state.dots is None and not state.intent.read_from_plan:
         return "retrieve"
     if not state.rounds:
         return "write"
@@ -166,7 +187,5 @@ def next_step(state: RunState) -> Step:
         return "join"
     if state.proof:
         return "finish"
-    judged = state.standing.judged
-    finished = (judged and judged.closed) or state.last.number >= ROUNDS
     left_alone = state.given and (not state.given.repair or state.rounds[0].refused)
-    return "prove" if finished or left_alone else "write"
+    return "write" if not left_alone and (adding(state) or _repairs_left(state)) else "prove"

@@ -2,6 +2,7 @@ import json
 from collections import Counter
 from collections.abc import Iterable, Sequence
 from datetime import UTC, datetime
+from importlib.metadata import version
 from pathlib import Path
 from typing import Literal
 
@@ -14,7 +15,8 @@ from pulli.benchmark.runs import ARMS, Arm, Attempt
 from pulli.prompting import prompt
 from pulli.shapes import Frozen, Options
 
-GROUPS = ("held_out", "open", "iac_eval")
+NOW, FIRST = ("new_public", "open_public", "open_own"), ("held_out", "open", "iac_eval")
+GROUPS = (*NOW, *FIRST)
 WRITERS = ("plain", "told", "understand", "generate", "repair")
 
 
@@ -56,6 +58,7 @@ class Result(Frozen):
     repeats: int
     options: Options
     thinking: Literal["off", "low"] | None = Field(None, description="Set for a model that can think before it answers")
+    pulli: str | None = Field(None, description="Which version of Pulli was measured. None is one before 0.7")
     library: str
     prompts: dict[str, str]
     machines: dict[str, int] = Field(description="Which processors wrote the answers, and how many each")
@@ -135,6 +138,7 @@ def result(
         repeats=repeats,
         options=options,
         thinking=thinking,
+        pulli=version("pulli"),
         library=library,
         prompts={writer: prompt(writer, "").version for writer in WRITERS},
         machines=dict(Counter(item["machine"] for item in said).most_common()),

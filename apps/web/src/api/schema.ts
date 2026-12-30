@@ -1238,6 +1238,17 @@ export interface components {
              */
             expires: string;
         };
+        /** AskedSetting */
+        AskedSetting: {
+            /** Address */
+            address: string;
+            /** Setting */
+            setting: string;
+            /** Value */
+            value?: string | null;
+            /** Asked */
+            asked: string;
+        };
         /** Assumption */
         Assumption: {
             /** Field */
@@ -1529,6 +1540,11 @@ export interface components {
             type: "code.started";
             /** Round */
             round: number;
+            /**
+             * Adds
+             * @default []
+             */
+            adds: string[];
         };
         /** CodeValidated */
         CodeValidated: {
@@ -1788,6 +1804,15 @@ export interface components {
             /** Days */
             days: number;
         };
+        /** Extra */
+        Extra: {
+            /** Type */
+            type: string;
+            /** Name */
+            name: string;
+            /** Asked */
+            asked: string;
+        };
         /** Failed */
         Failed: {
             /** Id */
@@ -1887,6 +1912,11 @@ export interface components {
              * @enum {string}
              */
             type: "aws_iam_group";
+            /**
+             * Reads Everything
+             * @default false
+             */
+            reads_everything: boolean;
         };
         /** GroupNumbers */
         GroupNumbers: {
@@ -2028,6 +2058,16 @@ export interface components {
              * @default []
              */
             declared: string[];
+            /**
+             * Extras
+             * @default []
+             */
+            extras: components["schemas"]["Extra"][];
+            /**
+             * Settings
+             * @default []
+             */
+            settings: components["schemas"]["AskedSetting"][];
         };
         /** Judged */
         Judged: {
@@ -2313,6 +2353,13 @@ export interface components {
             /** Url */
             url: string;
         };
+        /** NotAdded */
+        NotAdded: {
+            /** What */
+            what: string;
+            /** Why */
+            why: string;
+        };
         /** OpenCheck */
         OpenCheck: {
             /** Number */
@@ -2429,6 +2476,17 @@ export interface components {
              */
             parts: string[];
         };
+        /** Port */
+        Port: {
+            /**
+             * Protocol
+             * @default tcp
+             * @enum {string}
+             */
+            protocol: "tcp" | "udp";
+            /** Number */
+            number: number;
+        };
         /** Problem */
         Problem: {
             /**
@@ -2466,6 +2524,10 @@ export interface components {
             bundle: string;
             /** Report */
             report: string;
+            /** Left Out */
+            left_out?: components["schemas"]["NotAdded"][] | null;
+            /** Made Up */
+            made_up?: string[] | null;
         };
         /** PutBack */
         PutBack: {
@@ -2646,6 +2708,11 @@ export interface components {
              * @description Set for a model that can think before it answers
              */
             thinking?: ("off" | "low") | null;
+            /**
+             * Pulli
+             * @description Which version of Pulli was measured. None is one before 0.7
+             */
+            pulli?: string | null;
             /** Library */
             library: string;
             /** Prompts */
@@ -2690,6 +2757,16 @@ export interface components {
              * @enum {string}
              */
             type: "aws_iam_role";
+            /**
+             * Used By
+             * @default []
+             */
+            used_by: string[];
+            /**
+             * Reads Everything
+             * @default false
+             */
+            reads_everything: boolean;
         };
         /** RoundSettled */
         RoundSettled: {
@@ -2704,6 +2781,11 @@ export interface components {
             accepted: boolean;
             /** Reasons */
             reasons: components["schemas"]["Reason"][];
+            /**
+             * Given Up
+             * @default []
+             */
+            given_up: string[];
         };
         /** RunCreated */
         RunCreated: {
@@ -2814,6 +2896,7 @@ export interface components {
              * @default false
              */
             open_to_internet: boolean;
+            port?: components["schemas"]["Port"] | null;
             /**
              * Stores In
              * @default []
@@ -2827,6 +2910,7 @@ export interface components {
              * @enum {string}
              */
             kind: "serves_web";
+            port?: components["schemas"]["Port"] | null;
         };
         /** Setting */
         Setting: {

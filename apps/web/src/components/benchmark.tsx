@@ -18,6 +18,7 @@ import {
   points,
   ruleWords,
   sayRun,
+  shortOf,
   standingOf,
 } from "@/benchmark/words";
 import { Frame } from "./frame";
@@ -317,6 +318,7 @@ function Method({ result, group }: Chosen) {
     ["Model", modelOf(result)],
     ["Runs", `${result.runs.length}, each prompt ${often(result.repeats)} in each of the four ways`],
     ["Finished", onDay(result.finished)],
+    ["Pulli", result.pulli ?? "a version before 0.7"],
     ["Written on", machinesOf(result.machines)],
     [
       "Repairs",
@@ -333,7 +335,8 @@ function Method({ result, group }: Chosen) {
         </div>
         <h2 className="wide text-title">{said}</h2>
         <p className="mt-2 text-small text-muted">
-          Each dot is one prompt after Pulli's repairs. The line closes only where every run passed.
+          Each dot is one prompt, judged on the code that Pulli hands over. The line closes only where every
+          run passed.
         </p>
         <dl className="mt-6 text-small">
           {lines.map(([name, text]) => (
@@ -401,7 +404,7 @@ export function Benchmark({
             <Options
               label="Model"
               items={results.map((item) => ({
-                name: item.model.replace(/^.*\//, ""),
+                name: shortOf(item, results),
                 href: to(item.name, group.group),
                 here: item === result,
               }))}

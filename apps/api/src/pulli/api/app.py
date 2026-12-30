@@ -24,7 +24,7 @@ from pulli.api.risks import risks
 from pulli.api.site import Created, Refusal, RunId, Services, Site, begin, conflict, state_of, to_repair
 from pulli.api.status import status
 from pulli.api.workspace import workspace
-from pulli.intake import File, NotReadable, named, take_in
+from pulli.intake import ONLY_CHECKED, File, NotReadable, named, take_in
 from pulli.intent import IntentSpec
 from pulli.library import Benchmark, Check, Unchecked
 from pulli.models.base import ModelUnavailable
@@ -203,6 +203,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         standing = before.standing if before.rounds else None
         if before.outcome in {None, "closed"} or standing is None or standing.code is None or standing.refused:
             raise conflict("There is nothing here that a repair can close", "Reload the page to see the run.")
+        if before.given and not before.given.is_plain:
+            raise conflict(ONLY_CHECKED, "Change the lines that Pulli names, and check it again.")
         created = to_repair(before, standing.code)
         return await begin(given, visit, created)
 

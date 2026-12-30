@@ -2,6 +2,42 @@
 
 Weaknesses found by using Pulli as its three users: an engineer, a review panel and a recruiter. Worst first. Each entry says what was seen, not what was expected.
 
+## Version 0.9.0, 30 December 2026
+
+The three weak points of the first benchmark, on 74 prompts that were already known and 20 new public ones that were set aside for this. The numbers are in the [benchmark](../benchmark/README.md), the decisions in [0019](decisions/0019-beyond.md). On 50 more public prompts, which nobody read before the end, 35 % of the runs pass, against 5 % for the model alone. Numbers 5 to 7 of the open list come from reading what failed there.
+
+### Found and fixed
+
+| # | What was wrong | How it was seen | What changed |
+|---|---|---|---|
+| 1 | Pulli built ten kinds of resources. The rest of a request was named and left out | The first benchmark | What else was asked for is added once the line is closed, one or more resources at a time |
+| 2 | Asked what a request names, the 7B model also listed what it only mentions. A group that "may look at EC2 instances" got a server | 45 of its answers, read one by one | A type counts only when the request says its telling words, and when the thing is built and not just used |
+| 3 | "Auditors in account 345678901234 may read everything" became a role for a server that writes to a bucket called releases. Every check held | Reading the code of a run that had failed its need | Accounts, open ports and "read everything" come from the words of the request, by code |
+| 4 | The repairs by the model added next to nothing, and a wrong block often came back wrong three times | The first benchmark | Pulli puts its own tested block back. The model repairs only what is not Pulli's |
+| 5 | "Create the bucket, plus a role" built the role alone, because "the bucket" sounded like one that exists | A miss of the first benchmark | A bucket that is to be created counts as new |
+| 6 | "A custom parameter group" became a group of people | A public prompt about a database | Ten kinds of groups are no longer taken for people |
+| 7 | The page said that a part was left out although it stood in the stack under another name | Comparing the list with the code | The list is held against the finished code |
+| 8 | A closed line said nothing about added parts that no check looks at | Reading a finished run as a stranger | The Studio, the terminal and the report name them |
+| 9 | A fault inside the runner left a run waiting for ever | A test that hung | The run stops and says what happened |
+| 10 | Every stack with a module blocked the gate | Phase 6 | Modules of the same repository are read as part of the stack that uses them |
+| 11 | A closed stack held `arn:aws:iam::123456789012:role/...`, an account nobody has | Reading a delivery stream that passed its judge | Values that the request did not give are listed as "to replace" |
+| 12 | Many additions failed because they pointed to a bucket or a network that was not there | The reasons of 40 rejected rounds | What an addition points to is added too, from a tested file, or joined to what the stack has |
+| 13 | A tested example with a longer name did not plan: a load balancer may only have a prefix of six characters, and a database name no dash | Giving every example a name of two words in the test | Both are cut to what AWS takes, and the test keeps the longer names |
+| 14 | When a tested example took over, a detail that only the model had written went missing in silence | A build project "with secondary sources" | Such a detail is named as left out |
+| 15 | A request for a load balancer alone stopped Pulli with an error, because its network needs no model and the count of the model's work was empty | The first start of the second measurement. Two of 24 parts stopped, and the prompts were not read | A draft may consist of tested files only |
+
+### Still open
+
+| # | Weakness | Plan |
+|---|---|---|
+| 1 | An addition is made of what the 7B model knows. Rare services often come out wrong, and are then left out by name | A larger model, which can be set today |
+| 2 | Few of the added kinds have a CIS check | The benchmark itself has none for them |
+| 3 | A stack with modules or files with values is checked but not repaired | Repairs that check every stack that uses the module |
+| 4 | Modules from a registry block the gate | A way to pin and store them |
+| 5 | One network for each stack. Two networks with a connection between them, or a NAT gateway on its own, came out wrong in 14 of 15 runs | Tested files for both |
+| 6 | A rare service is sometimes read as its better-known relative, such as an Aurora cluster as a plain database | A larger model, or more tested files |
+| 7 | An added function gets no right to read the bucket beside it. The page names that as left out | A tested file for each pair that people ask for often |
+
 ## The first installation outside the workspace, 30 December 2026
 
 Venkatesan installed Pulli on a Windows laptop, with sign-in through GitHub.
@@ -117,7 +153,7 @@ Pulli checked and repaired stacks that people wrote for IaC-Eval, its action blo
 
 | # | Weakness | Plan |
 |---|---|---|
-| 1 | Pulli refuses modules, `.tf.json` and files with values, and the gate blocks them. Many real repositories use modules | The most useful next step for the gate, after phase 8: modules inside the same repository |
+| 1 | Pulli refuses modules, `.tf.json` and files with values, and the gate blocks them. Many real repositories use modules | Modules inside the same repository, `terraform.tfvars` and `*.auto.tfvars` are read since 0.9.0. `.tf.json` and modules from elsewhere still block |
 | 2 | A pull request can change the workflow that checks it. The comment warns, and only a required owner for `.github` stops it | GitHub's rules for required workflows need a paid plan |
 | 3 | On the free plan a private repository cannot block a merge | Nothing planned. The check fails visibly |
 | 4 | A stack with a password in the code shows only that. The other checks come after the password is gone | Nothing planned |
@@ -215,7 +251,7 @@ Pulli got Terraform that it had not written, and the pages were read at 390, 820
 |---|---|---|
 | 1 | Nobody has reviewed the control mappings. The page says so beside each check | Venkatesan and Neethivendhan |
 | 2 | Whoever can open Pulli can open every run. Links for reading only matter once there are accounts | Fixed in phase 7 |
-| 3 | Modules, `.tfvars` files and a second AWS provider are refused with a reason | After the benchmark shows what people have |
+| 3 | Modules, `.tfvars` files and a second AWS provider are refused with a reason | Modules in the same repository and the files with values that Terraform reads by itself are checked since 0.9.0. A second AWS provider is still refused |
 | 4 | A stack of five parts takes nine minutes on a computer without a graphics card, and the repair of a small file three | Phase 4 measures it, also with a hosted model |
 | 5 | The start-up script of a server is not read | Named since phase 7, still not checked |
 | 6 | The speed numbers come from the workspace with a slowed connection and processor, not from a real phone | When the demo has a public address |

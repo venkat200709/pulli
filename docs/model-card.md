@@ -7,7 +7,7 @@ Pulli is not a trained model. It is a fixed way of working around one that someb
 | Model as delivered | `qwen2.5-coder:7b` from Alibaba, Q4_K_M, digest `dae161e27b0e`, Apache 2.0. It runs in Ollama on your own computer |
 | Also measured | `mimo-v2.6:9b`, and `gpt-oss-120b` at a host, which the public demo uses |
 | Settings | Temperature 0.2, 8,192 tokens of context, at most 3,072 written, a fixed seed. The same request can still give another text on another computer |
-| What the model does | Reads a request into a form, writes Terraform from tested files, repairs blocks, and sums up a piece of news in one sentence |
+| What the model does | Reads a request into a form, picks what else is asked for from the list of the AWS provider, writes Terraform from tested files, repairs blocks, and sums up a piece of news in one sentence |
 | What it never does | Decide whether a check holds, change the list of checks, run anything, or reach your data |
 | Finding controls | By words and by meaning, with `all-MiniLM-L6-v2`. The index holds the control library and nothing else |
 | Trained on your data | No. Feedback is read by people |
@@ -22,18 +22,21 @@ Drafts of small AWS stacks, up to about five parts, that a person reads before t
 
 Share of runs that pass, with the default model, from [the benchmark](../benchmark/README.md). A run passes when it plans, every check holds, and everything that was asked for is there.
 
-| | Plans | Every check holds | Everything asked for is there | Passes |
-|---|---|---|---|---|
-| 20 prompts kept aside | 98 % | 98 % | 75 % | 75 % |
-| 30 prompts used while building | 100 % | 100 % | 87 % | 87 % |
-| 20 public prompts from IaC-Eval | 93 % | 93 % | 20 % | 20 % |
+| | Plans | Every check holds | Passes |
+|---|---|---|---|
+| 50 public prompts from IaC-Eval that nobody had read | 94 % | 94 % | 35 % |
+| 40 public prompts from IaC-Eval, used to improve Pulli | 88 % | 88 % | 39 % |
+| 50 prompts of our own, used to improve Pulli | 100 % | 100 % | 99 % |
+
+Only the first row is a fair test. The model alone passes 5 % of those prompts, 10 % of the second group and 5 % of the third.
 
 ## What it does badly
 
-- **It leaves things out.** Nearly every failure is something the request named and the stack lacks. A page says so for what Pulli noticed. It does not notice all of it.
-- **It knows ten kinds of resources.** A load balancer, a Lambda function or a queue is not built. On public prompts that costs four of five.
-- **It is weakest on networks and databases.** Over all prompts, 18 of 45 runs for VPC and 24 of 45 for RDS passed, against 15 of 15 for KMS and 18 of 21 for servers.
-- **The repairs hardly matter.** They add between nothing and five points, depending on the model and the prompts. The tested files do the work.
+- **It leaves things out.** Nearly every failure is something the request named and the stack lacks. The page says so for what Pulli noticed. It does not notice all of it.
+- **It has tested files for ten kinds of resources.** Around them it adds others, with a tested example for 40 kinds and only the provider's description for the rest. Additions are as good as the model. Common ones such as a queue mostly work, rare services often do not.
+- **It mistakes a service for its better-known relative.** An Aurora cluster became a plain database, and a Lightsail server an EC2 server.
+- **It builds one network.** Two networks with a connection between them, or a NAT gateway on its own, came out wrong in 14 of 15 runs.
+- **It does not follow every wish.** It gives a bucket a name that starts as you asked and ends in random characters, because names of buckets are taken worldwide. It does not open a database to everybody.
 - **It reads English only.** Another language was never measured.
 - **It is slow without a graphics card.** One bucket takes one to three minutes on a laptop, a stack of five parts about nine.
 - **"Every check holds" means the 32 controls Pulli can check.** The rest of the benchmark is named in every report. No person has reviewed our mapping of controls to checks yet. Claude held it against open sources, in `docs/decisions/0018-mapping-check.md`.

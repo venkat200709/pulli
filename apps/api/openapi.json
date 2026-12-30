@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Pulli",
-    "version": "0.8.5"
+    "version": "0.9.0"
   },
   "paths": {
     "/api/live": {
@@ -3438,6 +3438,45 @@
         ],
         "title": "Asked"
       },
+      "AskedSetting": {
+        "properties": {
+          "address": {
+            "type": "string",
+            "pattern": "^aws_[a-z0-9_]{1,80}\\.[a-z][a-z0-9_]{0,60}$",
+            "title": "Address"
+          },
+          "setting": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,60}$",
+            "title": "Setting"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "asked": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Asked"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "address",
+          "setting",
+          "asked"
+        ],
+        "title": "AskedSetting"
+      },
       "Assumption": {
         "properties": {
           "field": {
@@ -4180,6 +4219,14 @@
           "round": {
             "type": "integer",
             "title": "Round"
+          },
+          "adds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Adds",
+            "default": []
           }
         },
         "additionalProperties": false,
@@ -5023,6 +5070,33 @@
         ],
         "title": "ExpiresEverything"
       },
+      "Extra": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "pattern": "^aws_[a-z0-9_]{1,80}$",
+            "title": "Type"
+          },
+          "name": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,39}$",
+            "title": "Name"
+          },
+          "asked": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Asked"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "type",
+          "name",
+          "asked"
+        ],
+        "title": "Extra"
+      },
       "Failed": {
         "properties": {
           "id": {
@@ -5260,6 +5334,11 @@
             "const": "aws_iam_group",
             "title": "Type",
             "default": "aws_iam_group"
+          },
+          "reads_everything": {
+            "type": "boolean",
+            "title": "Reads Everything",
+            "default": false
           }
         },
         "additionalProperties": false,
@@ -5643,6 +5722,24 @@
             },
             "type": "array",
             "title": "Declared",
+            "default": []
+          },
+          "extras": {
+            "items": {
+              "$ref": "#/components/schemas/Extra"
+            },
+            "type": "array",
+            "maxItems": 12,
+            "title": "Extras",
+            "default": []
+          },
+          "settings": {
+            "items": {
+              "$ref": "#/components/schemas/AskedSetting"
+            },
+            "type": "array",
+            "maxItems": 24,
+            "title": "Settings",
             "default": []
           }
         },
@@ -6513,6 +6610,25 @@
         ],
         "title": "NewWebhook"
       },
+      "NotAdded": {
+        "properties": {
+          "what": {
+            "type": "string",
+            "title": "What"
+          },
+          "why": {
+            "type": "string",
+            "title": "Why"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "what",
+          "why"
+        ],
+        "title": "NotAdded"
+      },
       "OpenCheck": {
         "properties": {
           "number": {
@@ -6804,6 +6920,31 @@
         ],
         "title": "Place"
       },
+      "Port": {
+        "properties": {
+          "protocol": {
+            "type": "string",
+            "enum": [
+              "tcp",
+              "udp"
+            ],
+            "title": "Protocol",
+            "default": "tcp"
+          },
+          "number": {
+            "type": "integer",
+            "maximum": 65535.0,
+            "minimum": 1.0,
+            "title": "Number"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "number"
+        ],
+        "title": "Port"
+      },
       "Problem": {
         "properties": {
           "stage": {
@@ -6883,6 +7024,34 @@
           "report": {
             "type": "string",
             "title": "Report"
+          },
+          "left_out": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/NotAdded"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Left Out"
+          },
+          "made_up": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Made Up"
           }
         },
         "additionalProperties": false,
@@ -7331,6 +7500,18 @@
             "title": "Thinking",
             "description": "Set for a model that can think before it answers"
           },
+          "pulli": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pulli",
+            "description": "Which version of Pulli was measured. None is one before 0.7"
+          },
           "library": {
             "type": "string",
             "title": "Library"
@@ -7438,6 +7619,20 @@
             "const": "aws_iam_role",
             "title": "Type",
             "default": "aws_iam_role"
+          },
+          "used_by": {
+            "items": {
+              "type": "string",
+              "pattern": "^\\d{12}$"
+            },
+            "type": "array",
+            "title": "Used By",
+            "default": []
+          },
+          "reads_everything": {
+            "type": "boolean",
+            "title": "Reads Everything",
+            "default": false
           }
         },
         "additionalProperties": false,
@@ -7470,6 +7665,14 @@
             },
             "type": "array",
             "title": "Reasons"
+          },
+          "given_up": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Given Up",
+            "default": []
           }
         },
         "additionalProperties": false,
@@ -7748,6 +7951,16 @@
             "title": "Open To Internet",
             "default": false
           },
+          "port": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Port"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "stores_in": {
             "items": {
               "type": "string",
@@ -7773,6 +7986,16 @@
             "const": "serves_web",
             "title": "Kind",
             "default": "serves_web"
+          },
+          "port": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Port"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "additionalProperties": false,

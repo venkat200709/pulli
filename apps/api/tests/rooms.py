@@ -66,4 +66,4 @@ class FakeRoom:
         if self.weaker:
             for item in findings["opa"]:
                 item["result"] = "fail" if item["check"] == "pulli.s3_encryption" else item["result"]
-        return {"plan": sandbox._validate(code)["plan"], "findings": findings}
+        return {"plan": sandbox._validate(code, {"main.tf": code})["plan"], "findings": findings}

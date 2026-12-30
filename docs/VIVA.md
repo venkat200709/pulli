@@ -8,7 +8,7 @@ Each answer is short enough to say aloud, and ends with the place in the reposit
 It turns a request in plain English into Terraform for AWS, checks it against the CIS AWS Foundations Benchmark with real tools, repairs what fails, and shows the proof for every check. [README](../README.md), or the first page of Pulli.
 
 **2. What problem does it solve? People already use ChatGPT for this.**
-A model writes Terraform that looks right and is open. We measured it: `qwen2.5-coder:7b` alone passed 3 % of the 20 prompts we kept aside, and a hosted model with 120 billion parameters passed 20 %. With Pulli they pass 75 %. [Results](../benchmark/results), page Benchmarks.
+A model writes Terraform that looks right and is open. We measured it: `qwen2.5-coder:7b` alone passed 5 % of 50 public requests that nobody had read before. With Pulli it passes 35 %, and 94 % of what it hands over plans and holds every check. In the first measurement a hosted model with 120 billion parameters passed 20 % of our prompts kept aside, and 75 % with Pulli. [Results](../benchmark/results), page Benchmarks.
 
 **3. Why dots and a line?**
 In a kolam the dots come first, and the drawing is only finished when the line closes. Here every check is a dot. The checks are fixed before any code is written, so the goal cannot move. The line is computed from the state of the dots and cannot be drawn by hand. [`packages/kolam`](../packages/kolam), page About.
@@ -17,15 +17,15 @@ In a kolam the dots come first, and the drawing is only finished when the line c
 Checkov finds problems in code that exists. It does not write code, repair it, or say when the work is done. Pulli uses Checkov as one of its two judges and has rules of its own for 22 controls where Checkov answers a different question or none. For example, Checkov stops at the first rule of a security group that allows the group itself, so an open rule after it passes. [0008](decisions/0008-control-library.md), [`controls/policy`](../controls/policy).
 
 **5. Who would use it?**
-An engineer who needs a small, safe piece of AWS and has to show why it is safe. It is not for a whole company's infrastructure. It builds ten kinds of resources. [Product brief](product.md).
+An engineer who needs a small, safe piece of AWS and has to show why it is safe. It is not for a whole company's infrastructure. It has tested files for ten kinds of resources and adds others around them. [Product brief](product.md).
 
 ## How it works
 
 **6. Walk us through a run.**
-Understand, find the controls, write, screen, plan, check, repair at most three times, prove. Each step reads the state from the run's event log and adds to it. [Architecture](architecture.md), [`pipeline.py`](../apps/api/src/pulli/pipeline.py).
+Understand, find the controls, write, screen, plan, check, repair at most three times, add what else was asked for, prove. Each step reads the state from the run's event log and adds to it. [Architecture](architecture.md), [`pipeline.py`](../apps/api/src/pulli/pipeline.py).
 
 **7. Where is the AI, and where is it not?**
-The model does four things: it reads the request into a form, writes Terraform, repairs blocks, and sums up news in one sentence. It never decides whether a check holds. That is plain code reading the results of Checkov and OPA. [`verdict.py`](../apps/api/src/pulli/verdict.py), [model card](model-card.md).
+The model does five things: it reads the request into a form, picks what else is asked for from the provider's own list, writes Terraform, repairs blocks, and sums up news in one sentence. It never decides whether a check holds. That is plain code reading the results of Checkov and OPA. [`verdict.py`](../apps/api/src/pulli/verdict.py), [model card](model-card.md).
 
 **8. What is retrieved, and is this RAG?**
 Yes. Controls and tested Terraform are found by words (BM25) and by meaning (embeddings), and the model gets them with the request. Which checks apply is decided by rules, not by the search, because a missed document must not remove a check. [`retrieve.py`](../apps/api/src/pulli/stages/retrieve.py).
@@ -45,13 +45,13 @@ Every tool check behind that control returned a pass for that resource. No resul
 ## Does it work
 
 **13. How did you measure it?**
-70 requests, four ways of using the same model, one judge. A run passes when the code plans, every check that applies holds, and everything asked for is there. Each prompt ran three times, except with the hosted model. We drew whole prompts for the intervals, because three runs of one prompt are not three prompts. [How it is measured](../benchmark/README.md).
+Twice. First with 70 requests and three models, then, after Pulli had been improved, with 140 requests and the default model. Each time there were four ways of using the same model and one judge. A run passes when the code plans, every check that applies holds, and everything asked for is there. Each prompt ran three times, except with the hosted model. We drew whole prompts for the intervals, because three runs of one prompt are not three prompts. [How it is measured](../benchmark/README.md).
 
 **14. You wrote the prompts yourselves. Is that fair?**
-Not alone. That is why 20 prompts were kept aside and read only after everything was frozen, and 20 come from IaC-Eval, which others wrote with their own check. On those Pulli passes 20 % against 10 %, and the two intervals overlap. We show that number beside the good one. [0012](decisions/0012-benchmark.md).
+Not alone. That is why 90 of the 140 come from IaC-Eval, which others wrote with their own check. 50 of these were drawn by chance and kept unread until every answer was in. On them Pulli passes 35 % against 5 %, and the intervals do not touch. On our own prompts it is 99 %, and we say beside it that they were used to improve Pulli. [0012](decisions/0012-benchmark.md), [0019](decisions/0019-beyond.md).
 
 **15. Does the repair loop help?**
-On code that Pulli writes itself, hardly: between nothing and five points. The tested files it starts from do the work. On code that other people wrote it does: 54 of 56 open checks in 16 stacks closed, and 55 after one fix. We had expected the first number to be larger. [Review, phase 4](REVIEW.md).
+In the first measurement hardly: between nothing and five points on code that Pulli writes itself. So we changed it. Since 0.9.0 the tested files come back first when a draft is open, without asking the model, and what else the request asks for is added afterwards. Together that is worth 15 points on the unread prompts. On code that other people wrote it does: 54 of 56 open checks in 16 stacks closed, and 55 after one fix. We had expected the first number to be larger. [Review, phase 4](REVIEW.md).
 
 **16. Isn't your judge the same as your checker?**
 It knows the same 32 controls, so it cannot see a hole that none of them covers. It is applied to all four arms alike, it never looks at names, and for the public prompts their own check decides whether the request was met. [`judge.py`](../apps/api/src/pulli/benchmark/judge.py).
@@ -65,7 +65,7 @@ The code stays on the computer, it costs nothing, and with Pulli it passes as ma
 Nothing happens to the checks, because the model has no say in them. At worst a round is wasted. [Threat model](threats.md), `test_hostile.py`.
 
 **19. You run code that a stranger or a model wrote. How is that safe?**
-It is screened first: no programs, no file reads, no modules. Then it runs in a container without a network, without rights, without root, with a disk that cannot be written, and with limits on time and memory. Docker is the wall, so a hole in the kernel would be a way out. We say so. [`screen.py`](../apps/api/src/pulli/screen.py), [`runner.py`](../apps/api/src/pulli/runner.py), `test_sandbox.py`.
+It is screened first: no programs, no file reads, no modules from elsewhere. Then it runs in a container without a network, without rights, without root, with a disk that cannot be written, and with limits on time and memory. Docker is the wall, so a hole in the kernel would be a way out. We say so. [`screen.py`](../apps/api/src/pulli/screen.py), [`runner.py`](../apps/api/src/pulli/runner.py), `test_sandbox.py`.
 
 **20. What about passwords in code that somebody pastes?**
 They are masked before the first write, because the event log can never be changed. The line is named and refused. [`masking.py`](../apps/api/src/pulli/masking.py), `test_intake.py`.
@@ -82,7 +82,7 @@ No. v7.1.0 has 94 controls. Pulli has 32 checks for 31 of them, 26 cannot be see
 It is the current version. Both are supported and can be chosen for each run. Control numbers change between versions, so each control has a name of our own and carries both numbers. [`mapping.yaml`](../controls/mapping.yaml).
 
 **24. What is the weakest part?**
-It leaves things out. On the prompts of other people it builds everything that was asked for less often than the model alone, because it knows ten kinds of resources. It says what it left out. More parts would come first if the work went on. After that, modules in the pull request gate. [Review](REVIEW.md).
+It leaves things out. On the unread prompts, 94 % of its files plan and hold every check, but only 35 % also have everything that was asked for. Two networks at once and rare services are the usual reasons. It says what it noticed. A larger model and more tested files would come first if the work went on. [Review](REVIEW.md).
 
 **25. What did you build yourselves, and what did an AI build?**
 Claude wrote nearly all of the code, tests and documents, from a specification by Venkatesan and with the rules in it. Be open about that. What you can defend is the specification, the decisions and their reasons, how the results were measured, and what they do not show. [Spec](../PULLI_SPEC.md), [decisions](decisions).

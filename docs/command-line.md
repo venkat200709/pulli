@@ -10,6 +10,8 @@
 
 `--format` gives `text`, `json`, `sarif`, `pdf` or `zip`, and `--output` names the file. `check` ends with 0 when the line is closed, 1 when a check is open, and 2 when Pulli could not check. `gen` ends with 3 when it has a question, which you answer with `--answer`.
 
+`check` follows modules in the same repository and reads `terraform.tfvars` and `*.auto.tfvars`. `fix` refuses such a stack for now and says so.
+
 `fix` changes only the blocks it had to change. Comments, order and spacing elsewhere stay as they are.
 
 ## Start it

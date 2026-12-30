@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.9.0, 2026-12-30
+
+### Added
+
+- Pulli builds what a request asks for beyond its ten kinds, such as a queue, a function, a load balancer or a second subnet. It closes the line first and adds the rest afterwards, one step at a time. An addition that would open a check, or take something away, is not accepted.
+- What could not be added is listed with the reason, in the Studio, the terminal and the report. So is every added part that no check looks at, and every value that nobody gave, such as a made-up account number.
+- The request itself can say which port everybody may use, which accounts may take a role, and that a role or a group may read everything.
+- `pulli check` and the gate read modules of the same repository, `terraform.tfvars` and `*.auto.tfvars`. Such stacks are checked, not repaired. Modules from a registry are still refused.
+- A second measurement with 50 public requests that nobody had read before. `benchmark/README.md` has the numbers of both.
+
+### Changed
+
+- A draft that Pulli wrote gets its own tested blocks back before a model is asked to repair anything. That takes seconds.
+- A request that names only things Pulli has no tested files for is built too, where it used to be refused.
+
+### Fixed
+
+- "Create the bucket, plus a role" built only the role.
+- "Accounts 111122223333 and 444455556666 may read everything" became a role for a server.
+- A parameter group, an option group or a scaling group is no longer taken for a group of people.
+- A fault inside Pulli could leave a run waiting for ever. It now stops and says what happened.
+
 ## 0.8.5, 2026-12-30
 
 ### Fixed

@@ -72,10 +72,16 @@ test("a web server and its database become one stack, and the page says who can 
   await accessible(page);
 });
 
-test("a request for something Pulli does not build says so and writes nothing", async ({ page }) => {
+test("what a request asks for beyond the tested kinds is added, and what no check sees is named", async ({
+  page,
+}) => {
   await ask(page, "A private bucket for app logs, and a Lambda function that reads them");
-  await expect(page.getByText("This also needs a function.")).toBeVisible();
-  await expect(page.getByRole("tab")).toHaveCount(0);
+  await expect(page.getByRole("tab", { name: "Round 2, additions, all hold" })).toBeVisible();
+  await page.getByRole("button", { name: /^To replace/ }).click();
+  await expect(page.getByText("resize.zip in aws_lambda_function")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: /^function/ }).click();
+  await expect(page.getByText("No check looks at this part, so read it before you use it.")).toBeVisible();
 });
 
 test("a message that is not a request gets a plain answer", async ({ page }) => {
@@ -251,16 +257,17 @@ test("the controls say what is checked, what code cannot show and what is missin
 test("the benchmark leads from a number to each run behind it", async ({ page, complaints }) => {
   await page.goto("/benchmarks");
   await expect(page.getByRole("heading", { name: "Runs that are secure and hold everything" })).toBeVisible();
-  await expect(page.getByText(/^\d+ of 20 prompts pass in all 3 runs$/).first()).toBeAttached();
+  await expect(page.getByText(/^\d+ of 50 prompts pass in all 3 runs$/).first()).toBeAttached();
   await accessible(page);
   expect(await sideways(page)).toBe(0);
-  await page.getByRole("link", { name: /^IaC-Eval/ }).click();
-  await expect(page).toHaveURL(/group=iac_eval/);
   await expect(page.getByText("with its authors' own check")).toBeVisible();
+  await page.getByRole("link", { name: /^Known, public/ }).click();
+  await expect(page).toHaveURL(/group=open_public/);
+  await expect(page.getByText("used to improve Pulli, so they flatter it")).toBeVisible();
   const runs = page.getByRole("list", { name: "Every run" });
-  await expect(runs.getByRole("listitem")).toHaveCount(20);
+  await expect(runs.getByRole("listitem")).toHaveCount(40);
   await runs
-    .getByRole("link", { name: /Pulli after repairs, run 1/ })
+    .getByRole("link", { name: /Pulli's finished code, run 1/ })
     .first()
     .click();
   await expect(page).toHaveURL(/\/benchmarks\/[a-z0-9.-]+\/iac-\d+-1-repaired$/);

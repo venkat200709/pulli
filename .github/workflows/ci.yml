@@ -36,12 +36,12 @@ jobs:
         run: |
           changed=$(git diff --name-only "$BASE" HEAD)
           note() { grep -qE "$2" <<<"$changed" && echo "$1=true" >>"$GITHUB_OUTPUT" || echo "$1=false" >>"$GITHUB_OUTPUT"; }
-          note api '^(apps/api|benchmark|README\.md|docs/(api|runbooks)|controls|packages/kolam|compose|infra/[a-z]+/Dockerfile|infra/monitoring|action\.yml|comment/|\.github/workflows)'
-          note sandbox '^(infra/sandbox|controls|apps/api/(src/pulli/(sandbox|hcl|plan|dots|jobs|library|reach|rights|observed|patterns|screen|intake|intent|repair_rule|seal|shapes|pipeline|prompting|mend)\.py|src/pulli/(stages|prompts|models)/|src/pulli/benchmark/(needs|judge|code)\.py|tests/(recorded/|evaluation\.yaml|test_(sandbox|hostile|evaluation|threats)\.py))|\.github/workflows/ci\.yml)'
+          note api '^(apps/api|benchmark|README\.md|docs/(api|runbooks)|controls|packages/kolam|compose|infra/[a-z]+/Dockerfile|infra/(monitoring|sandbox)|action\.yml|comment/|\.github/workflows)'
+          note sandbox '^(infra/sandbox|controls|apps/api/(src/pulli/(sandbox|hcl|plan|places|modules|ranges|examples|provider|dots|jobs|library|reach|rights|observed|patterns|screen|intake|intent|wishes|repair_rule|seal|shapes|pipeline|prompting|mend)\.py|src/pulli/(stages|prompts|models)/|src/pulli/benchmark/(needs|judge|code)\.py|tests/(recorded/|evaluation\.yaml|test_(sandbox|hostile|evaluation|threats|links|examples|modules)\.py))|\.github/workflows/ci\.yml)'
           note judge '^(benchmark/.*\.yaml|apps/api/(src/pulli/(benchmark/(needs|judge|code|cases)|jobs|reach|rights)\.py|tests/(test_)?solutions\.py))'
           note emulator '^(infra/(sandbox|emulator)|controls/patterns|apps/api/(src/pulli/live/(watchroom|emulation|tending|watches)\.py|tests/(test_emulator|solutions)\.py)|\.github/workflows/ci\.yml)'
           note stack '^(apps|benchmark/results|controls|packages|infra|scripts|compose|package\.json|pnpm-|\.dockerignore|\.grype|\.github/workflows/ci\.yml)'
-          note gate '^(action\.yml|comment/|infra/(gate|host|sandbox)|\.pulli\.yaml|scripts/gate-repository|apps/api/(uv\.lock|src/pulli/(gate/|(cli|actions|local|assembly|settings|sandbox)\.py))|\.github/workflows/ci\.yml)'
+          note gate '^(action\.yml|comment/|infra/(gate|host|sandbox)|\.pulli\.yaml|scripts/gate-repository|apps/api/(uv\.lock|src/pulli/(gate/|(cli|actions|local|assembly|settings|sandbox|folder|intake|modules)\.py))|\.github/workflows/ci\.yml)'
           note web '^(apps/web|apps/api/(openapi\.json|uv\.lock)|scripts/licences\.py|docs/third-party\.md|packages/|package\.json|pnpm-|\.github/workflows/ci\.yml)'
 
   secrets:

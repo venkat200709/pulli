@@ -9,7 +9,7 @@ In Tamil, a *pulli* is a dot. A kolam is a line drawn around dots, and it is onl
 ## In one minute
 
 - **The model writes, and never judges.** The checks are fixed before any code is written. Checkov and our own OPA policies decide, in a container without a network. The page shows the line of code behind every result.
-- **Measured against the same model without Pulli.** On 20 prompts that we kept aside, the share that is secure and complete goes from 3 % to 75 %. [The numbers](#does-it-help) show also where Pulli does less well.
+- **Measured against the same model without Pulli.** On 50 public requests that nobody had read before, the share that is secure and complete goes from 5 % to 35 %. On our own 50 it goes from 5 % to 99 %. [The numbers](#does-it-help) come with their intervals, and with every run that failed.
 - **It never makes things worse.** A repair that opens a closed check, or drops something you asked for, is rejected.
 - **It works on pull requests.** [Here GitHub refused to merge](https://github.com/venkat200709/pulli-gate/pull/1) while four checks were open, and `pulli fix` repaired the code.
 - **It runs on a laptop,** with a small open model, without an account, a key or AWS access.
@@ -41,10 +41,11 @@ No account, key or AWS access is needed, and Pulli never connects to an AWS acco
 4. **Screen** it for anything that could run code or read secrets.
 5. **Validate** it with Terraform in a throwaway container without a network.
 6. **Check** it with Checkov and with our own OPA policies, there as well.
-7. **Repair** what is open, at most three times. A repair that opens a closed check, or drops something you asked for, is rejected.
-8. **Prove** it: the code, the evidence for every check, and checksums, in one file.
+7. **Repair** what is open, at most three times. Pulli puts its own tested blocks back first, and asks the model only when that is not enough. A repair that opens a closed check, or drops something you asked for, is rejected.
+8. **Add** what else you asked for, once the line is closed. An addition stays only if nothing opens. What does not work out is named, with the reason.
+9. **Prove** it: the code, the evidence for every check, and checksums, in one file.
 
-It builds with S3, EC2, RDS, EFS, VPC, IAM, KMS and CloudTrail, and says so when a request needs more than that. Its library has 32 checks for 31 of the 94 CIS controls, and names the ones it cannot check.
+It has tested files for S3, EC2, RDS, EFS, VPC, IAM, KMS and CloudTrail, and tested examples for 40 more parts, such as a load balancer, a function or a queue. Any other resource of the AWS provider is written from its description alone. When no check looks at a part, Pulli says so. Its library has 32 checks for 31 of the 94 CIS controls, and names the ones it cannot check.
 
 You can also give it Terraform that you already have, under "Check your own Terraform". It is checked and repaired the same way, a repair may not take away what the stack does today, and secrets are masked before anything is stored. Every run can be replayed, compared with another one, and shown as a map of who reaches what.
 
@@ -76,6 +77,13 @@ Without further settings Pulli is for one person, on one computer. With [sign-in
 The same requests go to the same model, with and without Pulli. A run passes when its Terraform plans, every check that applies holds, and everything the request names is there. The share of runs that pass, with its 95 % interval:
 
 <!-- numbers:start -->
+| | 50 public prompts nobody had read | 40 public prompts used to improve Pulli | 50 prompts of our own used to improve Pulli |
+|---|---|---|---|
+| `qwen2.5-coder:7b` alone | **5 %** (0 to 12) | **10 %** (2 to 19) | **5 %** (1 to 9) |
+| `qwen2.5-coder:7b` with Pulli | **35 %** (22 to 48) | **39 %** (25 to 53) | **99 %** (96 to 100) |
+
+The first measurement, with an earlier Pulli and other prompts:
+
 | | 20 prompts kept aside | 30 prompts used to improve Pulli | 20 public prompts |
 |---|---|---|---|
 | `qwen2.5-coder:7b` alone | **3 %** (0 to 8) | **6 %** (0 to 12) | **10 %** (0 to 25) |
@@ -86,9 +94,10 @@ The same requests go to the same model, with and without Pulli. A run passes whe
 | `openai/gpt-oss-120b` with Pulli | **75 %** (55 to 90) | not asked | not asked |
 <!-- numbers:end -->
 
-- Pulli's tested files make the difference. The repairs add next to nothing here, because the first draft already holds.
-- On the public prompts Pulli does less well. It builds a fixed set of parts and says what it leaves out, so `qwen2.5-coder:7b` alone gives people what they asked for more often there. Most of those files leave checks open.
-- With Pulli, the small model on a laptop passes as many of the held-out prompts as a hosted one with 120 billion parameters. Without Pulli, the large one is better.
+- The 50 public prompts that nobody had read are the fair test. Our own prompts and the known public ones were used to improve Pulli, so they flatter it.
+- Of what Pulli hands over for the unread prompts, 94 % plans and passes every check that applies. What is missing is parts: a second network, a service it does not know, or a detail. In at least four of the 50, the public check wants names or values that the request never gives.
+- What Pulli does after its first draft now adds 15 points on the unread prompts. Before version 0.9.0 it added next to nothing.
+- In the first measurement, the small model with Pulli passed as many of the prompts kept aside as a hosted one with 120 billion parameters. Without Pulli, the large one is better.
 - `qwen2.5-coder:7b` is the default model. The newer `mimo-v2.6:9b` fits the same laptop, passes fewer prompts and takes longer.
 - The judge knows the controls that Pulli checks, and no others.
 

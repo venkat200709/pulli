@@ -26,7 +26,7 @@ def _opened(block: str) -> str:
     return f"{head}{{\n  {body.strip()}\n}}"
 
 
-def _items(block: str) -> list[Item]:
+def items(block: str) -> list[Item]:
     inside = block.index("{") + 1
     found = [
         Item(name, block.rfind("\n", 0, start) + 1, end, False) for name, (start, end) in hcl.settings(block).items()
@@ -46,7 +46,7 @@ def speaks_of(text: str, keys: Sequence[str]) -> bool:
 
 
 def _names_one(blocks: Sequence[str], keys: Sequence[str]) -> bool:
-    return any(speaks_of(f"{item.name} =", keys) for block in blocks for item in _items(_opened(block)))
+    return any(speaks_of(f"{item.name} =", keys) for block in blocks for item in items(_opened(block)))
 
 
 def _replaced(text: str, old: Sequence[tuple[int, int]], new: Sequence[str]) -> str:
@@ -61,7 +61,7 @@ def _replaced(text: str, old: Sequence[tuple[int, int]], new: Sequence[str]) -> 
 
 def merged(mine: str, new: str, keys: Sequence[str], more: bool = False) -> str:
     mine, new = _opened(mine), _opened(new)
-    before, after = _items(mine), _items(new)
+    before, after = items(mine), items(new)
     names = dict.fromkeys(item.name for item in (*after, *before))
     texts = {
         name: (
@@ -80,7 +80,7 @@ def merged(mine: str, new: str, keys: Sequence[str], more: bool = False) -> str:
         nested = all(item.nested for item in (*before, *after) if item.name == name)
         if nested and len(old) == len(fresh) and not speaks_of(f"{name} =", keys):
             fresh = [merged(*pair, keys, _names_one(pair, keys)) for pair in pairs]
-        places = [(item.start, item.end) for item in _items(mine) if item.name == name]
+        places = [(item.start, item.end) for item in items(mine) if item.name == name]
         mine = _replaced(mine, places, fresh)
     return mine
 
@@ -104,7 +104,7 @@ def _open(library: Library, state: RunState) -> dict[tuple[str, str], tuple[list
 
 def _faulty(block: hcl.Block, lines: Iterable[int]) -> list[str]:
     inside = [sum(map(len, block.text.splitlines(True)[: line - block.line])) for line in lines]
-    ends = [(item, block.text.find("\n", item.end)) for item in _items(block.text)]
+    ends = [(item, block.text.find("\n", item.end)) for item in items(block.text)]
     return [item.name for item, end in ends if any(item.start <= at <= max(item.end, end) for at in inside)]
 
 

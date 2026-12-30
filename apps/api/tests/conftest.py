@@ -28,3 +28,8 @@ def kolam() -> Kolam:
 @pytest.fixture(scope="session")
 def docker() -> DockerSandbox:
     return DockerSandbox("pulli/sandbox:local", 120)
+
+
+@pytest.fixture
+def only_the_model(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("pulli.stages.write.restored", lambda library, state: None)

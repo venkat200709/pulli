@@ -15,6 +15,7 @@ from pulli.intent import (
     Key,
     Network,
     PasswordPolicy,
+    Port,
     Required,
     Role,
     Server,
@@ -112,6 +113,12 @@ STACKS: dict[str, tuple[Required, ...]] = {
         Bucket(name="ledgers", purpose="ledgers"),
         Server(name="books", purpose="keeps the books", stores_in=("ledgers",)),
         Database(name="entries", purpose="entries"),
+    ),
+    "outsiders": (
+        Network(name="main", purpose="holds the rest"),
+        Server(name="chat", purpose="talks", open_to_internet=True, port=Port(protocol="udp", number=27015)),
+        Role(name="inspectors", purpose="look at everything", used_by=("111111111111",), reads_everything=True),
+        Group(name="support", purpose="look at everything", reads_everything=True),
     ),
     "alone": (
         Network(name="main", purpose="holds the rest"),
@@ -217,7 +224,12 @@ async def test_a_slow_sandbox_is_stopped_and_removed() -> None:
     assert (await listed.communicate())[0] == b""
 
 
-@pytest.mark.parametrize("name", ["../escape.tf", "main.sh", "a/b.tf"])
-async def test_only_plain_file_names_are_written(docker: DockerSandbox, name: str) -> None:
+async def test_a_stack_without_a_resource_gives_an_empty_plan(docker: DockerSandbox) -> None:
+    result: dict[str, Any] = await docker.run("validate", {"files": {"main.tf": 'output "x" { value = 1 }'}}, quiet)
+    assert result["ok"] and result["plan"]["resource_changes"] == []
+
+
+@pytest.mark.parametrize("name", ["../" * 9 + "escape.tf", "/etc/escape.tf", "a/../b.tf", "main.sh"])
+async def test_a_file_cannot_leave_its_place(docker: DockerSandbox, name: str) -> None:
     result: dict[str, Any] = await docker.run("validate", {"files": {name: "x"}}, quiet)
     assert (result["ok"], result["failed_stage"]) == (False, "receive")

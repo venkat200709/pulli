@@ -20,7 +20,7 @@ def test_a_folder_gives_its_terraform_and_nothing_else(tmp_path: Path) -> None:
 
 @pytest.mark.parametrize(
     "name",
-    ["more.tf.json", "main.tofu", "a.tofu.json", "terraform.tfvars", "terraform.tfvars.json", "x.auto.tfvars"],
+    ["more.tf.json", "main.tofu", "a.tofu.json", "terraform.tfvars.json", "x.auto.tfvars.json"],
 )
 def test_a_file_that_terraform_reads_and_pulli_does_not_stops_the_check(tmp_path: Path, name: str) -> None:
     (tmp_path / "main.tf").write_text(BUCKET)

@@ -6,7 +6,7 @@ from typing import Literal
 from pulli import reach, rights
 from pulli.dots import DotResult
 from pulli.jobs import keys_of
-from pulli.plan import Plan, Resource, linked, managed
+from pulli.plan import Plan, Resource, kind_of, linked, managed
 from pulli.shapes import Frozen
 
 INTERNET = "internet"
@@ -54,7 +54,7 @@ class Atlas(Frozen):
 
 
 def _kind(address: str) -> str:
-    return address.split(".")[0]
+    return kind_of(address)
 
 
 def _neighbours(plan: Plan) -> dict[str, set[str]]:

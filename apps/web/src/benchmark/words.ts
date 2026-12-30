@@ -7,14 +7,14 @@ export const armName: Record<Arm, string> = {
   plain: "Model alone",
   told: "Told to follow CIS",
   retrieved: "Pulli's first draft",
-  repaired: "Pulli after repairs",
+  repaired: "Pulli's finished code",
 };
 
 export const armShort: Record<Arm, string> = {
   plain: "Alone",
   told: "Told",
   retrieved: "Draft",
-  repaired: "Repaired",
+  repaired: "Finished",
 };
 
 export const inside = (name: string) =>
@@ -24,16 +24,25 @@ export const armGets: Record<Arm, string> = {
   plain: "The model gets the request and the rules for one Terraform file.",
   told: "The model also gets the instruction to follow the CIS benchmark.",
   retrieved: "The model gets Pulli's controls and tested Terraform. Nothing is repaired.",
-  repaired: "The first draft, after Pulli repaired what was open.",
+  repaired:
+    "What Pulli hands over: the first draft, repaired where a check was open, and with what else the request asks for.",
 };
 
 export const groupName: Record<string, string> = {
+  new_public: "New, public",
+  open_public: "Known, public",
+  open_own: "Known, our own",
   held_out: "Held out",
   open: "Open",
   iac_eval: "IaC-Eval",
 };
 
 export const groupSays: Record<string, string> = {
+  new_public:
+    "Drawn from the public IaC-Eval data set, each with its authors' own check of what the request needs. Nobody read them before Pulli was measured.",
+  open_public: "From the same data set, but used to improve Pulli, so they flatter it.",
+  open_own:
+    "Written for this benchmark. All of them have been used to improve Pulli by now, so they flatter it.",
   held_out: "Written for this benchmark and kept aside. Nobody used their results to improve Pulli.",
   open: "Written for this benchmark and used to improve Pulli, so they flatter it.",
   iac_eval: "From the public IaC-Eval data set, each with its authors' own check of what the request needs.",
@@ -85,6 +94,12 @@ const thinking = { off: "asked not to think first", low: "asked to think only a 
 export function modelOf({ model, digest, thinking: asked }: Result): string {
   const version = digest ? digest.replace("sha256:", "").slice(0, 12) : "hosted, so its version is not known";
   return [model, version, ...(asked ? [thinking[asked]] : [])].join(", ");
+}
+
+export function shortOf(result: Result, results: Result[]): string {
+  const name = result.model.replace(/^.*\//, "");
+  const twice = results.some((item) => item !== result && item.model === result.model);
+  return twice ? `${name}, ${result.pulli ? `Pulli ${result.pulli}` : "first measurement"}` : name;
 }
 
 export const lasting = (seconds: number) =>

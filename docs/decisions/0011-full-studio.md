@@ -34,7 +34,7 @@ Date: 29 December 2026. Status: accepted.
 ## Known limits
 
 - Of the ready-made AWS policies, the map knows the five that open S3 or everything. It cannot read what others allow.
-- Modules, `.tf.json` and `.tfvars` files and a second AWS provider are refused or not read. A variable needs a default.
+- Modules from elsewhere, `.tf.json` files and a second AWS provider are refused. Since 0.9.0, modules in the same folder and files with values are read. A variable needs a value.
 - Submitted files are joined into one while Pulli works, with a comment that names each file. The download has the files apart again.
 - A stack with more than 400 dots is refused, because nobody could read its pattern.
 - A bucket that has its own policy gets an example with only the missing statement. The model must keep the others, and the rule rejects a round that loses what the stack did.

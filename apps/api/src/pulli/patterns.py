@@ -20,11 +20,13 @@ from pulli.intent import (
     Key,
     Network,
     OpensTo,
+    Port,
     ReachedByServers,
     ReachedFromNetwork,
     ReachesStorage,
     Required,
     Role,
+    ServesWeb,
     SharedWith,
     StoresFiles,
 )
@@ -81,6 +83,10 @@ def _filled(text: str, job: Job | Database | Key) -> str:
         case SharedWith(accounts=accounts) | OpensTo(accounts=accounts):
             named = ", ".join(f'"arn:aws:iam::{account}:root"' for account in accounts)
             return text.replace('"arn:aws:iam::111122223333:root"', named)
+        case ServesWeb(port=Port(protocol=protocol, number=number) as port):
+            text = re.sub(r"(_port\s*= )\d+", rf"\g<1>{number}", text).replace('_https"', f'_{protocol}"')
+            text = text.replace("HTTPS from the internet", f"{port} from the internet")
+            return re.sub(r'(ip_protocol\s*= )"tcp"', rf'\g<1>"{protocol}"', text)
         case Database(engine=engine):
             return text.replace('"postgres"', f'"{engine}"')
         case Key(name=name):
@@ -175,11 +181,22 @@ class Patterns:
         text = _filled(self._rendered(intent, duty.address, duty.job.kind, servers), duty.job)
         return _filled(text, part) if isinstance(part, Database | Key) else text
 
-    def _part(self, intent: IntentSpec, part: Required) -> str:
+    def _rights(self, intent: IntentSpec, part: Role | Group) -> str:
         text = self._rendered(intent, part.address, "part")
+        if isinstance(part, Role) and part.used_by:
+            named = [f'"arn:aws:iam::{account}:root"' for account in part.used_by]
+            trusted = named[0] if len(named) == 1 else f"[{', '.join(named)}]"
+            text = text.replace('Service = "ec2.amazonaws.com"', f"AWS = {trusted}")
+        if part.reads_everything:
+            first = next(block for block in hcl.blocks(text) if block.address == part.address)
+            return f"{first.text}\n\n{self._rendered(intent, part.address, 'reads_everything')}"
         bucket = _first_bucket(intent)
-        if isinstance(part, Role | Group) and bucket:
-            return _on_bucket(text, bucket.address)
+        return _on_bucket(text, bucket.address) if bucket else text
+
+    def _part(self, intent: IntentSpec, part: Required) -> str:
+        if isinstance(part, Role | Group):
+            return self._rights(intent, part)
+        text = self._rendered(intent, part.address, "part")
         if isinstance(part, Network) and intent.is_isolated(part):
             return _without_ways_out(text)
         return _filled(text, part) if isinstance(part, Database | Key) else text

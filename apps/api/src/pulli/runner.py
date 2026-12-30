@@ -1,5 +1,6 @@
 import asyncio
 import json
+import logging
 from collections.abc import AsyncIterator, Awaitable, Callable
 from typing import Annotated, Any
 
@@ -12,6 +13,8 @@ from pulli.live.watchroom import Command, DockerWatchroom, Note, Watchroom
 from pulli.names import RUN_ID
 from pulli.sandbox import DockerSandbox, Mode, SandboxTimeout, SandboxUnavailable, Toolbox
 from pulli.settings import Settings
+
+log = logging.getLogger("pulli.runner")
 
 MAX_BYTES = 20_000_000
 WatchId = Annotated[str, Path(pattern=RUN_ID)]
@@ -92,6 +95,9 @@ async def _outcome(work: Work, say: Note) -> dict[str, Any]:
         return {"timeout": str(error)}
     except SandboxUnavailable as error:
         return {"unavailable": str(error)}
+    except Exception:
+        log.exception("a fault in the runner")
+        return {"unavailable": "The sandbox runner stopped on a fault of its own"}
 
 
 async def _lines(work: Work) -> AsyncIterator[str]:

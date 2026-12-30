@@ -9,6 +9,15 @@ test("submitted files come apart where they were joined", () => {
   ]);
 });
 
+test("module and value files keep their place", () => {
+  const code = "one\n\n# file: ../modules/store/main.tf\ntwo\n\n# file: terraform.tfvars\nthree\n";
+  expect(filesIn(code).map((file) => file.name)).toEqual([
+    "main.tf",
+    "../modules/store/main.tf",
+    "terraform.tfvars",
+  ]);
+});
+
 test("settings that were set aside go back to the top", () => {
   expect(filesIn("one\n", "provider")).toEqual([{ name: "main.tf", text: "provider\n\none" }]);
 });

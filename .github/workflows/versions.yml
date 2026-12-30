@@ -14,7 +14,7 @@ jobs:
       matrix:
         pin: [checkov, provider, lists]
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 20
     permissions:
       actions: write
       contents: write
@@ -25,6 +25,12 @@ jobs:
           persist-credentials: false
       - run: pip install --quiet uv==0.11.32
       - run: uv run --quiet --locked --no-dev --project apps/api python scripts/raise.py ${{ matrix.pin }} >"$RUNNER_TEMP/raised"
+      - name: Read every setting of the new provider
+        if: matrix.pin == 'provider'
+        run: |
+          test -s "$RUNNER_TEMP/raised" || exit 0
+          scripts/build-images.sh sandbox
+          uv run --quiet --locked --no-dev --project apps/api python scripts/provider.py
       - name: Open a pull request that runs every fixture
         run: test ! -s "$RUNNER_TEMP/raised" || scripts/raise.sh ${{ matrix.pin }} "$RUNNER_TEMP/raised"
         env:

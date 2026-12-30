@@ -13,6 +13,7 @@ export type Advice = Schemas["Advice"];
 export type Recipe = Schemas["Recipe"];
 export type Question = Schemas["Question"];
 export type Outside = Schemas["Outside"];
+export type NotAdded = Schemas["NotAdded"];
 export type Given = Schemas["Given"];
 export type Atlas = Schemas["Atlas"];
 export type Place = Atlas["places"][number];

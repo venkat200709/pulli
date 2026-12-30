@@ -3,7 +3,7 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from pulli.benchmark.numbers import Span
-from pulli.benchmark.results import GROUPS, Result
+from pulli.benchmark.results import FIRST, GROUPS, NOW, Result
 from pulli.benchmark.runs import ARMS, Arm
 
 PLACE = re.compile(r"(<!-- numbers:start -->\n).*?(<!-- numbers:end -->)", re.DOTALL)
@@ -11,14 +11,20 @@ WAYS: dict[Arm, str] = {
     "plain": "The model alone",
     "told": "The model, told to follow CIS",
     "retrieved": "Pulli's first draft",
-    "repaired": "Pulli after its repairs",
+    "repaired": "What Pulli hands over",
 }
 PROMPTS = {
+    "new_public": "from the public IaC-Eval data set, that nobody read before Pulli was measured",
+    "open_public": "from the public IaC-Eval data set, used to improve Pulli",
+    "open_own": "of our own, used to improve Pulli",
     "held_out": "of our own, kept aside while Pulli was improved",
     "open": "of our own, used to improve Pulli",
     "iac_eval": "from the public IaC-Eval data set",
 }
 SHORT = {
+    "new_public": "50 public prompts nobody had read",
+    "open_public": "40 public prompts used to improve Pulli",
+    "open_own": "50 prompts of our own used to improve Pulli",
     "held_out": "20 prompts kept aside",
     "open": "30 prompts used to improve Pulli",
     "iac_eval": "20 public prompts",
@@ -56,17 +62,28 @@ def tables(results: Sequence[Result]) -> str:
     return "\n".join(line for result in results for line in _table(result))
 
 
-def summary(results: Sequence[Result]) -> str:
+def _short(results: Sequence[Result], names: Sequence[str]) -> list[str]:
     lines = [
-        "| | " + " | ".join(SHORT[name] for name in GROUPS) + " |",
-        "|---|" + "---|" * len(GROUPS),
+        "| | " + " | ".join(SHORT[name] for name in names) + " |",
+        "|---|" + "---|" * len(names),
     ]
     for result in results:
         groups = {group.group: {arm.arm: arm.passed for arm in group.arms} for group in result.groups}
         for arm, name in (("plain", "`{}` alone"), ("repaired", "`{}` with Pulli")):
-            cells = [_cell(groups[group][arm]) if group in groups else "not asked" for group in GROUPS]
+            cells = [_cell(groups[group][arm]) if group in groups else "not asked" for group in names]
             lines.append(f"| {name.format(result.model)} | " + " | ".join(cells) + " |")
-    return "\n".join([*lines, ""])
+    return [*lines, ""]
+
+
+def summary(results: Sequence[Result]) -> str:
+    lines: list[str] = []
+    for names in (NOW, FIRST):
+        some = [result for result in results if any(group.group in names for group in result.groups)]
+        if some and lines:
+            lines += ["The first measurement, with an earlier Pulli and other prompts:", ""]
+        if some:
+            lines += _short(some, names)
+    return "\n".join(lines)
 
 
 def filled(text: str, numbers: str) -> str:

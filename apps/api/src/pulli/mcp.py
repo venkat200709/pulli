@@ -47,7 +47,7 @@ class Desk:
         place = (self.home / folder).resolve()
         if not place.is_relative_to(self.home):
             raise Stopped("This folder is outside the project", f"Give a folder below {self.home}.")
-        return terraform_in(place)
+        return terraform_in(place, self.home)
 
 
 def _listener(context: Context[Any, Any]) -> Listen:

@@ -10,6 +10,7 @@ from pulli.intent import (
     Group,
     IntentSpec,
     Network,
+    Port,
     Required,
     Role,
     Sensitivity,
@@ -17,6 +18,7 @@ from pulli.intent import (
     Trail,
 )
 from pulli.jobs import keys_from_outside, losses
+from pulli.reach import Opening
 from tests.builders import bucket, finding, intent, key, key_arn, plan, resource
 
 Item = dict[str, Any]
@@ -274,6 +276,13 @@ def test_a_web_server_needs_an_open_port_an_address_and_a_way_in() -> None:
     assert server(True, rule("a", "web", 443, cidr_ipv4=NETWORK)) == ["serves_web"]
     assert server(True, https, public=False) == ["serves_web"]
     assert server(True, https, gateway="nat-1") == ["serves_web"]
+
+
+def test_another_port_counts_only_with_its_protocol() -> None:
+    game = Port(protocol="udp", number=7000)
+    network = Opening(protocol="udp", first=7000, last=7000, ranges=(), groups=())
+    assert network.covers(game.number, game.protocol) and not network.covers(game.number)
+    assert Opening(protocol="17", first=1, last=9000, ranges=(), groups=()).covers(7000, "udp")
 
 
 def test_a_server_that_nobody_opened_has_no_way_in() -> None:

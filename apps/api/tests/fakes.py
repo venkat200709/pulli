@@ -62,10 +62,10 @@ class FakeSandbox:
         code = given["files"]["main.tf"]
         await on_step(mode, 0.1)
         if mode == "validate":
-            return self._validate(code)
+            return self._validate(code, given["files"])
         return {"ok": True, "findings": self._findings(code), "tools": self.found}
 
-    def _validate(self, code: str) -> dict[str, Any]:
+    def _validate(self, code: str, files: dict[str, str]) -> dict[str, Any]:
         if self.broken(code):
             problem = {
                 "summary": "Unsupported argument",
@@ -83,7 +83,7 @@ class FakeSandbox:
             status = "Suspended" if "SUSPENDED" in block.text else "Enabled"
             values = {"versioning_configuration": [{"status": status}]} if kind.endswith("_versioning") else {}
             items.append(bucket(name) if kind == "aws_s3_bucket" else resource(block.address, bucket=name, **values))
-        return {"ok": True, "files": {"main.tf": code}, "plan": plan(*items)}
+        return {"ok": True, "files": files, "plan": plan(*items)}
 
     def _findings(self, code: str) -> dict[str, Any]:
         on_plan, opa = [], []
@@ -97,7 +97,14 @@ class FakeSandbox:
                 encrypted = "aws_s3_bucket_server_side_encryption_configuration" in has
                 policy = texts.get(f"aws_s3_bucket_policy.{name}", "")
                 opa.append(finding("pulli.s3_encryption", address, _result(encrypted), "opa"))
-                opa.append(finding("pulli.s3_require_tls", address, _result("TLS" in policy), "opa"))
+                opa.append(
+                    finding(
+                        "pulli.s3_require_tls",
+                        address,
+                        _result("TLS" in policy or "aws:SecureTransport" in policy),
+                        "opa",
+                    )
+                )
                 opa.append(finding("pulli.s3_no_public_principal", address, _result("PUBLIC" not in policy), "opa"))
             if kind == "aws_s3_bucket_public_access_block":
                 checks = ("CKV_AWS_53", "CKV_AWS_54", "CKV_AWS_55", "CKV_AWS_56")

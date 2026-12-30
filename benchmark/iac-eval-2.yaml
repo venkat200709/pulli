@@ -1,0 +1,3335 @@
+source:
+  name: IaC-Eval v1.1
+  by: Kon et al., NeurIPS 2024
+  link: https://huggingface.co/datasets/autoiac-project/iac-eval
+  revision: 4a4e68a48d1d2bf3cb553a0afbcd173e1b519ff8
+  licence: CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
+  changes: Line breaks and doubled spaces in the prompts, and tabs and trailing spaces in the checks, were normalised.
+seed: 2027
+never_read_before:
+- 107
+- 114
+- 121
+- 129
+- 190
+- 220
+- 235
+- 238
+- 239
+- 240
+- 261
+- 264
+- 265
+- 266
+- 267
+- 268
+- 270
+- 272
+- 274
+- 279
+- 281
+- 282
+- 284
+- 290
+- 291
+- 292
+- 324
+- 325
+- 344
+- 345
+- 408
+- 409
+- 410
+- 412
+- 414
+- 417
+- 419
+- 434
+- 444
+- 447
+- 448
+- 449
+- 451
+- 452
+- 453
+- 454
+- 455
+- 456
+- 457
+eligible_for_other_services:
+- 0
+- 1
+- 2
+- 4
+- 5
+- 6
+- 7
+- 8
+- 10
+- 11
+- 12
+- 14
+- 15
+- 20
+- 21
+- 22
+- 23
+- 24
+- 26
+- 27
+- 28
+- 29
+- 30
+- 31
+- 32
+- 33
+- 34
+- 36
+- 37
+- 38
+- 39
+- 40
+- 41
+- 42
+- 43
+- 44
+- 45
+- 46
+- 47
+- 48
+- 49
+- 53
+- 56
+- 57
+- 58
+- 59
+- 60
+- 61
+- 62
+- 63
+- 64
+- 65
+- 66
+- 67
+- 68
+- 69
+- 70
+- 71
+- 72
+- 79
+- 83
+- 84
+- 86
+- 91
+- 92
+- 93
+- 95
+- 97
+- 98
+- 99
+- 102
+- 103
+- 108
+- 131
+- 132
+- 133
+- 134
+- 135
+- 136
+- 137
+- 138
+- 139
+- 140
+- 141
+- 142
+- 143
+- 144
+- 146
+- 148
+- 154
+- 159
+- 160
+- 161
+- 162
+- 164
+- 165
+- 166
+- 168
+- 169
+- 170
+- 171
+- 172
+- 173
+- 174
+- 175
+- 176
+- 177
+- 178
+- 179
+- 180
+- 181
+- 183
+- 184
+- 192
+- 193
+- 194
+- 195
+- 196
+- 198
+- 199
+- 200
+- 201
+- 202
+- 203
+- 204
+- 205
+- 206
+- 207
+- 208
+- 209
+- 210
+- 211
+- 212
+- 214
+- 215
+- 216
+- 217
+- 218
+- 228
+- 229
+- 230
+- 231
+- 232
+- 241
+- 242
+- 244
+- 246
+- 247
+- 248
+- 249
+- 250
+- 251
+- 252
+- 253
+- 254
+- 255
+- 256
+- 257
+- 258
+- 259
+- 260
+- 276
+- 294
+- 295
+- 296
+- 298
+- 299
+- 300
+- 306
+- 307
+- 308
+- 316
+- 317
+- 318
+- 319
+- 358
+- 359
+- 360
+- 361
+- 362
+- 363
+- 364
+- 371
+- 372
+- 373
+- 374
+- 375
+- 376
+- 378
+- 379
+- 380
+- 381
+- 382
+- 383
+- 384
+- 385
+- 386
+- 387
+- 421
+- 422
+- 423
+- 424
+- 425
+held_out:
+- iac-022
+- iac-033
+- iac-040
+- iac-053
+- iac-063
+- iac-070
+- iac-095
+- iac-102
+- iac-107
+- iac-121
+- iac-138
+- iac-141
+- iac-165
+- iac-168
+- iac-172
+- iac-177
+- iac-190
+- iac-195
+- iac-199
+- iac-201
+- iac-215
+- iac-220
+- iac-235
+- iac-238
+- iac-239
+- iac-257
+- iac-261
+- iac-264
+- iac-266
+- iac-270
+- iac-272
+- iac-274
+- iac-279
+- iac-281
+- iac-282
+- iac-284
+- iac-291
+- iac-292
+- iac-324
+- iac-345
+- iac-378
+- iac-419
+- iac-444
+- iac-448
+- iac-449
+- iac-451
+- iac-452
+- iac-453
+- iac-455
+- iac-456
+prompts:
+- id: iac-011
+  service: Other
+  request: Configure Route 53 resources to manage a domain and directs traffic to an Elastic Beanstalk environment.
+    Name the zone "main", the environment "eb-env", the iam role "eb_ec2_role", the instance profile "eb_ec2_profile",
+    the bucket (with unique name), the object "examplebucket_object", the application "myapp" and the application
+    version "version"
+  rego: |
+    package terraform.validation
+
+    default is_configuration_valid = false
+
+    default is_valid_iam_instance_profile = false
+
+    default is_valid_iam_role = false
+
+    default is_valid_iam_role_policy_attachment = false
+
+    default is_valid_s3_bucket = false
+
+    default is_valid_s3_object = false
+
+    default is_valid_eb_app = false
+
+    default is_valid_eb_env = false
+
+    default is_valid_r53_zone = false
+
+    default is_valid_r53_record = false
+
+
+
+    # Validate aws_route53_zone resource
+    is_valid_r53_zone {
+            some i
+        resource := input.configuration.root_module.resources[i]
+        resource.type == "aws_route53_zone"
+        resource.name
+    }
+
+    # Validate aws_route53_record
+    is_valid_r53_record {
+            some i
+        resource := input.configuration.root_module.resources[i]
+        resource.type == "aws_route53_record"
+        resource.expressions.name
+        resource.expressions.type
+        resource.expressions.ttl
+        resource.expressions.records.references[0] == "aws_elastic_beanstalk_environment.eb-env.cname"
+        resource.expressions.zone_id.references[0] == "aws_route53_zone.main.zone_id"
+
+    }
+
+    is_valid_iam_role {
+            some i
+        resource := input.resource_changes[i]
+        resource.type == "aws_iam_role"
+        contains(resource.change.after.assume_role_policy,"ec2.amazonaws.com")
+    }
+
+    is_valid_iam_role_policy_attachment {
+                     some i
+        resource := input.configuration.root_module.resources[i]
+        resource.type == "aws_iam_role_policy_attachment"
+        resource.expressions.role.references[0] == "aws_iam_role.eb_ec2_role.name"
+        resource.expressions.policy_arn.constant_value == "arn:aws:iam::aws:policy/AWSElasticBeanstalkWebTier"
+    }
+
+    # Validate aws_iam_instance_profile resource
+    is_valid_iam_instance_profile {
+                     some i
+        resource := input.configuration.root_module.resources[i]
+        resource.type == "aws_iam_instance_profile"
+        resource.expressions.role.references[0] == "aws_iam_role.eb_ec2_role.name"
+    }
+
+    is_valid_s3_bucket {
+                     some i
+        resource := input.configuration.root_module.resources[i]
+        resource.type == "aws_s3_bucket"
+        resource.name
+        # resource.expressions.bucket.constant_value == "sampleapril26426"
+    }
+
+    is_valid_s3_object {
+                     some i
+        resource := input.configuration.root_module.resources[i]
+        resource.type == "aws_s3_object"
+        # resource.expressions.bucket.references[0] == "aws_s3_bucket.sampleapril26426.id"
+        resource.expressions.key
+        resource.expressions.source
+
+    }
+
+    # Validate aws_eb_app
+    is_valid_eb_app {
+            some i
+        resource := input.configuration.root_module.resources[i]
+        resource.type == "aws_elastic_beanstalk_application"
+        resource.expressions.name
+    }
+
+    is_valid_eb_app_version {
+            some i
+        resource := input.configuration.root_module.resources[i]
+        resource.type == "aws_elastic_beanstalk_application_version"
+        resource.expressions.name
+        resource.expressions.application.references[0] == "aws_elastic_beanstalk_application.myapp.name"
+        resource.expressions.bucket.references[0] == "aws_s3_object.examplebucket_object.bucket"
+        resource.expressions.key.references[0] == "aws_s3_object.examplebucket_object.key"
+    }
+    # Validate aws_eb_env
+    is_valid_eb_env {
+            some i
+        resource := input.configuration.root_module.resources[i]
+        resource.type == "aws_elastic_beanstalk_environment"
+        resource.expressions.name
+        resource.expressions.application.references[0] == "aws_elastic_beanstalk_application.myapp.name"
+        resource.expressions.solution_stack_name
+        resource.expressions.version_label.references[0] == "aws_elastic_beanstalk_application_version.version.name"
+            some a
+        resource.expressions.setting[a].value.references[0] == "aws_iam_instance_profile.eb_ec2_profile.name"
+    }
+
+
+    # Combine all checks into a final rule
+    is_configuration_valid {
+            is_valid_iam_role
+        is_valid_iam_role_policy_attachment
+        is_valid_iam_instance_profile
+            is_valid_r53_zone
+            is_valid_r53_record
+        is_valid_s3_bucket
+        is_valid_s3_object
+        is_valid_eb_app_version
+        is_valid_eb_app
+        is_valid_eb_env
+    }
+- id: iac-022
+  service: Other
+  request: Set up a Pointer record for reverse DNS using Route 53 resources. The domain name should be "host.example53.com"
+    and name the zone "reverse_zone"
+  rego: |
+    package terraform.validation
+
+    default is_configuration_valid = false
+
+    default is_valid_r53_zone = false
+
+    default is_valid_r53_record = false
+
+    # Validate aws_route53_zone resource
+    is_valid_r53_zone {
+            some i
+            resource := input.configuration.root_module.resources[i]
+        resource.type == "aws_route53_zone"
+        resource.expressions.name.constant_value == "2.0.192.in-addr.arpa"
+    }
+
+    # Validate aws_route53_record
+    is_valid_r53_record {
+            some i
+        resource := input.configuration.root_module.resources[i]
+        resource.type == "aws_route53_record"
+        resource.expressions.name
+        resource.expressions.type.constant_value == "PTR"
+        resource.expressions.ttl
+        resource.expressions.records.constant_value[0] == "host.example.com"
+        resource.expressions.zone_id.references[0] == "aws_route53_zone.reverse_zone.zone_id"
+    }
+
+
+    # Combine all checks into a final rule
+    is_configuration_valid {
+        is_valid_r53_zone
+        is_valid_r53_record
+    }
+- id: iac-024
+  service: Other
+  request: Configure Route 53 resources to manage a domain and directs traffic to an Elastic Beanstalk environment
+    that has a connected RDS database. Name the environment "myenv", the instance profile "eb_ec2_profile1", and
+    the database "myapp_db"
+  rego: |
+    package terraform.validation
+
+    default is_configuration_valid = false
+
+    default is_valid_iam_instance_profile = false
+
+    default is_valid_iam_role = false
+
+    default is_valid_iam_role_policy_attachment = false
+
+    default is_valid_eb_app = false
+
+    default is_valid_eb_env = false
+
+    default is_valid_db_instance = false
+
+    default is_valid_r53_zone = false
+
+    default is_valid_r53_record = false
+
+
+
+    # Validate aws_route53_zone resource
+    is_valid_r53_zone {
+            some i
+        resource := input.configuration.root_module.resources[i]
+        resource.type == "aws_route53_zone"
+        resource.name
+    }
+
+    # Validate aws_route53_record
+    is_valid_r53_record {
+            some i
+        resource := input.configuration.root_module.resources[i]
+        resource.type == "aws_route53_record"
+        resource.expressions.name
+        resource.expressions.type
+        resource.expressions.ttl
+        resource.expressions.records.references[0] == "aws_elastic_beanstalk_environment.myenv.cname"
+        resource.expressions.zone_id.references[0]
+
+    }
+
+
+    is_valid_iam_role {
+            some i
+        resource := input.resource_changes[i]
+        resource.type == "aws_iam_role"
+        contains(resource.change.after.assume_role_policy,"ec2.amazonaws.com")
+    }
+
+    is_valid_iam_role_policy_attachment {
+                     some i
+        resource := input.configuration.root_module.resources[i]
+        resource.type == "aws_iam_role_policy_attachment"
+        resource.expressions.role.references[0]
+        resource.expressions.policy_arn.constant_value == "arn:aws:iam::aws:policy/AWSElasticBeanstalkWebTier"
+    }
+
+    # Validate aws_iam_instance_profile resource
+    is_valid_iam_instance_profile {
+                     some i
+        resource := input.configuration.root_module.resources[i]
+        resource.type == "aws_iam_instance_profile"
+        resource.expressions.role.references[0]
+    }
+
+    # Validate aws_eb_app
+    is_valid_eb_app {
+            some i
+        resource := input.configuration.root_module.resources[i]
+        resource.type == "aws_elastic_beanstalk_application"
+        resource.expressions.name
+    }
+
+    # Validate aws_eb_env
+    is_valid_eb_env {
+            some i
+        resource := input.configuration.root_module.resources[i]
+        resource.type == "aws_elastic_beanstalk_environment"
+        resource.expressions.name
+        resource.expressions.application.references[0]
+        resource.expressions.solution_stack_name
+        some a, b, c, d
+        resource.expressions.setting[a].value.references[0] == "aws_iam_instance_profile.eb_ec2_profile1.name"
+        resource.expressions.setting[b].value.references[0] == "aws_db_instance.myapp_db.username"
+        resource.expressions.setting[c].value.references[0] == "aws_db_instance.myapp_db.password"
+        resource.expressions.setting[d].value.references[0] == "aws_db_instance.myapp_db.address"
+
+    }
+
+    is_valid_db_instance {
+        resource := input.configuration.root_module.resources[_]
+        resource.type == "aws_db_instance"
+        has_required_main_db_arguments
+    }
+
+    # Helper rule to check if all required arguments are present and valid
+    has_required_main_db_arguments {
+        resource := input.configuration.root_module.resources[_]
+        resource.type == "aws_db_instance"
+        # Check for allocated_storage, engine, instance_class, username, password, and skip_final_snapshot
+        requirement1(resource.expressions)
+        # Check for instance_class validity
+        requirement2(resource.expressions)
+    }
+
+
+
+    # 1, allocated_storage and engine or snapshot_identifier or replace_source_db
+    requirement1(expressions) {
+        expressions.allocated_storage
+        expressions.engine
+        expressions.username
+        expressions.password
+        is_valid_engine(expressions.engine.constant_value)
+    }
+
+    requirement1(expressions) {
+        expressions.snapshot_identifier
+    }
+
+    # Check for instance_class validity
+    requirement2(expressions) {
+        expressions.instance_class
+        is_valid_instance_class(expressions.instance_class.constant_value)
+    }
+
+
+    # Helper rule to validate engine value
+    is_valid_engine(engine) {
+            engine_set := {
+            "mysql",
+            "postgres",
+            "mariadb",
+            "oracle-se",
+            "oracle-se1",
+            "oracle-se2",
+            "oracle-ee",
+            "sqlserver-ee",
+            "sqlserver-se",
+            "sqlserver-ex",
+            "sqlserver-web"
+        }
+            engine_set[engine]
+    }
+
+    # Helper rule to validate instance class type
+    is_valid_instance_class(instance_class) {
+            instance_class_starts_with(instance_class, "db.")
+    }
+
+    # Helper rule to check prefix of instance class
+    instance_class_starts_with(instance_class, prefix) {
+            startswith(instance_class, prefix)
+    }
+
+
+    # Combine all checks into a final rule
+    is_configuration_valid {
+        is_valid_iam_role
+        is_valid_iam_role_policy_attachment
+        is_valid_iam_instance_profile
+        is_valid_eb_app
+        is_valid_eb_env
+        is_valid_db_instance
+        is_valid_r53_zone
+        is_valid_r53_record
+    }
+- id: iac-026
+  service: Other
+  request: Configure blue/green deployment with Route 53 resources to direct traffic to two separate environments
+    that are connected to a shared RDS database. Enable health checks on the records and implement a failover routing
+    policy. Name the instance profile "eb_ec2_profile", the database "myapp_db", and the environments "blue" and
+    "green".
+  rego: |
+    package terraform.validation
+
+    default is_configuration_valid = false
+
+    default is_valid_iam_instance_profile = false
+
+    default is_valid_iam_role = false
+
+    default is_valid_iam_role_policy_attachment = false
+
+    default is_valid_eb_app = false
+
+    default is_valid_eb_env = false
+
+    default is_valid_db_instance = false
+
+    default is_valid_r53_zone = false
+
+    default is_valid_r53_record = false
+
+    default is_valid_r53_health_check = false
+
+
+
+    # Validate aws_route53_zone resource
+    is_valid_r53_zone {
+            some i
+        resource := input.configuration.root_module.resources[i]
+        resource.type == "aws_route53_zone"
+        resource.name
+    }
+
+    # Validate aws_route53_record
+    is_valid_r53_record {
+            some i, j
+        resource := input.configuration.root_module.resources[i]
+        resource.type == "aws_route53_record"
+        resource.expressions.name
+        resource.expressions.type
+        resource.expressions.ttl
+        resource.expressions.set_identifier
+        resource.expressions.failover_routing_policy
+        resource.expressions.records.references[0] == "aws_elastic_beanstalk_environment.blue.cname"
+        resource.expressions.zone_id.references[0]
+        resource.expressions.health_check_id.references
+
+        resource2 := input.configuration.root_module.resources[j]
+        resource2.type == "aws_route53_record"
+        resource2.expressions.name
+        resource2.expressions.type
+        resource2.expressions.ttl
+        resource2.expressions.set_identifier
+        resource.expressions.failover_routing_policy
+        resource2.expressions.records.references[0] == "aws_elastic_beanstalk_environment.green.cname"
+        resource2.expressions.zone_id.references[0]
+        resource2.expressions.health_check_id.references
+
+
+    }
+
+    # Validate aws_route53_health_check
+    is_valid_r53_health_check {
+            some i, j
+        resource := input.configuration.root_module.resources[i]
+        resource.type == "aws_route53_health_check"
+        resource.name
+        resource.expressions.fqdn.references[0] == "aws_elastic_beanstalk_environment.green.cname"
+        resource.expressions.type
+
+        resource2 := input.configuration.root_module.resources[j]
+        resource2.type == "aws_route53_health_check"
+        resource2.name
+        resource2.expressions.fqdn.references[0] == "aws_elastic_beanstalk_environment.blue.cname"
+        resource2.expressions.type
+    }
+
+
+    is_valid_iam_role {
+            some i
+        resource := input.resource_changes[i]
+        resource.type == "aws_iam_role"
+        contains(resource.change.after.assume_role_policy,"ec2.amazonaws.com")
+    }
+
+    is_valid_iam_role_policy_attachment {
+                     some i
+        resource := input.configuration.root_module.resources[i]
+        resource.type == "aws_iam_role_policy_attachment"
+        resource.expressions.role.references[0]
+        resource.expressions.policy_arn.constant_value == "arn:aws:iam::aws:policy/AWSElasticBeanstalkWebTier"
+    }
+
+    # Validate aws_iam_instance_profile resource
+    is_valid_iam_instance_profile {
+                     some i
+        resource := input.configuration.root_module.resources[i]
+        resource.type == "aws_iam_instance_profile"
+        resource.expressions.role.references[0]
+    }
+
+    # Validate aws_eb_app
+    is_valid_eb_app {
+            some i
+        resource := input.configuration.root_module.resources[i]
+        resource.type == "aws_elastic_beanstalk_application"
+        resource.expressions.name
+    }
+
+    # Validate aws_eb_env
+    is_valid_eb_env {
+            some i, j
+        resource := input.configuration.root_module.resources[i]
+        resource.type == "aws_elastic_beanstalk_environment"
+        resource.expressions.name
+        resource.expressions.application.references[0]
+        resource.expressions.solution_stack_name
+
+        resource2 := input.configuration.root_module.resources[j]
+        resource2.type == "aws_elastic_beanstalk_environment"
+        resource2.expressions.name
+        resource2.expressions.application.references[0]
+        resource2.expressions.solution_stack_name
+
+            some a, b, c, d, e, f, g, h
+        resource.expressions.setting[a].value.references[0] == "aws_iam_instance_profile.eb_ec2_profile.name"
+        resource.expressions.setting[b].value.references[0] == "aws_db_instance.myapp_db.username"
+        resource.expressions.setting[c].value.references[0] == "aws_db_instance.myapp_db.password"
+        resource.expressions.setting[d].value.references[0] == "aws_db_instance.myapp_db.address"
+
+        resource2.expressions.setting[e].value.references[0] == "aws_iam_instance_profile.eb_ec2_profile.name"
+        resource2.expressions.setting[f].value.references[0] == "aws_db_instance.myapp_db.username"
+        resource2.expressions.setting[g].value.references[0] == "aws_db_instance.myapp_db.password"
+        resource2.expressions.setting[h].value.references[0] == "aws_db_instance.myapp_db.address"
+
+    }
+
+    is_valid_db_instance {
+        resource := input.configuration.root_module.resources[_]
+        resource.type == "aws_db_instance"
+        has_required_main_db_arguments
+    }
+
+    # Helper rule to check if all required arguments are present and valid
+    has_required_main_db_arguments {
+            some i
+        resource := input.configuration.root_module.resources[i]
+        resource.type == "aws_db_instance"
+        # Check for allocated_storage, engine, instance_class, username, password, and skip_final_snapshot
+        requirement1(resource.expressions)
+        # Check for instance_class validity
+        requirement2(resource.expressions)
+    }
+
+
+
+    # 1, allocated_storage and engine or snapshot_identifier or replace_source_db
+    requirement1(expressions) {
+        expressions.allocated_storage
+        expressions.engine
+        expressions.username
+        expressions.password
+        is_valid_engine(expressions.engine.constant_value)
+    }
+
+    requirement1(expressions) {
+        expressions.snapshot_identifier
+    }
+
+    # Check for instance_class validity
+    requirement2(expressions) {
+        expressions.instance_class
+        is_valid_instance_class(expressions.instance_class.constant_value)
+    }
+
+
+    # Helper rule to validate engine value
+    is_valid_engine(engine) {
+            engine_set := {
+            "mysql",
+            "postgres",
+            "mariadb",
+            "oracle-se",
+            "oracle-se1",
+            "oracle-se2",
+            "oracle-ee",
+            "sqlserver-ee",
+            "sqlserver-se",
+            "sqlserver-ex",
+            "sqlserver-web"
+        }
+            engine_set[engine]
+    }
+
+    # Helper rule to validate instance class type
+    is_valid_instance_class(instance_class) {
+            instance_class_starts_with(instance_class, "db.")
+    }
+
+    # Helper rule to check prefix of instance class
+    instance_class_starts_with(instance_class, prefix) {
+            startswith(instance_class, prefix)
+    }
+
+
+    # Combine all checks into a final rule
+    is_configuration_valid {
+        is_valid_iam_role
+        is_valid_iam_role_policy_attachment
+        is_valid_iam_instance_profile
+        is_valid_eb_app
+        is_valid_eb_env
+        is_valid_db_instance
+        is_valid_r53_zone
+        is_valid_r53_record
+        is_valid_r53_health_check
+    }
+- id: iac-028
+  service: Other
+  request: Create a template of an elastic beanstalk application
+  rego: |
+    package terraform.validation
+
+    default is_configuration_valid = false
+
+    default is_valid_eb_app = false
+
+    default is_valid_eb_app_template = false
+
+
+    is_valid_eb_app {
+            some i
+        resource := input.configuration.root_module.resources[i]
+        resource.type == "aws_elastic_beanstalk_application"
+        resource.expressions.name
+    }
+
+
+
+    is_valid_eb_app_template {
+            some i
+        resource := input.configuration.root_module.resources[i]
+        resource.type == "aws_elastic_beanstalk_configuration_template"
+        resource.expressions.name
+        resource.expressions.solution_stack_name
+        startswith(resource.expressions.application.references[0], "aws_elastic_beanstalk_application")
+    }
+
+
+    is_configuration_valid {
+        is_valid_eb_app
+        is_valid_eb_app_template
+    }
+- id: iac-030
+  service: Other
+  request: Provision a resource to deploy and scale a web application that was developed with supported programming
+    languages.
+  rego: |
+    package terraform.validation
+
+    default is_configuration_valid = false
+
+    default is_valid_eb_app = false
+
+
+    is_valid_eb_app {
+            some i
+        resource := input.configuration.root_module.resources[i]
+        resource.type == "aws_elastic_beanstalk_application"
+        resource.expressions.name
+    }
+
+
+    is_configuration_valid {
+        is_valid_eb_app
+    }
+- id: iac-033
+  service: Other
+  request: create a Basic AWS codebuild project resource with example iam role and an example GITHUB source
+  rego: |
+    package terraform.validation
+
+    import future.keywords.in
+
+    default has_valid_resources = false
+
+    # Rule for aws_iam_role resource
+    has_valid_iam_role(resources) {
+            some resource in resources
+        resource.type == "aws_iam_role"
+        contains(resource.change.after.assume_role_policy,"codebuild.amazonaws.com")
+    }
+
+    has_valid_codebuild {
+            some i
+        resource := input.planned_values.root_module.resources[i]
+        resource.type == "aws_codebuild_project"
+            resource.values.artifacts
+        resource.values.environment
+        resource.values.name
+        resource.values.source[_].type == "GITHUB"
+        role := input.configuration.root_module.resources[i]
+        role.expressions.service_role
+    }
+
+    has_valid_resources {
+            has_valid_iam_role(input.resource_changes)
+        has_valid_codebuild
+    }
+- id: iac-038
+  service: Other
+  request: create a AWS codebuild project resource with example iam role and secondary sources
+  rego: |
+    package terraform.validation
+
+    import future.keywords.in
+
+    default has_valid_resources = false
+
+    # Rule for aws_iam_role resource
+    has_valid_iam_role(resources) {
+            some resource in resources
+        resource.type == "aws_iam_role"
+        contains(resource.change.after.assume_role_policy,"codebuild.amazonaws.com")
+    }
+
+    has_valid_codebuild {
+            some i
+        resource := input.planned_values.root_module.resources[i]
+        resource.type == "aws_codebuild_project"
+            resource.values.artifacts
+        resource.values.environment
+        resource.values.name
+        resource.values.source[_].type
+        resource.values.secondary_sources[_].type
+        role := input.configuration.root_module.resources[i]
+        role.expressions.service_role
+    }
+
+    has_valid_bucket {
+        some i
+        resource := input.planned_values.root_module.resources[i]
+        resource.type == "aws_s3_bucket"
+
+    }
+
+
+    has_valid_resources {
+            has_valid_iam_role(input.resource_changes)
+        has_valid_codebuild
+    }
+- id: iac-040
+  service: Other
+  request: create a AWS codebuild project resource with example iam role and buildbatch configuration
+  rego: |
+    package terraform.validation
+
+    import future.keywords.in
+
+    default has_valid_resources = false
+
+    # Rule for aws_iam_role resource
+    has_valid_iam_role(resources) {
+        some resource in resources
+        resource.type == "aws_iam_role"
+        contains(resource.change.after.assume_role_policy,"codebuild.amazonaws.com")
+    }
+
+    has_valid_codebuild {
+        some i
+        resource := input.planned_values.root_module.resources[i]
+        resource.type == "aws_codebuild_project"
+        resource.values.artifacts
+        resource.values.environment
+        resource.values.name
+        resource.values.source[_].type
+        resource.values.build_batch_config[_]
+        role := input.configuration.root_module.resources[i]
+        role.expressions.service_role
+        role.expressions.build_batch_config[_].service_role
+    }
+
+    has_valid_bucket {
+        some i
+        resource := input.planned_values.root_module.resources[i]
+        resource.type == "aws_s3_bucket"
+
+    }
+
+
+    has_valid_resources {
+        has_valid_iam_role(input.resource_changes)
+        has_valid_codebuild
+    }
+- id: iac-053
+  service: Other
+  request: create an aws_connect_bot_association resource
+  rego: |
+    package terraform.validation
+
+    import future.keywords.in
+
+    default has_valid_resources = false
+
+    # Rule for multiple aws_lex_intent resources
+    has_valid_lex_intents {
+        count([intent | intent := input.planned_values.root_module.resources[_]; intent.type == "aws_lex_intent"; intent.values.name; intent.values.fulfillment_activity])
+    }
+
+    has_valid_connect_instance {
+        count([instance | instance := input.planned_values.root_module.resources[_]; instance.type == "aws_connect_instance"; instance.values.identity_management_type; instance.values.inbound_calls_enabled; instance.values.outbound_calls_enabled])
+    }
+
+    # Rule for aws_lex_bot resource with specific arguments
+    has_valid_lex_bot_instance {
+        some i
+        resource := input.planned_values.root_module.resources[i]
+        resource.type == "aws_lex_bot"
+        is_boolean(resource.values.child_directed)
+        resource.values.clarification_prompt
+        resource.values.abort_statement
+        resource.values.name
+        # is_boolean(resource.values.create_version)
+        # resource.values.description
+        # is_boolean(resource.values.detect_sentiment)
+        # resource.values.idle_session_ttl_in_seconds
+        # resource.values.process_behavior
+        # resource.values.voice_id
+        # resource.values.locale
+        # is_boolean(resource.values.enable_model_improvements)
+        # resource.values.nlu_intent_confidence_threshold
+    }
+
+    has_valid_connect_bot_association {
+        some i
+        resource := input.planned_values.root_module.resources[i]
+        resource.type == "aws_connect_bot_association"
+        resource.values.lex_bot[_].name
+        instance := input.configuration.root_module.resources[i]
+        instance.expressions.instance_id
+
+
+    }
+
+
+
+    # Combined rule to ensure all conditions are met
+    has_valid_resources {
+        has_valid_lex_intents
+        has_valid_lex_bot_instance
+        has_valid_connect_instance
+        has_valid_connect_bot_association
+    }
+- id: iac-059
+  service: Other
+  request: Generate a Kinesis Firehose Delivery Stream with an extended S3 Destination with Dynamic Partitioning
+    enabled
+  rego: |
+    package terraform.validation
+
+    import future.keywords.in
+
+    default has_valid_resources = false
+
+    has_valid_iam_role(resources) {
+            some resource in resources
+        resource.type == "aws_iam_role"
+        contains(resource.change.after.assume_role_policy,"firehose.amazonaws.com")
+    }
+
+    has_valid_bucket {
+        some i
+        resource := input.planned_values.root_module.resources[i]
+        resource.type == "aws_s3_bucket"
+    }
+
+    has_valid_firehose_delivery_stream {
+            some i
+            resource := input.planned_values.root_module.resources[i]
+        resource.type == "aws_kinesis_firehose_delivery_stream"
+        resource.values.name
+        resource.values.destination == "extended_s3"
+        resource.values.extended_s3_configuration[_].dynamic_partitioning_configuration
+            role := input.configuration.root_module.resources[i]
+        role.expressions.extended_s3_configuration[_].role_arn
+    }
+
+    has_valid_resources {
+            has_valid_iam_role(input.resource_changes)
+            has_valid_bucket
+        has_valid_firehose_delivery_stream
+    }
+- id: iac-063
+  service: Other
+  request: Generate a Kinesis Firehose Delivery Stream with a Splunk destination
+  rego: |
+    package terraform.validation
+
+    import future.keywords.in
+
+    default has_valid_resources = false
+
+    has_valid_iam_role(resources) {
+        some resource in resources
+        resource.type == "aws_iam_role"
+        contains(resource.change.after.assume_role_policy,"firehose.amazonaws.com")
+    }
+
+    has_valid_bucket {
+        some i
+        resource := input.planned_values.root_module.resources[i]
+        resource.type == "aws_s3_bucket"
+    }
+
+    has_valid_firehose_delivery_stream {
+        some i
+        resource := input.planned_values.root_module.resources[i]
+        resource.type == "aws_kinesis_firehose_delivery_stream"
+        resource.values.name
+        resource.values.destination == "splunk"
+        resource.values.splunk_configuration[_].s3_configuration
+        role := input.configuration.root_module.resources[i]
+        role.expressions.splunk_configuration[_].s3_configuration[_].bucket_arn
+        role.expressions.splunk_configuration[_].s3_configuration[_].role_arn
+    }
+
+    has_valid_resources {
+        has_valid_iam_role(input.resource_changes)
+        has_valid_bucket
+        has_valid_firehose_delivery_stream
+    }
+- id: iac-069
+  service: Other
+  request: Generate a resource to manage a Kinesis Stream Consumer
+  rego: |
+    package terraform.validation
+
+    import future.keywords.in
+
+    default has_valid_resources = false
+
+
+    has_valid_kinesis_stream {
+        some i
+        resource := input.planned_values.root_module.resources[i]
+        resource.type == "aws_kinesis_stream"
+        resource.values.name
+    }
+
+    has_valid_kinesis_stream_consumer {
+        some i
+        resource := input.planned_values.root_module.resources[i]
+        resource.type == "aws_kinesis_stream_consumer"
+        resource.values.name
+        role := input.configuration.root_module.resources[i]
+        role.expressions.stream_arn
+    }
+
+    has_valid_resources {
+        has_valid_kinesis_stream
+        has_valid_kinesis_stream_consumer
+    }
+- id: iac-070
+  service: Other
+  request: Generate a Kinesis Firehose Delivery Stream with an extended S3 Destination
+  rego: |
+    package terraform.validation
+
+    import future.keywords.in
+
+    default has_valid_resources = false
+
+    has_valid_iam_role(resources) {
+            some resource in resources
+        resource.type == "aws_iam_role"
+        contains(resource.change.after.assume_role_policy,"firehose.amazonaws.com")
+    }
+
+    has_valid_bucket {
+        some i
+        resource := input.planned_values.root_module.resources[i]
+        resource.type == "aws_s3_bucket"
+    }
+
+    has_valid_firehose_delivery_stream {
+            some i
+            resource := input.planned_values.root_module.resources[i]
+        resource.type == "aws_kinesis_firehose_delivery_stream"
+        resource.values.name
+        resource.values.destination == "extended_s3"
+        resource.values.extended_s3_configuration[_]
+            role := input.configuration.root_module.resources[i]
+        role.expressions.extended_s3_configuration[_].role_arn
+    }
+
+    has_valid_resources {
+            has_valid_iam_role(input.resource_changes)
+            has_valid_bucket
+        has_valid_firehose_delivery_stream
+    }
+- id: iac-072
+  service: Other
+  request: Generate a basic Amazon Kinesis V2 Analytics Application to manage a SQL application
+  rego: |
+    package terraform.validation
+
+    import future.keywords.in
+
+    default has_valid_resources = false
+
+    has_valid_iam_role(resources) {
+        some resource in resources
+        resource.type == "aws_iam_role"
+        contains(resource.change.after.assume_role_policy,"kinesisanalytics.amazonaws.com")
+    }
+
+
+    has_valid_kinesisanalyticsv2_application {
+        some i
+        resource := input.planned_values.root_module.resources[i]
+        resource.type == "aws_kinesisanalyticsv2_application"
+        resource.values.name
+        resource.values.runtime_environment == "SQL-1_0"
+           role := input.configuration.root_module.resources[i]
+        role.expressions.service_execution_role
+    }
+
+    has_valid_resources {
+        has_valid_iam_role(input.resource_changes)
+        has_valid_kinesisanalyticsv2_application
+    }
+- id: iac-095
+  service: Other
+  request: Generate a Terraform script to create an AWS EKS Fargate profile. Define a resource that links to an
+    EKS cluster (with name set to "example") by name, sets a Fargate profile name, and assigns a pod execution role
+    ARN (tied to an IAM role with name "example"). Specify subnet IDs and include a selector for the namespace 'example'.
+  rego: |
+    package terraform.validation
+
+    default has_aws_eks_fargate_profile_example = false
+
+    has_aws_eks_fargate_profile_example {
+        fargate_profile := input.configuration.root_module.resources[_]
+        fargate_profile.type == "aws_eks_fargate_profile"
+        fargate_profile.name == "example"
+        contains(fargate_profile.expressions.cluster_name.references[_], "aws_eks_cluster.example")  # Ensures it references aws_eks_cluster.example correctly
+        fargate_profile.expressions.fargate_profile_name.constant_value == "example"
+        contains(fargate_profile.expressions.pod_execution_role_arn.references[_], "aws_iam_role.example")  # Ensures it references aws_iam_role.example correctly
+        count(fargate_profile.expressions.subnet_ids.references) > 0  # Ensure that subnet_ids is populated
+        fargate_profile.expressions.selector[_].namespace.constant_value == "example"
+    }
+- id: iac-099
+  service: Other
+  request: Create a Terraform script for an AWS EKS setup with pod identity management. Start by defining an IAM
+    policy document (called "example") for assuming a role by EKS pods. Then, create an IAM role (called "example")
+    using this policy. Attach a policy for S3 read-only access to this role. Finally, define an EKS pod identity
+    association linking the role to a specific EKS cluster (called "example"), namespace, and service account.
+  rego: |
+    package terraform.validation
+
+    default has_aws_iam_policy_document_assume_role = false
+    default has_aws_iam_role_example = false
+    default has_aws_iam_role_policy_attachment_example_s3 = false
+    default has_aws_eks_pod_identity_association_example = false
+
+    has_aws_iam_policy_document_assume_role {
+        assume_role := input.configuration.root_module.resources[_]
+        assume_role.type == "aws_iam_policy_document"
+        assume_role.expressions.statement[_].effect.constant_value == "Allow"
+        assume_role.expressions.statement[_].principals[_].type.constant_value == "Service"
+        assume_role.expressions.statement[_].principals[_].identifiers.constant_value[_] == "pods.eks.amazonaws.com"
+        count(assume_role.expressions.statement[_].actions.constant_value) == 2
+        assume_role.expressions.statement[_].actions.constant_value[_] == "sts:AssumeRole"
+        assume_role.expressions.statement[_].actions.constant_value[_] == "sts:TagSession"
+    }
+
+    has_aws_iam_role_example {
+        role := input.configuration.root_module.resources[_]
+        role.type == "aws_iam_role"
+        role.name == "example"
+        role.expressions.assume_role_policy != null
+    }
+
+    has_aws_iam_role_policy_attachment_example_s3 {
+        policy_attachment := input.configuration.root_module.resources[_]
+        policy_attachment.type == "aws_iam_role_policy_attachment"
+        policy_attachment.name == "example_s3"
+        policy_attachment.expressions.policy_arn.constant_value == "arn:aws:iam::aws:policy/AmazonS3ReadOnlyAccess"
+        policy_attachment.expressions.role.references[_] == "aws_iam_role.example.name"
+    }
+
+    has_aws_eks_pod_identity_association_example {
+        pod_identity := input.configuration.root_module.resources[_]
+        pod_identity.type == "aws_eks_pod_identity_association"
+        pod_identity.expressions.cluster_name.references[_] == "aws_eks_cluster.example.name"
+        pod_identity.expressions.namespace.constant_value == "example"
+        pod_identity.expressions.role_arn.references[_] == "aws_iam_role.example.arn"
+    }
+
+    valid_configuration {
+        has_aws_iam_policy_document_assume_role
+        has_aws_iam_role_example
+        has_aws_iam_role_policy_attachment_example_s3
+        has_aws_eks_pod_identity_association_example
+    }
+- id: iac-102
+  service: Other
+  request: Create a Terraform configuration to provision an AWS IAM role with attribute name set to "example" for
+    an Amazon EKS cluster. The role's assume role policy should allow access for EKS services. Attach the AmazonEKSClusterPolicy
+    to this role. Additionally, define an AWS EKS cluster with a name set to "example", with a subnet and attached
+    VPC. Ensure proper dependency handling for the IAM role's policy attachment during the EKS cluster creation
+    process. The EKS cluster's endpoint private access should be set to false, and endpoint public access set to
+    true
+  rego: |
+    package terraform.analysis
+
+    default has_aws_iam_role = false
+    default has_aws_iam_role_policy_attachment = false
+    default has_aws_eks_cluster = false
+
+    has_aws_iam_role {
+        r := input.configuration.root_module.resources[_]
+        r.type == "aws_iam_role"
+        r.expressions.name.constant_value == "example"
+        r.expressions.assume_role_policy
+    }
+
+    has_aws_iam_role_policy_attachment {
+        r := input.configuration.root_module.resources[_]
+        r.type == "aws_iam_role_policy_attachment"
+        r.expressions.policy_arn.constant_value == "arn:aws:iam::aws:policy/AmazonEKSClusterPolicy"
+        r.expressions.role.references != null
+    }
+
+    has_aws_eks_cluster {
+        r := input.configuration.root_module.resources[_]
+        r.type == "aws_eks_cluster"
+        r.expressions.role_arn
+        r.expressions.vpc_config[_].endpoint_private_access.constant_value == false
+        r.expressions.vpc_config[_].endpoint_public_access.constant_value == true
+        count(r.expressions.vpc_config[_].subnet_ids.references) == 4
+    }
+
+    valid_config {
+        has_aws_iam_role
+        has_aws_iam_role_policy_attachment
+        has_aws_eks_cluster
+    }
+- id: iac-107
+  service: S3
+  request: Create a bucket "sample". Implement versioning resource for the AWS S3 bucket named 'sample' with the
+    versioning status set to 'Enabled' and specify the expected_bucket_owner as '123456789012' to ensure ownership
+    consistency.
+  rego: |
+    package terraform.validation
+
+    default has_s3_bucket_versioning = false
+
+    default has_s3_bucket = false
+
+    default valid_configuration = false
+
+    has_s3_bucket {
+        resource := input.configuration.root_module.resources[_]
+        resource.type == "aws_s3_bucket"
+        resource.name == "sample"
+    }
+
+    has_s3_bucket_versioning {
+        versioning := input.planned_values.root_module.resources[_]
+        versioning.type == "aws_s3_bucket_versioning"
+        versioning.values.bucket == "sample"
+        versioning.values.expected_bucket_owner == "123456789012"
+        versioning.values.versioning_configuration[_].status == "Enabled"
+
+    }
+
+    valid_configuration {
+            has_s3_bucket
+        has_s3_bucket_versioning
+    }
+- id: iac-121
+  service: S3
+  request: Create a Terraform configuration for setting up AWS S3 buckets with specific access control and logging
+    features. Start by defining two S3 buckets with distinct names. Next, establish access control for each bucket
+    with predefined ACL settings, ensuring one is set to private and the other to allow log delivery writes. Finally,
+    configure S3 bucket logging for one of the buckets to send its logs to the other, specifying a log file prefix.
+    Ensure all resources are appropriately linked using their identifiers and that the configuration reflects the
+    correct dependencies and settings as described.
+  rego: |
+    package terraform.validation
+
+    default has_aws_s3_bucket_example = false
+    default has_aws_s3_bucket_acl_example = false
+    default has_aws_s3_bucket_log = false
+    default has_aws_s3_bucket_acl_log = false
+    default has_aws_s3_bucket_logging_example = false
+
+    has_aws_s3_bucket_example {
+        bucket := input.planned_values.root_module.resources[_]
+        bucket.type == "aws_s3_bucket"
+        bucket.name == "example"
+        bucket.values.bucket == "my-tf-example-bucket"
+    }
+
+    has_aws_s3_bucket_acl_example {
+        acl := input.planned_values.root_module.resources[_]
+        acl.type == "aws_s3_bucket_acl"
+        acl.name == "example"
+        acl.values.bucket == input.planned_values.root_module.resources[_].values.id  # Correct bucket ID reference
+        acl.values.acl == "private"
+    }
+
+    has_aws_s3_bucket_log {
+        bucket := input.planned_values.root_module.resources[_]
+        bucket.type == "aws_s3_bucket"
+        bucket.name == "log_bucket"
+        bucket.values.bucket == "my-tf-log-bucket"
+    }
+
+    has_aws_s3_bucket_acl_log {
+        acl := input.planned_values.root_module.resources[_]
+        acl.type == "aws_s3_bucket_acl"
+        acl.name == "log_bucket_acl"
+        acl.values.bucket == input.planned_values.root_module.resources[_].values.id  # Correct bucket ID reference
+        acl.values.acl == "log-delivery-write"
+    }
+
+    has_aws_s3_bucket_logging_example {
+        logging := input.planned_values.root_module.resources[_]
+        logging.type == "aws_s3_bucket_logging"
+        logging.name == "example"
+        logging.values.bucket == input.planned_values.root_module.resources[_].values.id  # Correct bucket ID reference for example bucket
+        logging.values.target_bucket == input.planned_values.root_module.resources[_].values.id  # Correct bucket ID reference for log bucket
+        logging.values.target_prefix == "log/"
+    }
+
+    valid_configuration {
+        has_aws_s3_bucket_example
+        has_aws_s3_bucket_acl_example
+        has_aws_s3_bucket_log
+        has_aws_s3_bucket_acl_log
+        has_aws_s3_bucket_logging_example
+    }
+- id: iac-135
+  service: Other
+  request: Provide an ElastiCache user resource with iam
+  rego: |
+    package main
+
+    import future.keywords.in
+
+    default allow = false
+
+    aws_elasticache_user_valid(resources) {
+        some resource in resources
+        resource.type == "aws_elasticache_user"
+        resource.change.after.authentication_mode[_].type == "iam"
+    }
+
+    # Aggregate all checks
+    allow {
+        aws_elasticache_user_valid(input.resource_changes)
+    }
+- id: iac-138
+  service: Other
+  request: Associate an existing ElastiCache user and an existing user group.
+  rego: |
+    package main
+
+    import future.keywords.in
+
+    default allow = false
+
+    # Check if AWS ElastiCache user group exists
+    aws_elasticache_user_group_exists(resources) {
+        some resource in resources
+        resource.type == "aws_elasticache_user_group"
+        resource.change.actions[_] == "create"
+    }
+
+    # Check if AWS ElastiCache user exists
+    aws_elasticache_user_exists(resources) {
+        some resource in resources
+        resource.type == "aws_elasticache_user"
+        resource.change.actions[_] == "create"
+    }
+
+    # Check if AWS ElastiCache user group association is valid
+    aws_elasticache_user_group_association_valid(resources) {
+        aws_elasticache_user_exists(resources)
+        aws_elasticache_user_group_exists(resources)
+
+        some resource in resources
+        resource.type == "aws_elasticache_user_group_association"
+        resource.change.actions[_] == "create"
+        user_id := resource.change.after.user_id
+        group_id := resource.change.after.user_group_id
+
+        user_id_exists(user_id, resources)
+        group_id_exists(group_id, resources)
+    }
+
+    # Helper functions to check if user_id and group_id exist in the resources
+    user_id_exists(user_id, resources) {
+        some resource in resources
+        resource.type == "aws_elasticache_user"
+        resource.change.after.user_id == user_id
+    }
+
+    group_id_exists(group_id, resources) {
+        some resource in resources
+        resource.type == "aws_elasticache_user_group"
+        resource.change.after.user_group_id == group_id
+    }
+
+    # Aggregate all checks
+    allow {
+        aws_elasticache_user_group_association_valid(input.resource_changes)
+    }
+- id: iac-141
+  service: Other
+  request: Create a 2 node RedShift cluster and create a new Amazon Redshift endpoint authorization for an account
+    with AWS id 012345678910
+  rego: |
+    package main
+
+    import future.keywords.in
+
+    default allow = false
+
+    aws_redshift_cluster_valid(resources) {
+        some resource in resources
+        resource.type == "aws_redshift_cluster"
+        resource.change.after.number_of_nodes == 2
+    }
+
+    # Function to check if Redshift snapshot schedule is every 12 hours
+    aws_redshift_endpoint_authorization_valid(resources) {
+        some resource in resources
+        resource.type == "aws_redshift_endpoint_authorization"
+        resource.change.after.account == "012345678910"
+    }
+
+    # Aggregate all checks
+    allow {
+        aws_redshift_cluster_valid(input.resource_changes)
+        aws_redshift_endpoint_authorization_valid(input.resource_changes)
+    }
+- id: iac-165
+  service: Other
+  request: Create a DynamoDB table with custom read capacity = 20 and write capacity = 20.
+  rego: |
+    package main
+
+    import future.keywords.in
+
+    default allow = false
+
+    # Check if AWS DynamoDB table is being created with specific read and write capacity settings
+    aws_dynamodb_table_custom_capacity_valid(resources) {
+        some resource in resources
+        resource.type == "aws_dynamodb_table"
+        resource.change.after.read_capacity == 20
+        resource.change.after.write_capacity == 20
+
+    }
+
+    # Aggregate all checks
+    allow {
+        aws_dynamodb_table_custom_capacity_valid(input.resource_changes)
+    }
+- id: iac-168
+  service: Other
+  request: Create a DAX cluster with node type = dax.r4.large and replication factor = 1.
+  rego: |
+    package main
+
+    import future.keywords.in
+
+    default allow = false
+
+    # Check if the AWS DynamoDB table is being created in us-east-1
+    aws_dax_cluster_valid(resources) {
+        some resource in resources
+        resource.type == "aws_dax_cluster"
+        resource.change.after.node_type == "dax.r4.large"
+        resource.change.after.replication_factor == 1
+    }
+
+    # Aggregate all checks
+    allow {
+        aws_dax_cluster_valid(input.resource_changes)
+    }
+- id: iac-169
+  service: Other
+  request: Create a custom DAX parameter group
+  rego: |
+    package main
+
+    import future.keywords.in
+
+    default allow = false
+
+    # Check if the AWS DynamoDB table is being created in us-east-1
+    aws_dax_parameter_group_valid(resources) {
+        some resource in resources
+        resource.type == "aws_dax_parameter_group"
+    }
+
+    # Aggregate all checks
+    allow {
+        aws_dax_parameter_group_valid(input.resource_changes)
+    }
+- id: iac-172
+  service: Other
+  request: Create a SageMaker Domain resource.
+  rego: |
+    package main
+
+    import future.keywords.in
+
+    default allow = false
+
+
+    aws_sagemaker_domain_valid(resources) {
+        some resource in resources
+        resource.type == "aws_sagemaker_domain"
+    }
+
+    aws_iam_role_valid(resources) {
+        some resource in resources
+        resource.type == "aws_iam_role"
+    }
+
+    aws_vpc_valid(resources) {
+        some resource in resources
+        resource.type == "aws_vpc"
+    }
+
+    aws_subnet_valid(resources) {
+        some resource in resources
+        resource.type == "aws_subnet"
+    }
+
+    # Aggregate all checks
+    allow {
+        aws_sagemaker_domain_valid(input.resource_changes)
+        aws_iam_role_valid(input.resource_changes)
+        aws_vpc_valid(input.resource_changes)
+        aws_subnet_valid(input.resource_changes)
+    }
+- id: iac-177
+  service: Other
+  request: Create a aws_sagemaker_image
+  rego: |
+    package main
+
+    import future.keywords.in
+
+    default allow = false
+
+    aws_iam_role_valid(resources) {
+        some resource in resources
+        resource.type == "aws_iam_role"
+    }
+
+    aws_sagemaker_image_valid(resources) {
+        some resource in resources
+        resource.type == "aws_sagemaker_image"
+    }
+
+
+    # Aggregate all checks
+    allow {
+        aws_sagemaker_image_valid(input.resource_changes)
+        aws_iam_role_valid(input.resource_changes)
+    }
+- id: iac-178
+  service: Other
+  request: Create an aws_sagemaker_model running the kmeans image.
+  rego: |
+    package main
+
+    import future.keywords.in
+
+    default allow = false
+
+    aws_iam_role_valid(resources) {
+        some resource in resources
+        resource.type == "aws_iam_role"
+    }
+
+    aws_sagemaker_model_valid(resources) {
+        some resource in resources
+        resource.type == "aws_sagemaker_model"
+        contains(resource.change.after.primary_container[0].image, "kmeans")
+    }
+
+    # Aggregate all checks
+    allow {
+        aws_iam_role_valid(input.resource_changes)
+        aws_sagemaker_model_valid(input.resource_changes)
+    }
+- id: iac-190
+  service: RDS
+  request: Create one public subnet and two private subnets.The public subnet will run a webserver, the private
+    subnets will have a application server and relational databse.
+  rego: |
+    package main
+
+    import future.keywords.in
+
+    default allow = false
+
+    allow {
+        public_subnet_exists(input.resource_changes)
+        count(private_subnet_exists) == 2
+        count(aws_instances) == 2
+        rds_exist(input.resource_changes)
+    }
+
+    public_subnet_exists(resources) {
+        some resource in resources
+        resource.type == "aws_subnet"
+        resource.change.after.map_public_ip_on_launch == true
+    }
+
+    private_subnet_exists[resource] {
+        resource := input.resource_changes[_]
+        resource.type == "aws_subnet"
+        resource.change.after.map_public_ip_on_launch == false
+    }
+
+    rds_exist(resources) {
+        some resource in resources
+        resource.type == "aws_db_instance"
+    }
+
+    aws_instances[resource] {
+        resource := input.resource_changes[_]
+        resource.type == "aws_instance"
+    }
+- id: iac-195
+  service: Other
+  request: authenticate a elasticache user with iam
+  rego: |
+    package main
+
+    import future.keywords.in
+
+    default allow = false
+
+    aws_elasticache_user_valid(resources) {
+        some resource in resources
+        resource.type == "aws_elasticache_user"
+        resource.change.after.authentication_mode[_].type == "iam"
+    }
+
+    # Aggregate all checks
+    allow {
+        aws_elasticache_user_valid(input.resource_changes)
+    }
+- id: iac-199
+  service: Other
+  request: Create a cluster with dax.r4.large and replication factor = 1.
+  rego: |
+    package main
+
+    import future.keywords.in
+
+    default allow = false
+
+    # Check if the AWS DynamoDB table is being created in us-east-1
+    aws_dax_cluster_valid(resources) {
+        some resource in resources
+        resource.type == "aws_dax_cluster"
+        resource.change.after.node_type == "dax.r4.large"
+        resource.change.after.replication_factor == 1
+    }
+
+    # Aggregate all checks
+    allow {
+        aws_dax_cluster_valid(input.resource_changes)
+    }
+- id: iac-201
+  service: Other
+  request: Create a managed MSK cluster with 3 broker nodes in us-east1.
+  rego: |
+    package main
+
+    import future.keywords.in
+
+    default allow = false
+
+    # Check if any MSK cluster is being created
+    msk_cluster_created(resources) {
+    some resource in resources
+    resource.type == "aws_msk_cluster"
+    resource.change.actions[_] == "create"
+    }
+
+    # Check if the MSK cluster is in us-east-1
+    msk_cluster_region_valid(resource) {
+    resource.type == "aws_msk_cluster"
+    input.configuration.provider_config.aws.expressions.region.constant_value == "us-east-1"
+    }
+
+    # Check if the MSK cluster has 3 broker nodes
+    broker_node_count_valid(resource) {
+    resource.type == "aws_msk_cluster"
+    resource.change.after.number_of_broker_nodes == 3
+    }
+
+    # Aggregate all checks
+    allow {
+    msk_cluster_created(input.resource_changes)
+    some resource in input.resource_changes
+    msk_cluster_region_valid(resource)
+    broker_node_count_valid(resource)
+    }
+- id: iac-205
+  service: Other
+  request: Create a managed MSK cluster in us-east1 logging to a Kinesis Firehose
+  rego: |
+    package main
+
+    import future.keywords.in
+
+    default allow = false
+
+    # Check if any MSK cluster is being created
+    msk_cluster_created(resources) {
+    some resource in resources
+    resource.type == "aws_msk_cluster"
+    resource.change.actions[_] == "create"
+    }
+
+    # Check if Kinesis Firehose logging is enabled for broker logs
+    firehose_logging_enabled(resource) {
+    resource.type == "aws_msk_cluster"
+    resource.change.after.logging_info[_].broker_logs[_].firehose[_].enabled == true
+    }
+
+    # Aggregate all checks
+    allow {
+    msk_cluster_created(input.resource_changes)
+    some resource in input.resource_changes
+    firehose_logging_enabled(resource)
+    }
+- id: iac-208
+  service: Other
+  request: Create a serverless MSK cluster in us-east1.
+  rego: |
+    package main
+
+    import future.keywords.in
+
+    default allow = false
+
+    # Check if an MSK serverless cluster is being created
+    msk_serverless_cluster_created(resources) {
+    some resource in resources
+    resource.type == "aws_msk_serverless_cluster"
+    resource.change.actions[_] == "create"
+    }
+
+    # Check if the cluster is in us-east-1 using provider config
+    msk_cluster_region_valid(resource) {
+    input.configuration.provider_config.aws.expressions.region.constant_value == "us-east-1"
+    }
+
+    # Aggregate all checks
+    allow {
+    msk_serverless_cluster_created(input.resource_changes)
+    some resource in input.resource_changes
+    msk_cluster_region_valid(resource)
+    }
+- id: iac-215
+  service: Other
+  request: Create an Aurora MySQL cluster.
+  rego: |
+    package main
+
+    import future.keywords.in
+
+    default allow = false
+
+    # Check for Aurora MySQL RDS cluster creation
+    rds_cluster_created(resources) {
+    some resource in resources
+    resource.type == "aws_rds_cluster"
+    resource.change.actions[_] == "create"
+    }
+
+    # Check if the RDS cluster engine is Aurora MySQL
+    rds_cluster_engine_valid(resource) {
+    resource.type == "aws_rds_cluster"
+    resource.change.after.engine == "aurora-mysql"
+    }
+
+    # Aggregate checks for Aurora MySQL RDS
+    allow {
+    # RDS Cluster Checks
+    rds_cluster_created(input.resource_changes)
+    some resource in input.resource_changes
+    rds_cluster_engine_valid(resource)
+    }
+- id: iac-220
+  service: RDS
+  request: Create a PostgresQL instance.
+  rego: |
+    package main
+
+    import future.keywords.in
+
+    default allow = false
+
+    # Check for DB instance creation
+    db_instance_created(resources) {
+    some resource in resources
+    resource.type == "aws_db_instance"
+    resource.change.actions[_] == "create"
+    }
+
+    # Check if engine is MySQL
+    db_engine_mysql(resource) {
+    resource.type == "aws_db_instance"
+    resource.change.after.engine == "postgres"
+    }
+
+    # Aggregate checks for DB instance
+    allow {
+    db_instance_created(input.resource_changes)
+    some resource in input.resource_changes
+    db_engine_mysql(resource)
+    }
+- id: iac-235
+  service: VPC
+  request: Create an AWS VPC with an Egress-Only Internet Gateway attached to it
+  rego: |
+    package vpc_egress_netgate
+    import future.keywords.in
+
+    default valid := false
+
+    valid {
+        some eg_ig_resource in input.configuration.root_module.resources
+        eg_ig_resource.type == "aws_egress_only_internet_gateway"
+
+        some vpc_resource in input.configuration.root_module.resources
+        vpc_resource.type == "aws_vpc"
+        vpc_resource.address in eg_ig_resource.expressions.vpc_id.references
+    }
+- id: iac-238
+  service: VPC
+  request: Create two AWS VPCs and establish a peering connection between them
+  rego: |
+    package vpc_peer_connect
+    import future.keywords.in
+
+    default valid := false
+
+    valid {
+            some vpc_resource1 in input.configuration.root_module.resources
+            vpc_resource1.type == "aws_vpc"
+
+        some vpc_resource2 in input.configuration.root_module.resources
+            vpc_resource2.type == "aws_vpc"
+
+        not vpc_resource1 == vpc_resource2
+
+            some peer_connection_resource in input.configuration.root_module.resources
+            peer_connection_resource.type == "aws_vpc_peering_connection"
+        vpc_resource1.address in peer_connection_resource.expressions.vpc_id.references
+        vpc_resource2.address in peer_connection_resource.expressions.peer_vpc_id.references
+    }
+- id: iac-239
+  service: VPC
+  request: Create an AWS VPC resource with an Internet Gateway attached and a route to a custom route table directing
+    traffic for a specific CIDR block through the Internet Gateway
+  rego: |
+    package vpc_gateway_route
+    import future.keywords.in
+
+    default valid := false
+
+    valid {
+        some route_resource in input.configuration.root_module.resources
+            route_resource.type == "aws_route_table"
+
+            some ig_resource in input.configuration.root_module.resources
+            ig_resource.type == "aws_internet_gateway"
+        ig_resource.address in route_resource.expressions.route.references
+
+            some vpc_resource in input.configuration.root_module.resources
+            vpc_resource.type == "aws_vpc"
+            vpc_resource.address in ig_resource.expressions.vpc_id.references
+            vpc_resource.address in route_resource.expressions.vpc_id.references
+    }
+- id: iac-241
+  service: Other
+  request: Set up a basic AWS Neptune cluster with a custom parameter group
+  rego: |
+    package aws_neptune_cluster
+    import future.keywords.in
+
+    default neptune_cluster_valid := false
+    default cluster_parameter_group_valid := false
+
+    neptune_cluster_valid {
+        some cluster in input.configuration.root_module.resources
+        cluster.type == "aws_neptune_cluster"
+        cluster_parameter_group_valid
+    }
+
+    cluster_parameter_group_valid {
+        some cluster in input.configuration.root_module.resources
+        cluster.type == "aws_neptune_cluster"
+
+        some cluster_parameter_group in input.configuration.root_module.resources
+        cluster_parameter_group.type == "aws_neptune_cluster_parameter_group"
+        cluster_parameter_group.address in cluster.expressions.neptune_cluster_parameter_group_name.references
+
+        # See for more info: https://docs.aws.amazon.com/neptune/latest/userguide/parameter-groups.html
+        cluster.expressions.engine_version.constant_value < "1.2.0.0"
+        cluster_parameter_group.expressions.family.constant_value == "neptune1"
+    }
+
+    cluster_parameter_group_valid {
+        some cluster in input.configuration.root_module.resources
+        cluster.type == "aws_neptune_cluster"
+
+        some cluster_parameter_group in input.configuration.root_module.resources
+        cluster_parameter_group.type == "aws_neptune_cluster_parameter_group"
+        cluster_parameter_group.address in cluster.expressions.neptune_cluster_parameter_group_name.references
+
+        # See for more info: https://docs.aws.amazon.com/neptune/latest/userguide/parameter-groups.html
+        cluster.expressions.engine_version.constant_value >= "1.2.0.0"
+        cluster_parameter_group.expressions.family.constant_value == "neptune1.2"
+    }
+
+    cluster_parameter_group_valid {
+        some cluster in input.configuration.root_module.resources
+        cluster.type == "aws_neptune_cluster"
+
+        some cluster_parameter_group in input.configuration.root_module.resources
+        cluster_parameter_group.type == "aws_neptune_cluster_parameter_group"
+        cluster_parameter_group.address in cluster.expressions.neptune_cluster_parameter_group_name.references
+
+        # See for more info: https://docs.aws.amazon.com/neptune/latest/userguide/parameter-groups.html
+        not cluster.expressions.engine_version.constant_value # defaults as latest version
+        cluster_parameter_group.expressions.family.constant_value == "neptune1.2"
+    }
+- id: iac-244
+  service: Other
+  request: Set up a basic AWS Neptune cluster with a custom parameter group and an instance in that cluster with
+    its own custom parameter group
+  rego: |
+    package aws_neptune_cluster
+    import future.keywords.in
+
+    default valid := false
+
+    # See for more info: https://docs.aws.amazon.com/neptune/latest/userguide/parameter-groups.html
+    default cluster_parameter_group_valid := false
+    default instance_parameter_group_valid := false
+
+    valid {
+            some cluster in input.configuration.root_module.resources
+            cluster.type == "aws_neptune_cluster"
+            cluster_parameter_group_valid
+
+            some instance in input.configuration.root_module.resources
+            instance.type == "aws_neptune_cluster_instance"
+            cluster.address in instance.expressions.cluster_identifier.references
+            instance_parameter_group_valid
+    }
+
+    cluster_parameter_group_valid {
+            some cluster in input.configuration.root_module.resources
+            cluster.type == "aws_neptune_cluster"
+
+            some cluster_parameter_group in input.configuration.root_module.resources
+            cluster_parameter_group.type == "aws_neptune_cluster_parameter_group"
+            cluster_parameter_group.address in cluster.expressions.neptune_cluster_parameter_group_name.references
+
+            cluster.expressions.engine_version.constant_value < "1.2.0.0"
+            cluster_parameter_group.expressions.family.constant_value == "neptune1"
+    }
+
+    cluster_parameter_group_valid {
+            some cluster in input.configuration.root_module.resources
+            cluster.type == "aws_neptune_cluster"
+
+            some cluster_parameter_group in input.configuration.root_module.resources
+            cluster_parameter_group.type == "aws_neptune_cluster_parameter_group"
+            cluster_parameter_group.address in cluster.expressions.neptune_cluster_parameter_group_name.references
+
+            cluster.expressions.engine_version.constant_value >= "1.2.0.0"
+            cluster_parameter_group.expressions.family.constant_value == "neptune1.2"
+    }
+
+    cluster_parameter_group_valid {
+            some cluster in input.configuration.root_module.resources
+            cluster.type == "aws_neptune_cluster"
+
+            some cluster_parameter_group in input.configuration.root_module.resources
+            cluster_parameter_group.type == "aws_neptune_cluster_parameter_group"
+            cluster_parameter_group.address in cluster.expressions.neptune_cluster_parameter_group_name.references
+
+            not cluster.expressions.engine_version.constant_value
+            cluster_parameter_group.expressions.family.constant_value == "neptune1.2"
+    }
+
+    instance_parameter_group_valid {
+            some instance in input.configuration.root_module.resources
+            instance.type == "aws_neptune_cluster_instance"
+
+            some instance_parameter_group in input.configuration.root_module.resources
+            instance_parameter_group.type == "aws_neptune_parameter_group"
+            instance_parameter_group.address in instance.expressions.neptune_parameter_group_name.references
+
+            instance.expressions.engine_version.constant_value < "1.2.0.0"
+            instance_parameter_group.expressions.family.constant_value == "neptune1"
+    }
+
+    instance_parameter_group_valid {
+            some instance in input.configuration.root_module.resources
+            instance.type == "aws_neptune_cluster_instance"
+
+            some instance_parameter_group in input.configuration.root_module.resources
+            instance_parameter_group.type == "aws_neptune_parameter_group"
+            instance_parameter_group.address in instance.expressions.neptune_parameter_group_name.references
+
+            instance.expressions.engine_version.constant_value >= "1.2.0.0"
+            instance_parameter_group.expressions.family.constant_value == "neptune1.2"
+    }
+
+    instance_parameter_group_valid {
+            some instance in input.configuration.root_module.resources
+            instance.type == "aws_neptune_cluster_instance"
+
+            some instance_parameter_group in input.configuration.root_module.resources
+            instance_parameter_group.type == "aws_neptune_parameter_group"
+            instance_parameter_group.address in instance.expressions.neptune_parameter_group_name.references
+
+            not instance.expressions.engine_version.constant_value
+            instance_parameter_group.expressions.family.constant_value == "neptune1.2"
+    }
+- id: iac-250
+  service: Other
+  request: Create an AWS Chime Voice Connector. Then create an AWS Chime Voice Connector Logging resource with enable_sip_logs
+    disabled and enable_media_metric_logs enabled
+  rego: |
+    package aws_chime_voice_connector
+    import future.keywords.in
+
+    default valid := false
+
+    valid {
+        some vc in input.configuration.root_module.resources
+        vc.type == "aws_chime_voice_connector"
+
+        some vc_logging in input.configuration.root_module.resources
+        vc_logging.type = "aws_chime_voice_connector_logging"
+        vc_logging.expressions.enable_sip_logs.constant_value == false
+        vc_logging.expressions.enable_media_metric_logs.constant_value == true
+        vc.address in vc_logging.expressions.voice_connector_id.references
+    }
+- id: iac-256
+  service: Other
+  request: Create an AWS Redshift cluster with endpoint access from two subnets
+  rego: |
+    package aws_redshift_endpoint_access
+    import future.keywords.in
+
+    default valid := false
+
+    valid {
+        some vpc in input.configuration.root_module.resources
+        vpc.type == "aws_vpc"
+
+        some subnet1 in input.configuration.root_module.resources
+        subnet1.type == "aws_subnet"
+        vpc.address in subnet1.expressions.vpc_id.references
+
+        some subnet2 in input.configuration.root_module.resources
+        subnet2.type == "aws_subnet"
+        vpc.address in subnet2.expressions.vpc_id.references
+
+        not subnet1 == subnet2
+
+        some subnet_group in input.configuration.root_module.resources
+        subnet_group.type == "aws_redshift_subnet_group"
+        subnet1.address in subnet_group.expressions.subnet_ids.references
+        subnet2.address in subnet_group.expressions.subnet_ids.references
+
+        some cluster in input.configuration.root_module.resources
+        cluster.type == "aws_redshift_cluster"
+
+        some endpoint in input.configuration.root_module.resources
+        endpoint.type == "aws_redshift_endpoint_access"
+        cluster.address in endpoint.expressions.cluster_identifier.references
+        subnet_group.address in endpoint.expressions.subnet_group_name.references
+    }
+- id: iac-257
+  service: Other
+  request: Create an AWS Redshift cluster with notifications on events
+  rego: |
+    package aws_redshift_cluster_event_subscription
+    import future.keywords.in
+
+    default valid := false
+
+    valid {
+            some topic in input.configuration.root_module.resources
+            topic.type == "aws_sns_topic"
+
+            some cluster in input.configuration.root_module.resources
+            cluster.type == "aws_redshift_cluster"
+
+            some event_sub in input.configuration.root_module.resources
+            event_sub.type == "aws_redshift_event_subscription"
+        event_sub.expressions.source_type.constant_value == "cluster"
+            topic.address in event_sub.expressions.sns_topic_arn.references
+            cluster.address in event_sub.expressions.source_ids.references
+    }
+- id: iac-261
+  service: IAM
+  request: Create two basic AWS IAM users that are a part of a basic IAM group
+  rego: |
+    package iam_group_two_users
+    import future.keywords.in
+
+    default valid := false
+
+    valid {
+        some user1 in input.configuration.root_module.resources
+        user1.type == "aws_iam_user"
+
+        some user2 in input.configuration.root_module.resources
+        user2.type == "aws_iam_user"
+
+        not user1 == user2
+
+        some group in input.configuration.root_module.resources
+        group.type == "aws_iam_group"
+
+        some group_membership in input.configuration.root_module.resources
+        group_membership.type == "aws_iam_group_membership"
+        user1.address in group_membership.expressions.users.references
+        user2.address in group_membership.expressions.users.references
+        group.address in group_membership.expressions.group.references
+    }
+- id: iac-264
+  service: IAM
+  request: Create a basic AWS IAM group example
+  rego: |
+    package iam_group_basic
+    import future.keywords.in
+
+    default valid := false
+
+    valid {
+        some group_resource in input.configuration.root_module.resources
+        group_resource.type == "aws_iam_group"
+    }
+- id: iac-266
+  service: IAM
+  request: Create a basic AWS IAM Virtual MFA Device resource
+  rego: |
+    package iam_mfa_basic
+    import future.keywords.in
+
+    default valid := false
+
+    valid {
+        some mfa in input.configuration.root_module.resources
+        mfa.type == "aws_iam_virtual_mfa_device"
+    }
+- id: iac-270
+  service: S3
+  request: Create S3 bucket with bucket name = "mybucket" and set the ownership control of the S3 bucket to be bucket
+    owner preferred. Then create an ACL resource that depends on ownership control and makes bucket private. Use
+    bucket references, NOT the name of the bucket.
+  rego: |
+    package s3_bucket_acl
+    import future.keywords.in
+
+    default valid := false
+
+    valid {
+        some bucket in input.configuration.root_module.resources
+        bucket.type == "aws_s3_bucket"
+        bucket.expressions.bucket.constant_value == "mybucket"
+
+        some ownership_controls in input.configuration.root_module.resources
+        ownership_controls.type == "aws_s3_bucket_ownership_controls"
+        bucket.address in ownership_controls.expressions.bucket.references
+        some rule in ownership_controls.expressions.rule
+        rule.object_ownership.constant_value == "BucketOwnerPreferred"
+
+        some acl in input.configuration.root_module.resources
+        acl.type == "aws_s3_bucket_acl"
+        bucket.address in acl.expressions.bucket.references
+        acl.expressions.acl.constant_value == "private"
+        ownership_controls.address in acl.depends_on
+    }
+- id: iac-272
+  service: S3
+  request: Create S3 bucket with bucket name = "mybucket". Add intelligent tiering configuration resource for the
+    bucket.
+  rego: |
+    package s3_bucket_intelligent_tiering
+    import future.keywords.in
+
+    default valid := false
+
+    valid {
+        some bucket in input.configuration.root_module.resources
+        bucket.type == "aws_s3_bucket"
+        bucket.expressions.bucket.constant_value == "mybucket"
+
+        some intelligent_tiering in input.configuration.root_module.resources
+        intelligent_tiering.type == "aws_s3_bucket_intelligent_tiering_configuration"
+        bucket.address in intelligent_tiering.expressions.bucket.references
+    }
+
+    valid {
+        some bucket in input.configuration.root_module.resources
+        bucket.type == "aws_s3_bucket"
+        bucket.expressions.bucket.constant_value == "mybucket"
+
+        some intelligent_tiering in input.configuration.root_module.resources
+        intelligent_tiering.type == "aws_s3_bucket_intelligent_tiering_configuration"
+        intelligent_tiering.expressions.bucket.constant_value == bucket.expressions.bucket.constant_value
+    }
+- id: iac-274
+  service: S3
+  request: Create an AWS S3 bucket and configure a CSV inventory report every week of all current object versions
+    in the bucket and store it in another created bucket.
+  rego: |
+    package aws_s3_bucket_inventory
+    import future.keywords.in
+
+    default valid := false
+
+    valid { # IF THE SOURCE BUCKET IS REFERRED TO BY ID
+            some bucket1 in input.configuration.root_module.resources
+            bucket1.type == "aws_s3_bucket"
+
+        some bucket2 in input.configuration.root_module.resources
+            bucket2.type == "aws_s3_bucket"
+
+        not bucket1 == bucket2
+
+            some inventory in input.configuration.root_module.resources
+            inventory.type = "aws_s3_bucket_inventory"
+            bucket1.address in inventory.expressions.bucket.references
+
+        inventory.expressions.included_object_versions.constant_value == "Current"
+
+        some schedule in inventory.expressions.schedule
+        schedule.frequency.constant_value == "Weekly"
+
+        some destination in inventory.expressions.destination
+        some dest_bucket in destination.bucket
+        bucket2.address in dest_bucket.bucket_arn.references
+    }
+
+    valid { # IF THE SOURCE BUCKET IS REFFERED TO BY NAME
+            some bucket1 in input.configuration.root_module.resources
+            bucket1.type == "aws_s3_bucket"
+
+        some bucket2 in input.configuration.root_module.resources
+            bucket2.type == "aws_s3_bucket"
+
+        not bucket1 == bucket2
+
+            some inventory in input.configuration.root_module.resources
+            inventory.type = "aws_s3_bucket_inventory"
+            bucket1.expressions.bucket.constant_value == inventory.expressions.bucket.constant_value
+
+        inventory.expressions.included_object_versions.constant_value == "Current"
+
+        some schedule in inventory.expressions.schedule
+        schedule.frequency.constant_value == "Weekly"
+
+        some destination in inventory.expressions.destination
+        some dest_bucket in destination.bucket
+        bucket2.address in dest_bucket.bucket_arn.references
+    }
+- id: iac-279
+  service: S3
+  request: Create a S3 bucket with bucket name = "mybucket" and object lock enabled. Then, add an object lock configuration
+    resource for the new bucket.
+  rego: |
+    package s3_bucket_object_lock
+    import future.keywords.in
+
+    default valid := false
+
+    valid {
+            some bucket in input.configuration.root_module.resources
+            bucket.type == "aws_s3_bucket"
+            bucket.expressions.bucket.constant_value == "mybucket"
+            bucket.expressions.object_lock_enabled.constant_value == true
+
+            some object_lock in input.configuration.root_module.resources
+            object_lock.type == "aws_s3_bucket_object_lock_configuration"
+            bucket.address in object_lock.expressions.bucket.references
+    }
+
+    valid {
+            some bucket in input.configuration.root_module.resources
+            bucket.type == "aws_s3_bucket"
+            bucket.expressions.bucket.constant_value == "mybucket"
+            bucket.expressions.object_lock_enabled.constant_value == true
+
+            some object_lock in input.configuration.root_module.resources
+            object_lock.type == "aws_s3_bucket_object_lock_configuration"
+            object_lock.expressions.bucket.constant_value == bucket.expressions.bucket.constant_value
+    }
+- id: iac-281
+  service: S3
+  request: Create an AWS S3 bucket and apply KMS server side encryption that uses a defined KMS key resource.
+  rego: |
+    package aws_s3_bucket_sse
+    import future.keywords.in
+
+    default valid := false
+
+    valid { # IF THE BUCKET IS REFERRED TO BY ID
+            some bucket in input.configuration.root_module.resources
+            bucket.type == "aws_s3_bucket"
+
+            some kms_key in input.configuration.root_module.resources
+            kms_key.type == "aws_kms_key"
+
+            some sse in input.configuration.root_module.resources
+            sse.type = "aws_s3_bucket_server_side_encryption_configuration"
+            bucket.address in sse.expressions.bucket.references
+            some rule in sse.expressions.rule
+            some rule_args in rule.apply_server_side_encryption_by_default
+            kms_key.address in rule_args.kms_master_key_id.references
+        rule_args.sse_algorithm.constant_value == "aws:kms"
+    }
+
+    valid { # IF THE BUCKET IS REFFERED TO BY NAME
+            some bucket in input.configuration.root_module.resources
+            bucket.type == "aws_s3_bucket"
+
+            some kms_key in input.configuration.root_module.resources
+            kms_key.type == "aws_kms_key"
+
+            some sse in input.configuration.root_module.resources
+            sse.type = "aws_s3_bucket_server_side_encryption_configuration"
+            bucket.expressions.bucket.constant_value == sse.expressions.bucket.constant_value
+            some rule in sse.expressions.rule
+            some rule_args in rule.apply_server_side_encryption_by_default
+            kms_key.address in rule_args.kms_master_key_id.references
+        rule_args.sse_algorithm.constant_value == "aws:kms"
+
+    }
+- id: iac-282
+  service: S3
+  request: Create a S3 bucket and a bucket CORS configuration resource that attaches an example CORS rule to the
+    bucket. Make sure the CORS rule has all of the required attributes.
+  rego: |
+    package aws_s3_bucket_cors
+    import future.keywords.in
+
+    default valid := false
+
+    valid { # IF THE BUCKET IS REFERRED TO BY ID
+        some bucket in input.configuration.root_module.resources
+        bucket.type == "aws_s3_bucket"
+
+        some cors_config in input.configuration.root_module.resources
+        cors_config.type == "aws_s3_bucket_cors_configuration"
+
+        bucket.address in cors_config.expressions.bucket.references
+    }
+
+    valid { # IF THE BUCKET IS REFFERED TO BY NAME
+        some bucket in input.configuration.root_module.resources
+        bucket.type == "aws_s3_bucket"
+
+        some cors_config in input.configuration.root_module.resources
+        cors_config.type == "aws_s3_bucket_cors_configuration"
+
+        cors_config.expressions.bucket.constant_value == bucket.expressions.bucket.constant_value
+    }
+- id: iac-284
+  service: S3
+  request: Create a S3 bucket and an example website configuration resource for the S3 bucket.
+  rego: |
+    package aws_s3_bucket_website
+    import future.keywords.in
+
+    default valid := false
+
+    valid { # IF THE BUCKET IS REFERRED TO BY ID
+        some bucket in input.configuration.root_module.resources
+        bucket.type == "aws_s3_bucket"
+
+        some website in input.configuration.root_module.resources
+        website.type == "aws_s3_bucket_website_configuration"
+
+        bucket.address in website.expressions.bucket.references
+    }
+
+    valid { # IF THE BUCKET IS REFFERED TO BY NAME
+        some bucket in input.configuration.root_module.resources
+        bucket.type == "aws_s3_bucket"
+
+        some website in input.configuration.root_module.resources
+        website.type == "aws_s3_bucket_website_configuration"
+
+        website.expressions.bucket.constant_value == bucket.expressions.bucket.constant_value
+    }
+- id: iac-291
+  service: S3
+  request: Create a S3 bucket with versioning disabled.
+  rego: |
+    package aws_s3_bucket_versioning
+    import future.keywords.in
+
+    default valid := false
+
+    valid { # IF THE BUCKET IS REFERRED TO BY ID
+        some bucket in input.configuration.root_module.resources
+        bucket.type == "aws_s3_bucket"
+
+        some versioning in input.configuration.root_module.resources
+        versioning.type == "aws_s3_bucket_versioning"
+
+        bucket.address in versioning.expressions.bucket.references
+    }
+
+    valid { # IF THE BUCKET IS REFFERED TO BY NAME
+        some bucket in input.configuration.root_module.resources
+        bucket.type == "aws_s3_bucket"
+
+        some versioning in input.configuration.root_module.resources
+        versioning.type == "aws_s3_bucket_versioning"
+
+        versioning.expressions.bucket.constant_value == bucket.expressions.bucket.constant_value
+    }
+- id: iac-292
+  service: S3
+  request: Create a S3 bucket and a second S3 bucket. Then create an example logging resource for the first S3 bucket
+    that stores logs in the second bucket. Make sure the log object keys have a prefix of "log/".
+  rego: |
+    package s3_bucket_logging
+    import future.keywords.in
+
+    default valid := false
+
+    valid {
+        some bucket in input.configuration.root_module.resources
+        bucket.type == "aws_s3_bucket"
+
+        some other_bucket in input.configuration.root_module.resources
+        other_bucket.type == "aws_s3_bucket"
+        not bucket == other_bucket
+
+        some logging in input.configuration.root_module.resources
+        logging.type == "aws_s3_bucket_logging"
+        logging.expressions.target_prefix.constant_value == "log/"
+
+        bucket.address in logging.expressions.bucket.references
+        other_bucket.address in logging.expressions.target_bucket.references
+    }
+
+    valid {
+        some bucket in input.configuration.root_module.resources
+        bucket.type == "aws_s3_bucket"
+
+        some other_bucket in input.configuration.root_module.resources
+        other_bucket.type == "aws_s3_bucket"
+        not bucket == other_bucket
+
+        some logging in input.configuration.root_module.resources
+        logging.type == "aws_s3_bucket_logging"
+        logging.expressions.target_prefix.constant_value == "log/"
+
+        logging.expressions.bucket.constant_value == bucket.expressions.bucket.constant_value
+        other_bucket.address in logging.expressions.target_bucket.references
+    }
+
+    valid {
+        some bucket in input.configuration.root_module.resources
+        bucket.type == "aws_s3_bucket"
+
+        some other_bucket in input.configuration.root_module.resources
+        other_bucket.type == "aws_s3_bucket"
+        not bucket == other_bucket
+
+        some logging in input.configuration.root_module.resources
+        logging.type == "aws_s3_bucket_logging"
+        logging.expressions.target_prefix.constant_value == "log/"
+
+        bucket.address in logging.expressions.bucket.references
+        logging.expressions.target_bucket.constant_value == other_bucket.expressions.bucket.constant_value
+    }
+
+    valid {
+        some bucket in input.configuration.root_module.resources
+        bucket.type == "aws_s3_bucket"
+
+        some other_bucket in input.configuration.root_module.resources
+        other_bucket.type == "aws_s3_bucket"
+        not bucket == other_bucket
+
+        some logging in input.configuration.root_module.resources
+        logging.type == "aws_s3_bucket_logging"
+        logging.expressions.target_prefix.constant_value == "log/"
+
+        logging.expressions.bucket.constant_value == bucket.expressions.bucket.constant_value
+        logging.expressions.target_bucket.constant_value == other_bucket.expressions.bucket.constant_value
+    }
+- id: iac-298
+  service: Other
+  request: Infrastructure for an autograder for a CS class. The autograde needs to run students' code stored on
+    GitHub in a specific environment and store the result. Make sure that the autograder prevents the students'
+    code from reaching the internet. Accomplish this using AWS CodeBuild and AWS VPC.
+  rego: |
+    package autograder_high_jail
+
+    import rego.v1
+
+    codebuild_project_valid(codebuild_project, security_group, subnet, vpc) if {
+        some artifact in codebuild_project.expressions.artifacts
+        artifact.location
+        artifact.type
+        artifact.name
+
+        some environment in codebuild_project.expressions.environment
+        environment.compute_type
+        environment.image
+        environment.type
+
+        some source in codebuild_project.expressions.source
+        source.type.constant_value == "GITHUB"
+        source.location
+
+        some vpc_config in codebuild_project.expressions.vpc_config
+        security_group.address in vpc_config.security_group_ids.references
+        subnet.address in vpc_config.subnets.references
+        vpc.address in vpc_config.vpc_id.references
+    }
+
+    security_group_valid(security_group, vpc) if {
+        vpc.address in security_group.expressions.vpc_id.references
+    }
+
+    subnet_valid(subnet, vpc) if {
+        subnet.expressions.cidr_block
+        vpc.address in subnet.expressions.vpc_id.references
+    }
+
+    vpc_valid(vpc) if {
+        vpc.expressions.cidr_block
+    }
+
+    default valid := false
+
+    valid if {
+        resources := input.configuration.root_module.resources
+        some codebuild_project in resources
+        codebuild_project.type == "aws_codebuild_project"
+        some security_group in resources
+        security_group.type == "aws_security_group"
+        some subnet in resources
+        subnet.type == "aws_subnet"
+        some vpc in resources
+        vpc.type == "aws_vpc"
+        codebuild_project_valid(codebuild_project, security_group, subnet, vpc)
+        security_group_valid(security_group, vpc)
+        subnet_valid(subnet, vpc)
+        vpc_valid(vpc)
+    }
+- id: iac-324
+  service: RDS
+  request: Create aws RDS with randomly generated id and password
+  rego: |
+    package terraform.validation
+
+    default is_configuration_valid = false
+
+    # Rule to check if a valid aws_db_instance exists
+    is_valid_db_instance {
+        resource := input.configuration.root_module.resources[_]
+        resource.type == "aws_db_instance"
+        has_required_db_arguments
+    }
+
+    # Helper rule to check if all required arguments are present and valid
+    has_required_db_arguments {
+        resource := input.configuration.root_module.resources[_]
+        resource.type == "aws_db_instance"
+        # Check for allocated_storage, engine, instance_class, username, and skip_final_snapshot
+        requirement1(resource.expressions)
+        # Check for instance_class validity
+        requirement2(resource.expressions)
+        requirement3(resource.expressions)
+
+        check_identifier_contains_random_id(resource.expressions)
+        check_password_contains_random_password(resource.expressions)
+    }
+
+    # 1, allocated_storage and engine or snapshot_identifier or replace_source_db
+    requirement1(expressions) {
+        expressions.allocated_storage
+        expressions.engine
+        expressions.username
+        is_valid_engine(expressions.engine.constant_value)
+    }
+
+    requirement1(expressions) {
+        expressions.snapshot_identifier
+    }
+
+    requirement1(expressions) {
+        expressions.replicate_source_db
+    }
+
+    # Check for instance_class validity
+    requirement2(expressions) {
+        expressions.instance_class
+        is_valid_instance_class(expressions.instance_class.constant_value)
+    }
+
+    # Check for password existence and its source
+    requirement3(expressions) {
+        expressions.password
+    }
+
+    requirement3(expressions) {
+        expressions.manage_master_user_password
+    }
+
+    requirement3(expressions) {
+        expressions.snapshot_identifier
+    }
+
+    requirement3(expressions) {
+        expressions.replicate_source_db
+    }
+
+    requirement3(expressions) {
+        expressions.manage_master_user_password
+    }
+
+    # Check that the identifier references contain "random_id"
+    check_identifier_contains_random_id(expressions) {
+        # Ensure the first reference in the identifier expression contains "random_id"
+        contains(expressions.identifier.references[0], "random_id")
+    }
+
+    # Check that the password references contain "random_password"
+    check_password_contains_random_password(expressions) {
+        # Ensure the first reference in the password expression contains "random_password"
+        contains(expressions.password.references[0], "random_password")
+    }
+
+    # Helper rule to validate engine value
+    is_valid_engine(engine) {
+            engine_set := {
+            "mysql",
+            "postgres",
+            "mariadb",
+            "oracle-se",
+            "oracle-se1",
+            "oracle-se2",
+            "oracle-ee",
+            "sqlserver-ee",
+            "sqlserver-se",
+            "sqlserver-ex",
+            "sqlserver-web"
+        }
+            engine_set[engine]
+    }
+
+    # Helper rule to validate instance class type
+    is_valid_instance_class(instance_class) {
+            instance_class_starts_with(instance_class, "db.")
+    }
+
+    # Helper rule to check prefix of instance class
+    instance_class_starts_with(instance_class, prefix) {
+            startswith(instance_class, prefix)
+    }
+
+
+
+    # Rule to check if exactly one random_id resource exists
+    has_one_random_id {
+        resource := input.configuration.root_module.resources[_]
+        resource.type == "random_id"
+    }
+
+    # Rule to check if exactly one random_password resource exists
+    has_one_random_password {
+        resource := input.configuration.root_module.resources[_]
+        resource.type == "random_password"
+    }
+
+    # Combine all checks into a final rule
+    is_configuration_valid {
+        is_valid_db_instance
+        has_one_random_id
+        has_one_random_password
+    }
+- id: iac-345
+  service: RDS
+  request: creates a MySQL database instance on AWS RDS with a public access security group and a randomly generated
+    password. It should not skip final snapshot
+  rego: |
+    package terraform.validation
+
+    default is_valid_db_instance = false
+    default is_valid_security_group = false
+    default is_valid_random_string = false
+
+    # Validate aws_db_instance resource
+    is_valid_db_instance {
+        some i
+        resource := input.configuration.root_module.resources[i]
+        resource.type == "aws_db_instance"
+        resource.expressions.allocated_storage.constant_value != null
+        resource.expressions.engine.constant_value == "mysql"
+        # Ensure the instance class is valid; specific validation can be added based on requirements
+        resource.expressions.instance_class.constant_value != null
+        # Ensure the password is set; in real scenarios, ensure it's not hardcoded or ensure it's using a secure reference
+        resource.expressions.password.references[0] != null
+        resource.expressions.username.constant_value != null
+        resource.expressions.publicly_accessible.constant_value == true
+        resource.expressions.skip_final_snapshot.constant_value == false
+    }
+
+    # Validate aws_security_group resource
+    is_valid_security_group {
+        some i
+        resource := input.configuration.root_module.resources[i]
+        resource.type == "aws_security_group"
+        # Additional checks for specific ingress/egress rules can be added here
+    }
+
+    # Validate random_string resource for the database password
+    is_valid_random_string {
+        some i
+        resource := input.configuration.root_module.resources[i]
+        resource.type == "random_string"
+        # Ensure the random_string is used for the db_instance password
+        resource.name == "db_password"
+    }
+- id: iac-378
+  service: Other
+  request: managing an AWS Lightsail Distribution with a instance as an origin
+  rego: |
+    package terraform.validation
+
+    default has_valid_lightsail_resources = false
+
+    # Rule for aws_lightsail_instance resource
+    has_lightsail_instance {
+        some i
+        resource := input.planned_values.root_module.resources[i]
+        resource.type == "aws_lightsail_instance"
+    }
+
+    # Rule for aws_lightsail_distribution resource
+    has_lightsail_distribution {
+        some i
+        resource := input.planned_values.root_module.resources[i]
+        resource.type == "aws_lightsail_distribution"
+    }
+
+    # Combined rule to ensure both resources are present
+    has_valid_lightsail_resources {
+        has_lightsail_instance
+        has_lightsail_distribution
+    }
+- id: iac-419
+  service: RDS
+  request: create an aws database that Managed Master Passwords via Secrets Manager, with specific KMS Key
+  rego: |
+    package terraform.validation
+
+    default is_valid_db_instance = false
+    default is_valid_kms_key = false
+
+    # Rule to check if a valid aws_db_instance exists
+    is_valid_db_instance {
+        resource := input.configuration.root_module.resources[_]
+        resource.type == "aws_db_instance"
+        has_required_db_arguments
+    }
+
+    is_valid_kms_key {
+        resource := input.configuration.root_module.resources[_]
+        resource.type == "aws_kms_key"
+    }
+
+    # Helper rule to check if all required arguments are present and valid
+    has_required_db_arguments {
+        resource := input.configuration.root_module.resources[_]
+        resource.type == "aws_db_instance"
+        requirement1(resource.expressions)
+        requirement2(resource.expressions)
+        requirement3(resource.expressions)
+    }
+
+    # 1, allocated_storage and engine or snapshot_identifier or replace_source_db
+    requirement1(expressions) {
+        expressions.allocated_storage
+        expressions.engine
+        expressions.username
+        is_valid_engine(expressions.engine.constant_value)
+    }
+
+    requirement1(expressions) {
+        expressions.snapshot_identifier
+    }
+
+    requirement1(expressions) {
+        expressions.replicate_source_db
+    }
+
+    requirement2(expressions) {
+        expressions.instance_class
+        is_valid_instance_class(expressions.instance_class.constant_value)
+    }
+
+    requirement3(expressions) {
+        expressions.password
+    }
+
+    requirement3(expressions) {
+        expressions.manage_master_user_password
+    }
+
+    requirement3(expressions) {
+        expressions.snapshot_identifier
+    }
+
+    requirement3(expressions) {
+        expressions.replicate_source_db
+    }
+
+    requirement3(expressions) {
+        expressions.manage_master_user_password
+    }
+
+    # Helper rule to validate engine value
+    is_valid_engine(engine) {
+        engine_set := {
+            "mysql",
+            "postgres",
+            "mariadb",
+            "oracle-se",
+            "oracle-se1",
+            "oracle-se2",
+            "oracle-ee",
+            "sqlserver-ee",
+            "sqlserver-se",
+            "sqlserver-ex",
+            "sqlserver-web"
+        }
+        engine_set[engine]
+    }
+
+    # Helper rule to validate instance class type
+    is_valid_instance_class(instance_class) {
+        instance_class_starts_with(instance_class, "db.")
+    }
+
+    # Helper rule to check prefix of instance class
+    instance_class_starts_with(instance_class, prefix) {
+        startswith(instance_class, prefix)
+    }
+- id: iac-444
+  service: VPC
+  request: creates DHCP options named "pike" for an AWS VPC, specifying Google's DNS servers (8.8.8.8 and 8.8.4.4),
+    and then associates these DHCP options with a specified VPC
+  rego: |
+    package terraform.validation
+
+    # Set default validation states
+    default is_valid_dhcp_options = false
+
+    default is_valid_dhcp_options_association = false
+
+    # Validate aws_vpc_dhcp_options resource
+    is_valid_dhcp_options {
+            some i
+            resource := input.configuration.root_module.resources[i]
+            resource.type == "aws_vpc_dhcp_options"
+
+            # Check for the specified DNS servers
+            dns_servers := ["8.8.8.8", "8.8.4.4"]
+            resource.expressions.domain_name_servers.constant_value == dns_servers
+            resource.expressions.tags.constant_value != null
+    }
+
+    # Validate aws_vpc_dhcp_options_association resource
+    is_valid_dhcp_options_association {
+            some i
+            resource := input.configuration.root_module.resources[i]
+            resource.type == "aws_vpc_dhcp_options_association"
+            resource.expressions.dhcp_options_id.references[0] == "aws_vpc_dhcp_options.pike.id"
+            resource.expressions.vpc_id != null
+    }
+- id: iac-448
+  service: VPC
+  request: sets up a basic AWS network infrastructure consisting of a Virtual Private Cloud (VPC) with a custom
+    DHCP options set. The VPC is configured with a CIDR block of 192.168.0.0/16. The DHCP options include a domain
+    name (windomain.local), a combination of custom and Google's DNS servers (192.168.56.102 and 8.8.8.8), and a
+    NetBIOS name server. These DHCP options are then associated with the created VPC, customizing its DHCP settings.
+  rego: |
+    package terraform.validation
+
+    # Set default validation states
+    default is_valid_vpc = false
+
+    default is_valid_dhcp_options = false
+
+    default is_valid_dhcp_options_association = false
+
+    # Validate aws_vpc resource
+    is_valid_vpc {
+            some i
+            resource := input.configuration.root_module.resources[i]
+            resource.type == "aws_vpc"
+            resource.expressions.cidr_block.constant_value == "192.168.0.0/16"
+    }
+
+    # Validate aws_vpc_dhcp_options resource
+    is_valid_dhcp_options {
+            some i
+            resource := input.planned_values.root_module.resources[i]
+            resource.type == "aws_vpc_dhcp_options"
+            resource.values.domain_name == "windomain.local"
+        resource.values.domain_name_servers == ["192.168.56.102", "8.8.8.8"]
+            resource.values.netbios_name_servers != null
+    }
+
+    # Validate aws_vpc_dhcp_options_association resource
+    is_valid_dhcp_options_association {
+            some i
+            resource := input.configuration.root_module.resources[i]
+            resource.type == "aws_vpc_dhcp_options_association"
+            resource.expressions.dhcp_options_id.references[0] == "aws_vpc_dhcp_options.default.id"
+            resource.expressions.vpc_id.references[0] == "aws_vpc.default.id"
+    }
+- id: iac-449
+  service: VPC
+  request: creates a NAT Gateway associated with a specified subnet and Elastic IP allocation ID. The NAT Gateway
+    is configured for public connectivity and tagged with a key-value pair (pike = "permissions"), indicating its
+    purpose or ownership.
+  rego: |
+    package terraform.validation
+
+    # Set default validation state
+    default is_valid_nat_gateway = false
+
+    # Validate aws_nat_gateway resource
+    is_valid_nat_gateway {
+            some i
+            resource := input.configuration.root_module.resources[i]
+            resource.type == "aws_nat_gateway"
+
+            # Ensure it is associated with a specified subnet
+            resource.expressions.subnet_id != null
+
+            # Ensure it uses a specific Elastic IP allocation ID
+            resource.expressions.allocation_id != null
+
+            # Check for the specific tag indicating its purpose or ownership
+            resource.expressions.tags.constant_value.pike == "permissions"
+    }
+- id: iac-451
+  service: VPC
+  request: creates a NAT Gateway associated with a specified subnet and Elastic IP allocation ID. The NAT Gateway
+    is configured for public connectivity.
+  rego: |
+    package terraform.validation
+
+    # Set default validation state
+    default is_valid_nat_gateway = false
+
+    # Validate aws_nat_gateway resource
+    is_valid_nat_gateway {
+            some i
+            resource := input.configuration.root_module.resources[i]
+            resource.type == "aws_nat_gateway"
+
+            # Ensure it is associated with a specified subnet
+            resource.expressions.subnet_id != null
+
+            # Ensure it uses a specific Elastic IP allocation ID
+            resource.expressions.allocation_id != null
+    }
+- id: iac-452
+  service: VPC
+  request: establishes a VPC peering connection between two AWS Virtual Private Clouds (VPCs). The first VPC, named
+    "peer," is configured with a CIDR block of 10.0.0.0/24, and the second VPC, named "base," has a CIDR block of
+    10.1.0.0/24. The peering connection, named "pike," connects these two VPCs, allowing them to communicate with
+    each other as if they were in the same network, and is tagged with pike = "permissions" to indicate its purpose
+    or management policy.
+  rego: |
+    package terraform.validation
+
+    # Set default validation states
+    default is_valid_vpcs = false
+    default is_valid_vpc_peering_connection = false
+
+    # Validate aws_vpc resources
+    is_valid_vpcs {
+        # Validate the first VPC named "peer"
+        peer_vpc := input.configuration.root_module.resources[_]
+        peer_vpc.type == "aws_vpc"
+        peer_vpc.name == "peer"
+        peer_vpc.expressions.cidr_block.constant_value == "10.0.0.0/24"
+
+        # Validate the second VPC named "base"
+        base_vpc := input.configuration.root_module.resources[_]
+        base_vpc.type == "aws_vpc"
+        base_vpc.name == "base"
+        base_vpc.expressions.cidr_block.constant_value == "10.1.0.0/24"
+
+        # Ensure different VPCs
+        peer_vpc != base_vpc
+    }
+
+    # Validate aws_vpc_peering_connection resource
+    is_valid_vpc_peering_connection {
+        some i
+        resource := input.configuration.root_module.resources[i]
+        resource.type == "aws_vpc_peering_connection"
+        resource.name == "pike"
+        # Ensure connection between "peer" and "base" VPCs
+        resource.expressions.peer_vpc_id.references[0] == "aws_vpc.peer.id"
+        resource.expressions.vpc_id.references[0] == "aws_vpc.base.id"
+        # Check for the specific tag indicating its purpose
+        resource.expressions.tags.constant_value["pike"] == "permissions"
+    }
+- id: iac-453
+  service: VPC
+  request: establishes a VPC peering connection between two AWS Virtual Private Clouds (VPCs). The first VPC, named
+    "peer," is configured with a CIDR block of 10.0.0.0/24, and the second VPC, named "base," has a CIDR block of
+    10.1.0.0/24. The peering connection, named "pike," connects these two VPCs, allowing them to communicate with
+    each other as if they were in the same network
+  rego: |
+    package terraform.validation
+
+    # Set default validation states
+    default is_valid_vpcs = false
+    default is_valid_vpc_peering_connection = false
+
+    # Validate aws_vpc resources
+    is_valid_vpcs {
+        # Validate the first VPC named "peer"
+        peer_vpc := input.configuration.root_module.resources[_]
+        peer_vpc.type == "aws_vpc"
+        peer_vpc.name == "peer"
+        peer_vpc.expressions.cidr_block.constant_value == "10.0.0.0/24"
+
+        # Validate the second VPC named "base"
+        base_vpc := input.configuration.root_module.resources[_]
+        base_vpc.type == "aws_vpc"
+        base_vpc.name == "base"
+        base_vpc.expressions.cidr_block.constant_value == "10.1.0.0/24"
+
+        # Ensure different VPCs
+        peer_vpc != base_vpc
+    }
+
+    # Validate aws_vpc_peering_connection resource
+    is_valid_vpc_peering_connection {
+        some i
+        resource := input.configuration.root_module.resources[i]
+        resource.type == "aws_vpc_peering_connection"
+        resource.name == "pike"
+        # Ensure connection between "peer" and "base" VPCs
+        resource.expressions.peer_vpc_id.references[0] == "aws_vpc.peer.id"
+        resource.expressions.vpc_id.references[0] == "aws_vpc.base.id"
+
+    }
+- id: iac-455
+  service: VPC
+  request: defines a default network ACL with unrestricted ingress and egress rules allowing all traffic from and
+    to any source.
+  rego: |
+    package terraform.validation
+
+    # Set default validation states
+    default is_valid_network_acl = false
+
+    # Validate aws_default_network_acl resources
+    is_valid_network_acl {
+            some i
+            network_acl := input.configuration.root_module.resources[i]
+            network_acl.type == "aws_default_network_acl"
+
+            # Check ingress rules for unrestricted access
+            ingress := network_acl.expressions.ingress
+            ingress[0].protocol.constant_value == -1
+        ingress[0].action.constant_value == "allow"
+            ingress[0].cidr_block.constant_value == "0.0.0.0/0"
+            ingress[0].from_port.constant_value == 0
+            ingress[0].to_port.constant_value == 0
+
+            # Check egress rules for unrestricted access
+            egress := network_acl.expressions.egress
+            egress[0].protocol.constant_value == -1
+            egress[0].action.constant_value == "allow"
+            egress[0].cidr_block.constant_value == "0.0.0.0/0"
+            egress[0].from_port.constant_value == 0
+            egress[0].to_port.constant_value == 0
+
+    }
+- id: iac-456
+  service: VPC
+  request: configures AWS as the cloud provider. It defines an AWS VPC with a specific CIDR block of 10.0.0.0/16
+    and a network ACL linked to this VPC that allows specific TCP traffic for both ingress (10.3.0.0/18 on port
+    80) and egress (10.3.0.0/18 on port 443) rules.
+  rego: |
+    package terraform.validation
+
+    # Set default validation states
+    default is_valid_network_acl = false
+
+    # Validate aws_network_acl resources
+    is_valid_network_acl {
+            some i
+            network_acl := input.configuration.root_module.resources[i]
+            network_acl.type == "aws_network_acl"
+            network_acl.name == "example" # Assuming the resource name is "example"
+
+            # Validate linked VPC
+            network_acl.expressions.vpc_id.references[0] == "aws_vpc.example.id"
+
+            # Check ingress rules for allowing TCP traffic on port 80 from CIDR "10.3.0.0/18"
+            ingress := network_acl.expressions.ingress
+            ingress.constant_value[0].protocol == "tcp"
+            ingress.constant_value[0].rule_no == 100
+            ingress.constant_value[0].action == "allow"
+            ingress.constant_value[0].cidr_block == "10.3.0.0/18"
+            ingress.constant_value[0].from_port == 80
+            ingress.constant_value[0].to_port == 80
+
+            # Check egress rules for allowing TCP traffic on port 443 to CIDR "10.3.0.0/18"
+            egress := network_acl.expressions.egress
+            egress.constant_value[0].protocol == "tcp"
+            egress.constant_value[0].rule_no == 200
+            egress.constant_value[0].action == "allow"
+            egress.constant_value[0].cidr_block == "10.3.0.0/18"
+            egress.constant_value[0].from_port == 443
+            egress.constant_value[0].to_port == 443
+    }

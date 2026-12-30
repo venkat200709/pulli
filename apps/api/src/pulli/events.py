@@ -98,6 +98,7 @@ class DotsJoined(Frozen):
 class CodeStarted(Frozen):
     type: Literal["code.started"] = "code.started"
     round: int
+    adds: tuple[str, ...] = ()
 
 
 class CodeDelta(Frozen):
@@ -152,6 +153,12 @@ class RoundSettled(Frozen):
     round: int
     accepted: bool
     reasons: tuple[Reason, ...]
+    given_up: tuple[str, ...] = ()
+
+
+class NotAdded(Frozen):
+    what: str
+    why: str
 
 
 class ProofBuilt(Frozen):
@@ -160,6 +167,8 @@ class ProofBuilt(Frozen):
     round: int
     bundle: str
     report: str
+    left_out: tuple[NotAdded, ...] | None = None
+    made_up: tuple[str, ...] | None = None
 
 
 class RunFinished(Frozen):

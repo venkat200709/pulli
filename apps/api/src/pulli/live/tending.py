@@ -22,6 +22,7 @@ from pulli.live.rows import StackRow
 from pulli.live.stacks import Stacks
 from pulli.live.watches import Watches, pending
 from pulli.live.watchroom import Command, Watchroom
+from pulli.modules import apart
 from pulli.plan import managed
 from pulli.repair_rule import Judged
 from pulli.sandbox import SandboxUnavailable
@@ -144,7 +145,7 @@ class One:
             self.watch, WatchStarted(stack=self.stack.id, emulator=await self.room.begin(self.watch))
         )
         given = {
-            "files": {"main.tf": self.code},
+            "files": apart(self.code),
             "policies": self.library.policies,
             "region": self.intent.region,
             "adjusted": extra,

@@ -20,6 +20,14 @@ const kinds: Record<string, string> = {
   aws_secretsmanager_secret: "secret",
   aws_dynamodb_table: "table",
   aws_lb: "load balancer",
+  aws_cloudfront_distribution: "content network",
+  aws_cloudwatch_log_group: "log group",
+  aws_cloudwatch_metric_alarm: "alarm",
+  aws_ecr_repository: "image registry",
+  aws_ecs_cluster: "container cluster",
+  aws_eks_cluster: "Kubernetes cluster",
+  aws_nat_gateway: "NAT gateway",
+  aws_route53_zone: "DNS zone",
 };
 const spelled = new Set([
   "acm",
@@ -42,4 +50,21 @@ export function kindWord(type: string): string {
   return kinds[type] ?? words.map((word) => (spelled.has(word) ? word.toUpperCase() : word)).join(" ");
 }
 
-export const nameOf = (address: string) => address.slice(address.indexOf(".") + 1);
+const IN_A_MODULE = /^module\.([^.[]+)(?:\[[^\]]*\])?\./;
+
+function apart(address: string): { homes: string[]; own: string } {
+  const homes: string[] = [];
+  let own = address;
+  for (let found = own.match(IN_A_MODULE); found; found = own.match(IN_A_MODULE)) {
+    homes.push(found[1] ?? "");
+    own = own.slice(found[0].length);
+  }
+  return { homes, own };
+}
+
+export const kindOf = (address: string) => apart(address).own.split(".")[0] ?? "";
+
+export function nameOf(address: string): string {
+  const { homes, own } = apart(address);
+  return [...homes, own.slice(own.indexOf(".") + 1)].join(".");
+}

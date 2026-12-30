@@ -105,11 +105,50 @@ async def test_a_removed_stack_is_not_checked_and_a_removed_file_is(tools: Tools
     assert [item.folder for item in result.stacks] == ["b"]
 
 
-async def test_a_stack_of_modules_blocks_and_the_others_are_checked(tools: Tools, shop: Shop) -> None:
+def calls(home: str) -> str:
+    return f'module "files" {{\n  source = "{home}"\n}}\n'
+
+
+async def test_a_module_that_is_not_there_blocks_and_the_others_are_checked(tools: Tools, shop: Shop) -> None:
     shop.commit({"infra/main.tf": CLOSED})
-    shop.commit({"infra/main.tf": OPEN, "net/main.tf": 'module "vpc" {\n  source = "./vpc"\n}\n'})
+    shop.commit({"infra/main.tf": OPEN, "net/main.tf": calls("./vpc")})
     result = await looked(tools, shop)
     assert [item.folder for item in result.stacks] == ["infra", "net"] and not result.passes
+    assert "no module in vpc" in result.stacks[1].verdict.faults[0].summary
+
+
+async def test_a_changed_module_checks_every_stack_that_calls_it(tools: Tools, shop: Shop) -> None:
+    shop.commit(
+        {
+            "a/main.tf": calls("../modules/outer"),
+            "b/main.tf": calls("../modules/inner"),
+            "c/main.tf": CLOSED,
+            "modules/outer/main.tf": calls("../inner"),
+            "modules/inner/main.tf": CLOSED,
+        }
+    )
+    shop.commit({"modules/inner/main.tf": OPEN})
+    result = await looked(tools, shop)
+    assert [item.folder for item in result.stacks] == ["a", "b"]
+    assert [item.folder for item in (await looked(tools, shop, None)).stacks] == ["a", "b", "c"]
+
+
+@pytest.mark.parametrize(
+    ("files", "checked"),
+    [
+        ({"m/main.tf": OPEN}, ["m"]),
+        ({"m/main.tf": OPEN, "x/main.tf": calls("../m"), ".pulli.yaml": "ignore: [x]"}, ["m"]),
+        ({"m/main.tf": OPEN + calls("../n"), "n/main.tf": calls("../m")}, ["m", "n"]),
+        ({"m/main.tf": OPEN + calls("./")}, ["m"]),
+    ],
+)
+async def test_a_module_is_never_left_unchecked(
+    tools: Tools, shop: Shop, files: dict[str, str | None], checked: list[str]
+) -> None:
+    shop.commit(files)
+    shop.commit({"m/main.tf": f"{files['m/main.tf']}\n# changed"})
+    result = await looked(tools, shop)
+    assert set(checked) <= {item.folder for item in result.stacks} and not result.passes
 
 
 def test_the_comment_names_what_it_cannot_check_and_how_to_leave_it_out(library: Library) -> None:
@@ -121,7 +160,7 @@ def test_the_comment_names_what_it_cannot_check_and_how_to_leave_it_out(library:
     assert not read_rules('ignore: ["net"]', library).covers("net")
 
 
-@pytest.mark.parametrize("name", ["evil.tf.json", "terraform.tfvars", "main.tofu", "x.auto.tfvars"])
+@pytest.mark.parametrize("name", ["evil.tf.json", "terraform.tfvars.json", "main.tofu", "x.auto.tfvars.json"])
 async def test_a_file_that_only_terraform_reads_blocks(tools: Tools, shop: Shop, name: str) -> None:
     shop.commit({"infra/main.tf": CLOSED})
     shop.commit({f"infra/{name}": "{}"})

@@ -2,9 +2,9 @@
 
 import { Popover } from "@base-ui/react/popover";
 import { type FormEvent, type ReactNode, useState } from "react";
-import type { Given, Intent, Part } from "@/api/client";
+import type { Given, Intent, NotAdded, Part } from "@/api/client";
 import { Button, field } from "./button";
-import { kindWord } from "./kinds";
+import { kindWord, nameOf } from "./kinds";
 
 const regions = {
   "us-east-1": "N. Virginia",
@@ -34,9 +34,19 @@ type FactProps = {
   onSave?: ((form: FormData) => void) | undefined;
   children?: ReactNode;
   extra?: ReactNode;
+  action?: string;
 };
 
-function Fact({ name, value, because, said, onSave, children, extra }: FactProps) {
+function Fact({
+  name,
+  value,
+  because,
+  said,
+  onSave,
+  children,
+  extra,
+  action = "Write it again with this",
+}: FactProps) {
   const [open, setOpen] = useState(false);
   const save = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -63,7 +73,7 @@ function Fact({ name, value, because, said, onSave, children, extra }: FactProps
             {onSave && (
               <form onSubmit={save} className="mt-3 space-y-4">
                 {children}
-                <Button type="submit">Write it again with this</Button>
+                <Button type="submit">{action}</Button>
               </form>
             )}
           </Popover.Popup>
@@ -285,10 +295,17 @@ function PartFacts({ part, servers, buckets, online, because, onChange }: PartPr
         <>
           <Pick
             name="Reached from"
-            value={part.open_to_internet ? "the internet, port 443" : "nobody outside"}
+            value={
+              part.open_to_internet
+                ? `the internet, ${part.port ? `${part.port.protocol.toUpperCase()} ` : ""}port ${part.port?.number ?? 443}`
+                : "nobody outside"
+            }
             because={because("open_to_internet")}
             label="People on the internet"
-            options={{ no: "Cannot reach it", yes: "Can reach it over HTTPS" }}
+            options={{
+              no: "Cannot reach it",
+              yes: part.port ? "Can reach this port" : "Can reach it over HTTPS",
+            }}
             chosen={part.open_to_internet ? "yes" : "no"}
             onPick={
               onChange && ((option) => onChange("open_to_internet", { open_to_internet: option === "yes" }))
@@ -324,9 +341,77 @@ function PartFacts({ part, servers, buckets, online, because, onChange }: PartPr
   }
 }
 
-type Props = { intent: Intent; given: Given | null; onRevise: ((intent: Intent) => void) | undefined };
+type BesideProps = {
+  intent: Intent;
+  leftOut: NotAdded[];
+  checked: string[] | null;
+  revise: ((name: string, change: Partial<Intent>) => void) | undefined;
+};
 
-export function Facts({ intent, given, onRevise }: Props) {
+const besideOf = ({ extras = [], settings = [] }: Intent) => [
+  ...extras.map((item) => ({
+    id: `${item.type}.${item.name}`,
+    name: kindWord(item.type),
+    value: item.name,
+    asked: item.asked,
+    address: `${item.type}.${item.name}`,
+    is: (what: string) => what === `${item.type}.${item.name}`,
+  })),
+  ...settings.map((item) => ({
+    id: `${item.address}.${item.setting}`,
+    name: `${nameOf(item.address)}, ${item.setting.replaceAll("_", " ")}`,
+    value: item.value?.replace(/^"(.*)"$/, "$1") ?? "yes",
+    asked: item.asked,
+    address: null,
+    is: (what: string) => what.split(" ")[0] === item.setting && what.endsWith(` on ${item.address}`),
+  })),
+];
+
+function Beside({ intent, leftOut, checked, revise }: BesideProps) {
+  const without = (id: string) => ({
+    extras: intent.extras?.filter((item) => `${item.type}.${item.name}` !== id) ?? [],
+    settings: intent.settings?.filter((item) => `${item.address}.${item.setting}` !== id) ?? [],
+  });
+  const found = besideOf(intent);
+  const last = found.length === 1 && !intent.resources.length;
+  return (
+    <div className="flex flex-wrap items-center sm:gap-2">
+      <span className="w-full pt-4 pb-2 text-muted sm:w-auto sm:p-0 sm:pr-2">Also asked for</span>
+      {found.map(({ id, name, value, asked, address, is }) => {
+        const missing = leftOut.find((item) => is(item.what));
+        return (
+          <Fact
+            key={id}
+            name={name}
+            value={missing ? `${value}, left out` : value}
+            because={
+              missing
+                ? `${missing.why}. The rest of the stack stands without it.`
+                : `Your words: “${asked}”.${address && checked && !checked.includes(address) ? " No check looks at this part, so read it before you use it." : ""}`
+            }
+            said
+            action="Write it again without this"
+            onSave={revise && !last ? () => revise(id, without(id)) : undefined}
+          />
+        );
+      })}
+    </div>
+  );
+}
+
+type Props = {
+  intent: Intent;
+  given: Given | null;
+  leftOut: NotAdded[];
+  madeUp: string[];
+  checked: string[] | null;
+  onRevise: ((intent: Intent) => void) | undefined;
+};
+
+export function Facts({ intent, given, leftOut, madeUp, checked, onRevise }: Props) {
+  const unbuilt = (intent.left_out ?? []).filter(
+    (name) => !checked || leftOut.some((item) => item.what === name),
+  );
   const because = (name: string) => intent.assumptions?.find((item) => item.field === name)?.because;
   const revise =
     onRevise &&
@@ -387,11 +472,19 @@ export function Facts({ intent, given, onRevise }: Props) {
         {intent.resources.some((part) => part.type === "aws_s3_bucket" && !part.read_by?.length) && (
           <Fact name="Readers" value="only your account" because={because("exposure")} />
         )}
-        {intent.left_out?.length ? (
+        {unbuilt.length ? (
           <Fact
             name="Left out"
-            value={intent.left_out.join(" and ")}
+            value={unbuilt.join(" and ")}
             because="This is not in the stack. Pulli builds only what the request asks for by name, what it knows how to build, and what its checks allow."
+            said
+          />
+        ) : null}
+        {madeUp.length ? (
+          <Fact
+            name="To replace"
+            value={madeUp.length === 1 ? "1 made-up value" : `${madeUp.length} made-up values`}
+            because={`Your request did not give these, so they are made up. Put in your own before you apply: ${madeUp.join(", ")}.`}
             said
           />
         ) : null}
@@ -416,6 +509,9 @@ export function Facts({ intent, given, onRevise }: Props) {
           />
         </div>
       ))}
+      {besideOf(intent).length > 0 && (
+        <Beside intent={intent} leftOut={leftOut} checked={checked} revise={revise} />
+      )}
       {several && (
         <button
           type="button"

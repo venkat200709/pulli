@@ -14,7 +14,7 @@ from pulli.benchmark.judge import Judge, OpenCheck, Verdict
 from pulli.benchmark.needs import Need, UnmetNeed
 from pulli.benchmark.numbers import compared, difference, share
 from pulli.benchmark.readme import filled, summary, tables
-from pulli.benchmark.results import Incomplete, Result, Results, rejections, result, store
+from pulli.benchmark.results import NOW, Incomplete, Result, Results, rejections, result, store
 from pulli.benchmark.runs import ARMS, Arm, Attempt, Bench, StoredSandbox
 from pulli.library import Library
 from pulli.pipeline import Tools
@@ -91,7 +91,7 @@ async def through(bench: Callable[[], Bench], model: Model, repeats: int = 1) ->
 
 async def test_every_arm_gets_a_record_and_no_question_is_asked_twice(bench: Callable[[], Bench]) -> None:
     records, asked = await through(bench, Model(TLS + KMS))
-    assert asked == [3, 1, 1]
+    assert asked == [3, 1]
     found = {item.arm: item for item in records}
     assert set(found) == set(ARMS)
     assert [found[arm].passed for arm in ARMS] == [False, True, False, True]
@@ -100,11 +100,12 @@ async def test_every_arm_gets_a_record_and_no_question_is_asked_twice(bench: Cal
     }
     assert [turn.accepted for turn in found["repaired"].turns] == [True, True]
     assert len(found["retrieved"].turns) == 1
-    assert found["repaired"].output_tokens == found["retrieved"].output_tokens + 5
+    assert found["repaired"].output_tokens == found["retrieved"].output_tokens
     assert (found["plain"].output_tokens, found["plain"].prompt_tokens, found["plain"].digest) == (5, 10, "abc")
     assert (await through(bench, Model())) == (records, [])
 
 
+@pytest.mark.usefixtures("only_the_model")
 async def test_a_rejected_repair_leaves_the_draft_and_is_counted(bench: Callable[[], Bench]) -> None:
     records, _ = await through(bench, Model(OFF + TLS, OFF + TLS, OFF + TLS))
     found = {item.arm: item for item in records}
@@ -231,7 +232,7 @@ def test_the_pages_show_the_numbers_of_the_result_files(page: str, shown: Callab
 
 def test_the_pages_name_each_way_with_its_interval(tmp_path: Path) -> None:
     found = list(Results(published(tmp_path, [made("a", arm, 1, arm == "repaired") for arm in ARMS])).found.values())
-    assert "| Pulli after its repairs | **100 %** (100 to 100) |" in tables(found)
+    assert "| What Pulli hands over | **100 %** (100 to 100) |" in tables(found)
     assert "| The model alone | **0 %** (0 to 0) |" in tables(found)
     assert "| `fake` alone | not asked | **0 %** (0 to 0) | not asked |" in summary(found)
     with pytest.raises(ValueError, match="no place"):
@@ -262,10 +263,10 @@ async def test_the_site_shows_every_run_and_says_when_there_is_none(tmp_path: Pa
 
 def test_the_frozen_prompts_are_the_ones_the_spec_asks_for() -> None:
     found = cases(ROOT / "benchmark")
-    counts = {group: sum(item.group == group for item in found) for group in ("open", "held_out", "iac_eval")}
-    assert counts == {"open": 30, "held_out": 20, "iac_eval": 20}
-    assert len({item.id for item in found}) == 70
-    assert {item.service for item in found if item.group != "iac_eval"} == {
+    counts = {group: sum(item.group == group for item in found) for group in NOW}
+    assert counts == {"new_public": 50, "open_public": 40, "open_own": 50}
+    assert len({item.id for item in found}) == 140
+    assert {item.service for item in found if item.group == "open_own"} == {
         "S3",
         "IAM",
         "VPC",

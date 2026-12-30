@@ -1,3 +1,4 @@
+import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
@@ -78,8 +79,33 @@ def test_a_bucket_that_receives_logs_gets_the_example_that_fits_it(library: Libr
     slug = "s3-encrypt-with-managed-key"
     logging = 'resource "aws_s3_bucket_logging" "x" {\n  target_bucket = aws_s3_bucket.in.id\n}'
     near = hcl.blocks(f'resource "aws_s3_bucket" "in" {{\n}}\nresource "aws_s3_bucket" "in2" {{\n}}\n{logging}\n')
-    (told,), addresses = _records(library, [slug], library.default_benchmark, near, "aws_s3_bucket.in")
+    (told,), addresses = _records(
+        library, {slug: {"aws_s3_bucket.in"}}, library.default_benchmark, near, "aws_s3_bucket.in"
+    )
     assert 'sse_algorithm = "AES256"' in told and "aws:kms" not in told
     assert addresses == ["aws_s3_bucket_server_side_encryption_configuration.in"]
-    (told,), _ = _records(library, [slug], library.default_benchmark, near, "aws_s3_bucket.in2")
+    (told,), _ = _records(library, {slug: {"aws_s3_bucket.in2"}}, library.default_benchmark, near, "aws_s3_bucket.in2")
     assert 'sse_algorithm = "aws:kms"' in told
+
+
+@pytest.mark.parametrize(
+    ("kind", "theirs", "wanted"),
+    [
+        ("aws_vpc_security_group_ingress_rule", 'cidr_ipv4 = "0.0.0.0/0"', 'cidr_ipv4 = "203.0.113.0/24"'),
+        ("aws_security_group_rule", "cidr_blocks = var.all", 'cidr_blocks = ["203.0.113.0/24"]'),
+        ("aws_vpc_security_group_ingress_rule", "cidr_ipv4 = each.value", None),
+    ],
+)
+def test_a_rule_beside_its_group_is_shown_corrected(
+    library: Library, kind: str, theirs: str, wanted: str | None
+) -> None:
+    group, rule = "aws_security_group.web", f"{kind}.ssh"
+    near = hcl.blocks(
+        f'resource "aws_security_group" "web" {{\n}}\nresource "{kind}" "ssh" {{\n  description = "x"\n  {theirs}\n}}\n'
+    )
+    places = {"sg-no-admin-ports-ipv4": {rule}}
+    (told,), addresses = _records(library, places, library.default_benchmark, near, group)
+    if wanted:
+        assert addresses == [rule] and wanted in told and 'description = "x"' in told
+    else:
+        assert rule not in addresses

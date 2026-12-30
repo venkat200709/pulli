@@ -95,7 +95,7 @@ Slow 4G and a processor slowed four times, on a phone-sized page, 30 December 20
 
 ## Next
 
-1. Sign-in against GitHub itself. It needs an OAuth app that Venkatesan creates, as `docs/accounts.md` describes. Until then it is proven against a stand-in.
+1. The webhook against GitHub itself. It has only met a stand-in, because GitHub cannot reach a Pulli on a laptop. Sign-in met GitHub itself on 30 December 2026: Venkatesan became the first Owner of a new installation on the laptop.
 2. A server and a key for the public demo, which Venkatesan chooses. `docs/demo.md` has the one command.
 3. The parts that people ask for and Pulli leaves out. That is first under phase 4 in `docs/REVIEW.md`, and it needs new held-out prompts, because the ones we have were read.
 

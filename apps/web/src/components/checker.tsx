@@ -222,7 +222,7 @@ export function Checker({ library, given, benchmark: before }: Props) {
           <Button look="quiet" onClick={() => start(false)} disabled={idle}>
             Only check
           </Button>
-          <label className="flex items-center gap-2 text-small text-muted">
+          <label className="flex flex-wrap items-center gap-2 text-small text-muted">
             Checked against
             <select
               value={benchmark}

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.8.2, 2026-12-30
+
+### Fixed
+
+- A new Pulli with sign-in told its own owner to ask an Owner. It now says that there is none yet, and which line in `.env` makes one.
+- The names in the top bar stay on one line at every width, also next to a long GitHub name.
+- The Studio, the page for submitted code and the controls no longer scroll sideways on narrow phones.
+
 ## 0.8.1, 2026-12-30
 
 ### Added

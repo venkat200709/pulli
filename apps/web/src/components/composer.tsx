@@ -132,7 +132,7 @@ export function Composer({ library, health, asked }: Props) {
           <Button onClick={start} disabled={sending || !ready || spent || request.trim().length < 8}>
             {sending ? "Starting" : "Write the Terraform"}
           </Button>
-          <label className="flex items-center gap-2 text-small text-muted">
+          <label className="flex flex-wrap items-center gap-2 text-small text-muted">
             Checked against
             <select
               value={benchmark}

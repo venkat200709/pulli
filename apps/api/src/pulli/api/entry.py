@@ -11,7 +11,7 @@ from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, Field, StringConstraints
 
 from pulli.accounts.github import GitHubDown, NotSignedIn
-from pulli.accounts.people import LONGEST, LastOwner, NotInvited, Workspace
+from pulli.accounts.people import LONGEST, LastOwner, NoOwner, NotInvited, Workspace
 from pulli.accounts.roles import Right, Role
 from pulli.api.access import OPEN, cookie, keep_cookie, person_of, visitor
 from pulli.api.site import Services, Site, conflict
@@ -20,7 +20,7 @@ log = logging.getLogger("pulli.api")
 
 DOOR_SECONDS = 600
 INSIDE = re.compile(r"/(?![/\\])[^\x00-\x20\\]{0,500}")
-Problem = Literal["not-invited", "refused", "old", "down", "busy"]
+Problem = Literal["not-invited", "no-owner", "refused", "old", "down", "busy"]
 
 
 class Trial(BaseModel):
@@ -150,6 +150,8 @@ async def signed_in(
         response = _turned_away("refused")
     except NotInvited:
         response = _turned_away("not-invited")
+    except NoOwner:
+        response = _turned_away("no-owner")
     except GitHubDown as error:
         log.warning("GitHub did not help with a sign-in", extra={"fields": {"error": str(error)}})
         response = _turned_away("down")

@@ -1,12 +1,22 @@
+import type { ReactNode } from "react";
 import { primary } from "./button";
 import { Frame } from "./frame";
 import { Kolam } from "./kolam";
 import { Notice } from "./notice";
 
-const problems: Record<string, [string, string]> = {
+const problems: Record<string, [string, ReactNode]> = {
   "not-invited": [
     "Your GitHub account is in no workspace here",
     "Ask an Owner to add your GitHub name on the Workspace page. Then sign in again.",
+  ],
+  "no-owner": [
+    "This Pulli has no Owner yet",
+    <>
+      If it is yours, add the line{" "}
+      <code className="code text-[14px] break-words">PULLI_OWNERS=your-github-name</code> to the file{" "}
+      <code className="code text-[14px]">.env</code>, with the name of the account you just used. Run{" "}
+      <code className="code text-[14px]">docker compose up --detach</code> and sign in again.
+    </>,
   ],
   "no-workspace": [
     "You are in no workspace any more",

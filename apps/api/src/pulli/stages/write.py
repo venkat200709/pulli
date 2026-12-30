@@ -11,9 +11,11 @@ from pulli.plan import without_index
 from pulli.prompting import CodeStream, ask, code_in, prompt, quoted, total
 from pulli.repair_rule import Problem
 from pulli.stages.fitting import corrected, fitted, own_settings
+from pulli.stages.keeping import kept
 from pulli.state import Round, RunState
 
 NO_CODE = Problem(stage="model", summary="The answer held no complete Terraform block")
+NOTHING_OPEN = Problem(stage="model", summary="The answer changed nothing that is open")
 Show = Callable[[str], Awaitable[None]]
 
 
@@ -292,7 +294,8 @@ async def write(
     standing = state.standing
     assert standing.code is not None
     if standing.judged is not None:
-        return hcl.splice(standing.code, answer), use, problems
+        changes = kept(library, state, answer)
+        return hcl.splice(standing.code, changes), use, problems or (() if hcl.blocks(changes) else (NOTHING_OPEN,))
     broken = _broken_blocks(standing)
-    kept = hcl.without(standing.code, broken) if broken else ""
-    return hcl.splice(kept, answer), use, problems
+    valid = hcl.without(standing.code, broken) if broken else ""
+    return hcl.splice(valid, answer), use, problems

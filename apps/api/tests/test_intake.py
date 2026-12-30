@@ -177,13 +177,15 @@ async def test_submitted_code_is_repaired_like_any_other(bench: Bench) -> None:
 async def test_a_repair_may_not_undo_what_the_code_did(bench: Bench) -> None:
     versions = block("_versioning")
     broken = block("_versioning", body="SUSPENDED") + TLS
-    state, _, _ = await submit(bench, BUCKET + ACCESS + versions, fenced(broken), fenced(TLS), fenced(KMS))
+    state, _, _ = await submit(
+        bench, BUCKET + ACCESS + versions, fenced(broken), fenced(block("_versioning", body="SUSPENDED")), fenced(KMS)
+    )
     assert state.baseline is not None
     assert "keeps_versions" in {duty.job.kind for duty in state.baseline.duties}
     assert "aws_s3_bucket_versioning.logs" in state.baseline.resources
-    assert [item.accepted for item in state.rounds] == [True, False, True, True]
-    assert state.rounds[1].reasons[0].message == "aws_s3_bucket.logs would no longer keep old versions of its objects"
-    assert state.outcome == "closed"
+    assert [item.accepted for item in state.rounds] == [True, True, False, True]
+    assert "changed nothing that is open" in state.rounds[2].reasons[0].message
+    assert state.outcome == "closed" and "SUSPENDED" not in (state.standing.code or "")
 
 
 @pytest.mark.parametrize(

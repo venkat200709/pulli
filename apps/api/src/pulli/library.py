@@ -39,6 +39,7 @@ class Control(Entry):
     seen_in: dict[str, tuple[str, ...]] = Field(default_factory=dict)
     replaces: tuple[str, ...] = ()
     snippet: str = "pass"
+    snippet_for_access_logs: str | None = None
     checks: tuple[Check, ...] = Field(min_length=1)
     proposed_by: str
     reviewed_by: Literal["Venkatesan", "Neethivendhan"] | None
@@ -97,12 +98,16 @@ class Library:
         controls = [item for item in self.controls.values() if benchmark in item.numbers]
         return {name for item in controls for name in (*item.replaces, *(check.id for check in item.checks))}
 
-    def snippet(self, slug: str, name: str) -> str:
+    def snippet(self, slug: str, name: str, access_logs: bool = False) -> str:
         control = self.controls[slug]
         kinds = control.applies_to
-        blocks = hcl.blocks((self.home / "fixtures" / slug / control.snippet / "main.tf").read_text())
+        fixture = (access_logs and control.snippet_for_access_logs) or control.snippet
+        blocks = hcl.blocks((self.home / "fixtures" / slug / fixture / "main.tf").read_text())
         example = next(block.labels[1] for block in blocks if block.labels[0] in kinds)
         shown = [block for block in blocks if block.address != f"aws_s3_bucket.{example}"]
+        if fixture != control.snippet:
+            homes = {(check.written_in or "").split(".")[0] for check in control.checks}
+            shown = [block for block in shown if block.labels[0] in homes]
         text = "\n\n".join(block.text for block in shown)
         for block in blocks:
             kind, label = block.labels

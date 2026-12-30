@@ -1,3 +1,4 @@
+import re
 from collections.abc import Awaitable, Callable, Iterable
 
 from pulli import hcl
@@ -27,6 +28,14 @@ def _as_data(code: str) -> str:
     return _fenced(hcl.without_comments(code).replace("```", ""))
 
 
+def _keeps_access_logs(near: list[hcl.Block], address: str) -> bool:
+    target = re.compile(rf"target_bucket\s*=\s*{re.escape(address)}(?![\w-])")
+    return any(
+        target.search(block.text) or ("logging.s3.amazonaws.com" in block.text and hcl.mentions(block, address))
+        for block in near
+    )
+
+
 def _records(
     library: Library, slugs: Iterable[str], benchmark: str, near: list[hcl.Block], address: str
 ) -> tuple[list[str], list[str]]:
@@ -34,7 +43,7 @@ def _records(
     settings: dict[str, dict[str, str]] = {}
     patterns: dict[str, list[str]] = {}
     for slug in slugs:
-        pattern = library.snippet(slug, address.split(".")[-1])
+        pattern = library.snippet(slug, address.split(".")[-1], _keeps_access_logs(near, address))
         own = own_settings(library.controls[slug], pattern, address) if mine else None
         if own:
             settings[slug] = own

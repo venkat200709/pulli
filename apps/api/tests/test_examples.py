@@ -3,12 +3,14 @@ import json
 import pytest
 
 from pulli import hcl
-from pulli.intent import Bucket, Database, IntentSpec, Network, Sensitivity, Server
+from pulli.intent import Bucket, Database, Extra, IntentSpec, Network, Sensitivity, Server, Trail
 from pulli.library import Library
+from pulli.plan import managed
 from pulli.sandbox import DockerSandbox
 from pulli.screen import screen
 from pulli.settings import ROOT
 from pulli.stages.check import check
+from pulli.stages.extend import extended
 from pulli.stages.validate import validate
 
 
@@ -23,6 +25,7 @@ BASE = IntentSpec(
         Server(name="web", purpose="server"),
         Database(name="orders", purpose="orders"),
         Bucket(name="files", purpose="files"),
+        Trail(name="calls", purpose="every API call"),
     ),
     sensitivity=Sensitivity.INTERNAL,
     region="us-east-1",
@@ -33,7 +36,11 @@ def stack(library: Library) -> str:
     code = library.patterns.stack(BASE)
     have = [block.address for block in hcl.blocks(code)]
     texts = [library.examples.of(kind, f"x{at}", have) for at, kind in enumerate(library.examples.texts)]
-    return "\n\n".join([code, *texts])
+    code = "\n\n".join([code, *(text for text in texts if "aws_cloudtrail" not in text)])
+    for path in library.examples.home.glob("beside/*/*.tf"):
+        wanted = Extra(type=path.stem, name=f"beside_{path.stem[-4:]}", asked="the words")
+        code = extended(code, library.examples.of(wanted.type, wanted.name, have), [wanted])
+    return code
 
 
 def test_an_example_takes_the_name_and_the_network_of_the_stack(library: Library) -> None:
@@ -73,6 +80,8 @@ async def test_every_example_plans_and_opens_nothing(docker: DockerSandbox, libr
     assert not list(screen(code, True))
     found = await validate(docker, "us-east-1", code, quiet)
     assert not found.problems and found.plan
+    trail = next(item["values"] for item in managed(found.plan) if item["type"] == "aws_cloudtrail")
+    assert "cloud_watch_logs_role_arn" in trail
     judged = await check(docker, library, library.default_benchmark, BASE, (), found.code, found.plan, quiet)
     assert len(judged.newcomer_results) > 20
     assert not [item for item in judged.newcomer_results if item.state == "open"] and not judged.judged.losses

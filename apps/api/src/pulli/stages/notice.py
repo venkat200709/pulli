@@ -268,7 +268,7 @@ def _worth_setting(seen: Noticing, setting: str, kind: str, value: str) -> bool:
         return _has(seen.request, value.split(" ")[0]) or re.search(A_NUMBER, seen.request, re.IGNORECASE) is not None
     if kind != "string" or _squeezed(value) in _squeezed(seen.request):
         return True
-    return setting not in NAMES and setting.endswith(("_identifier", "_id", "_arn"))
+    return setting not in NAMES and setting.endswith(("_identifier", "_id"))
 
 
 def _extras(seen: Noticing, found: Iterable[Missing]) -> tuple[Extra, ...]:

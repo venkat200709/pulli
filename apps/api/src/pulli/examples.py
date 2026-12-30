@@ -48,6 +48,9 @@ class Examples:
                     found.setdefault(block.labels[0], kind)
         return found
 
+    def _partner(self, kind: str, stack: Iterable[str]) -> str:
+        return next((name for name in stack if (self.home / "beside" / name / f"{kind}.tf").exists()), "")
+
     def _text(self, kind: str) -> str:
         if kind in self.texts:
             return self.texts[kind]
@@ -55,11 +58,18 @@ class Examples:
         return "\n\n".join(block.text for block in blocks if block.labels[:1] == (kind,))
 
     def of(self, kind: str, name: str, stack: Iterable[str] = ()) -> str:
-        text = self._text(kind)
+        have = [address.split(".", 1) for address in stack]
+        labels = {item[0]: item[1] for item in reversed(have) if len(item) == 2}
+        partner = self._partner(kind, labels)
+        text = (self.home / "beside" / partner / f"{kind}.tf").read_text() if partner else self._text(kind)
         base = next((block.labels[1] for block in hcl.blocks(text) if block.labels[:1] == (kind,)), None)
         if base is None:
             return ""
-        return _in_stack(_called(text, base, name), [address.split(".", 1) for address in stack]).strip()
+        text = _called(text, base, name)
+        if partner:
+            theirs = next(block.labels[1] for block in hcl.blocks(text) if block.labels[:1] == (partner,))
+            text = hcl.renamed(text, partner, theirs, labels[partner])
+        return _in_stack(text, have).strip()
 
     def _placed(self, kind: str) -> bool:
         if text := self._text(kind):

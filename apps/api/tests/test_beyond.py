@@ -6,7 +6,7 @@ from typing import Any
 import pytest
 
 from pulli import hcl, wishes
-from pulli.intent import AskedSetting, Bucket, Extra, Group, IntentSpec, Sensitivity
+from pulli.intent import AskedSetting, Bucket, Extra, Group, IntentSpec, Sensitivity, Trail
 from pulli.library import Library
 from pulli.provider import distinctive, unsaid
 from pulli.ranges import impossible
@@ -233,3 +233,19 @@ async def test_an_addition_that_fails_gets_its_tested_example_before_the_model_i
     assert state.outcome == "closed" and state.proof.left_out == ()
     assert "BROKEN" not in state.standing.code and 'resource "aws_sqs_queue" "jobs"' in state.standing.code
     assert "SQS queue" in model.prompts[-1].user and len(state.rounds) == 3
+
+
+def test_a_part_that_belongs_to_another_one_is_joined_to_it(library: Library) -> None:
+    spec = IntentSpec(
+        title="calls",
+        resources=(Trail(name="record", purpose="every API call"),),
+        sensitivity=Sensitivity.INTERNAL,
+        region="us-east-1",
+    )
+    base = library.patterns.stack(spec)
+    wanted = Extra(type="aws_cloudwatch_log_group", name="calls", asked="CloudWatch Logs")
+    example = library.examples.of(wanted.type, wanted.name, [block.address for block in hcl.blocks(base)])
+    code = extended(base, example, [wanted])
+    trail = next(block for block in hcl.blocks(code) if block.address == "aws_cloudtrail.record")
+    assert "aws_cloudwatch_log_group.calls.arn" in trail.text and "is_multi_region_trail" in trail.text
+    assert "aws_iam_role.calls" in {block.address for block in hcl.blocks(code)}

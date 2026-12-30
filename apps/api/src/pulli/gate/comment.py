@@ -1,9 +1,10 @@
 import json
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 from dataclasses import dataclass, field
 from urllib.parse import quote
 
-from pulli.gate.result import GateResult, Stack
+from pulli.gate.result import GateResult, Note, Stack
+from pulli.gate.rules import FILE
 from pulli.library import Library
 from pulli.places import Place
 from pulli.saying import plain
@@ -13,11 +14,11 @@ MARK = "<!-- pulli-gate -->"
 MOST_ROWS = 60
 MOST_COPIED = 10
 MOST_LETTERS = 60_000
-NOTES = {
-    "rules_changed": "This pull request changes `.pulli.yaml`. The rules above come from the branch it goes into, "
+NOTES: dict[Note, str] = {
+    "rules_changed": "This pull request changes `.pulli.yaml`. The rules used here come from the branch it goes into, "
     "so the new ones count after the merge. Read them as carefully as code.",
-    "workflow_changed": "This pull request changes a workflow. A workflow decides whether this check runs at all, "
-    "so read that change before you merge.",
+    "workflow_changed": "**This pull request changes `.github`.** The workflows there decide whether this check runs, "
+    "and what it says. Read that change before you trust the result.",
 }
 
 
@@ -27,6 +28,13 @@ class Links:
     commit: str
     run: str | None = None
     seals: Mapping[str, str] = field(default_factory=dict[str, str])
+
+
+def notes_on(changed: Collection[str]) -> tuple[Note, ...]:
+    found: list[Note] = ["rules_changed"] if FILE in changed else []
+    if any(path.startswith(".github/") for path in changed):
+        found.append("workflow_changed")
+    return tuple(found)
 
 
 def code(text: str, most: int = 200) -> str:
@@ -132,10 +140,10 @@ def summary(library: Library, result: GateResult, links: Links | None = None) ->
     lines = [f"### {headline(result)}"]
     if result.trouble:
         lines += ["", f"{code(result.trouble, 500)} {code(result.next_step, 500) if result.next_step else ''}".rstrip()]
-    for stack in result.stacks:
-        lines += _stack(library, result.benchmark, stack, links)
     for note in result.notes:
         lines += ["", NOTES[note]]
+    for stack in result.stacks:
+        lines += _stack(library, result.benchmark, stack, links)
     title = library.benchmarks[result.benchmark].title
     source = f" [The evidence]({links.run}) is kept with the run." if links and links.run else ""
     lines += ["", f"<sub>Checked against the {title}, as far as code can show it.{source}</sub>"]

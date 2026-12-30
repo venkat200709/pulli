@@ -179,6 +179,9 @@ def main(arguments: Sequence[str] | None = None) -> int:
     except (Stopped, NotReadable) as error:
         _say(f"{error.message}. {error.next_step}")
         return NOT_CHECKED
+    except OSError as error:
+        _say(f"{error.filename or 'A file'}: {error.strerror or error}")
+        return NOT_CHECKED
     except KeyboardInterrupt:
         return 130
 

@@ -167,7 +167,7 @@ async def test_the_rules_choose_the_folders(tools: Tools, shop: Shop) -> None:
 async def test_a_changed_workflow_is_named(tools: Tools, shop: Shop, library: Library) -> None:
     shop.commit({".github/workflows/pulli.yml": "on: push"})
     result = await looked(tools, shop)
-    assert result.notes == ("workflow_changed",) and "changes a workflow" in summary(library, result)
+    assert result.notes == ("workflow_changed",) and "changes `.github`" in summary(library, result)
 
 
 async def test_too_many_stacks_are_refused(tools: Tools, shop: Shop) -> None:

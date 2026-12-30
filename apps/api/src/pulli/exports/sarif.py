@@ -2,6 +2,7 @@ import hashlib
 import json
 from collections.abc import Sequence
 from typing import Any
+from urllib.parse import quote
 
 from pulli.library import Library
 from pulli.places import Place
@@ -20,7 +21,7 @@ def _location(folder: str, place: Place | None) -> list[dict[str, Any]]:
         return []
     uri = f"{folder}/{place.file}" if folder else place.file
     region = {"startLine": place.line}
-    return [{"physicalLocation": {"artifactLocation": {"uri": uri}, "region": region}}]
+    return [{"physicalLocation": {"artifactLocation": {"uri": quote(uri)}, "region": region}}]
 
 
 def _check(check: Check, folder: str) -> dict[str, Any]:

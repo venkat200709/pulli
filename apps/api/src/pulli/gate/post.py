@@ -11,7 +11,7 @@ import httpx
 from pydantic import ValidationError
 
 from pulli.actions import Stopped
-from pulli.gate.comment import MARK, Links, body
+from pulli.gate.comment import MARK, Links, body, notes_on
 from pulli.gate.result import GateResult
 from pulli.library import Library
 from pulli.seal import Kolam, seal
@@ -23,6 +23,7 @@ BRANCH = "pulli-seals"
 ABOUT = "# Seals\n\nEach picture is the kolam of one check on a pull request. Pulli writes this branch.\n"
 MAX_RESULT = 5_000_000
 PAGES = 10
+FILE_PAGES = 30
 TRIES = 4
 
 
@@ -86,6 +87,16 @@ def result_in(home: Path, library: Library, succeeded: bool) -> GateResult:
     if found.passes and not succeeded:
         return nothing
     return found
+
+
+async def _noted(github: GitHub, pull: int, result: GateResult) -> GateResult:
+    changed: set[str] = set()
+    for page in range(1, FILE_PAGES + 1):
+        found = await github.call("GET", f"pulls/{pull}/files", params={"per_page": 100, "page": page})
+        changed |= {str(item.get(key) or "") for item in found for key in ("filename", "previous_filename")}
+        if len(found) < 100:
+            break
+    return result.model_copy(update={"notes": tuple(dict.fromkeys((*result.notes, *notes_on(changed))))})
 
 
 async def _branch(github: GitHub) -> None:
@@ -186,7 +197,7 @@ async def answer(
         if asked is None:
             return "No open pull request ends with this commit, so there is nothing to answer"
         _outputs(ref=f"refs/pull/{asked.pull}/head", commit=asked.commit)
-        result = result_in(home, library, asked.succeeded)
+        result = await _noted(github, asked.pull, result_in(home, library, asked.succeeded))
         links = Links(repository=f"{site}/{repository}", commit=asked.commit, run=asked.run)
         if result.stacks:
             links = replace(links, seals=await seals(github, kolam, result, asked, site))

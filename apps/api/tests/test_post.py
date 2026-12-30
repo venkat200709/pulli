@@ -23,6 +23,7 @@ class FakeGitHub:
         self.branch = False
         self.head = HEAD
         self.refuses: set[str] = set()
+        self.files = [{"filename": "main.tf"}]
         self.asked: list[tuple[str, str]] = []
 
     def __call__(self, request: httpx.Request) -> httpx.Response:
@@ -33,6 +34,8 @@ class FakeGitHub:
         if any(path.startswith(name) and request.method != "GET" for name in self.refuses):
             return httpx.Response(403, json={"message": "Resource not accessible by integration"})
         match request.method, path.split("/")[0]:
+            case "GET", "pulls" if path == "pulls/7/files":
+                return httpx.Response(200, json=self.files)
             case "GET", "pulls":
                 assert request.url.params["head"] == "stranger:fix"
                 return httpx.Response(200, json=[{"number": 7, "head": {"sha": self.head}}])
@@ -103,6 +106,16 @@ async def test_a_blocked_pull_request_gets_one_comment_that_changes(github: Fake
     assert github.pictures["abcd-2345.svg"].startswith("<svg")
     await say(SHUT, event("success"))
     assert len(github.comments) == 1 and "Ready to merge" in github.comments[0]["body"]
+
+
+async def test_a_pull_request_that_changes_its_own_check_cannot_hide_it(github: FakeGitHub, say: Any) -> None:
+    github.files = [
+        {"filename": "x.yml", "previous_filename": ".github/workflows/pulli.yml"},
+        {"filename": ".pulli.yaml"},
+    ]
+    await say(SHUT, event("success"))
+    said = github.comments[0]["body"]
+    assert "changes `.github`" in said and "changes `.pulli.yaml`" in said
 
 
 async def test_a_stranger_with_the_same_mark_is_not_overwritten(github: FakeGitHub, say: Any) -> None:

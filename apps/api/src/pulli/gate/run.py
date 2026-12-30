@@ -1,15 +1,14 @@
 import asyncio
 import os
 import sys
-from collections.abc import Iterable
 from datetime import UTC, date, datetime
 from pathlib import Path
 
 from pulli.actions import Result, Stopped, benchmark_of, check
 from pulli.exports.sarif import sarif
-from pulli.gate.comment import Links, summary
+from pulli.gate.comment import Links, notes_on, summary
 from pulli.gate.repository import Entry, Repository, folder_of, stacks_in
-from pulli.gate.result import GateResult, Note, Stack
+from pulli.gate.result import GateResult, Stack
 from pulli.gate.rules import FILE, Rules, read_rules
 from pulli.intake import NotReadable
 from pulli.library import Library
@@ -39,14 +38,6 @@ async def _rules(repository: Repository, commit: str, library: Library) -> Rules
         return read_rules(await repository.read(entry) if entry else None, library)
     except NotReadable as error:
         raise Stopped(f"{FILE}: {error.message}", error.next_step) from error
-
-
-def _notes(changed: Iterable[str]) -> tuple[Note, ...]:
-    paths = set(changed)
-    found: list[Note] = ["rules_changed"] if FILE in paths else []
-    if any(folder_of(path) == ".github/workflows" for path in paths):
-        found.append("workflow_changed")
-    return tuple(found)
 
 
 async def examine(
@@ -79,7 +70,7 @@ async def examine(
         for folder, result in results.items()
         if result.verdict
     ]
-    return GateResult(benchmark=benchmark, stacks=tuple(found), notes=_notes(changed)), results
+    return GateResult(benchmark=benchmark, stacks=tuple(found), notes=notes_on(changed)), results
 
 
 def _value(text: str) -> str:

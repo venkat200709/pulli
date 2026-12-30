@@ -26,6 +26,15 @@ class Settings(BaseSettings):
     sandbox_seconds: int = Field(default=120, ge=10, le=600)
     runner_socket: Path | None = None
 
+    news: bool = True
+    github_token: SecretStr = SecretStr("")
+    webhook_url: SecretStr = SecretStr("")
+    public_url: str = "http://localhost:3000"
+
+    emulator_image: str = "pulli/emulator:local"
+    watches: int = Field(default=1, ge=1, le=4)
+    look_seconds: int = Field(default=15, ge=5, le=300)
+
     worker_runs: int = Field(default=2, ge=1, le=16)
     runs_per_minute: int = Field(default=10, ge=1)
 

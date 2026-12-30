@@ -636,6 +636,465 @@
         }
       }
     },
+    "/api/stacks": {
+      "get": {
+        "summary": "Live View",
+        "operationId": "live_view_api_stacks_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LiveView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/runs/{run}/stack": {
+      "get": {
+        "summary": "Read Saved",
+        "operationId": "read_saved_api_runs__run__stack_get",
+        "parameters": [
+          {
+            "name": "run",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z2-9]{4}-[a-z2-9]{4}$",
+              "title": "Run"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Kept"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        }
+      },
+      "post": {
+        "summary": "Save Run",
+        "operationId": "save_run_api_runs__run__stack_post",
+        "parameters": [
+          {
+            "name": "run",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z2-9]{4}-[a-z2-9]{4}$",
+              "title": "Run"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Kept"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        }
+      }
+    },
+    "/api/stacks/{stack}": {
+      "get": {
+        "summary": "Read Stack",
+        "operationId": "read_stack_api_stacks__stack__get",
+        "parameters": [
+          {
+            "name": "stack",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z2-9]{4}-[a-z2-9]{4}$",
+              "title": "Stack"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StackView"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        }
+      },
+      "delete": {
+        "summary": "Remove Stack",
+        "operationId": "remove_stack_api_stacks__stack__delete",
+        "parameters": [
+          {
+            "name": "stack",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z2-9]{4}-[a-z2-9]{4}$",
+              "title": "Stack"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Kept"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        }
+      }
+    },
+    "/api/stacks/{stack}/check": {
+      "post": {
+        "summary": "Check Stack",
+        "operationId": "check_stack_api_stacks__stack__check_post",
+        "parameters": [
+          {
+            "name": "stack",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z2-9]{4}-[a-z2-9]{4}$",
+              "title": "Stack"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Kept"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        }
+      }
+    },
+    "/api/stacks/{stack}/repair": {
+      "post": {
+        "summary": "Repair Stack",
+        "operationId": "repair_stack_api_stacks__stack__repair_post",
+        "parameters": [
+          {
+            "name": "stack",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z2-9]{4}-[a-z2-9]{4}$",
+              "title": "Stack"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Created"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        }
+      }
+    },
+    "/api/stacks/{stack}/watch": {
+      "post": {
+        "summary": "Watch Stack",
+        "operationId": "watch_stack_api_stacks__stack__watch_post",
+        "parameters": [
+          {
+            "name": "stack",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z2-9]{4}-[a-z2-9]{4}$",
+              "title": "Stack"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Started"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        }
+      }
+    },
+    "/api/watches/{watch}/wish": {
+      "post": {
+        "summary": "Wish",
+        "operationId": "wish_api_watches__watch__wish_post",
+        "parameters": [
+          {
+            "name": "watch",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z2-9]{4}-[a-z2-9]{4}$",
+              "title": "Watch"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Wish"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Started"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        }
+      }
+    },
+    "/api/watches/{watch}/log": {
+      "get": {
+        "summary": "Watch Log",
+        "operationId": "watch_log_api_watches__watch__log_get",
+        "parameters": [
+          {
+            "name": "watch",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z2-9]{4}-[a-z2-9]{4}$",
+              "title": "Watch"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/WatchEvent"
+                  },
+                  "title": "Response Watch Log Api Watches  Watch  Log Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        }
+      }
+    },
+    "/api/watches/{watch}/stream": {
+      "get": {
+        "summary": "Watch Stream",
+        "operationId": "watch_stream_api_watches__watch__stream_get",
+        "parameters": [
+          {
+            "name": "watch",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z2-9]{4}-[a-z2-9]{4}$",
+              "title": "Watch"
+            }
+          },
+          {
+            "name": "after",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "After"
+            }
+          },
+          {
+            "name": "last-event-id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Last-Event-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        }
+      }
+    },
     "/api/runs/{run}/log": {
       "get": {
         "summary": "Run Log",
@@ -1641,6 +2100,26 @@
         ],
         "title": "Bucket"
       },
+      "BucketOpened": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "watch.bucket_opened",
+            "title": "Type",
+            "default": "watch.bucket_opened"
+          },
+          "resource": {
+            "type": "string",
+            "title": "Resource"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "resource"
+        ],
+        "title": "BucketOpened"
+      },
       "CaseView": {
         "properties": {
           "id": {
@@ -1669,6 +2148,37 @@
           "request"
         ],
         "title": "CaseView"
+      },
+      "Change": {
+        "properties": {
+          "resource": {
+            "type": "string",
+            "title": "Resource"
+          },
+          "how": {
+            "type": "string",
+            "enum": [
+              "changed",
+              "deleted"
+            ],
+            "title": "How"
+          },
+          "settings": {
+            "items": {
+              "$ref": "#/components/schemas/Setting"
+            },
+            "type": "array",
+            "title": "Settings",
+            "default": []
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "resource",
+          "how"
+        ],
+        "title": "Change"
       },
       "Check": {
         "properties": {
@@ -3119,6 +3629,26 @@
         "type": "object",
         "title": "KeepsVersions"
       },
+      "Kept": {
+        "properties": {
+          "stack": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stack"
+          }
+        },
+        "type": "object",
+        "required": [
+          "stack"
+        ],
+        "title": "Kept"
+      },
       "Key": {
         "properties": {
           "name": {
@@ -3192,6 +3722,25 @@
           "says"
         ],
         "title": "Lack"
+      },
+      "LeftOut": {
+        "properties": {
+          "resource": {
+            "type": "string",
+            "title": "Resource"
+          },
+          "why": {
+            "type": "string",
+            "title": "Why"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "resource",
+          "why"
+        ],
+        "title": "LeftOut"
       },
       "LibraryControl": {
         "properties": {
@@ -3397,6 +3946,44 @@
           "round"
         ],
         "title": "Listed"
+      },
+      "LiveView": {
+        "properties": {
+          "reading": {
+            "type": "boolean",
+            "title": "Reading",
+            "description": "False when reading the news is switched off"
+          },
+          "stacks": {
+            "items": {
+              "$ref": "#/components/schemas/Stack"
+            },
+            "type": "array",
+            "title": "Stacks"
+          },
+          "signals": {
+            "items": {
+              "$ref": "#/components/schemas/Signal"
+            },
+            "type": "array",
+            "title": "Signals"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/SourceState"
+            },
+            "type": "array",
+            "title": "Sources"
+          }
+        },
+        "type": "object",
+        "required": [
+          "reading",
+          "stacks",
+          "signals",
+          "sources"
+        ],
+        "title": "LiveView"
       },
       "Loss": {
         "properties": {
@@ -3634,6 +4221,31 @@
         "type": "object",
         "title": "OwnKey"
       },
+      "PartReady": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "watch.part_ready",
+            "title": "Type",
+            "default": "watch.part_ready"
+          },
+          "resource": {
+            "type": "string",
+            "title": "Resource"
+          },
+          "seconds": {
+            "type": "number",
+            "title": "Seconds"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "resource",
+          "seconds"
+        ],
+        "title": "PartReady"
+      },
       "PasswordPolicy": {
         "properties": {
           "name": {
@@ -3804,6 +4416,30 @@
           "report"
         ],
         "title": "ProofBuilt"
+      },
+      "PutBack": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "watch.put_back",
+            "title": "Type",
+            "default": "watch.put_back"
+          },
+          "judged": {
+            "$ref": "#/components/schemas/Judged"
+          },
+          "seconds": {
+            "type": "number",
+            "title": "Seconds"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "judged",
+          "seconds"
+        ],
+        "title": "PutBack"
       },
       "Question": {
         "properties": {
@@ -4444,6 +5080,44 @@
         "type": "object",
         "title": "ServesWeb"
       },
+      "Setting": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "before": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Before"
+          },
+          "after": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "After"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "before",
+          "after"
+        ],
+        "title": "Setting"
+      },
       "Share": {
         "properties": {
           "token": {
@@ -4488,6 +5162,144 @@
         ],
         "title": "SharedWith"
       },
+      "Signal": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "link": {
+            "type": "string",
+            "title": "Link"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "published": {
+            "type": "boolean",
+            "title": "Published",
+            "description": "False when the source gave no date, so the time is when Pulli found it"
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summary"
+          },
+          "summary_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summary By"
+          },
+          "touches": {
+            "items": {
+              "$ref": "#/components/schemas/Touch"
+            },
+            "type": "array",
+            "title": "Touches"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "source",
+          "title",
+          "link",
+          "at",
+          "published",
+          "summary",
+          "summary_by",
+          "touches"
+        ],
+        "title": "Signal"
+      },
+      "SourceState": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "page": {
+            "type": "string",
+            "title": "Page"
+          },
+          "every_minutes": {
+            "type": "integer",
+            "title": "Every Minutes"
+          },
+          "trouble": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trouble"
+          },
+          "checked_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checked At"
+          },
+          "worked_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Worked At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "title",
+          "page",
+          "every_minutes",
+          "trouble",
+          "checked_at",
+          "worked_at"
+        ],
+        "title": "SourceState"
+      },
       "Span": {
         "properties": {
           "value": {
@@ -4511,6 +5323,428 @@
           "high"
         ],
         "title": "Span"
+      },
+      "Stack": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "run": {
+            "type": "string",
+            "title": "Run"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "benchmark": {
+            "type": "string",
+            "title": "Benchmark"
+          },
+          "states": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "holds",
+                "open",
+                "unproven"
+              ]
+            },
+            "type": "array",
+            "title": "States"
+          },
+          "missing": {
+            "type": "integer",
+            "title": "Missing"
+          },
+          "valid": {
+            "type": "boolean",
+            "title": "Valid"
+          },
+          "closed": {
+            "type": "boolean",
+            "title": "Closed"
+          },
+          "saved_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Saved At"
+          },
+          "checked_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Checked At"
+          },
+          "tools": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Tools"
+          },
+          "last": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/StackSaved"
+              },
+              {
+                "$ref": "#/components/schemas/StackChecking"
+              },
+              {
+                "$ref": "#/components/schemas/StackChecked"
+              },
+              {
+                "$ref": "#/components/schemas/StackNotChecked"
+              },
+              {
+                "$ref": "#/components/schemas/StackNotified"
+              },
+              {
+                "$ref": "#/components/schemas/StackRemoved"
+              }
+            ],
+            "title": "Last",
+            "description": "The newest thing that happened to this stack",
+            "discriminator": {
+              "propertyName": "type",
+              "mapping": {
+                "stack.checked": "#/components/schemas/StackChecked",
+                "stack.checking": "#/components/schemas/StackChecking",
+                "stack.not_checked": "#/components/schemas/StackNotChecked",
+                "stack.notified": "#/components/schemas/StackNotified",
+                "stack.removed": "#/components/schemas/StackRemoved",
+                "stack.saved": "#/components/schemas/StackSaved"
+              }
+            }
+          },
+          "watch": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Watch"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "run",
+          "name",
+          "benchmark",
+          "states",
+          "missing",
+          "valid",
+          "closed",
+          "saved_at",
+          "checked_at",
+          "tools",
+          "last",
+          "watch"
+        ],
+        "title": "Stack"
+      },
+      "StackChecked": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "stack.checked",
+            "title": "Type",
+            "default": "stack.checked"
+          },
+          "because": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Because"
+          },
+          "tools": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Tools"
+          },
+          "dots": {
+            "items": {
+              "$ref": "#/components/schemas/Dot"
+            },
+            "type": "array",
+            "title": "Dots"
+          },
+          "judged": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Judged"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "problems": {
+            "items": {
+              "$ref": "#/components/schemas/Problem"
+            },
+            "type": "array",
+            "title": "Problems",
+            "default": []
+          },
+          "opened": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Opened",
+            "default": []
+          },
+          "closed": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Closed",
+            "default": []
+          },
+          "joined": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Joined",
+            "default": []
+          },
+          "gone": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Gone",
+            "default": []
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "because",
+          "tools",
+          "dots",
+          "judged"
+        ],
+        "title": "StackChecked"
+      },
+      "StackChecking": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "stack.checking",
+            "title": "Type",
+            "default": "stack.checking"
+          },
+          "because": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Because"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "because"
+        ],
+        "title": "StackChecking"
+      },
+      "StackEvent": {
+        "properties": {
+          "stack": {
+            "type": "string",
+            "title": "Stack"
+          },
+          "seq": {
+            "type": "integer",
+            "title": "Seq"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "payload": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/StackSaved"
+              },
+              {
+                "$ref": "#/components/schemas/StackChecking"
+              },
+              {
+                "$ref": "#/components/schemas/StackChecked"
+              },
+              {
+                "$ref": "#/components/schemas/StackNotChecked"
+              },
+              {
+                "$ref": "#/components/schemas/StackNotified"
+              },
+              {
+                "$ref": "#/components/schemas/StackRemoved"
+              }
+            ],
+            "title": "Payload",
+            "discriminator": {
+              "propertyName": "type",
+              "mapping": {
+                "stack.checked": "#/components/schemas/StackChecked",
+                "stack.checking": "#/components/schemas/StackChecking",
+                "stack.not_checked": "#/components/schemas/StackNotChecked",
+                "stack.notified": "#/components/schemas/StackNotified",
+                "stack.removed": "#/components/schemas/StackRemoved",
+                "stack.saved": "#/components/schemas/StackSaved"
+              }
+            }
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "stack",
+          "seq",
+          "at",
+          "payload"
+        ],
+        "title": "StackEvent"
+      },
+      "StackNotChecked": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "stack.not_checked",
+            "title": "Type",
+            "default": "stack.not_checked"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "next_step": {
+            "type": "string",
+            "title": "Next Step"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "message",
+          "next_step"
+        ],
+        "title": "StackNotChecked"
+      },
+      "StackNotified": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "stack.notified",
+            "title": "Type",
+            "default": "stack.notified"
+          },
+          "host": {
+            "type": "string",
+            "title": "Host"
+          },
+          "sent": {
+            "type": "boolean",
+            "title": "Sent"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "host",
+          "sent"
+        ],
+        "title": "StackNotified"
+      },
+      "StackRemoved": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "stack.removed",
+            "title": "Type",
+            "default": "stack.removed"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "StackRemoved"
+      },
+      "StackSaved": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "stack.saved",
+            "title": "Type",
+            "default": "stack.saved"
+          },
+          "run": {
+            "type": "string",
+            "title": "Run"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "run",
+          "name"
+        ],
+        "title": "StackSaved"
+      },
+      "StackView": {
+        "properties": {
+          "stack": {
+            "$ref": "#/components/schemas/Stack"
+          },
+          "log": {
+            "items": {
+              "$ref": "#/components/schemas/StackEvent"
+            },
+            "type": "array",
+            "title": "Log"
+          },
+          "buckets": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Buckets"
+          },
+          "untried": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Untried",
+            "description": "Kinds of resource that nobody has tried on the emulator"
+          }
+        },
+        "type": "object",
+        "required": [
+          "stack",
+          "log",
+          "buckets",
+          "untried"
+        ],
+        "title": "StackView"
       },
       "StageFinished": {
         "properties": {
@@ -4586,6 +5820,19 @@
           "round"
         ],
         "title": "StageStarted"
+      },
+      "Started": {
+        "properties": {
+          "watch": {
+            "type": "string",
+            "title": "Watch"
+          }
+        },
+        "type": "object",
+        "required": [
+          "watch"
+        ],
+        "title": "Started"
       },
       "StaysInside": {
         "properties": {
@@ -4739,6 +5986,25 @@
           "seconds"
         ],
         "title": "ToolFinished"
+      },
+      "Touch": {
+        "properties": {
+          "stack": {
+            "type": "string",
+            "title": "Stack"
+          },
+          "why": {
+            "type": "string",
+            "title": "Why"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "stack",
+          "why"
+        ],
+        "title": "Touch"
       },
       "Trail": {
         "properties": {
@@ -5025,6 +6291,284 @@
         ],
         "title": "Verdict"
       },
+      "WatchAsked": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "watch.asked",
+            "title": "Type",
+            "default": "watch.asked"
+          },
+          "wish": {
+            "type": "string",
+            "enum": [
+              "make_public",
+              "put_back",
+              "stop"
+            ],
+            "title": "Wish"
+          },
+          "resource": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resource"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "wish"
+        ],
+        "title": "WatchAsked"
+      },
+      "WatchChanged": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "watch.changed",
+            "title": "Type",
+            "default": "watch.changed"
+          },
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/Change"
+            },
+            "type": "array",
+            "title": "Changes"
+          },
+          "judged": {
+            "$ref": "#/components/schemas/Judged"
+          },
+          "opened": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Opened"
+          },
+          "seconds": {
+            "type": "number",
+            "title": "Seconds"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "changes",
+          "judged",
+          "opened",
+          "seconds"
+        ],
+        "title": "WatchChanged"
+      },
+      "WatchDeployed": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "watch.deployed",
+            "title": "Type",
+            "default": "watch.deployed"
+          },
+          "seconds": {
+            "type": "number",
+            "title": "Seconds"
+          },
+          "dots": {
+            "items": {
+              "$ref": "#/components/schemas/Dot"
+            },
+            "type": "array",
+            "title": "Dots"
+          },
+          "judged": {
+            "$ref": "#/components/schemas/Judged"
+          },
+          "left_out": {
+            "items": {
+              "$ref": "#/components/schemas/LeftOut"
+            },
+            "type": "array",
+            "title": "Left Out",
+            "default": []
+          },
+          "added": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Added",
+            "default": []
+          },
+          "unproven": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Unproven",
+            "default": []
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "seconds",
+          "dots",
+          "judged"
+        ],
+        "title": "WatchDeployed"
+      },
+      "WatchDeploying": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "watch.deploying",
+            "title": "Type",
+            "default": "watch.deploying"
+          },
+          "parts": {
+            "type": "integer",
+            "title": "Parts"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "parts"
+        ],
+        "title": "WatchDeploying"
+      },
+      "WatchEnded": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "watch.ended",
+            "title": "Type",
+            "default": "watch.ended"
+          },
+          "because": {
+            "type": "string",
+            "title": "Because"
+          },
+          "failed": {
+            "type": "boolean",
+            "title": "Failed",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "because"
+        ],
+        "title": "WatchEnded"
+      },
+      "WatchEvent": {
+        "properties": {
+          "watch": {
+            "type": "string",
+            "title": "Watch"
+          },
+          "seq": {
+            "type": "integer",
+            "title": "Seq"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "payload": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/WatchStarted"
+              },
+              {
+                "$ref": "#/components/schemas/WatchDeploying"
+              },
+              {
+                "$ref": "#/components/schemas/PartReady"
+              },
+              {
+                "$ref": "#/components/schemas/WatchDeployed"
+              },
+              {
+                "$ref": "#/components/schemas/WatchAsked"
+              },
+              {
+                "$ref": "#/components/schemas/BucketOpened"
+              },
+              {
+                "$ref": "#/components/schemas/PutBack"
+              },
+              {
+                "$ref": "#/components/schemas/WatchChanged"
+              },
+              {
+                "$ref": "#/components/schemas/WishRefused"
+              },
+              {
+                "$ref": "#/components/schemas/WatchEnded"
+              }
+            ],
+            "title": "Payload",
+            "discriminator": {
+              "propertyName": "type",
+              "mapping": {
+                "watch.asked": "#/components/schemas/WatchAsked",
+                "watch.bucket_opened": "#/components/schemas/BucketOpened",
+                "watch.changed": "#/components/schemas/WatchChanged",
+                "watch.deployed": "#/components/schemas/WatchDeployed",
+                "watch.deploying": "#/components/schemas/WatchDeploying",
+                "watch.ended": "#/components/schemas/WatchEnded",
+                "watch.part_ready": "#/components/schemas/PartReady",
+                "watch.put_back": "#/components/schemas/PutBack",
+                "watch.refused": "#/components/schemas/WishRefused",
+                "watch.started": "#/components/schemas/WatchStarted"
+              }
+            }
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "watch",
+          "seq",
+          "at",
+          "payload"
+        ],
+        "title": "WatchEvent"
+      },
+      "WatchStarted": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "watch.started",
+            "title": "Type",
+            "default": "watch.started"
+          },
+          "stack": {
+            "type": "string",
+            "title": "Stack"
+          },
+          "emulator": {
+            "type": "string",
+            "title": "Emulator"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "stack",
+          "emulator"
+        ],
+        "title": "WatchStarted"
+      },
       "Way": {
         "properties": {
           "source": {
@@ -5059,6 +6603,61 @@
           "says"
         ],
         "title": "Way"
+      },
+      "Wish": {
+        "properties": {
+          "wish": {
+            "type": "string",
+            "enum": [
+              "make_public",
+              "put_back",
+              "stop"
+            ],
+            "title": "Wish"
+          },
+          "resource": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resource"
+          }
+        },
+        "type": "object",
+        "required": [
+          "wish"
+        ],
+        "title": "Wish"
+      },
+      "WishRefused": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "watch.refused",
+            "title": "Type",
+            "default": "watch.refused"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "next_step": {
+            "type": "string",
+            "title": "Next Step"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "message",
+          "next_step"
+        ],
+        "title": "WishRefused"
       }
     }
   }

@@ -1,5 +1,15 @@
 import "server-only";
-import type { BenchmarkRun, Health, Library, Result, RunEvent, RunList } from "./client";
+import type {
+  BenchmarkRun,
+  Health,
+  Library,
+  LiveView,
+  Result,
+  RunEvent,
+  RunList,
+  StackView,
+  WatchEvent,
+} from "./client";
 
 const api = process.env.PULLI_API_URL ?? "http://127.0.0.1:8000";
 
@@ -18,3 +28,6 @@ export const readHealth = () => read<Health>("health");
 export const readRuns = (search: string) => read<RunList>(`runs?${search}`);
 export const readShared = (token: string) => read<RunEvent[]>(`shared/${encodeURIComponent(token)}/log`);
 export const readLog = (run: string) => read<RunEvent[]>(`runs/${encodeURIComponent(run)}/log`);
+export const readLive = () => read<LiveView>("stacks");
+export const readStack = (stack: string) => read<StackView>(`stacks/${encodeURIComponent(stack)}`);
+export const readWatch = (watch: string) => read<WatchEvent[]>(`watches/${watch}/log`);

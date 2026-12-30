@@ -23,6 +23,7 @@ import { type Command, useCommands } from "./commands";
 import { Evidence } from "./evidence";
 import { Facts } from "./facts";
 import { Frame } from "./frame";
+import { Keep } from "./keep";
 import { Kolam } from "./kolam";
 import { Notice } from "./notice";
 import { RequestBox } from "./request-box";
@@ -208,6 +209,7 @@ export function Studio({ id, home, log, library, shared }: Props) {
           Replay
         </button>
       )}
+      {!locked && view.outcome && view.outcome !== "invalid" && <Keep run={id} />}
       {!locked && <Share run={id} />}
     </div>
   );

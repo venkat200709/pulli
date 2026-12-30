@@ -2,6 +2,7 @@ import asyncio
 import json
 from collections.abc import AsyncIterator, Awaitable, Callable
 from datetime import datetime
+from functools import partial
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Path, Query, Response
@@ -11,11 +12,13 @@ from pydantic import BaseModel, StringConstraints
 from pulli import events as ev
 from pulli.api.site import RunId, Services, Site, conflict, missing, state_of
 from pulli.atlas import Atlas, atlas
+from pulli.live.events import WatchEvent
 from pulli.store import Found, RunRow, Standing
 
 ENDED = {"run.finished", "intent.outside"}
 NEVER_CHANGES = "private, max-age=31536000, immutable"
 PAGE = 24
+LIVE = {"Cache-Control": "no-store, no-transform", "X-Accel-Buffering": "no"}
 
 
 class Listed(BaseModel):
@@ -124,8 +127,7 @@ def reading(run_id: Callable[..., Awaitable[str]], prefix: str, named: str = "")
         if await given.store.run(run) is None:
             raise missing()
         lines = _stream(given, run, last_event_id if last_event_id is not None else after)
-        headers = {"Cache-Control": "no-store, no-transform", "X-Accel-Buffering": "no"}
-        return StreamingResponse(lines, media_type="text/event-stream", headers=headers)
+        return StreamingResponse(lines, media_type="text/event-stream", headers=LIVE)
 
     @router.get("/map/{number}", operation_id=f"{named}run_map")
     async def run_map(
@@ -160,14 +162,18 @@ def reading(run_id: Callable[..., Awaitable[str]], prefix: str, named: str = "")
     return router
 
 
+def as_line(event: ev.Event | WatchEvent) -> str:
+    body = json.dumps(event.model_dump(mode="json"), separators=(",", ":"), ensure_ascii=False)
+    return f"id: {event.seq}\ndata: {body}\n\n"
+
+
 async def _stream(given: Services, run: str, after: int) -> AsyncIterator[str]:
     yield "retry: 1000\n\n"
-    async for event in given.hub.follow(given.store, run, after):
+    async for event in given.hub.follow(run, partial(given.store.events, run), after):
         if event is None:
             yield ": still here\n\n"
             continue
-        body = json.dumps(event.model_dump(mode="json"), separators=(",", ":"), ensure_ascii=False)
-        yield f"id: {event.seq}\ndata: {body}\n\n"
+        yield as_line(event)
         if event.payload.type in ENDED:
             yield "event: end\ndata: {}\n\n"
             return

@@ -21,8 +21,8 @@ type RowProps = {
   library: Library;
   chosen: boolean;
   onChoose: () => void;
-  onLine: (line: number) => void;
-  from: (line: number) => string;
+  onLine?: ((line: number) => void) | undefined;
+  from?: ((line: number) => string) | undefined;
 };
 
 function Row({ dot, library, chosen, onChoose, onLine, from }: RowProps) {
@@ -64,7 +64,7 @@ function Row({ dot, library, chosen, onChoose, onLine, from }: RowProps) {
                   <span className="code text-[13px]">{item.check}</span> {resultWord[item.result]}
                   {item.says && <span className="block text-muted">{item.says}</span>}
                 </span>
-                {item.line && (
+                {item.line && onLine && from && (
                   <span className="shrink-0 text-right">
                     <button
                       type="button"
@@ -117,8 +117,8 @@ type Props = {
   benchmark: string;
   chosen: string | null;
   onChoose: (dot: string | null) => void;
-  onLine: (line: number) => void;
-  from: (line: number) => string;
+  onLine?: ((line: number) => void) | undefined;
+  from?: ((line: number) => string) | undefined;
 };
 
 export function Evidence({

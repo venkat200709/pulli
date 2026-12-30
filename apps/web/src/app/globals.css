@@ -252,6 +252,11 @@
     transition: stroke-dashoffset 105ms linear calc(var(--wait, 0ms) + var(--turn) * 105ms);
   }
 
+  .thread {
+    stroke-dasharray: 1;
+    animation: thread 420ms ease-out;
+  }
+
   .light {
     opacity: 0;
     stroke-dasharray: 0.1 0.9;
@@ -342,6 +347,12 @@
 
 .map .react-flow__attribution a {
   color: var(--muted);
+}
+
+@keyframes thread {
+  from {
+    stroke-dashoffset: 1;
+  }
 }
 
 @keyframes light {

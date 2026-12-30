@@ -55,7 +55,7 @@ A new workspace starts empty: start `dockerd`, then run `scripts/build-images.sh
 | `uv run python -m pulli.benchmark advance --work <folder> --batches ../../../pulli-benchmark/batches --batch <name>`, in `apps/api` | Takes the benchmark as far as the answers go, and writes the questions that are still open as a new batch. Push the batch, let the workflow there answer it, pull, and run it again |
 | `uv run python -m pulli.benchmark show` and `publish`, in `apps/api` | Print the numbers so far, and write the result files and the README's numbers |
 | `scripts/scan.sh` | Lists what the images contain and looks for known holes |
-| `scripts/sandbox.sh check <folder>` | Plans and checks one stack, prints JSON |
+| `scripts/sandbox.sh <folder>` | Plans and checks one stack, prints JSON |
 
 ## Speed, measured in phase 3
 

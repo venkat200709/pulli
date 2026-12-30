@@ -2,6 +2,7 @@ import asyncio
 import json
 import uuid
 from collections.abc import AsyncIterator
+from functools import partial
 from typing import Any
 
 import httpx
@@ -101,7 +102,8 @@ async def test_the_stream_replays_then_resumes_from_the_last_event(site: Site) -
 async def test_the_stream_delivers_new_events_at_once(site: Site) -> None:
     run = await site.start()
     hub, store = site.services.hub, site.services.store
-    following = hub.follow(store, run, 1)
+    following = hub.follow(run, partial(store.events, run), 1)
+    assert await anext(following) is None
     waiting = asyncio.create_task(anext(following))
     await asyncio.sleep(0.2)
     began = asyncio.get_running_loop().time()

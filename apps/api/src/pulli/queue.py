@@ -1,17 +1,22 @@
 from procrastinate import App, PsycopgConnector
 from procrastinate.exceptions import AlreadyEnqueued
 
-TASK = "pulli.run"
-QUEUE = "runs"
+RUNS = "runs"
+STACKS = "stacks"
+NOTICES = "notices"
+WATCHES = "watches"
+NEWS = "news"
+UPKEEP = "upkeep"
+TASKS = {RUNS: "pulli.run", STACKS: "pulli.stack", WATCHES: "pulli.watch"}
 
 
 def queue(url: str) -> App:
-    return App(connector=PsycopgConnector(conninfo=url, min_size=1, max_size=6))
+    return App(connector=PsycopgConnector(conninfo=url, min_size=1, max_size=10))
 
 
-async def enqueue(app: App, run: str) -> bool:
+async def enqueue(app: App, name: str, queue: str = RUNS) -> bool:
     try:
-        await app.configure_task(TASK, queue=QUEUE, lock=run, queueing_lock=run).defer_async(run=run)
+        await app.configure_task(TASKS[queue], queue=queue, lock=name, queueing_lock=name).defer_async(name=name)
     except AlreadyEnqueued:
         return False
     return True

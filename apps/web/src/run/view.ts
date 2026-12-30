@@ -201,13 +201,16 @@ function judgedFor(view: RunView, round: Round | undefined): Judged | null {
   return view.rounds.find((item) => item.number === round.base)?.judged ?? null;
 }
 
-export function dotsIn(view: RunView, round: Round | undefined): Shown[] {
-  const results = new Map(judgedFor(view, round)?.dots.map((result) => [result.dot, result]));
-  return view.dots.map((dot) => {
+export function withStates(dots: Dot[], judged: Judged | null): Shown[] {
+  const results = new Map(judged?.dots.map((result) => [result.dot, result]));
+  return dots.map((dot) => {
     const result = results.get(dot.id);
     return { ...dot, state: result?.state ?? "unproven", evidence: result?.evidence ?? [] };
   });
 }
+
+export const dotsIn = (view: RunView, round: Round | undefined): Shown[] =>
+  withStates(view.dots, judgedFor(view, round));
 
 export type Loss = Judged["losses"][number];
 

@@ -49,7 +49,7 @@ async def test_the_log_cannot_be_rewritten(store: Store) -> None:
     run = await store.create(CREATED)
     with pytest.raises(DatabaseError, match="append-only"):
         async with store.engine.begin() as connection:
-            await connection.execute(text("update events set type = 'x' where run = :run"), {"run": run})
+            await connection.execute(text("update events set type = 'x' where log = :run"), {"run": run})
 
 
 async def test_the_status_follows_the_log(store: Store) -> None:

@@ -4,17 +4,18 @@ import uuid
 from collections.abc import Awaitable, Callable
 from typing import Any, Literal, Protocol
 
-Mode = Literal["validate", "judge"]
+Mode = Literal["validate", "judge", "tools"]
 KILLED = 137
 OnStep = Callable[[str, float], Awaitable[None]]
 
-LIMITS = (
-    *("--rm", "--init", "--interactive", "--read-only"),
-    *("--network", "none", "--user", "10001:10001", "--cap-drop", "ALL", "--security-opt", "no-new-privileges"),
+BOX = (
+    *("--rm", "--init", "--read-only"),
+    *("--user", "10001:10001", "--cap-drop", "ALL", "--security-opt", "no-new-privileges"),
     *("--cpus", "2", "--memory", "2g", "--memory-swap", "2g", "--pids-limit", "256"),
     *("--tmpfs", "/work:rw,noexec,nosuid,size=256m,uid=10001,gid=10001"),
     *("--tmpfs", "/tmp:rw,noexec,nosuid,size=64m"),
 )
+LIMITS = ("--interactive", "--network", "none", *BOX)
 
 
 class SandboxUnavailable(Exception):
@@ -33,11 +34,46 @@ class Sandbox(Protocol):
     async def run(self, mode: Mode, given: dict[str, Any], on_step: OnStep) -> dict[str, Any]: ...
 
 
+class Toolbox(Sandbox, Protocol):
+    async def tools(self) -> dict[str, str]: ...
+
+
+async def docker(*args: str, given: bytes | None = None, seconds: float = 30) -> tuple[int, str, str]:
+    pipe = asyncio.subprocess.PIPE
+    try:
+        process = await asyncio.create_subprocess_exec("docker", *args, stdin=pipe, stdout=pipe, stderr=pipe)
+    except FileNotFoundError as error:
+        raise SandboxUnavailable("Docker is not installed") from error
+    try:
+        async with asyncio.timeout(seconds):
+            said, error = await process.communicate(given)
+    except TimeoutError as error:
+        raise SandboxUnavailable("Docker is not answering") from error
+    finally:
+        if process.returncode is None:
+            process.kill()
+            await process.wait()
+    return process.returncode or 0, said.decode(errors="replace"), error.decode(errors="replace")
+
+
+async def quiet(step: str, seconds: float) -> None:
+    return None
+
+
 class DockerSandbox:
     def __init__(self, image: str, seconds: int, prefix: str = "pulli") -> None:
         self.image = image
         self.seconds = seconds
         self.prefix = prefix
+        self._tools: tuple[str, dict[str, str]] = ("", {})
+
+    async def tools(self) -> dict[str, str]:
+        code, image, error = await docker("image", "inspect", "--format", "{{.Id}}", self.image)
+        if code:
+            raise SandboxUnavailable(error.strip()[-300:] or "The sandbox image is missing")
+        if self._tools[0] != image:
+            self._tools = (image, (await self.run("tools", {}, quiet))["tools"])
+        return self._tools[1]
 
     async def _drain(self, stream: asyncio.StreamReader, on_step: OnStep) -> str:
         said = ""

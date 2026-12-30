@@ -36,7 +36,7 @@ Share of runs that pass, with the default model, from [the benchmark](../benchma
 - **The repairs hardly matter.** They add between nothing and five points, depending on the model and the prompts. The tested files do the work.
 - **It reads English only.** Another language was never measured.
 - **It is slow without a graphics card.** One bucket takes one to three minutes on a laptop, a stack of five parts about nine.
-- **"Every check holds" means the 32 controls Pulli can check.** The rest of the benchmark is named in every report. Nobody outside the project has reviewed our mapping of controls to checks.
+- **"Every check holds" means the 32 controls Pulli can check.** The rest of the benchmark is named in every report. No person has reviewed our mapping of controls to checks yet. Claude held it against open sources, in `docs/decisions/0018-mapping-check.md`.
 - **A summary of news can be wrong in a detail.** That is why it never changes a dot, and the source is always one click away.
 
 ## Where harm could come from

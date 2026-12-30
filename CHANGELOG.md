@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.8.5, 2026-12-30
+
+### Fixed
+
+- Claude held all 32 checks against three open sources, and every CIS number is right. Nine checks gave a wrong answer in rare cases. `docs/decisions/0018-mapping-check.md` has the list, and five questions for a person.
+- An audit trail for one region, or a stopped one, no longer passes as a record of every stored file.
+- Rights that a user or a group gets through `aws_iam_user_policy_attachments_exclusive` and `aws_iam_group_policy_attachments_exclusive` are seen.
+- A key that rotates less than once a year is open, and so is a server whose instance profile has no role.
+- A bucket or key policy that is limited to a fixed range of addresses no longer counts as open to everyone.
+- The report says that encryption of every new disk is a setting of the account, which Pulli does not see.
+
 ## 0.8.4, 2026-12-30
 
 ### Fixed

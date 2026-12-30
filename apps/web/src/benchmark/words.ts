@@ -80,6 +80,13 @@ export function machinesOf(counts: Result["machines"]): string {
   return `${answers} answers, on ${names.length === 1 ? names[0] : `${names.length} kinds of processor`}`;
 }
 
+const thinking = { off: "asked not to think first", low: "asked to think only a little" };
+
+export function modelOf({ model, digest, thinking: asked }: Result): string {
+  const version = digest ? digest.replace("sha256:", "").slice(0, 12) : "hosted, so its version is not known";
+  return [model, version, ...(asked ? [thinking[asked]] : [])].join(", ");
+}
+
 export const often = (count: number) => (count === 1 ? "once" : `${count} times`);
 
 export const percent = (value: number) => `${Math.round(value * 100)} %`;

@@ -13,7 +13,7 @@ from pulli.benchmark.cases import Case, cases
 from pulli.benchmark.judge import Judge, OpenCheck, Verdict
 from pulli.benchmark.needs import Need, UnmetNeed
 from pulli.benchmark.numbers import compared, difference, share
-from pulli.benchmark.readme import with_numbers
+from pulli.benchmark.readme import numbers, with_numbers
 from pulli.benchmark.results import Incomplete, Results, rejections, result, store
 from pulli.benchmark.runs import ARMS, Arm, Attempt, Bench, StoredSandbox
 from pulli.library import Library
@@ -203,6 +203,19 @@ def test_results_are_read_back_run_by_run(tmp_path: Path) -> None:
     assert [item.passed for item in found.found["fake"].runs] == [False, False, False, True]
     assert found.run("fake", "a-1-repaired") == records[-1]
     assert found.run("fake", "../../secret") is None and found.run("other", "a-1-plain") is None
+
+
+def test_the_model_with_the_most_runs_comes_first_and_then_the_best(tmp_path: Path) -> None:
+    home = published(tmp_path, [made("a", arm, 1, arm == "repaired") for arm in ARMS])
+    fake = Results(home).found["fake"]
+    [group] = fake.groups
+    lost = group.model_copy(update={"arms": tuple(arm for arm in group.arms if arm.arm != "repaired")})
+    worse = fake.model_copy(update={"name": "a-worse", "groups": (lost,), "thinking": "off"})
+    small = fake.model_copy(update={"name": "a-small", "runs": fake.runs[:2]})
+    for item in (worse, small):
+        store(home, item, [])
+    assert list(Results(home).found) == ["fake", "a-worse", "a-small"]
+    assert "`fake` without thinking, each prompt once" in numbers([fake.model_copy(update={"thinking": "off"})])
 
 
 def test_a_result_with_a_run_missing_is_not_published(tmp_path: Path) -> None:

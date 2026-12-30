@@ -45,6 +45,14 @@ The numbers are in the README and on the page. This is how we read them.
 - On IaC-Eval, Pulli is better at being secure and worse at holding everything asked for. It builds ten kinds of resources, and those prompts ask for more. This is the first thing to improve after the plan is done.
 - Pulli never wrote a password into a file. The model alone did in every group of prompts.
 
+## The default model
+
+`qwen2.5-coder:7b` stays the default. `mimo-v2.6:9b` is newer and fits the same laptop. Both got the same questions.
+
+- After Pulli's repairs, qwen is better on 9 of the 70 prompts and worse on 1. The interval of the difference does not hold zero. It also needs about a third less time for a run.
+- mimo was asked not to think first. Thinking adds many more tokens, and a computer without a graphics card writes about four of them in a second.
+- mimo alone hardly ever writes Terraform that plans. It makes up resources and settings, and when it is told to follow CIS it often writes until the limit of 3,072 tokens cuts it off. We asked the 18 open prompts where that happened in the first run again with twice the room. 14 were cut off again, and none of the 18 plans. The limit is not what makes it fail.
+
 ## The judge
 
 | Decision | Reason | What would change it |
@@ -68,4 +76,5 @@ The numbers are in the README and on the page. This is how we read them.
 - The judge knows the controls that Pulli checks. It cannot see a weakness that no check looks for, in any arm.
 - The 50 prompts and their needs come from the people and the model that build Pulli. IaC-Eval is there because of that.
 - The four arms do not cost the same. Pulli reads and writes more, and the page shows how much.
+- Every answer may hold 3,072 tokens, in all four arms. Pulli asks for each part of a stack by itself, so its files can be longer.
 - Model time is measured on shared runners and changes from one to the next. Tokens do not.

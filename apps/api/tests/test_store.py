@@ -49,7 +49,7 @@ async def test_the_log_cannot_be_rewritten(store: Store) -> None:
     run = await store.create(CREATED)
     with pytest.raises(DatabaseError, match="append-only"):
         async with store.engine.begin() as connection:
-            await connection.execute(text("update events set type = 'x' where run = :run"), {"run": run})
+            await connection.execute(text("update events set type = 'x' where log = :run"), {"run": run})
 
 
 async def test_the_status_follows_the_log(store: Store) -> None:
@@ -68,6 +68,19 @@ async def test_kept_files_are_found_by_their_digest_and_only_in_their_run(store:
     assert await store.keep(run, b"plan") == digest
     assert await store.fetch(run, digest) == b"plan"
     assert await store.fetch(other, digest) is None
+
+
+async def test_a_run_from_before_live_is_still_there_after_the_migration(store: Store) -> None:
+    run = await store.create(CREATED)
+    digest = await store.keep(run, b"plan")
+    await asyncio.to_thread(command.downgrade, config(URL), "0003")
+    async with store.engine.begin() as connection:
+        older = "insert into events (run, seq, type, payload) values (:run, 2, 'code.started', :payload)"
+        await connection.execute(text(older), {"run": run, "payload": ev.CodeStarted(round=0).model_dump_json()})
+    await asyncio.to_thread(migrate, URL)
+    assert [event.payload for event in await store.events(run)] == [CREATED, ev.CodeStarted(round=0)]
+    assert await store.append(run, ev.CodeDelta(round=0, text="resource"))
+    assert await store.fetch(run, digest) == b"plan"
 
 
 def test_the_migration_can_be_undone_and_redone() -> None:

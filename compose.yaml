@@ -21,6 +21,7 @@ x-app: &app
     PULLI_DATABASE_URL: postgresql+psycopg://pulli:pulli@db:5432/pulli
     PULLI_OLLAMA_URL: ${PULLI_OLLAMA_URL:-http://ollama:11434}
     PULLI_RUNNER_SOCKET: /run/pulli/runner.sock
+    PULLI_PUBLIC_URL: ${PULLI_PUBLIC_URL:-http://localhost:${PULLI_PORT:-3000}}
     OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
 
 services:
@@ -72,8 +73,12 @@ services:
       target: runner
     network_mode: none
     tmpfs: [/tmp]
+    environment:
+      PULLI_EMULATOR: ${PULLI_EMULATOR:-aws}
+      PULLI_LOCALSTACK_TOKEN: ${PULLI_LOCALSTACK_TOKEN:-}
     depends_on:
       sandbox: { condition: service_completed_successfully }
+      emulator: { condition: service_completed_successfully }
     volumes:
       - runner:/run/pulli
       - /var/run/docker.sock:/var/run/docker.sock
@@ -86,6 +91,12 @@ services:
   sandbox:
     image: pulli/sandbox:local
     build: infra/sandbox
+    entrypoint: ["true"]
+    network_mode: none
+
+  emulator:
+    image: pulli/emulator:local
+    build: infra/emulator
     entrypoint: ["true"]
     network_mode: none
 

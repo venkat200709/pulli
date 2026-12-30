@@ -1,0 +1,64 @@
+import { expect, test } from "vitest";
+import type { Judged, Stack, StackEvent } from "@/api/client";
+import { historyOf, reasonOf, standingOf, toolsOf } from "./words";
+
+const dot = {
+  id: "tls@aws_s3_bucket.logs",
+  control: "tls",
+  resource: "aws_s3_bucket.logs",
+  title: "Refuse plain HTTP",
+  number: "2",
+};
+const judged = (state: "holds" | "open") =>
+  ({ losses: [], dots: [{ dot: dot.id, state, evidence: [] }] }) as unknown as Judged;
+const nothing = { problems: [], opened: [], closed: [], joined: [], gone: [], tools: {}, dots: [dot] };
+const saved = { type: "stack.checked", because: ["It was saved"], judged: judged("holds"), ...nothing };
+const broke = {
+  ...saved,
+  because: ["The AWS provider went from 6.1.0 to 6.2.0", "Checkov went from 3.1 to 3.2"],
+  judged: judged("open"),
+  opened: [dot.id],
+};
+const stack = (more: object) =>
+  ({
+    states: ["holds", "open"],
+    missing: 0,
+    valid: true,
+    closed: false,
+    last: saved,
+    ...more,
+  }) as unknown as Stack;
+const log = (...payloads: object[]) =>
+  payloads.map((payload, seq) => ({ seq, at: "2026-12-30T10:00:00Z", payload })) as unknown as StackEvent[];
+
+test("a stack says how it stands", () => {
+  expect(standingOf(stack({}))).toBe("1 of 2 checks open");
+  expect(standingOf(stack({ states: ["holds"], closed: true }))).toBe("Closed, its check holds");
+  expect(standingOf(stack({ valid: false }))).toBe("Open, Terraform no longer accepts the code");
+  expect(standingOf(stack({ states: ["holds"], missing: 2 }))).toBe("2 missing");
+});
+
+test("a line that opened says why", () => {
+  expect(reasonOf(stack({ last: broke }))).toBe(
+    "Opened because the AWS provider went from 6.1.0 to 6.2.0, and Checkov went from 3.1 to 3.2",
+  );
+  expect(reasonOf(stack({ last: { type: "stack.checking", because: [] } }))).toBe("Checking it again now");
+  expect(reasonOf(stack({}))).toBeNull();
+});
+
+test("the history reads newest first and names each check", () => {
+  const told = { type: "stack.notified", host: "hooks.example.test", sent: true };
+  const lines = historyOf(log({ type: "stack.saved" }, saved, { type: "stack.checking" }, broke, told));
+  expect(lines.map((line) => line.title)).toEqual([
+    "Told hooks.example.test",
+    "1 of 1 check open",
+    "Its check holds",
+  ]);
+  expect(lines[1]?.more).toContain("Opened: Refuse plain HTTP, aws_s3_bucket.logs");
+});
+
+test("tools are named the way people write them", () => {
+  expect(toolsOf({ checkov: "3.4", terraform: "1.17", "aws provider": "6.75" })).toBe(
+    "Terraform 1.17, the AWS provider 6.75, Checkov 3.4",
+  );
+});

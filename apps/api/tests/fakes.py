@@ -52,6 +52,10 @@ class FakeSandbox:
     def __init__(self, broken: Callable[[str], bool] = lambda code: "BROKEN" in code) -> None:
         self.broken = broken
         self.calls: list[Mode] = []
+        self.found = TOOLS
+
+    async def tools(self) -> dict[str, str]:
+        return self.found
 
     async def run(self, mode: Mode, given: dict[str, Any], on_step: OnStep) -> dict[str, Any]:
         self.calls.append(mode)
@@ -59,7 +63,7 @@ class FakeSandbox:
         await on_step(mode, 0.1)
         if mode == "validate":
             return self._validate(code)
-        return {"ok": True, "findings": self._findings(code), "tools": TOOLS}
+        return {"ok": True, "findings": self._findings(code), "tools": self.found}
 
     def _validate(self, code: str) -> dict[str, Any]:
         if self.broken(code):

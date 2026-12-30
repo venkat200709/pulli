@@ -1,14 +1,19 @@
 import asyncio
 from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
 
 import pytest
 import uvicorn
 
+from pulli.live.watchroom import RemoteWatchroom
 from pulli.runner import RemoteSandbox, runner
 from pulli.sandbox import Mode, OnStep, SandboxTimeout, SandboxUnavailable
 from tests.fakes import CLOSED, FakeSandbox
+from tests.rooms import FakeRoom
+
+WATCH = "abcd-2345"
 
 
 class Failing:
@@ -19,16 +24,22 @@ class Failing:
         await on_step("init", 0.1)
         raise self.error
 
+    async def tools(self) -> dict[str, str]:
+        raise self.error
 
-async def served(sandbox: Any, socket: Path) -> AsyncIterator[RemoteSandbox]:
-    server = uvicorn.Server(uvicorn.Config(runner(sandbox), uds=str(socket), log_level="error"))
+
+@asynccontextmanager
+async def served(sandbox: Any, socket: Path, room: FakeRoom | None = None) -> AsyncIterator[str]:
+    server = uvicorn.Server(uvicorn.Config(runner(sandbox, room), uds=str(socket), log_level="error"))
     task = asyncio.create_task(server.serve())
     async with asyncio.timeout(5):
         while not server.started:
             await asyncio.sleep(0.01)
-    yield RemoteSandbox(str(socket), 5)
-    server.should_exit = True
-    await task
+    try:
+        yield str(socket)
+    finally:
+        server.should_exit = True
+        await task
 
 
 async def ask(remote: RemoteSandbox, seen: list[str]) -> dict[str, Any]:
@@ -39,21 +50,53 @@ async def ask(remote: RemoteSandbox, seen: list[str]) -> dict[str, Any]:
 
 
 async def test_steps_and_the_result_cross_the_socket(tmp_path: Path) -> None:
-    async for remote in served(FakeSandbox(), tmp_path / "r.sock"):
-        seen: list[str] = []
+    async with served(FakeSandbox(), tmp_path / "r.sock") as socket:
+        remote, seen = RemoteSandbox(socket, 5), []
         result = await ask(remote, seen)
         assert (seen, result["ok"]) == (["validate"], True)
+        assert await remote.tools() == await FakeSandbox().tools()
 
 
 @pytest.mark.parametrize("error", [SandboxTimeout("too slow"), SandboxUnavailable("no Docker")])
 async def test_failures_keep_their_meaning(tmp_path: Path, error: Exception) -> None:
     failing = Failing()
     failing.error = error
-    async for remote in served(failing, tmp_path / "r.sock"):
+    async with served(failing, tmp_path / "r.sock") as socket:
         with pytest.raises(type(error), match=str(error)):
-            await ask(remote, [])
+            await ask(RemoteSandbox(socket, 5), [])
+        with pytest.raises(SandboxUnavailable, match=str(error)):
+            await RemoteSandbox(socket, 5).tools()
 
 
 async def test_a_missing_runner_is_told_plainly(tmp_path: Path) -> None:
     with pytest.raises(SandboxUnavailable, match="not answering"):
         await ask(RemoteSandbox(str(tmp_path / "none.sock"), 5), [])
+    with pytest.raises(SandboxUnavailable, match="not answering"):
+        await RemoteWatchroom(str(tmp_path / "none.sock")).alive(WATCH)
+
+
+async def test_a_watch_crosses_the_socket(tmp_path: Path) -> None:
+    room, notes = FakeRoom(), []
+
+    async def note(line: dict[str, Any]) -> None:
+        notes.append(line)
+
+    async with served(FakeSandbox(), tmp_path / "r.sock", room) as socket:
+        remote = RemoteWatchroom(socket)
+        assert await remote.begin(WATCH) == "AWS Emulator test"
+        assert await remote.alive(WATCH)
+        assert (await remote.tell(WATCH, "deploy", {"files": {"main.tf": CLOSED}}, note))["ok"]
+        assert notes == [{"parts": 4}, {"part": "aws_s3_bucket.logs", "seconds": 1}]
+        await remote.sweep([WATCH])
+        assert room.open == {WATCH}
+        await remote.end(WATCH)
+        assert not await remote.alive(WATCH)
+        with pytest.raises(SandboxUnavailable, match="stopped before"):
+            await remote.tell(WATCH, "look", {})
+
+
+async def test_only_a_watch_id_reaches_docker(tmp_path: Path) -> None:
+    async with served(FakeSandbox(), tmp_path / "r.sock", FakeRoom()) as socket:
+        for name in ("--help", "abcd-2345;id", "pg"):
+            with pytest.raises(SandboxUnavailable, match="refused"):
+                await RemoteWatchroom(socket).begin(name)

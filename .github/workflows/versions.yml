@@ -1,0 +1,31 @@
+name: Versions
+
+on:
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  raise:
+    strategy:
+      fail-fast: false
+      matrix:
+        pin: [checkov, provider, lists]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      actions: write
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: pip install --quiet uv==0.11.32
+      - run: uv run --quiet --locked --no-dev --project apps/api python scripts/raise.py ${{ matrix.pin }} >"$RUNNER_TEMP/raised"
+      - name: Open a pull request that runs every fixture
+        run: test ! -s "$RUNNER_TEMP/raised" || scripts/raise.sh ${{ matrix.pin }} "$RUNNER_TEMP/raised"
+        env:
+          GH_TOKEN: ${{ github.token }}

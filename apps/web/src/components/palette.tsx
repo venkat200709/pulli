@@ -34,6 +34,7 @@ function Search({ onClose }: { onClose: () => void }) {
       items: [
         go("New request", "/"),
         go("Check your own Terraform", "/check"),
+        go("Live", "/live"),
         go("Runs", "/runs"),
         go("Controls", "/controls"),
         go("Benchmarks", "/benchmarks"),

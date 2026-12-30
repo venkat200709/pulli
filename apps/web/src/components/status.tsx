@@ -20,7 +20,7 @@ function doing(stage: NonNullable<RunView["stage"]>, given: boolean): string {
 const asksModel = new Set(["understand", "generate", "repair"]);
 const SLOW_AFTER = 20;
 
-function useSeconds(since: string | undefined) {
+export function useSeconds(since: string | undefined) {
   const [now, setNow] = useState<number | null>(null);
   useEffect(() => {
     if (!since) return;

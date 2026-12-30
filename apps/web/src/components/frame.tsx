@@ -12,10 +12,12 @@ const Palette = dynamic(() => import("./palette"), { ssr: false });
 
 const places = [
   { href: "/", name: "New request" },
+  { href: "/live", name: "Live" },
   { href: "/runs", name: "Runs" },
   { href: "/controls", name: "Controls" },
   { href: "/benchmarks", name: "Benchmarks" },
 ];
+const onPhone = new Set(["/live", "/runs", "/controls"]);
 
 function Menu() {
   const here = usePathname();
@@ -48,7 +50,7 @@ function Menu() {
           key={href}
           href={href}
           aria-current={here === href || (href !== "/" && here.startsWith(`${href}/`)) ? "page" : undefined}
-          className={`${textual} aria-[current]:font-semibold ${href === "/" ? "max-sm:hidden" : ""}`}
+          className={`${textual} aria-[current]:font-semibold ${onPhone.has(href) ? "" : "max-sm:hidden"}`}
         >
           {name}
         </Link>

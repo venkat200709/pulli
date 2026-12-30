@@ -1,18 +1,21 @@
 import asyncio
 import logging
 from collections import defaultdict
-from collections.abc import AsyncGenerator, AsyncIterator
-from contextlib import asynccontextmanager
+from collections.abc import AsyncGenerator, AsyncIterator, Awaitable, Callable, Sequence
+from contextlib import asynccontextmanager, suppress
+from typing import Protocol
 
 import psycopg
-
-from pulli.events import Event
-from pulli.store import Store
 
 log = logging.getLogger("pulli.hub")
 
 CHANNEL = "run_events"
 FALLBACK_SECONDS = 15.0
+
+
+class Numbered(Protocol):
+    @property
+    def seq(self) -> int: ...
 
 
 class Hub:
@@ -50,20 +53,23 @@ class Hub:
             for waiting in group:
                 waiting.set()
 
-    async def follow(self, store: Store, run: str, after: int) -> AsyncIterator[Event | None]:
+    async def follow[E: Numbered](
+        self, name: str, read: Callable[[int], Awaitable[Sequence[E]]], after: int
+    ) -> AsyncIterator[E | None]:
         fresh = asyncio.Event()
-        self._waiting[run].add(fresh)
+        self._waiting[name].add(fresh)
         try:
             while True:
                 fresh.clear()
-                for event in await store.events(run, after):
+                found = await read(after)
+                for event in found:
                     after = event.seq
                     yield event
-                try:
-                    await asyncio.wait_for(fresh.wait(), FALLBACK_SECONDS)
-                except TimeoutError:
+                if not found:
                     yield None
+                with suppress(TimeoutError):
+                    await asyncio.wait_for(fresh.wait(), FALLBACK_SECONDS)
         finally:
-            self._waiting[run].discard(fresh)
-            if not self._waiting[run]:
-                del self._waiting[run]
+            self._waiting[name].discard(fresh)
+            if not self._waiting[name]:
+                del self._waiting[name]

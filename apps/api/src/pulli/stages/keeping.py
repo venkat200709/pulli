@@ -4,6 +4,7 @@ from dataclasses import dataclass
 
 from pulli import hcl
 from pulli.library import Library
+from pulli.places import squeezed
 from pulli.plan import without_index
 from pulli.state import RunState
 
@@ -44,8 +45,8 @@ def _speaks_of(text: str, keys: Sequence[str]) -> bool:
     return re.search(rf"^[ \t]*\"?(?:{names})s?\"?[ \t]*[={{]", text, re.MULTILINE | re.IGNORECASE) is not None
 
 
-def _names_one(block: str, keys: Sequence[str]) -> bool:
-    return any(_speaks_of(f"{item.name} =", keys) for item in _items(block))
+def _names_one(blocks: Sequence[str], keys: Sequence[str]) -> bool:
+    return any(_speaks_of(f"{item.name} =", keys) for block in blocks for item in _items(_opened(block)))
 
 
 def _replaced(text: str, old: Sequence[tuple[int, int]], new: Sequence[str]) -> str:
@@ -78,7 +79,7 @@ def merged(mine: str, new: str, keys: Sequence[str], more: bool = False) -> str:
         pairs = list(zip(old, fresh, strict=False))
         nested = all(item.nested for item in (*before, *after) if item.name == name)
         if nested and len(old) == len(fresh) and not _speaks_of(f"{name} =", keys):
-            fresh = [merged(one, other, keys, _names_one(one + other, keys)) for one, other in pairs]
+            fresh = [merged(*pair, keys, _names_one(pair, keys)) for pair in pairs]
         places = [(item.start, item.end) for item in _items(mine) if item.name == name]
         mine = _replaced(mine, places, fresh)
     return mine
@@ -129,7 +130,9 @@ def _accepted(library: Library, state: RunState, answer: str, theirs: set[str], 
         if mine is None or block.address not in theirs or block.address in beside:
             changes.append(block.text)
         elif block.address in keys:
-            changes.append(merged(mine.text, block.text, keys[block.address]))
+            text = merged(mine.text, block.text, keys[block.address])
+            if squeezed(text) != squeezed(mine.text):
+                changes.append(text)
     return "\n\n".join(changes)
 
 

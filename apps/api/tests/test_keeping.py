@@ -97,6 +97,13 @@ def test_a_rule_may_go_or_name_a_group_instead_of_everyone() -> None:
     assert squeezed(merged(alone, answer.replace("22", "23"), ["cidr_block"])) == squeezed(answer)
 
 
+async def test_an_answer_that_changes_nothing_open_is_rejected(library: Library, kolam: Kolam) -> None:
+    given = [File(name="main.tf", text=f"{block('')}\n\n{KMS}\n\n{TLS}\n")]
+    answers = [fenced(block("", body='bucket = "other"'))] * 3
+    result = await actions.fix(with_answers(desk(library, kolam), *answers), given)
+    assert result.files == {} and all("changed nothing that is open" in said for said in result.rounds)
+
+
 async def test_a_repair_leaves_the_rest_of_somebodys_code_alone(library: Library, kolam: Kolam) -> None:
     mine = 'resource "aws_s3_bucket" "logs" {\n  bucket = "team-logs-live"\n\n  tags = { Team = "web" }\n}'
     access = block("_public_access_block", body="bucket = aws_s3_bucket.logs.id")

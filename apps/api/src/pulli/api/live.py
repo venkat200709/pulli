@@ -9,7 +9,7 @@ from pydantic import BaseModel, Field
 
 from pulli.api.reading import LIVE, as_line
 from pulli.api.site import Created, RunId, Services, Site, begin, conflict, missing, to_repair, who
-from pulli.live.emulation import untried
+from pulli.live.emulators import EmulatorName, chosen, untried
 from pulli.live.events import StackChecked, StackEvent, StackPayload, WatchAsked, WatchEvent
 from pulli.live.matching import About
 from pulli.live.news import Touch, newest_only, touched, when
@@ -70,6 +70,7 @@ class StackView(BaseModel):
     stack: Stack
     log: list[StackEvent]
     buckets: list[str]
+    emulator: EmulatorName
     untried: list[str] = Field(description="Kinds of resource that nobody has tried on the emulator")
 
 
@@ -182,7 +183,8 @@ async def read_stack(stack: RunId, given: Site) -> StackView:
         stack=_shown(row, log[-1].payload, watch),
         log=log,
         buckets=_buckets(log),
-        untried=untried(given.library, row.facts["kinds"]),
+        emulator=(name := chosen(given.settings).name),
+        untried=untried(given.library, name, row.facts["kinds"]),
     )
 
 

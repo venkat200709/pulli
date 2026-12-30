@@ -1,4 +1,5 @@
 from pulli.library import Library
+from pulli.live.emulators import chosen
 from pulli.live.news import News
 from pulli.live.sources import sources
 from pulli.live.stacks import Stacks
@@ -32,7 +33,7 @@ def sandbox(settings: Settings) -> Toolbox:
 def watchroom(settings: Settings) -> Watchroom:
     if settings.runner_socket:
         return RemoteWatchroom(str(settings.runner_socket))
-    return DockerWatchroom(settings.sandbox_image, settings.emulator_image)
+    return DockerWatchroom(settings.sandbox_image, chosen(settings))
 
 
 def tools(settings: Settings) -> Tools:

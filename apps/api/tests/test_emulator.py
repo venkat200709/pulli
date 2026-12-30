@@ -1,7 +1,6 @@
 import asyncio
 import re
 import time
-from collections.abc import AsyncIterator
 from typing import Any
 
 import pytest
@@ -9,15 +8,16 @@ import pytest
 from pulli import events as ev
 from pulli.intake import Given
 from pulli.library import Library
-from pulli.live.emulation import adjusted, untried
-from pulli.live.events import PutBack, WatchChanged, WatchDeployed, WatchEnded
+from pulli.live.emulation import adjusted
+from pulli.live.emulators import AwsEmulator, Emulator, LocalStack, untried
+from pulli.live.events import PartReady, PutBack, WatchChanged, WatchDeployed, WatchEnded
 from pulli.live.tending import Tending
 from pulli.live.watches import Watches
 from pulli.live.watchroom import DockerWatchroom
 from pulli.migrate import migrate
 from pulli.pipeline import Pipeline, Tools
 from pulli.plan import managed
-from pulli.sandbox import DockerSandbox
+from pulli.sandbox import DockerSandbox, SandboxUnavailable
 from pulli.seal import Kolam
 from pulli.settings import Settings
 from pulli.stages.check import assess
@@ -31,12 +31,13 @@ from tests.test_tending import Post
 
 pytestmark = pytest.mark.emulator
 NOTICE_SECONDS = 30
+WITHOUT_A_TOKEN = "localstack/localstack:4.12@sha256:0df3a97da57de03a588c05d9b8f390f15c7033fc7c4512f94619d344bc3cd317"
+AWS = AwsEmulator(Settings().emulator_image)
 
 
 @pytest.fixture
-async def room() -> AsyncIterator[DockerWatchroom]:
-    settings = Settings()
-    yield DockerWatchroom(settings.sandbox_image, settings.emulator_image)
+def room() -> DockerWatchroom:
+    return DockerWatchroom(Settings().sandbox_image, AWS)
 
 
 @pytest.mark.parametrize("stack", STACKS)
@@ -60,7 +61,7 @@ async def test_every_kind_that_pulli_builds_deploys_and_stays_closed(
         assert said["errors"] == []
         there = managed(said["plan"])
         assert sorted(parts) == sorted(item["address"] for item in there)
-        assert untried(library, {item["type"] for item in there}) == []
+        assert untried(library, "AWS Emulator", {item["type"] for item in there}) == []
         found = assess(library, V7, spec, (), code, said["plan"], said["findings"], {})
         assert [item.dot for item in found.newcomer_results if item.state == "open"] == []
         assert [(item.resource, item.job) for item in found.judged.losses] == []
@@ -72,11 +73,13 @@ async def test_every_kind_that_pulli_builds_deploys_and_stays_closed(
 
 @pytest.mark.database
 @pytest.mark.xdist_group("database")
+@pytest.mark.parametrize("emulator", [AWS, LocalStack(WITHOUT_A_TOKEN, "")], ids=lambda item: item.name)
 async def test_a_bucket_made_public_opens_the_line_within_thirty_seconds(
-    room: DockerWatchroom, library: Library, index: Index, kolam: Kolam
+    emulator: Emulator, library: Library, index: Index, kolam: Kolam
 ) -> None:
     migrate(URL)
     settings, store = Settings(), Store(URL)
+    room = DockerWatchroom(settings.sandbox_image, emulator)
     post = Post(store, library, index, kolam)
     post.room, post.tending = room, Tending(post.stacks, Watches(store), room, settings.look_seconds)
     given = Given(code=library.patterns.stack(intent()), files=("main.tf",), repair=False)
@@ -84,10 +87,12 @@ async def test_a_bucket_made_public_opens_the_line_within_thirty_seconds(
     sandbox = DockerSandbox(settings.sandbox_image, settings.sandbox_seconds)
     await Pipeline(Tools(FakeModel(), sandbox, library, index, kolam, "us-east-1"), PostgresJournal(store, run)).run()
     watch = await post.watches.start(await post.stacks.save(run), 1)
-    async with post.tended(watch), asyncio.timeout(150):
+    async with post.tended(watch), asyncio.timeout(300):
         while not (deployed := await post.last(watch, WatchDeployed)):
             await asyncio.sleep(0.2)
-        assert deployed[0].judged.closed and not deployed[0].unproven
+        assert deployed[0].judged.closed and not deployed[0].unproven and not deployed[0].left_out
+        kinds = {part.resource.split(".")[0] for part in await post.last(watch, PartReady)}
+        assert untried(library, emulator.name, kinds) == []
         await asyncio.sleep(3)
         started = time.monotonic()
         await post.ask(watch, "make_public", "aws_s3_bucket.logs")
@@ -108,3 +113,14 @@ async def test_a_bucket_made_public_opens_the_line_within_thirty_seconds(
             await asyncio.sleep(0.2)
     assert not await room.alive(watch)
     await store.close()
+
+
+async def test_localstack_without_a_token_says_why_it_stopped(library: Library) -> None:
+    settings, watch = Settings(), new_id()
+    room = DockerWatchroom(settings.sandbox_image, LocalStack(settings.localstack_image, ""))
+    try:
+        await room.begin(watch)
+        with pytest.raises(SandboxUnavailable, match="token may be missing"):
+            await room.tell(watch, "look", {})
+    finally:
+        await room.end(watch)

@@ -233,7 +233,7 @@ function Before({ given, onStart }: { given: StackView; onStart: () => void }) {
   return (
     <>
       <p className="max-w-[60ch]">
-        Pulli deploys this stack to AWS Emulator on this computer and looks at it about every 15 seconds while
+        Pulli deploys this stack to {given.emulator} on this computer and looks at it about every 15 seconds while
         this page is open. When somebody changes it, the line opens. No AWS account is involved.
       </p>
       {given.untried.length > 0 && (

@@ -5728,6 +5728,14 @@
             "type": "array",
             "title": "Buckets"
           },
+          "emulator": {
+            "type": "string",
+            "enum": [
+              "AWS Emulator",
+              "LocalStack"
+            ],
+            "title": "Emulator"
+          },
           "untried": {
             "items": {
               "type": "string"
@@ -5742,6 +5750,7 @@
           "stack",
           "log",
           "buckets",
+          "emulator",
           "untried"
         ],
         "title": "StackView"

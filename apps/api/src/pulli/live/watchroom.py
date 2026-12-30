@@ -8,26 +8,16 @@ from typing import Any, Literal, Protocol
 
 import httpx
 
+from pulli.live.emulators import IDLE_SECONDS, Emulator, Place, done
 from pulli.sandbox import BOX, SandboxUnavailable, docker
 
 Command = Literal["deploy", "look", "make_public"]
 Note = Callable[[dict[str, Any]], Awaitable[None]]
 
-IDLE_SECONDS = 900
 COMMAND_SECONDS = 420
 FORGOTTEN_SECONDS = IDLE_SECONDS + 300
 LABEL, SINCE = "pulli.watch", "pulli.since"
-CONNECTION = "/connection/9297"
 NAME = re.compile(r"[a-z2-9]{4}-[a-z2-9]{4}")
-AWS_EMULATOR = {
-    "endpoint": "https://127.0.0.1:9297",
-    "provider": {
-        "shared_credentials_files": [f"{CONNECTION}/emulator_credentials"],
-        "custom_ca_bundle": f"{CONNECTION}/ca.pem",
-    },
-    "client": {"verify": f"{CONNECTION}/ca.pem"},
-    "environment": {"AWS_SHARED_CREDENTIALS_FILE": f"{CONNECTION}/emulator_credentials"},
-}
 
 
 async def silent(line: dict[str, Any]) -> None:
@@ -48,52 +38,42 @@ class Watchroom(Protocol):
     async def sweep(self, keep: Sequence[str]) -> None: ...
 
 
-async def _done(*args: str) -> str:
-    code, said, error = await docker(*args, seconds=60)
-    if code:
-        raise SandboxUnavailable(error.strip()[-300:] or "Docker refused a command")
-    return said.strip()
-
-
 class DockerWatchroom:
-    def __init__(self, sandbox: str, emulator: str) -> None:
+    def __init__(self, sandbox: str, emulator: Emulator) -> None:
         self.sandbox = sandbox
         self.emulator = emulator
 
-    def _names(self, watch: str) -> tuple[str, str, str]:
+    def _place(self, watch: str) -> Place:
         if not NAME.fullmatch(watch):
             raise ValueError("not a watch")
-        return f"pulli-emulator-{watch}", f"pulli-watch-{watch}", f"pulli-connection-{watch}"
+        return Place(
+            watch=watch,
+            emulator=f"pulli-emulator-{watch}",
+            watcher=f"pulli-watch-{watch}",
+            shared=f"pulli-connection-{watch}",
+            label=("--label", f"{LABEL}={watch}"),
+        )
 
     async def begin(self, watch: str) -> str:
-        emulator, watcher, connection = self._names(watch)
+        place = self._place(watch)
         await self.end(watch)
-        label = ("--label", f"{LABEL}={watch}")
-        await _done("volume", "create", *label, "--label", f"{SINCE}={int(time.time())}", connection)
-        await _done(
-            *("run", "--detach", "--rm", "--init", "--name", emulator, *label, "--network", "none"),
-            *("--cap-drop", "ALL", "--security-opt", "no-new-privileges", "--pids-limit", "512"),
-            *("--cpus", "2", "--memory", "2g", "--memory-swap", "2g"),
-            *("--volume", f"{connection}:/home/emulator/.aws/emulator"),
-            *(self.emulator, "--idle-timeout", str(IDLE_SECONDS)),
-        )
-        await _done(
-            *("run", "--detach", "--name", watcher, *label, "--network", f"container:{emulator}", *BOX),
-            *("--volume", f"{connection}:/connection:ro"),
-            *("--env", f"PULLI_IDLE={IDLE_SECONDS}", "--env", f"PULLI_EMULATOR={json.dumps(AWS_EMULATOR)}"),
+        await done("volume", "create", *place.label, "--label", f"{SINCE}={int(time.time())}", place.shared)
+        joined = await self.emulator.start(place)
+        await done(
+            *("run", "--detach", "--name", place.watcher, *place.label, *joined, *BOX),
+            *("--env", f"PULLI_IDLE={IDLE_SECONDS}", "--env", f"PULLI_EMULATOR={json.dumps(self.emulator.reach)}"),
             *("--entrypoint", "python", self.sandbox, "/opt/pulli/watching.py"),
         )
-        version = await _done("run", "--rm", "--network", "none", self.emulator, "--version")
-        return f"AWS Emulator {version.splitlines()[0].removeprefix('Version:').strip()}"
+        return f"{self.emulator.name} {await self.emulator.version()}"
 
     async def alive(self, watch: str) -> bool:
-        found = await _done("ps", "--quiet", "--filter", f"label={LABEL}={watch}")
+        found = await done("ps", "--quiet", "--filter", f"label={LABEL}={watch}")
         return len(found.splitlines()) == 2
 
     async def tell(self, watch: str, command: Command, given: dict[str, Any], note: Note = silent) -> dict[str, Any]:
         pipe = asyncio.subprocess.PIPE
         process = await asyncio.create_subprocess_exec(
-            *("docker", "exec", "--interactive", self._names(watch)[1], "python", "/opt/pulli/ask.py"),
+            *("docker", "exec", "--interactive", self._place(watch).watcher, "python", "/opt/pulli/ask.py"),
             stdin=pipe,
             stdout=pipe,
             stderr=pipe,
@@ -116,16 +96,19 @@ class DockerWatchroom:
             if process.returncode is None:
                 process.kill()
             await process.wait()
+        if not await self.alive(watch):
+            raise SandboxUnavailable(self.emulator.gone)
         raise SandboxUnavailable(said.strip()[-300:] or "The watch stopped before it finished")
 
     async def end(self, watch: str) -> None:
-        emulator, watcher, connection = self._names(watch)
-        await docker("rm", "--force", watcher, emulator)
-        await docker("volume", "rm", "--force", connection)
+        place = self._place(watch)
+        await docker("rm", "--force", place.watcher, place.emulator)
+        await docker("network", "rm", "--force", place.shared)
+        await docker("volume", "rm", "--force", place.shared)
 
     async def sweep(self, keep: Sequence[str]) -> None:
         shape = f'{{{{.Label "{LABEL}"}}}} {{{{.Label "{SINCE}"}}}}'
-        found = await _done("volume", "ls", "--filter", f"label={LABEL}", "--format", shape)
+        found = await done("volume", "ls", "--filter", f"label={LABEL}", "--format", shape)
         for watch, since in (line.split() for line in found.splitlines()):
             if watch not in keep and int(since) < time.time() - FORGOTTEN_SECONDS:
                 await self.end(watch)

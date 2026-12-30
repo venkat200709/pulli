@@ -104,7 +104,7 @@ async def test_a_finished_run_is_kept_and_listed(desk: Desk) -> None:
     assert {item["name"] for item in view["sources"]} >= {"aws-bulletins", "checkov", "aws-provider"}
     one = await desk.get(f"/api/stacks/{stack}")
     assert {event["payload"]["type"] for event in one["log"]} == SEEN
-    assert (one["buckets"], one["untried"]) == (["aws_s3_bucket.logs"], [])
+    assert (one["buckets"], one["emulator"], one["untried"]) == (["aws_s3_bucket.logs"], "AWS Emulator", [])
 
 
 async def test_a_run_without_a_result_cannot_be_kept(desk: Desk) -> None:

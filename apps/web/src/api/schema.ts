@@ -2076,6 +2076,11 @@ export interface components {
             /** Buckets */
             buckets: string[];
             /**
+             * Emulator
+             * @enum {string}
+             */
+            emulator: "AWS Emulator" | "LocalStack";
+            /**
              * Untried
              * @description Kinds of resource that nobody has tried on the emulator
              */

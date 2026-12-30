@@ -4,6 +4,7 @@ on:
   pull_request:
   push:
     branches: [main]
+  workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -30,15 +31,15 @@ jobs:
           persist-credentials: false
       - id: find
         env:
-          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before || 'origin/main' }}
         run: |
           changed=$(git diff --name-only "$BASE" HEAD)
           note() { grep -qE "$2" <<<"$changed" && echo "$1=true" >>"$GITHUB_OUTPUT" || echo "$1=false" >>"$GITHUB_OUTPUT"; }
           note api '^(apps/api|benchmark|README\.md|controls|packages/kolam|\.github/workflows/ci\.yml)'
           note sandbox '^(infra/sandbox|controls|apps/api/(src/pulli/(sandbox|hcl|plan|dots|jobs|library|reach|rights|observed|patterns|screen|intake)\.py|src/pulli/stages/(validate|check|fitting)\.py|tests/test_(sandbox|hostile)\.py)|\.github/workflows/ci\.yml)'
           note judge '^(benchmark/.*\.yaml|apps/api/(src/pulli/(benchmark/(needs|judge|code|cases)|jobs|reach|rights)\.py|tests/(test_)?solutions\.py))'
-          note emulator '^infra/(sandbox|emulator)/'
-          note stack '^(apps|benchmark/results|controls|packages|infra/sandbox|scripts|compose|package\.json|pnpm-|\.dockerignore|\.grype|\.github/workflows/ci\.yml)'
+          note emulator '^(infra/(sandbox|emulator)|controls/patterns|apps/api/(src/pulli/live/(watchroom|emulation|tending|watches)\.py|tests/(test_emulator|solutions)\.py)|\.github/workflows/ci\.yml)'
+          note stack '^(apps|benchmark/results|controls|packages|infra|scripts|compose|package\.json|pnpm-|\.dockerignore|\.grype|\.github/workflows/ci\.yml)'
           note web '^(apps/web|apps/api/openapi\.json|packages/|package\.json|pnpm-|\.github/workflows/ci\.yml)'
 
   secrets:
@@ -86,7 +87,7 @@ jobs:
       - run: uv run pyright
       - name: Fetch the embedding model once, before the tests run side by side
         run: uv run python -c "from chromadb.utils.embedding_functions import ONNXMiniLM_L6_V2 as M; M()(['ready'])"
-      - run: uv run pytest -m "not sandbox and not solutions" -n 2
+      - run: uv run pytest -m "not sandbox and not solutions and not emulator" -n 2
 
   sandbox:
     needs: changes
@@ -108,7 +109,7 @@ jobs:
 
   judge:
     needs: changes
-    if: github.event_name == 'pull_request' && needs.changes.outputs.judge == 'true'
+    if: github.event_name != 'push' && needs.changes.outputs.judge == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -124,18 +125,30 @@ jobs:
       - run: uv run --locked pytest -m solutions -n 2
         working-directory: apps/api
 
-  drift:
+  emulator:
     needs: changes
     if: needs.changes.outputs.emulator == 'true'
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:18-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
+        env:
+          POSTGRES_PASSWORD: pulli
+        ports: ["55432:5432"]
+        options: --health-cmd pg_isready --health-interval 2s --health-retries 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ~/.cache/uv
+          key: sandbox-${{ hashFiles('apps/api/uv.lock') }}
       - run: pip install --quiet uv==0.11.32
       - run: scripts/build-images.sh sandbox emulator
-      - run: uv run --locked --project apps/api python proofs/phase-0/drift.py drift-actions.json "GitHub Actions"
+      - run: uv run --locked pytest -m emulator -n 2
+        working-directory: apps/api
 
   web:
     needs: changes
@@ -164,7 +177,7 @@ jobs:
 
   journey:
     needs: changes
-    if: github.event_name == 'pull_request' && needs.changes.outputs.stack == 'true'
+    if: github.event_name != 'push' && needs.changes.outputs.stack == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     env:

@@ -9,6 +9,7 @@ from fastapi import FastAPI, Path, Request
 from fastapi.responses import JSONResponse, Response, StreamingResponse
 from pydantic import BaseModel
 
+from pulli.live.emulators import chosen
 from pulli.live.watchroom import Command, DockerWatchroom, Note, Watchroom
 from pulli.sandbox import DockerSandbox, Mode, OnStep, SandboxTimeout, SandboxUnavailable, Toolbox
 from pulli.settings import Settings
@@ -25,7 +26,7 @@ class Keep(BaseModel):
 def runner(given: Toolbox | None = None, watchroom: Watchroom | None = None) -> FastAPI:
     settings = Settings()
     sandbox = given or DockerSandbox(settings.sandbox_image, settings.sandbox_seconds)
-    room = watchroom or DockerWatchroom(settings.sandbox_image, settings.emulator_image)
+    room = watchroom or DockerWatchroom(settings.sandbox_image, chosen(settings))
     app = FastAPI(openapi_url=None, docs_url=None, redoc_url=None)
 
     @app.get("/health")

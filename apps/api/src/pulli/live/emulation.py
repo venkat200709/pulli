@@ -1,24 +1,8 @@
-import re
-from collections.abc import Iterable
-from functools import cache
-from pathlib import Path
-
 from pulli import hcl
-from pulli.library import Library
 
 DATABASE = "pulli"
 VERSIONS = {"postgres": "17.4", "mysql": "8.4.3", "mariadb": "11.4.3"}
 COPIES = ("snapshot_identifier", "replicate_source_db", "restore_to_point_in_time", "s3_import")
-DECLARED = re.compile(r'^resource "(aws_\w+)"', re.MULTILINE)
-
-
-@cache
-def _tried(home: Path) -> frozenset[str]:
-    return frozenset(kind for path in home.glob("*/*.tf") for kind in DECLARED.findall(path.read_text()))
-
-
-def untried(library: Library, kinds: Iterable[str]) -> list[str]:
-    return sorted(set(kinds) - _tried(library.patterns.home))
 
 
 def _engine(block: hcl.Block) -> str | None:

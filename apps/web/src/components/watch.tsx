@@ -1,15 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import {
-  askWatch,
-  type Dot,
-  type Refusal,
-  Refused,
-  type StackView,
-  type WatchEvent,
-  type Wish,
-} from "@/api/client";
+import { askWatch, type Dot, type Refusal, Refused, type StackView, type Wish } from "@/api/client";
 import type { useWatch } from "@/live/use-watch";
 import { type Change, differing, doing, secondsBetween, type WatchView } from "@/live/watch";
 import { nameOf } from "@/live/words";
@@ -286,5 +278,3 @@ function Differences({ view }: { view: WatchView }) {
     </div>
   );
 }
-
-export type Watched = { id: string; log: WatchEvent[] };

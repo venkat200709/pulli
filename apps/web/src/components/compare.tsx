@@ -24,7 +24,7 @@ function sideOf(events: RunEvent[]): Side {
 }
 
 const worst = (states: State[]): State =>
-  states.includes("open") ? "open" : states.includes("unproven") ? "unproven" : "holds";
+  (["open", "excepted", "unproven"] as const).find((state) => states.includes(state)) ?? "holds";
 
 function checksOf(sides: Side[]) {
   const found = new Map<string, { title: string; number: string; states: State[][] }>();

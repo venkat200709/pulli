@@ -1,7 +1,3 @@
-from urllib.parse import urlsplit
-
-import httpx
-
 from pulli.live.events import StackChecked
 from pulli.live.rows import StackRow
 from pulli.live.sources import plain
@@ -35,10 +31,12 @@ def notice(row: StackRow, said: StackChecked, site: str) -> dict[str, object]:
     }
 
 
-def host_of(url: str) -> str:
-    return urlsplit(url).hostname or "the webhook"
-
-
-async def send(url: str, body: dict[str, object], transport: httpx.AsyncBaseTransport | None = None) -> None:
-    async with httpx.AsyncClient(timeout=10, follow_redirects=False, transport=transport) as client:
-        (await client.post(url, json=body)).raise_for_status()
+def ran_out(row: StackRow, title: str, resource: str, site: str) -> dict[str, object]:
+    link = f"{site.rstrip('/')}/live/{row.id}"
+    name = plain(row.name, 120)
+    return {
+        "text": f"The accepted risk on “{name}” ran out. {title} on {resource} counts as open again. {link}",
+        "stack": row.id,
+        "name": name,
+        "link": link,
+    }

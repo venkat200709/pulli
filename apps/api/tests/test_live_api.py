@@ -6,13 +6,14 @@ from contextlib import suppress
 from datetime import timedelta
 from typing import Any
 
-import httpx
 import pytest
 from procrastinate.exceptions import AlreadyEnqueued
 from sqlalchemy import cast, delete, func, update
 from sqlalchemy.dialects.postgresql import JSONB
 
+from pulli.accounts.rows import WorkspaceRow
 from pulli.live.events import StackChecking
+from pulli.live.outward import NotDelivered
 from pulli.live.rows import SignalRow, SourceRow, StackRow, WatchRow
 from pulli.live.work import Live
 from pulli.live.work import register as register_live
@@ -33,9 +34,10 @@ class Hook:
     def __init__(self) -> None:
         self.status, self.bodies = 200, []
 
-    async def __call__(self, url: str, body: dict[str, object]) -> None:
+    async def __call__(self, url: str, body: dict[str, object], inside: bool) -> None:
         self.bodies.append(body)
-        httpx.Response(self.status, request=httpx.Request("POST", url)).raise_for_status()
+        if self.status != 200:
+            raise NotDelivered(f"{url} answered with status {self.status}")
 
 
 class Desk:
@@ -49,7 +51,9 @@ class Desk:
             room=self.room,
             model=given.model,
             news=None,
-            webhook="https://hooks.example.test/secret-path",
+            exceptions=given.exceptions,
+            keeping=given.keeping,
+            inside=False,
             site="http://localhost:3000",
             look_seconds=0.05,
         )
@@ -86,6 +90,7 @@ async def desk(site: Site, monkeypatch: pytest.MonkeyPatch) -> Desk:
     found = Desk(site)
     monkeypatch.setattr("pulli.live.work.send", found.hook)
     await found.change(update(StackRow).values(removed_at=func.now()))
+    await found.change(update(WorkspaceRow).values(webhook="https://hooks.example.test/secret-path"))
     await found.change(update(RunRow).where(RunRow.status == "running").values(status="failed"))
     await found.change(update(WatchRow).values(ended_at=func.now()))
     return found

@@ -86,7 +86,9 @@ export function Kolam({ run, dots, label, selected, small, closing }: Props) {
       {drawn.places.map(([cx, cy], index) => {
         const dot = dots[index];
         const open = dot?.state === "open";
-        const fill = open ? "var(--open)" : dot?.state === "holds" ? "var(--holds)" : "var(--muted)";
+        const excepted = dot?.state === "excepted";
+        const fill =
+          open || excepted ? "var(--open)" : dot?.state === "holds" ? "var(--holds)" : "var(--muted)";
         return (
           <g key={dot?.id ?? index}>
             {open && (
@@ -97,6 +99,14 @@ export function Kolam({ run, dots, label, selected, small, closing }: Props) {
                 fill="none"
                 stroke="var(--open)"
                 strokeWidth={small ? 0.08 : 0.045}
+              />
+            )}
+            {excepted && (
+              <path
+                d={`M${cx - 0.19} ${cy + 0.19}l.38-.38`}
+                stroke="var(--open)"
+                strokeWidth={small ? 0.08 : 0.045}
+                strokeLinecap="round"
               />
             )}
             {selected && dot?.id === selected && (

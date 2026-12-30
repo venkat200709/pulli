@@ -9,6 +9,9 @@ from fastapi.responses import JSONResponse
 MAX_BYTES = 64_000
 MAX_CODE_BYTES = 400_000
 CODE = "/api/runs/check"
+MAX_TOLD_BYTES = 1_000_000
+TOLD = "/api/github/"
+LOOPBACK = ("localhost", "127.0.0.1", "::1")
 CHANGES = {"POST", "PUT", "PATCH", "DELETE"}
 HEADERS = {
     "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'",
@@ -49,12 +52,21 @@ def _from_another_site(request: Request) -> bool:
     return origin is not None and urlsplit(origin).netloc not in hosts
 
 
+def known_host(host: str, public: str) -> bool:
+    name = urlsplit(f"//{host}").hostname or ""
+    return name in {*LOOPBACK, public} or "." not in name
+
+
 async def guard(request: Request, call_next: Next) -> Response:
+    asked = request.headers.get("x-forwarded-host") or request.headers.get("host", "")
+    if not known_host(asked, request.app.state.services.settings.public_host):
+        return refused(421, "Pulli does not answer under this name", "Open it at the address you were given.")
     if request.method in CHANGES:
         size = request.headers.get("content-length")
         if size is None or not size.isdigit():
             return refused(411, "The request did not say how large it is", "Send it again from the Studio.")
         most = MAX_CODE_BYTES if request.url.path == CODE else MAX_BYTES
+        most = MAX_TOLD_BYTES if request.url.path.startswith(TOLD) else most
         if int(size) > most:
             return refused(413, f"This is larger than {most // 1000} KB", "Shorten it and send it again.")
         if int(size) and not request.headers.get("content-type", "").startswith("application/json"):

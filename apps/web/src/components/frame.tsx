@@ -6,22 +6,23 @@ import { usePathname } from "next/navigation";
 import { type ReactNode, useEffect, useState } from "react";
 import { textual } from "./button";
 import { Mark } from "./mark";
-import { useTheme } from "./theme";
+import { useMe } from "./me";
+import { More } from "./more";
 
 const Palette = dynamic(() => import("./palette"), { ssr: false });
 
 const places = [
-  { href: "/", name: "New request" },
-  { href: "/live", name: "Live" },
-  { href: "/runs", name: "Runs" },
+  { href: "/", name: "New request", needs: "build" },
+  { href: "/live", name: "Live", needs: "read" },
+  { href: "/runs", name: "Runs", needs: "read" },
   { href: "/controls", name: "Controls" },
   { href: "/benchmarks", name: "Benchmarks" },
-];
-const onPhone = new Set(["/live", "/runs", "/controls"]);
+] as const;
+const onPhone = new Set<string>(["/live", "/runs", "/controls"]);
 
 function Menu() {
   const here = usePathname();
-  const theme = useTheme();
+  const me = useMe();
   const [open, setOpen] = useState(false);
   const [wanted, setWanted] = useState(false);
 
@@ -45,29 +46,25 @@ function Menu() {
       aria-label="Main"
       className="flex grow items-center justify-end gap-3.5 text-small max-sm:dense sm:gap-7"
     >
-      {places.map(({ href, name }) => (
-        <Link
-          key={href}
-          href={href}
-          aria-current={here === href || (href !== "/" && here.startsWith(`${href}/`)) ? "page" : undefined}
-          className={`${textual} aria-[current]:font-semibold ${onPhone.has(href) ? "" : "max-sm:hidden"}`}
-        >
-          {name}
-        </Link>
-      ))}
+      {places
+        .filter((place) => !("needs" in place) || me.may(place.needs))
+        .map(({ href, name }) => (
+          <Link
+            key={href}
+            href={href}
+            aria-current={here === href || (href !== "/" && here.startsWith(`${href}/`)) ? "page" : undefined}
+            className={`${textual} aria-[current]:font-semibold ${onPhone.has(href) ? "" : "max-sm:hidden"}`}
+          >
+            {name}
+          </Link>
+        ))}
       <button type="button" aria-keyshortcuts="Control+K Meta+K" onClick={show} className={textual}>
         <span className="sm:hidden">Menu</span>
         <span className="max-sm:hidden">
           Search <kbd className="dense rounded border border-rule px-1.5 font-sans text-muted">Ctrl K</kbd>
         </span>
       </button>
-      <button
-        type="button"
-        onClick={theme.change}
-        className={`${textual} max-sm:hidden ${theme.known ? "" : "invisible"}`}
-      >
-        {theme.name}
-      </button>
+      <More />
       {wanted && <Palette open={open} onOpenChange={setOpen} />}
     </nav>
   );
@@ -79,19 +76,19 @@ type Props = {
   border: ReactNode;
   name?: string;
   closing?: boolean;
-  shared?: boolean;
+  note?: string | undefined;
 };
 
-export function Frame({ children, strip, border, name = "Checks", closing, shared }: Props) {
+export function Frame({ children, strip, border, name = "Checks", closing, note }: Props) {
   const [open, setOpen] = useState(false);
   return (
     <div className="flex min-h-dvh flex-col wide:grid wide:grid-cols-[minmax(0,65fr)_minmax(0,35fr)]">
       <div className="flex min-w-0 grow flex-col">
         <header className="flex items-center justify-between gap-4 px-5 pt-8 sm:gap-6 pb-8 sm:px-8 wide:px-14 wide:pt-7 wide:pb-12">
-          {shared ? (
+          {note !== undefined ? (
             <>
               <Mark />
-              <p className="text-small text-muted">A shared run. You can read it, not change it</p>
+              <p className="text-small text-muted">{note}</p>
             </>
           ) : (
             <>

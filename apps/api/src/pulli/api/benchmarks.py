@@ -3,6 +3,7 @@ from typing import Annotated
 from fastapi import APIRouter, HTTPException, Path
 from pydantic import BaseModel, Field
 
+from pulli.api.access import OPEN
 from pulli.api.site import Site
 from pulli.benchmark.results import Result
 from pulli.benchmark.runs import Attempt
@@ -24,7 +25,7 @@ class BenchmarkRun(BaseModel):
     titles: dict[str, str] = Field(description="The name of each control that is open")
 
 
-results = APIRouter()
+results = APIRouter(dependencies=OPEN)
 
 
 @results.get("/api/benchmarks")

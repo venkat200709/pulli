@@ -1,7 +1,7 @@
 import hashlib
 import json
 import re
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from html import unescape
@@ -21,6 +21,8 @@ MAX_TITLE = 300
 BOT = "github-actions[bot]"
 GATE = re.compile(re.escape(MARK) + r"\r?\n### ((?:Not r|R)eady to merge.*|Not checked)")
 GATES = 10
+MOST_FOLDERS = 20
+FOLDER = re.compile(r"^#### `([^`\r\n]{1,200})`\r?$", re.MULTILINE)
 UNSEEN = re.compile(r"[\x00-\x1f\x7f\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]+")
 KIND = re.compile(r"\b(?:resource|data-source|data|ephemeral)/(aws_[a-z0-9_]+)")
 HUB_ROW = re.compile(r"^\| \[\[([\w.]+)\][^|]*\| ([\d.]+) \|", re.MULTILINE)
@@ -197,7 +199,7 @@ def security_hub(body: bytes, library: Library) -> list[Item]:
     )
 
 
-def gate_results(body: bytes, library: Library) -> list[Item]:
+def gate_results(body: bytes, repository: str) -> list[Item]:
     found: list[Item] = []
     comments = _json(body)
     if not isinstance(comments, list):
@@ -213,6 +215,7 @@ def gate_results(body: bytes, library: Library) -> list[Item]:
                         title=plain(f"Pull request {pull}. {said[1]}", MAX_TITLE),
                         link=item["html_url"],
                         published_at=_date(item["updated_at"]),
+                        about=About(repository=repository, folders=tuple(FOLDER.findall(item["body"]))[:MOST_FOLDERS]),
                     )
                 )
     except (KeyError, TypeError, ValueError, IndexError, AttributeError) as error:
@@ -220,14 +223,19 @@ def gate_results(body: bytes, library: Library) -> list[Item]:
     return found[:GATES]
 
 
-def _gate(repository: str, github: Mapping[str, str]) -> Source:
+def github_headers(token: str) -> dict[str, str]:
+    return {"Accept": "application/vnd.github+json"} | ({"Authorization": f"Bearer {token}"} if token else {})
+
+
+def gate_source(name: str, repository: str, token: str) -> Source:
+    github = github_headers(token)
     return Source(
-        name=f"gate:{repository}",
+        name=f"gate:{name}",
         title=f"Gate of {repository}",
         page=f"https://github.com/{repository}/pulls",
         url=f"https://api.github.com/repos/{repository}/issues/comments?sort=updated&direction=desc&per_page=50",
         every=(5 if "Authorization" in github else 15) * MINUTE,
-        read=gate_results,
+        read=lambda body, _: gate_results(body, repository),
         links=("github.com",),
         headers=github,
         most=10_000_000,
@@ -235,8 +243,8 @@ def _gate(repository: str, github: Mapping[str, str]) -> Source:
     )
 
 
-def sources(token: str = "", repositories: Sequence[str] = ()) -> tuple[Source, ...]:
-    github = {"Accept": "application/vnd.github+json"} | ({"Authorization": f"Bearer {token}"} if token else {})
+def sources(token: str = "") -> tuple[Source, ...]:
+    github = github_headers(token)
     provider = "github.com/hashicorp/terraform-provider-aws"
     return (
         Source(
@@ -289,5 +297,4 @@ def sources(token: str = "", repositories: Sequence[str] = ()) -> tuple[Source, 
             links=("docs.aws.amazon.com",),
             standing=True,
         ),
-        *(_gate(repository, github) for repository in repositories),
     )

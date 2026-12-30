@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import type { Advice, Library } from "@/api/client";
 import type { Borrowed, Shown } from "@/run/view";
 import { Section } from "./section";
@@ -23,10 +23,12 @@ type RowProps = {
   onChoose: () => void;
   onLine?: ((line: number) => void) | undefined;
   from?: ((line: number) => string) | undefined;
+  risk?: ((dot: Shown) => ReactNode) | undefined;
 };
 
-function Row({ dot, library, chosen, onChoose, onLine, from }: RowProps) {
+function Row({ dot, library, chosen, onChoose, onLine, from, risk }: RowProps) {
   const control = library.controls.find((item) => item.slug === dot.control);
+  const broken = dot.state === "open" || dot.state === "excepted";
   return (
     <li className="border-t border-rule">
       <button
@@ -41,11 +43,8 @@ function Row({ dot, library, chosen, onChoose, onLine, from }: RowProps) {
         <span>
           <span className="block font-semibold">{dot.title}</span>
           <span className="block text-small text-muted">
-            {dot.state === "open" ? (
-              control?.when_open
-            ) : (
-              <span className="code text-[13px]">{dot.resource}</span>
-            )}
+            {dot.state === "excepted" && `${stateWord.excepted}. `}
+            {broken ? control?.when_open : <span className="code text-[13px]">{dot.resource}</span>}
           </span>
         </span>
         <span className="code pt-1 text-[13px] text-muted">{dot.number}</span>
@@ -53,7 +52,7 @@ function Row({ dot, library, chosen, onChoose, onLine, from }: RowProps) {
       {chosen && (
         <div className="pb-4 pl-7 text-small">
           <p>{control?.summary}</p>
-          {dot.state === "open" && <p className="code mt-1 text-[13px] text-muted">{dot.resource}</p>}
+          {broken && <p className="code mt-1 text-[13px] text-muted">{dot.resource}</p>}
           <ul className="mt-3 space-y-1">
             {dot.evidence.map((item) => (
               <li
@@ -84,6 +83,7 @@ function Row({ dot, library, chosen, onChoose, onLine, from }: RowProps) {
               ? `Mapping reviewed by ${control.reviewed_by}`
               : "Mapping not yet reviewed by a person"}
           </p>
+          {broken && risk?.(dot)}
         </div>
       )}
     </li>
@@ -119,6 +119,7 @@ type Props = {
   onChoose: (dot: string | null) => void;
   onLine?: ((line: number) => void) | undefined;
   from?: ((line: number) => string) | undefined;
+  risk?: ((dot: Shown) => ReactNode) | undefined;
 };
 
 export function Evidence({
@@ -131,9 +132,10 @@ export function Evidence({
   onChoose,
   onLine,
   from,
+  risk,
 }: Props) {
   const [all, setAll] = useState(false);
-  const order = { open: 0, unproven: 1, holds: 2 };
+  const order = { open: 0, excepted: 1, unproven: 2, holds: 3 };
   const sorted = [...dots].sort((one, other) => order[one.state] - order[other.state]);
   const listed = all || sorted.length <= 8 ? sorted : sorted.slice(0, 8);
   const kinds = new Set(dots.map((dot) => dot.resource.split(".")[0]));
@@ -156,6 +158,7 @@ export function Evidence({
             onChoose={() => onChoose(chosen === dot.id ? null : dot.id)}
             onLine={onLine}
             from={from}
+            risk={risk}
           />
         ))}
       </ul>

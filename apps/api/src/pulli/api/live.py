@@ -1,5 +1,5 @@
-from collections.abc import AsyncIterator
-from datetime import datetime
+from collections.abc import AsyncIterator, Sequence
+from datetime import date, datetime
 from functools import partial
 from typing import Annotated, Literal
 
@@ -7,10 +7,12 @@ from fastapi import APIRouter, Header, HTTPException, Query, Request
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
+from pulli.api.access import Builder, Reader, while_allowed
 from pulli.api.reading import LIVE, as_line
-from pulli.api.site import Created, RunId, Services, Site, begin, conflict, missing, to_repair, who
+from pulli.api.site import Created, RunId, Services, Site, begin, conflict, missing, to_repair
 from pulli.live.emulators import EmulatorName, chosen, untried
 from pulli.live.events import StackChecked, StackEvent, StackPayload, WatchAsked, WatchEvent
+from pulli.live.exceptions import Accepted
 from pulli.live.matching import About
 from pulli.live.news import Touch, newest_only, touched, when
 from pulli.live.rows import StackRow, WatchRow
@@ -26,10 +28,13 @@ class Stack(BaseModel):
     run: str
     name: str
     benchmark: str
-    states: list[Literal["holds", "open", "unproven"]]
+    states: list[Literal["holds", "open", "excepted", "unproven"]]
     missing: int
     valid: bool
     closed: bool
+    accepted_until: date | None = Field(description="The day when the first accepted risk of this stack runs out")
+    repository: str | None
+    folder: str | None
     saved_at: datetime
     checked_at: datetime
     tools: dict[str, str]
@@ -57,6 +62,7 @@ class SourceState(BaseModel):
     trouble: str | None
     checked_at: datetime | None
     worked_at: datetime | None
+    told: bool = Field(description="True when GitHub tells Pulli by itself, and nobody has to ask")
 
 
 class LiveView(BaseModel):
@@ -69,6 +75,8 @@ class LiveView(BaseModel):
 class StackView(BaseModel):
     stack: Stack
     log: list[StackEvent]
+    exceptions: list[Accepted]
+    repositories: list[str] = Field(description="The connected repositories that this stack can come from")
     buckets: list[str]
     emulator: EmulatorName
     untried: list[str] = Field(description="Kinds of resource that nobody has tried on the emulator")
@@ -76,6 +84,11 @@ class StackView(BaseModel):
 
 class Kept(BaseModel):
     stack: str | None
+
+
+class Home(BaseModel):
+    repository: str | None = Field(max_length=200)
+    folder: str = Field(default=".", max_length=200)
 
 
 class Started(BaseModel):
@@ -94,17 +107,30 @@ async def _stack(given: Services, stack: str) -> StackRow:
     return row
 
 
-def _shown(row: StackRow, last: StackPayload, watch: str | None) -> Stack:
+async def _excepted(given: Services, rows: Sequence[StackRow]) -> dict[str, dict[int, date]]:
+    active = await given.exceptions.active([row.id for row in rows])
+    found: dict[str, dict[int, date]] = {}
+    for stack, dots in active.items():
+        checked = await given.stacks.last_checked(stack)
+        found[stack] = {place: dots[dot.id] for place, dot in enumerate(checked.dots) if dot.id in dots}
+    return found
+
+
+def _shown(row: StackRow, last: StackPayload, watch: str | None, accepted: dict[int, date]) -> Stack:
     standing = Standing.model_validate(row.standing)
+    excepted = {place: day for place, day in accepted.items() if standing.states[place] == "open"}
     return Stack(
         id=row.id,
         run=row.run,
         name=row.name,
         benchmark=row.benchmark,
-        states=list(standing.states),
+        states=["excepted" if place in excepted else state for place, state in enumerate(standing.states)],
         missing=standing.missing,
         valid=standing.valid,
         closed=standing.closed,
+        accepted_until=min(excepted.values(), default=None),
+        repository=row.repository,
+        folder=row.folder,
         saved_at=row.saved_at,
         checked_at=row.checked_at,
         tools={name: version for name, version in row.tools.items() if name != CHECKS},
@@ -119,15 +145,17 @@ def _buckets(log: list[StackEvent]) -> list[str]:
 
 
 @live.get("/api/stacks")
-async def live_view(given: Site) -> LiveView:
-    rows = await given.stacks.all()
+async def live_view(seat: Reader, given: Site) -> LiveView:
+    rows = await given.stacks.all(seat.workspace)
     last = await given.stacks.newest([row.id for row in rows])
     watching = {row.stack: row.id for row in await given.watches.running()}
-    known = await given.news.known()
-    signals = newest_only(await given.news.signals())
+    accepted = await _excepted(given, rows)
+    asked = await given.news.every(seat.workspace)
+    known = await given.news.known(asked)
+    signals = newest_only(await given.news.signals(asked))
     return LiveView(
         reading=given.settings.news,
-        stacks=[_shown(row, last[row.id], watching.get(row.id)) for row in rows],
+        stacks=[_shown(row, last[row.id], watching.get(row.id), accepted.get(row.id, {})) for row in rows],
         signals=[
             Signal(
                 id=item.id,
@@ -151,19 +179,20 @@ async def live_view(given: Site) -> LiveView:
                 trouble=known[name].trouble,
                 checked_at=known[name].checked_at,
                 worked_at=known[name].worked_at,
+                told=name not in given.news.sources and not given.gates.polled,
             )
-            for name, source in given.news.sources.items()
+            for name, source in asked.items()
         ],
     )
 
 
 @live.get("/api/runs/{run}/stack")
-async def read_saved(run: RunId, given: Site) -> Kept:
+async def read_saved(run: RunId, seat: Reader, given: Site) -> Kept:
     return Kept(stack=await given.stacks.saved_as(run))
 
 
 @live.post("/api/runs/{run}/stack", status_code=201)
-async def save_run(run: RunId, given: Site) -> Kept:
+async def save_run(run: RunId, seat: Builder, given: Site) -> Kept:
     if await given.store.run(run) is None:
         raise missing()
     try:
@@ -175,13 +204,15 @@ async def save_run(run: RunId, given: Site) -> Kept:
 
 
 @live.get("/api/stacks/{stack}")
-async def read_stack(stack: RunId, given: Site) -> StackView:
+async def read_stack(stack: RunId, seat: Reader, given: Site) -> StackView:
     row = await _stack(given, stack)
     log = await given.stacks.log(stack)
     watch = next((item.id for item in await given.watches.running() if item.stack == stack), None)
     return StackView(
-        stack=_shown(row, log[-1].payload, watch),
+        stack=_shown(row, log[-1].payload, watch, (await _excepted(given, [row])).get(stack, {})),
         log=log,
+        exceptions=await given.exceptions.of_stack(stack),
+        repositories=[item.name for item in await given.gates.listed(seat.workspace)],
         buckets=_buckets(log),
         emulator=(name := chosen(given.settings).name),
         untried=untried(given.library, name, row.facts["kinds"]),
@@ -189,7 +220,7 @@ async def read_stack(stack: RunId, given: Site) -> StackView:
 
 
 @live.delete("/api/stacks/{stack}")
-async def remove_stack(stack: RunId, given: Site) -> Kept:
+async def remove_stack(stack: RunId, seat: Builder, given: Site) -> Kept:
     await given.stacks.remove(stack)
     for row in await given.watches.running():
         if row.stack == stack:
@@ -197,24 +228,37 @@ async def remove_stack(stack: RunId, given: Site) -> Kept:
     return Kept(stack=None)
 
 
+@live.put("/api/stacks/{stack}/home")
+async def name_home(stack: RunId, said: Home, seat: Builder, given: Site) -> Kept:
+    await _stack(given, stack)
+    connected = [item.name for item in await given.gates.listed(seat.workspace)]
+    if said.repository and said.repository not in connected:
+        raise conflict("This repository is not connected", "Connect it on the Workspace page first.")
+    folder = said.folder.strip("/").removeprefix("./") or "."
+    if ".." in folder.split("/"):
+        raise conflict("A folder is named from the top of its repository", "Leave out the dots.")
+    await given.stacks.come_from(stack, said.repository, folder if said.repository else None)
+    return Kept(stack=stack)
+
+
 @live.post("/api/stacks/{stack}/check", status_code=202)
-async def check_stack(stack: RunId, given: Site) -> Kept:
+async def check_stack(stack: RunId, seat: Builder, given: Site) -> Kept:
     await _stack(given, stack)
     await enqueue(given.jobs, stack, STACKS)
     return Kept(stack=stack)
 
 
 @live.post("/api/stacks/{stack}/repair", status_code=201)
-async def repair_stack(stack: RunId, request: Request, given: Site) -> Created:
+async def repair_stack(stack: RunId, seat: Builder, given: Site) -> Created:
     row = await _stack(given, stack)
     state = await given.stacks.run_of(row.run)
     if Standing.model_validate(row.standing).closed or not state.standing.code:
         raise conflict("The line of this stack is closed", "Reload the page to see it.")
-    return await begin(given, who(request), to_repair(state, state.standing.code))
+    return await begin(given, seat, to_repair(state, state.standing.code))
 
 
 @live.post("/api/stacks/{stack}/watch", status_code=201)
-async def watch_stack(stack: RunId, given: Site) -> Started:
+async def watch_stack(stack: RunId, seat: Builder, given: Site) -> Started:
     row = await _stack(given, stack)
     if not row.standing["valid"]:
         raise conflict("Terraform does not accept this code any more", "Close its line first, then watch it.")
@@ -237,7 +281,7 @@ async def _watch(given: Services, watch: str) -> WatchRow:
 
 
 @live.post("/api/watches/{watch}/wish", status_code=202)
-async def wish(watch: RunId, said: Wish, given: Site) -> Started:
+async def wish(watch: RunId, said: Wish, seat: Builder, given: Site) -> Started:
     row = await _watch(given, watch)
     if row.ended_at:
         raise conflict("This watch has ended", "Start a new one.")
@@ -248,7 +292,7 @@ async def wish(watch: RunId, said: Wish, given: Site) -> Started:
 
 
 @live.get("/api/watches/{watch}/log")
-async def watch_log(watch: RunId, given: Site) -> list[WatchEvent]:
+async def watch_log(watch: RunId, seat: Reader, given: Site) -> list[WatchEvent]:
     await _watch(given, watch)
     return await given.watches.log(watch)
 
@@ -256,13 +300,15 @@ async def watch_log(watch: RunId, given: Site) -> list[WatchEvent]:
 @live.get("/api/watches/{watch}/stream", response_class=StreamingResponse)
 async def watch_stream(
     watch: RunId,
+    seat: Reader,
+    request: Request,
     given: Site,
     after: Annotated[int, Query(ge=0)] = 0,
     last_event_id: Annotated[int | None, Header(ge=0)] = None,
 ) -> StreamingResponse:
     await _watch(given, watch)
     lines = _stream(given, watch, last_event_id if last_event_id is not None else after)
-    return StreamingResponse(lines, media_type="text/event-stream", headers=LIVE)
+    return StreamingResponse(while_allowed(request.state.still, lines), media_type="text/event-stream", headers=LIVE)
 
 
 async def _stream(given: Services, watch: str, after: int) -> AsyncIterator[str]:

@@ -1,11 +1,11 @@
-from datetime import datetime
+from datetime import date, datetime
 from typing import Annotated, Literal
 
 from pydantic import Field, TypeAdapter
 
 from pulli.dots import Dot
 from pulli.repair_rule import Judged, Problem
-from pulli.shapes import Frozen
+from pulli.shapes import Frozen, types_of
 
 
 class StackSaved(Frozen):
@@ -42,6 +42,24 @@ class StackNotified(Frozen):
     type: Literal["stack.notified"] = "stack.notified"
     host: str
     sent: bool
+
+
+class StackExcepted(Frozen):
+    type: Literal["stack.excepted"] = "stack.excepted"
+    dot: str
+    title: str
+    resource: str
+    owner: str
+    approved_by: str
+    expires: date
+
+
+class StackExceptionEnded(Frozen):
+    type: Literal["stack.exception_ended"] = "stack.exception_ended"
+    dot: str
+    title: str
+    resource: str
+    ended_by: str | None = Field(default=None, description="Nobody, when the exception ran out by itself")
 
 
 class StackRemoved(Frozen):
@@ -130,7 +148,14 @@ class WatchEnded(Frozen):
 
 
 StackPayload = Annotated[
-    StackSaved | StackChecking | StackChecked | StackNotChecked | StackNotified | StackRemoved,
+    StackSaved
+    | StackChecking
+    | StackChecked
+    | StackNotChecked
+    | StackNotified
+    | StackExcepted
+    | StackExceptionEnded
+    | StackRemoved,
     Field(discriminator="type"),
 ]
 WatchPayload = Annotated[
@@ -146,6 +171,7 @@ WatchPayload = Annotated[
     | WatchEnded,
     Field(discriminator="type"),
 ]
+STACK_TYPES, WATCH_TYPES = types_of(StackPayload), types_of(WatchPayload)
 stack_payloads: TypeAdapter[StackPayload] = TypeAdapter(StackPayload)
 watch_payloads: TypeAdapter[WatchPayload] = TypeAdapter(WatchPayload)
 

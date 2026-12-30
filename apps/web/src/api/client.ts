@@ -34,6 +34,29 @@ export type Signal = Schemas["Signal"];
 export type SourceState = Schemas["SourceState"];
 export type WatchEvent = Schemas["WatchEvent"];
 export type Wish = Schemas["Wish"];
+export type Me = Schemas["Me"];
+export type Role = Schemas["Member"]["role"];
+export type Right = Me["rights"][number];
+export type Workspace = Schemas["WorkspaceView"];
+export type Member = Schemas["Member"];
+export type Accepted = Schemas["Accepted"];
+export type AuditPage = Schemas["AuditPage"];
+export type Entry = Schemas["Entry"];
+export type Feedback = Schemas["Said"];
+export type Work = Schemas["Work"];
+export type Failed = Schemas["Failed"];
+
+export const nobody: Me = {
+  sign_in: false,
+  login: null,
+  name: null,
+  person: null,
+  workspace: null,
+  workspace_name: null,
+  role: null,
+  rights: [],
+  workspaces: [],
+};
 
 export class Refused extends Error {
   constructor(readonly refusal: Refusal) {
@@ -45,10 +68,15 @@ const unreachable: Refusal = {
   message: "Pulli is not answering",
   next_step: "Check that it is running, then try again.",
 };
+const signedOut: Refusal = {
+  message: "You are signed out by now",
+  next_step: "Sign in again in another tab, then send this once more.",
+};
 
 async function ask<T>(path: string, options?: RequestInit): Promise<T> {
   const response = await fetch(`/api/${path}`, options).catch(() => null);
   const said = await response?.json().catch(() => null);
+  if (response?.status === 401) throw new Refused(signedOut);
   if (!response?.ok) throw new Refused(said?.message ? said : unreachable);
   return said;
 }
@@ -60,6 +88,8 @@ const change = (method: string, body: unknown): RequestInit => ({
 });
 
 export const read = <T>(path: string) => ask<T>(path);
+export const tell = <T = unknown>(method: "POST" | "PUT" | "DELETE", path: string, body?: unknown) =>
+  ask<T>(path, change(method, body));
 
 export async function send(path: string, body?: unknown): Promise<string> {
   return (await ask<{ id: string }>(path, change("POST", body))).id;

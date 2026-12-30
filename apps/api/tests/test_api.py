@@ -61,7 +61,7 @@ async def site(library: Library, index: Index, kolam: Kolam) -> AsyncIterator[Si
     transport = httpx.ASGITransport(app)
     async with (
         app.router.lifespan_context(app),
-        httpx.AsyncClient(transport=transport, base_url="http://pulli.test") as client,
+        httpx.AsyncClient(transport=transport, base_url="http://localhost") as client,
     ):
         async with services.store.engine.begin() as connection:
             await connection.exec_driver_sql("truncate procrastinate_jobs cascade")

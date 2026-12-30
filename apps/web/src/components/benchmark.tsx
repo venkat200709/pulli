@@ -10,6 +10,7 @@ import {
   groupSays,
   inside,
   machinesOf,
+  modelOf,
   often,
   onDay,
   percent,
@@ -312,7 +313,7 @@ function Method({ result, group }: Chosen) {
     ({ rule, count }) => `${ruleWords[rule] ?? rule}, ${count} ${count === 1 ? "time" : "times"}`,
   );
   const lines = [
-    ["Model", `${result.model}, ${result.digest?.replace("sha256:", "").slice(0, 12) ?? "no digest"}`],
+    ["Model", modelOf(result)],
     ["Runs", `${result.runs.length}, each prompt ${often(result.repeats)} in each of the four ways`],
     ["Finished", onDay(result.finished)],
     ["Written on", machinesOf(result.machines)],

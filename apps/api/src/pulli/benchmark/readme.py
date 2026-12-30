@@ -28,10 +28,14 @@ def _often(count: int) -> str:
     return "once" if count == 1 else f"{count} times"
 
 
+THINKING = {None: "", "off": " without thinking", "low": " with little thinking"}
+
+
 def _table(result: Result) -> list[str]:
     groups = [group for name in GROUPS for group in result.groups if group.group == name]
     lines = [
-        f"With `{result.model}`, each prompt {_often(result.repeats)}, finished on {result.finished}, "
+        f"With `{result.model}`{THINKING[result.thinking]}, each prompt {_often(result.repeats)}, "
+        f"finished on {result.finished}, "
         f"{len(result.runs)} runs in [`benchmark/results/{result.name}`](benchmark/results/{result.name}/result.json):",
         "",
         "| | " + " | ".join(f"{group.cases} prompts {PROMPTS[group.group]}" for group in groups) + " |",

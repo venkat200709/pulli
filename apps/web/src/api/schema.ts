@@ -1457,6 +1457,11 @@ export interface components {
             options: {
                 [key: string]: number;
             };
+            /**
+             * Thinking
+             * @description Set for a model that can think before it answers
+             */
+            thinking?: ("off" | "low") | null;
             /** Library */
             library: string;
             /** Prompts */

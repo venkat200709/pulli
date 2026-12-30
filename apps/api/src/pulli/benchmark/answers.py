@@ -86,7 +86,7 @@ class AnsweredModel:
         self.used.append(said["id"])
         if "refused" in said:
             raise PromptTooLong(said["refused"])
-        if not said["response"]:
+        if not said["response"] and not said.get("eval_count"):
             raise ModelUnavailable("The model returned an empty answer")
         yield said["response"]
         yield Finished(

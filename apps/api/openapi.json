@@ -4073,6 +4073,22 @@
             "type": "object",
             "title": "Options"
           },
+          "thinking": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "off",
+                  "low"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thinking",
+            "description": "Set for a model that can think before it answers"
+          },
           "library": {
             "type": "string",
             "title": "Library"

@@ -20,6 +20,7 @@ The first page was read as a stranger, the demo ran behind HTTPS with its own ce
 | 8 | The proxy could not start, because its settings could not be written into a container that is read-only | The first start of the demo | They are a file in the repository |
 | 9 | A run's page moved while it loaded on a slow phone, three times as much as we allow, since buttons and a section were added below the code in phases 5 and 7. The first page moved once | `pnpm speed`, which nobody had run after phase 3 | Room is kept for what arrives later |
 | 10 | Three bulletins about RDS and IAM would have been missed, because their titles leave "Amazon" and "AWS" out | A year of bulletins | The rules know both ways to write them |
+| 11 | The viewer for traces came from a line of Jaeger that ended a year ago, with 24 critical holes | The first scan of other people's images | Jaeger 2, tried with the traces of a run |
 
 ### Still open
 
@@ -28,7 +29,7 @@ The first page was read as a stranger, the demo ran behind HTTPS with its own ce
 | 1 | The demo has run behind HTTPS in the workspace only, and has not met the hosted model from there, because a key belongs to Venkatesan | It needs a server and a key, which are theirs to choose |
 | 2 | Somebody with many addresses can take all live runs of a day | Nothing planned. The cost has a limit, and the recorded runs stay |
 | 3 | "A network for a three-tier application in Singapore, with separate subnets for web, app and database" gets one public and two private subnets that are not named after the tiers, and the page does not say so. It was recorded for the first page and left out for this reason | With the other parts that people ask for, under phase 4 |
-| 4 | Most of what the scan finds in other people's images has no newer image yet | The scan names what a new image would close |
+| 4 | The newest image of Caddy, which faces the internet in a demo, is built with a Go that has four known ways to waste its time or memory. None of them lets anybody in | It has 128 MB and starts again by itself. Take the next image. The scan in CI names what it closes |
 | 5 | Nobody outside the project has read the first page | Ask the first visitors. The feedback list is only for people with an account |
 
 ## Phase 7, 30 December 2026

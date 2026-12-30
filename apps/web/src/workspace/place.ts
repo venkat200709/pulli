@@ -8,7 +8,7 @@ export type { Command };
 
 export async function goTo(workspace: string) {
   await tell("POST", "me/workspace", { workspace });
-  location.assign("/");
+  location.assign("/studio");
 }
 
 async function signOut() {

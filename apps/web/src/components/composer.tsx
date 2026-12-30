@@ -1,12 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { type Health, type Library, type Refusal, Refused, send } from "@/api/client";
-import { Button } from "./button";
+import { Button, quiet } from "./button";
 import { Frame } from "./frame";
 import { Kolam } from "./kolam";
+import { useGo, useMe } from "./me";
 import { Notice } from "./notice";
 import { RequestBox } from "./request-box";
 import { Section } from "./section";
@@ -60,13 +60,17 @@ function useHealth(initial: Health | null) {
   return { ready, message: health?.message ?? "Pulli is starting" };
 }
 
-export function Composer({ library, health }: { library: Library; health: Health | null }) {
-  const router = useRouter();
-  const [request, setRequest] = useState("");
+type Props = { library: Library; health: Health | null; asked: string };
+
+export function Composer({ library, health, asked }: Props) {
+  const go = useGo();
+  const { trial } = useMe();
+  const [request, setRequest] = useState(asked);
   const [benchmark, setBenchmark] = useState(library.default_benchmark);
   const [refusal, setRefusal] = useState<Refusal | null>(null);
   const [sending, setSending] = useState(false);
   const { ready, message } = useHealth(health);
+  const spent = trial?.left === 0;
   const box = useRef<HTMLTextAreaElement>(null);
   const controls = library.controls.filter((control) => benchmark in control.numbers);
   const about = (types: string[]) =>
@@ -75,11 +79,11 @@ export function Composer({ library, health }: { library: Library; health: Health
   useEffect(() => box.current?.focus({ preventScroll: true }), []);
 
   const start = async () => {
-    if (sending || !ready) return;
+    if (sending || !ready || spent) return;
     setSending(true);
     setRefusal(null);
     try {
-      router.push(`/runs/${await send("runs", { request, benchmark })}`);
+      go(`/runs/${await send("runs", { request, benchmark })}`);
     } catch (error) {
       if (!(error instanceof Refused)) throw error;
       setRefusal(error.refusal);
@@ -124,7 +128,7 @@ export function Composer({ library, health }: { library: Library; health: Health
           placeholder="A private bucket for"
         />
         <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4">
-          <Button onClick={start} disabled={sending || !ready || request.trim().length < 8}>
+          <Button onClick={start} disabled={sending || !ready || spent || request.trim().length < 8}>
             {sending ? "Starting" : "Write the Terraform"}
           </Button>
           <label className="flex items-center gap-2 text-small text-muted">
@@ -142,8 +146,26 @@ export function Composer({ library, health }: { library: Library; health: Health
             </select>
           </label>
         </div>
+        {trial && !spent && (
+          <p className="mt-4 text-small text-muted">
+            You can start {trial.left} live {trial.left === 1 ? "run" : "runs"} today. Your requests are
+            deleted after a day.
+          </p>
+        )}
         <div aria-live="polite" className="mt-6 empty:hidden">
           {refusal && <Notice title={refusal.message}>{refusal.next_step}</Notice>}
+          {spent && (
+            <Notice
+              title="No live runs are left for today"
+              actions={
+                <Link href="/recorded" className={quiet}>
+                  Look at recorded runs
+                </Link>
+              }
+            >
+              Tomorrow there are new ones. The recorded runs are real ones, with their code and evidence.
+            </Notice>
+          )}
           {!ready && <Notice title={message}>New runs can start as soon as this is ready.</Notice>}
         </div>
         <section className="mt-14 max-w-[62ch]">

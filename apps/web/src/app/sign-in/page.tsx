@@ -10,10 +10,10 @@ type Props = { searchParams: Promise<Record<string, string | string[] | undefine
 export default async function Page({ searchParams }: Props) {
   const { then, problem } = await searchParams;
   const me = await readMe();
-  if (!me.sign_in || me.workspace) redirect("/");
+  if (!me.sign_in || me.workspace) redirect("/studio");
   return (
     <SignIn
-      then={typeof then === "string" ? then : "/"}
+      then={typeof then === "string" ? then : "/studio"}
       problem={typeof problem === "string" ? problem : null}
     />
   );

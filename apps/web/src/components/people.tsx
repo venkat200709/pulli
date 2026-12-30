@@ -19,7 +19,7 @@ function Person({ member, onChange }: { member: Member; onChange: () => unknown 
   const leave = () =>
     attempt(async () => {
       await tell("POST", "workspace/leave");
-      location.assign("/");
+      location.assign("/studio");
     });
   return (
     <li className="border-t border-rule py-3">

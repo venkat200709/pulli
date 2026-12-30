@@ -2,7 +2,8 @@
 
 import { kolam } from "@pulli/kolam";
 import { seedOf } from "@pulli/kolam/seed";
-import { type CSSProperties, useMemo } from "react";
+import { type CSSProperties, useEffect, useMemo, useRef, useState } from "react";
+import type { Flour } from "@/run/flour";
 import type { State } from "@/run/view";
 
 type Props = {
@@ -12,12 +13,14 @@ type Props = {
   selected?: string | null;
   small?: boolean;
   closing?: boolean;
+  grain?: boolean;
 };
 
 const curve = (pts: number[][]) => `C${pts[1]} ${pts[2]} ${pts[3]}`;
 
-export function Kolam({ run, dots, label, selected, small, closing }: Props) {
+export function Kolam({ run, dots, label, selected, small, closing, grain }: Props) {
   const count = dots.length;
+  const pause = Math.min(90, 700 / Math.max(count, 1));
   const drawn = useMemo(() => {
     const { dots: places, arcs } = kolam(count, seedOf(run));
     const turns = new Map<number, number>();
@@ -26,25 +29,56 @@ export function Kolam({ run, dots, label, selected, small, closing }: Props) {
       const turn = turns.get(arc.dot) ?? 0;
       turns.set(arc.dot, turn + 1);
       if (!ranks.has(arc.dot)) ranks.set(arc.dot, ranks.size);
-      return { dot: arc.dot, turn, rank: ranks.get(arc.dot) ?? 0, d: `M${arc.pts[0]}${curve(arc.pts)}` };
+      const rank = ranks.get(arc.dot) ?? 0;
+      return { dot: arc.dot, turn, rank, pts: arc.pts, d: `M${arc.pts[0]}${curve(arc.pts)}` };
     });
     const xs = places.map(([x]) => x);
     const ys = places.map(([, y]) => y);
     const [left, top] = [Math.min(...xs) - 0.75, Math.min(...ys) - 0.75];
     const [width, height] = [Math.max(...xs) + 0.75 - left, Math.max(...ys) + 0.75 - top];
     const loop = arcs.length ? `M${arcs[0]?.pts[0]}${arcs.map((arc) => curve(arc.pts)).join("")}Z` : "";
-    return { places, arcs: drawnArcs, box: `${left} ${top} ${width} ${height}`, width, height, loop };
+    return { places, arcs: drawnArcs, frame: { left, top, width, height }, loop };
   }, [count, run]);
+  const { left, top, width, height } = drawn.frame;
 
-  const pause = Math.min(90, 700 / Math.max(count, 1));
-  const size = small ? undefined : { width: `min(100%, ${Math.round(drawn.width * 120)}px)` };
-  return (
+  const drawing = useRef<SVGSVGElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const [layer, setLayer] = useState<Flour | null>(null);
+  const [closed, setClosed] = useState(false);
+  if (closing && !closed) setClosed(true);
+  const floured = !small && (grain || closed);
+  useEffect(() => {
+    if (!floured || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let made: Flour | null = null;
+    let over = false;
+    import("@/run/flour").then(({ flour }) => {
+      if (over || !canvas.current || !drawing.current) return;
+      const lost = () => setLayer(null);
+      made = flour(canvas.current, drawing.current, drawn.arcs, drawn.frame, pause / 1000, lost);
+      setLayer(made);
+    });
+    return () => {
+      over = true;
+      made?.end();
+      setLayer(null);
+    };
+  }, [floured, drawn, pause]);
+  const held = dots.map((dot) => (dot.state === "holds" ? "1" : "0")).join("");
+  useEffect(() => layer?.draw([...held].map((state) => state === "1")), [layer, held]);
+  useEffect(() => {
+    if (closing) layer?.close();
+  }, [layer, closing]);
+
+  const size = small ? undefined : { width: `min(100%, ${Math.round(width * 120)}px)` };
+  const picture = (
     <svg
-      viewBox={drawn.box}
+      ref={drawing}
+      viewBox={`${left} ${top} ${width} ${height}`}
       role="img"
       aria-label={label}
       aria-hidden={!label}
       data-closing={closing || undefined}
+      data-grain={layer ? "" : undefined}
       className={small ? "h-12 w-12" : "mx-auto block max-h-[46vh]"}
       style={size}
     >
@@ -117,5 +151,12 @@ export function Kolam({ run, dots, label, selected, small, closing }: Props) {
         );
       })}
     </svg>
+  );
+  if (small) return picture;
+  return (
+    <div className="relative">
+      {picture}
+      {floured && <canvas ref={canvas} key={`${run} ${count}`} className="flour" />}
+    </div>
   );
 }

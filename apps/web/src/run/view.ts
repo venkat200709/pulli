@@ -244,7 +244,7 @@ const parts = (count: number) => (count === 1 ? "1 part" : `${count} parts`);
 export const acceptedLine = (many: number) =>
   many === 1 ? "1 accepted risk keeps the line open" : `${many} accepted risks keep the line open`;
 
-export function headline(dots: Shown[], missing: Loss[]): string {
+export function headline(dots: Pick<Shown, "state">[], missing: Loss[]): string {
   const total = dots.length;
   const count = (state: State) => dots.filter((dot) => dot.state === state).length;
   if (!total) return "No checks yet";

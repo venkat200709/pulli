@@ -270,6 +270,16 @@
     stroke-dashoffset: 1;
   }
 
+  [data-grain] .arc,
+  [data-grain] .light {
+    visibility: hidden;
+  }
+
+  .flour {
+    position: absolute;
+    pointer-events: none;
+  }
+
   .silk {
     position: absolute;
     inset: 0;
@@ -282,7 +292,16 @@
     animation: light 1.8s ease-in-out 0.5s;
   }
 
-  [data-closing] .silk {
+  .teeth-below::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: #6d1330;
+    opacity: 0;
+  }
+
+  [data-closing] .silk,
+  [data-closing] .teeth-below::after {
     animation: silk 2.4s ease-in-out 0.4s;
   }
 

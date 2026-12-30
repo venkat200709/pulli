@@ -20,5 +20,5 @@ export default async function Page({ params }: Props) {
   const [events, library] = await Promise.all([log(token), readLibrary()]);
   const id = events?.[0]?.run;
   if (!events || !id || !library) notFound();
-  return <Studio shared id={id} home={`shared/${token}`} log={events} library={library} />;
+  return <Studio kind="shared" id={id} home={`shared/${token}`} log={events} library={library} />;
 }

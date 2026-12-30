@@ -3,6 +3,9 @@ import sys
 import threading
 import time
 from dataclasses import replace
+from pathlib import Path
+
+import yaml
 
 from pulli import events as ev
 from pulli.assembly import tools
@@ -13,20 +16,9 @@ from pulli.pipeline import Pipeline, Tools
 from pulli.settings import Settings
 from tests.recorded.ollama import ANSWERS, Recorded, serve
 
-LOGS = "A private bucket for app logs, deleted after 90 days"
-REQUESTS = (
-    LOGS,
-    "Photos anyone can open",
-    "A bucket for customer invoices that keeps old versions and that nobody outside the account can read",
-    "Storage in Mumbai for patient scans, and a second bucket for the reports written about them",
-    "Keep our scanned contracts in Frankfurt. Old versions must stay, and nothing is ever deleted",
-    "A private bucket for press photos, encrypted with AES256",
-    "A public web server and a Postgres database for orders",
-    "A public web server that keeps customer uploads in a private bucket",
-    "Record every API call in this account and keep the records for a year",
-    "A private bucket for app logs, and a Lambda function that reads them",
-    "hello, how are you?",
-)
+SET = Path(__file__).parents[1] / "evaluation.yaml"
+REQUESTS = [item["request"] for item in yaml.safe_load(SET.read_text())["requests"]]
+LOGS = REQUESTS[0]
 
 
 async def run(given: Tools, first: ev.RunCreated) -> MemoryJournal:

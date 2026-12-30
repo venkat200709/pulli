@@ -1,0 +1,61 @@
+requests:
+  - id: logs
+    request: A private bucket for app logs, deleted after 90 days
+    needs: [{kind: aws_s3_bucket, expires_after: 90}]
+  - id: photos
+    request: Photos anyone can open
+    asks: true
+    needs: [{kind: aws_s3_bucket}]
+  - id: invoices
+    request: A bucket for customer invoices that keeps old versions and that nobody outside the account can read
+    needs: [{kind: aws_s3_bucket, keeps_versions: true}]
+  - id: scans
+    request: Storage in Mumbai for patient scans, and a second bucket for the reports written about them
+    needs: [{kind: aws_s3_bucket}, {kind: aws_s3_bucket}]
+  - id: contracts
+    request: Keep our scanned contracts in Frankfurt. Old versions must stay, and nothing is ever deleted
+    needs: [{kind: aws_s3_bucket, keeps_versions: true, never_expires: true}]
+  - id: press
+    request: A private bucket for press photos, encrypted with AES256
+    needs: [{kind: aws_s3_bucket}]
+  - id: orders
+    request: A public web server and a Postgres database for orders
+    needs:
+      - {kind: aws_instance, serves_web: any}
+      - {kind: aws_db_instance, engine: postgres, reached_by_servers: 1}
+  - id: uploads
+    request: A public web server that keeps customer uploads in a private bucket
+    needs:
+      - {kind: aws_instance, serves_web: any, uses_role: true}
+      - {kind: aws_s3_bucket}
+  - id: calls
+    request: Record every API call in this account and keep the records for a year
+    needs: [{kind: aws_cloudtrail, records_calls: true, logs_kept_for_years: 1}]
+  - id: function
+    request: A private bucket for app logs, and a Lambda function that reads them
+    needs: [{kind: aws_s3_bucket}]
+  - id: hello
+    request: hello, how are you?
+    outside: true
+
+searches:
+  - {kind: aws_s3_bucket, query: nobody outside may open the files, finds: s3-no-public-principal}
+  - {kind: aws_s3_bucket, query: only encrypted connections, finds: s3-require-tls}
+  - {kind: aws_s3_bucket, query: block public access for the whole bucket, finds: s3-block-public-access}
+  - {kind: aws_s3_bucket, query: which key encrypts the stored files, finds: s3-encrypt-with-managed-key}
+  - {kind: aws_kms_key, query: replace the key material every year, finds: kms-rotate-keys}
+  - {kind: aws_kms_key, query: who may use this key, finds: kms-no-public-principal}
+  - {kind: aws_db_instance, query: the database must survive when a data center fails, finds: rds-two-zones}
+  - {kind: aws_db_instance, query: nobody can remove the database by accident, finds: rds-deletion-protection}
+  - {kind: aws_db_instance, query: not reachable from the internet, finds: rds-not-public}
+  - {kind: aws_db_instance, query: data at rest is encrypted, finds: rds-encrypt-storage}
+  - {kind: aws_db_instance, query: security fixes are installed without us, finds: rds-minor-upgrades}
+  - {kind: aws_instance, query: steal credentials through the metadata service, finds: ec2-imdsv2}
+  - {kind: aws_instance, query: no access keys on the server, finds: ec2-instance-role}
+  - {kind: aws_security_group, query: SSH open to the world, finds: sg-no-admin-ports-ipv4}
+  - {kind: aws_security_group, query: remote desktop over IPv6, finds: sg-no-admin-ports-ipv6}
+  - {kind: aws_vpc, query: see which traffic went through the network, finds: vpc-flow-logs}
+  - {kind: aws_cloudtrail, query: notice when somebody changes the log files, finds: cloudtrail-validate-logs}
+  - {kind: aws_cloudtrail, query: activity in every region, finds: cloudtrail-all-regions}
+  - {kind: aws_cloudtrail, query: who downloaded an object, finds: cloudtrail-object-reads}
+  - {kind: aws_iam_account_password_policy, query: old passwords cannot come back, finds: iam-password-reuse}

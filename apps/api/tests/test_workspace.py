@@ -399,3 +399,29 @@ async def test_somebody_can_take_their_account_away(team: Team) -> None:
         assert logins == ["olive", "eshan", "rosa"]
     async with team.services.store.session() as session:
         assert await session.scalar(select(WorkspaceRow.id).where(WorkspaceRow.id == HOME)) == HOME
+
+
+async def test_a_person_leaves_every_workspace_or_none(team: Team) -> None:
+    async with team.office.of("olive") as olive, team.office.of("eshan") as eshan:
+        people = {item["login"]: item["person"] for item in (await olive.get("/api/workspace")).json()["members"]}
+        await olive.put(f"/api/workspace/members/{people['eshan']}", json={"role": "owner"})
+        assert (await olive.post("/api/workspace/new", json={"name": "Second"})).status_code == 201
+        refused = await olive.request("DELETE", "/api/me", json={})
+        assert refused.json()["message"] == "You are the only Owner of Second"
+        logins = [item["login"] for item in (await eshan.get("/api/workspace")).json()["members"]]
+        assert "olive" in logins
+
+
+async def test_a_new_account_does_not_approve_what_the_old_one_asked(team: Team) -> None:
+    async with team.office.of("olive") as olive:
+        async with team.office.of("eshan") as eshan:
+            stack, dot = await team.open(eshan)
+            assert (
+                await eshan.post(f"/api/stacks/{stack}/exceptions", json=await wanted(eshan, dot))
+            ).status_code == 201
+            await eshan.request("DELETE", "/api/me", json={})
+        await olive.post("/api/workspace/members", json={"login": "eshan", "role": "owner"})
+        async with team.office.of("eshan") as eshan:
+            asked = (await eshan.get("/api/workspace/exceptions")).json()[0]
+            refused = await eshan.post(f"/api/exceptions/{asked['id']}/decision", json={"approve": True})
+            assert refused.json()["message"] == "Nobody approves their own exception"

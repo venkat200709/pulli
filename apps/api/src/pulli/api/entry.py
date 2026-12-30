@@ -164,17 +164,13 @@ async def forget_me(request: Request, response: Response, given: Site) -> dict[s
     found = await person_of(request, given)
     if found is None:
         raise HTTPException(401, {"message": "You are not signed in", "next_step": "Sign in with GitHub."})
-    for place in await given.accounts.workspaces(found[0]):
-        seat = await given.accounts.seat(found[0], place.id)
-        try:
-            if seat:
-                await given.accounts.remove(seat, seat.person)
-        except LastOwner as error:
-            raise conflict(
-                f"You are the only Owner of {place.name}",
-                "Make somebody else an Owner, or delete that workspace first.",
-            ) from error
-    await given.keeping.delete_person(found[0])
+    try:
+        await given.accounts.forget(found[0])
+    except LastOwner as error:
+        raise conflict(
+            f"You are the only Owner of {error}",
+            "Make somebody else an Owner, or delete that workspace first.",
+        ) from error
     _drop(given, response, "pulli")
     return {"ok": True}
 

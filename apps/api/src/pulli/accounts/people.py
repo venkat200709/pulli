@@ -3,7 +3,7 @@ import secrets
 from datetime import datetime, timedelta
 from typing import get_args
 
-from sqlalchemy import Row, Select, delete, func, select, update
+from sqlalchemy import ColumnElement, Row, Select, delete, func, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -135,7 +135,7 @@ class Accounts:
         assert person
         return person
 
-    def _over(self) -> ...:
+    def _over(self) -> ColumnElement[bool]:
         return (SessionRow.used_at < func.now() - UNUSED) | (SessionRow.started_at < func.now() - LONGEST)
 
     async def session(self, token: str) -> tuple[int, str | None] | None:
@@ -258,3 +258,16 @@ class Accounts:
             await self._keep_an_owner(session, member)
             note(session, seat, "member.removed", login, {"role": member.role})
             await session.delete(member)
+
+    async def forget(self, person: int) -> None:
+        async with self.store.session.begin() as session:
+            seats = _seats().where(PersonRow.id == person).order_by(MemberRow.workspace)
+            for seat in [_seat(row) for row in await session.execute(seats)]:
+                assert seat
+                member, login = await self._member(session, seat.workspace, person)
+                try:
+                    await self._keep_an_owner(session, member)
+                except LastOwner as error:
+                    raise LastOwner(seat.workspace_name) from error
+                note(session, seat, "member.removed", login, {"role": member.role})
+            await session.execute(delete(PersonRow).where(PersonRow.id == person))

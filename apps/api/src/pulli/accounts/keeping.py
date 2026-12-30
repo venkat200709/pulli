@@ -86,10 +86,6 @@ class Keeping:
             await session.delete(here)
             return True
 
-    async def delete_person(self, person: int) -> None:
-        async with self.store.session.begin() as session:
-            await session.execute(delete(PersonRow).where(PersonRow.id == person))
-
     async def keep_for(self, seat: Seat, days: int | None) -> None:
         async with self.store.session.begin() as session:
             here = await session.get_one(WorkspaceRow, seat.workspace)

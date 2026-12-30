@@ -156,7 +156,7 @@ class Exceptions:
             row = await self._waiting(session, exception)
             if row.approved is not None:
                 raise Settled
-            if approve and row.asker == seat.person:
+            if approve and (row.asker == seat.person or row.asked_by == seat.login):
                 raise OwnRequest
             if approve and row.expires < today():
                 raise BadDate

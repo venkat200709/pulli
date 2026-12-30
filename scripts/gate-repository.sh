@@ -9,4 +9,4 @@ git archive HEAD action.yml comment controls infra/sandbox packages/kolam docs/g
   apps/api/pyproject.toml apps/api/uv.lock apps/api/src/pulli | tar -x -C "$to"
 git archive HEAD:infra/gate | tar -x -C "$to"
 cd "$to/apps/api/src/pulli"
-rm -r api benchmark live migrations {atlas,migrate,queue,runner,store,worker}.py
+rm -r accounts api benchmark live migrations operations {atlas,migrate,queue,runner,store,worker}.py

@@ -23,7 +23,7 @@ def watchroom(settings: Settings) -> Watchroom:
 
 def news(settings: Settings, store: Store, library: Library) -> News:
     token = settings.github_token.get_secret_value()
-    return News(store, library, sources(token), Gates(store, token, polled=not settings.signs_in))
+    return News(store, library, sources(token), Gates(store, token, settings.hearing))
 
 
 def at_work(settings: Settings, store: Store, given: Tools) -> Live:

@@ -55,6 +55,13 @@ export function SignIn({ then, problem }: { then: string; problem: string | null
         <a href={`/api/sign-in?${new URLSearchParams({ then })}`} className={primary}>
           Continue with GitHub
         </a>
+        <p className="mt-8 text-small text-muted">
+          Something does not answer? The{" "}
+          <a href="/status" className="underline underline-offset-4">
+            status page
+          </a>{" "}
+          is open to everybody.
+        </p>
       </div>
     </Frame>
   );

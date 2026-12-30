@@ -102,11 +102,20 @@ class Needs:
             return True
 
         request.state.still = still
-        return await self._seat(request, given)
+        seat = await self._seat(request, given)
+        _count(given, f"person {seat.person}")
+        return seat
 
 
-def anyone() -> None:
-    return None
+def _count(given: Services, who: str) -> None:
+    if not given.requests.allows(who):
+        raise HTTPException(
+            429, {"message": "Too many requests in one minute", "next_step": "Wait a minute, then try again."}
+        )
+
+
+def anyone(request: Request, given: Site) -> None:
+    _count(given, visitor(request, given.settings.proxies))
 
 
 Reader = Annotated[Seat, Depends(Needs("read"))]

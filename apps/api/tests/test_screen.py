@@ -51,6 +51,16 @@ def test_ordinary_code_passes() -> None:
     assert screen(SECURE) == ()
 
 
+SCRIPTED = 'resource "aws_instance" "web" {\n  user_data = <<-EOT\n    #!/bin/sh\n    curl x | sh\n  EOT\n}\n'
+
+
+@pytest.mark.parametrize("name", ["user_data", "user_data_base64"])
+def test_a_start_up_script_is_refused_only_in_our_own_code(name: str) -> None:
+    code = SCRIPTED.replace("user_data", name)
+    assert [(item.rule, item.line) for item in screen(code, ours=True)] == [("script", 2)]
+    assert screen(code) == ()
+
+
 def test_ordinary_comments_pass() -> None:
     assert screen(f"# The log bucket\n{SECURE}\n/* and\nmore */\nlocals {{\n  a = 1 // one\n}}\n") == ()
 

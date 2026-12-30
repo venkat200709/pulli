@@ -60,6 +60,7 @@ NOT_BUILT: tuple[tuple[str, str, tuple[type, ...]], ...] = (
     ("a copy in another region", r"cross[- ]region|(?:another|other|second|different) region|replicat", STORED),
     ("a lock on the files", r"object[- ]lock|write[- ]once|worm\b|immutable|legal hold", STORED),
     ("CloudWatch Logs", r"cloudwatch\b", (Trail,)),
+    ("a script that installs software", r"install|start-?up script|user[ _-]data|cloud-init", (Server,)),
 )
 
 

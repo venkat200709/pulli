@@ -42,6 +42,7 @@ function Search({ onClose }: { onClose: () => void }) {
         go("Controls", "/controls"),
         go("Benchmarks", "/benchmarks"),
         go("Workspace", "/workspace"),
+        go("Status", "/status"),
         ...place.others,
         { name: theme.name, run: theme.change },
         ...place.leave,

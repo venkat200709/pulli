@@ -4,10 +4,11 @@ from datetime import date
 
 import httpx
 import pytest
-from fastapi.routing import RouteContext, iter_route_contexts
+from fastapi.routing import iter_route_contexts
 
 from pulli.accounts.roles import HOME, RIGHTS, Right
-from pulli.api.access import LACKS, Needs, anyone
+from pulli.api.access import LACKS
+from pulli.api.pages import allowed
 from pulli.library import Library
 from pulli.live.rows import ExceptionRow
 from pulli.names import new_id
@@ -26,6 +27,7 @@ pytestmark = [pytest.mark.database, pytest.mark.xdist_group("database")]
 ANYONE = {
     "GET /api/live",
     "GET /api/health",
+    "GET /api/status",
     "GET /api/library",
     "GET /api/benchmarks",
     "GET /api/benchmarks/{name}/{run}",
@@ -150,23 +152,10 @@ async def place(library: Library, index: Index, kolam: Kolam) -> AsyncIterator[P
             yield Place(office, {"run": run, "stack": stack, "watch": watch, "exception": exception, **nobody})
 
 
-def declared(route: RouteContext) -> set[str]:
-    found: set[str] = set()
-    waiting = [route.dependant]
-    while waiting:
-        item = waiting.pop()
-        if isinstance(item.call, Needs):
-            found.add(item.call.right)
-        elif item.call is anyone:
-            found.add("anyone")
-        waiting += item.dependencies
-    return found
-
-
 async def test_every_route_says_who_may_use_it() -> None:
     async with opened() as office:
         said = {
-            f"{method} {route.path}": declared(route)
+            f"{method} {route.path}": allowed(route)
             for route in iter_route_contexts(office.app.routes)
             if (route.path or "") != "/api/openapi.json"
             for method in route.methods or ()

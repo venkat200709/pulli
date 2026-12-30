@@ -45,13 +45,13 @@ def told(verdict: Verdict, advice: bool = False) -> str:
     lines += _listed("Missing", verdict.missing)
     for check in (*verdict.open, *verdict.accepted):
         lines += ["", *_check(check)]
+    lines += _listed("Start-up scripts, which Pulli does not check", verdict.scripts)
     if advice:
         lines += _listed("Advice that never blocks", verdict.advice)
     if verdict.uncovered and not verdict.faults:
-        lines += [
-            "",
-            f"Pulli does not check {len(verdict.uncovered)} controls of the benchmark yet. The report names them.",
-        ]
+        many = len(verdict.uncovered)
+        controls = "1 control" if many == 1 else f"{many} controls"
+        lines += ["", f"Pulli does not check {controls} of the benchmark yet. The report names them."]
     return "\n".join(lines) + "\n"
 
 
@@ -59,6 +59,7 @@ def told_all(result: Result, advice: bool = False) -> str:
     assert result.verdict is not None
     lines = [told(result.verdict, advice).rstrip("\n")]
     lines += _listed("Repairs", result.rounds)
+    lines += _listed("For you to do", result.to_do)
     lines += _listed("Assumed", result.assumed)
     lines += _listed("Left out", result.left_out)
     return "\n".join(lines) + "\n"

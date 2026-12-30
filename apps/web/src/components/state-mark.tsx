@@ -8,7 +8,7 @@ export const stateWord: Record<State | "hidden", string> = {
   hidden: "Not visible from code",
 };
 
-export function StateMark({ state }: { state: State | "hidden" }) {
+export function StateMark({ state, word }: { state: State | "hidden"; word?: string }) {
   const colour = {
     holds: "text-holds",
     open: "text-open",
@@ -17,7 +17,12 @@ export function StateMark({ state }: { state: State | "hidden" }) {
     hidden: "text-muted",
   }[state];
   return (
-    <svg viewBox="0 0 16 16" className={`size-4 shrink-0 ${colour}`} role="img" aria-label={stateWord[state]}>
+    <svg
+      viewBox="0 0 16 16"
+      className={`size-4 shrink-0 ${colour}`}
+      role="img"
+      aria-label={word ?? stateWord[state]}
+    >
       {state === "holds" && <circle cx="8" cy="8" r="4.5" fill="currentColor" />}
       {state === "open" && <circle cx="8" cy="8" r="5.5" fill="none" stroke="currentColor" strokeWidth="2" />}
       {state === "excepted" && (

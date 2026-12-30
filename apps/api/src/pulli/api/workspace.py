@@ -19,9 +19,10 @@ from pulli.accounts.work import Work
 from pulli.api.access import Judge, Owner, Reader
 from pulli.api.site import Services, Site, conflict, needs_accounts
 from pulli.live.exceptions import Accepted
-from pulli.live.gates import Full
+from pulli.live.gates import Full, NotYet
 from pulli.live.outward import NotAllowed, NotDelivered, host_of, readable, send
 from pulli.names import RUN_ID
+from pulli.settings import Hearing
 
 LOGIN = re.compile(r"@?([A-Za-z\d](?:[A-Za-z\d]|-(?=[A-Za-z\d])){0,38})")
 PAGE = 50
@@ -46,7 +47,7 @@ class WorkspaceView(BaseModel):
     webhook: str | None = Field(description="Only the host. The rest of the address can be a secret")
     keep_days: int | None
     repositories: list[Connected]
-    polled: bool = Field(description="True when Pulli asks GitHub itself, because GitHub cannot reach this computer")
+    hearing: Hearing = Field(description="How gate results arrive: Pulli asks GitHub, or GitHub tells Pulli")
 
 
 class Named(BaseModel):
@@ -101,7 +102,7 @@ def _site(given: Services) -> str:
 async def _view(given: Services, seat: Seat) -> WorkspaceView:
     now = await given.accounts.seat(seat.person, seat.workspace) or seat
     webhook, keep_days = await given.accounts.settings_of(seat.workspace)
-    shows, site = seat.may("own") and not given.gates.polled, _site(given)
+    shows, site = seat.may("own") and given.gates.hearing == "is told", _site(given)
     return WorkspaceView(
         id=now.workspace,
         name=now.workspace_name,
@@ -109,7 +110,7 @@ async def _view(given: Services, seat: Seat) -> WorkspaceView:
         members=await given.accounts.members(now.workspace),
         webhook=host_of(webhook) if webhook else None,
         keep_days=keep_days,
-        polled=given.gates.polled,
+        hearing=given.gates.hearing,
         repositories=[
             Connected(
                 id=item.id,
@@ -209,6 +210,11 @@ async def audit_log(seat: Judge, given: Site, before: Annotated[int | None, Quer
 async def connect_repository(said: NewRepository, seat: Owner, given: Site) -> WorkspaceView:
     try:
         await given.gates.connect(seat, said.name)
+    except NotYet as error:
+        raise conflict(
+            "Repositories cannot be connected here yet",
+            "Whoever runs Pulli can try it with PULLI_UNFINISHED=github-webhook.",
+        ) from error
     except Full as error:
         raise conflict("This workspace is connected to many repositories already", "Disconnect one first.") from error
     return await _view(given, seat)

@@ -6,6 +6,7 @@ from pydantic import Field, TypeAdapter
 from pulli.dots import Advice, Dot, DotResult
 from pulli.intake import Given
 from pulli.intent import Baseline, IntentSpec, Outside, Question
+from pulli.recipe import Recipe
 from pulli.repair_rule import Judged, Problem, Reason
 from pulli.shapes import Frozen, types_of
 
@@ -84,6 +85,7 @@ class ControlsFound(Frozen):
     library: str
     dots: tuple[Dot, ...]
     baseline: Baseline | None = None
+    recipe: Recipe | None = None
 
 
 class DotsJoined(Frozen):
@@ -142,6 +144,7 @@ class CodeChecked(Frozen):
     findings: str
     keys_from_outside: tuple[str, ...] = ()
     buckets_from_outside: tuple[str, ...] = ()
+    scripts_unread: tuple[str, ...] = ()
 
 
 class RoundSettled(Frozen):

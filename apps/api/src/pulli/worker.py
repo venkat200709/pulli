@@ -7,13 +7,17 @@ from procrastinate import App, JobContext, RetryStrategy
 from sqlalchemy import select, text
 
 from pulli import events as ev
+from pulli import measures
 from pulli.accounts.work import cleared
 from pulli.assembly import tools
 from pulli.live.assembly import at_work
 from pulli.live.work import register as register_live
+from pulli.operations.work import probes
+from pulli.operations.work import register as register_probes
 from pulli.pipeline import Pipeline, Tools
 from pulli.queue import NEWS, NOTICES, RUNS, STACKS, TASKS, UPKEEP, WATCHES, enqueue, queue
 from pulli.settings import Settings
+from pulli.state import RunState
 from pulli.store import PostgresJournal, RunRow, Store
 from pulli.telemetry import span, start, within_run
 
@@ -33,6 +37,12 @@ WITHOUT_A_JOB = text("""
 """)
 
 
+def _outcome(state: RunState) -> str:
+    if state.outside:
+        return "outside"
+    return state.outcome or ("waiting" if state.question else "stopped")
+
+
 def register(app: App, store: Store, given: Tools) -> None:
     @app.task(
         name=TASKS[RUNS], queue=RUNS, pass_context=True, retry=RetryStrategy(max_attempts=ATTEMPTS, exponential_wait=3)
@@ -47,10 +57,12 @@ def register(app: App, store: Store, given: Tools) -> None:
             except Exception:
                 log.exception("stopped")
                 if context.job.attempts >= ATTEMPTS:
+                    measures.runs.add(1, {"outcome": "gave up"})
                     await store.append(run, GAVE_UP)
                 raise
             await cleared(store, TASKS[RUNS], run)
             seconds = round(time.monotonic() - started, 1)
+            measures.runs.add(1, {"outcome": _outcome(state)})
             log.info("ended", extra={"fields": {"outcome": state.outcome, "seconds": seconds}})
 
     @app.periodic(cron="* * * * *")
@@ -108,6 +120,7 @@ async def main() -> None:
     given = tools(settings)
     register(app, store, given)
     register_live(app, at_work(settings, store, given))
+    register_probes(app, probes(settings, store, given))
     async with app.open_async():
         log.info("ready")
         await serve(app, settings)

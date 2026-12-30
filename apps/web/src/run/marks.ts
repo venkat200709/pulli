@@ -2,6 +2,8 @@ import { closedBy, type Round, type RunView, type Shown } from "./view";
 
 export type LineMark = { line: number; state: "holds" | "open"; dots: string[]; title: string; note: string };
 
+const within = (title: string) => title.charAt(0).toLowerCase() + title.slice(1);
+
 export function marksFor(
   dots: Shown[],
   round: Round | undefined,
@@ -27,8 +29,8 @@ export function marksFor(
     const noted = marks.get(at.find((line) => changed.has(line)) ?? at[0] ?? 0);
     if (noted)
       noted.note = noted.note
-        ? `${noted.note}, ${title.toLowerCase()}`
-        : `Closed by round ${round.number}: ${title.toLowerCase()}`;
+        ? `${noted.note}, ${within(title)}`
+        : `Closed by round ${round.number}: ${within(title)}`;
   }
   return [...marks.values()].sort((one, other) => one.line - other.line);
 }

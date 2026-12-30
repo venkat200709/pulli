@@ -11,6 +11,7 @@ from pulli.intent import IntentSpec
 from pulli.library import Control, Library
 from pulli.shapes import Frozen
 
+MADE_WITH = f"all-MiniLM-L6-v2 in Chroma {chromadb.__version__}"
 LIMIT = 8
 FUSION = 60
 

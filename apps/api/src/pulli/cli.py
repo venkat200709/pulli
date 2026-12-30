@@ -1,6 +1,7 @@
 import argparse
 import asyncio
 import difflib
+import importlib.util
 import io
 import json
 import sys
@@ -8,6 +9,7 @@ from collections.abc import Awaitable, Callable, Sequence
 from pathlib import Path
 
 CLOSED, OPEN, NOT_CHECKED, QUESTION = 0, 1, 2, 3
+WRITING = {"fix", "gen", "mcp"}
 FORMATS = ("text", "json", "sarif", "pdf", "zip")
 BY_NAME = {".json": "json", ".sarif": "sarif", ".pdf": "pdf", ".zip": "zip"}
 STAGES = {
@@ -163,6 +165,9 @@ def main(arguments: Sequence[str] | None = None) -> int:
     for stream in (sys.stdout, sys.stderr):
         if isinstance(stream, io.TextIOWrapper):
             stream.reconfigure(encoding="utf-8", errors="replace")
+    if given.command in WRITING and not importlib.util.find_spec("pulli.stages.write"):
+        _say("This copy of Pulli only checks. Use check, or the full Pulli to write and repair.")
+        return NOT_CHECKED
     if given.command == "mcp":
         return _serve()
     from pulli.actions import Stopped

@@ -156,7 +156,8 @@ export default function CodeView({ code, label, marks, changed, chosen, current,
     if (!view || !Number.isFinite(first) || first > view.state.doc.lines) return;
     const line = view.lineBlockAt(view.state.doc.line(first).from);
     const top = view.documentTop + line.top;
-    if (top < 120 || top > innerHeight - 80) scrollBy({ top: top - innerHeight / 2, behavior: "smooth" });
+    const behavior = matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth";
+    if (top < 120 || top > innerHeight - 80) scrollBy({ top: top - innerHeight / 2, behavior });
   }, [chosen]);
 
   return <div ref={home} />;

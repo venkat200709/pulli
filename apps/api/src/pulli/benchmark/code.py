@@ -1,7 +1,7 @@
 import re
 
 from pulli import hcl
-from pulli.stages.write import tidy
+from pulli.stages.validate import tidy
 
 FENCE = re.compile(r"^```([\w-]*)[^\n]*\n(.*?)(?:^```|\Z)", re.DOTALL | re.MULTILINE)
 TERRAFORM = {"", "hcl", "terraform", "tf"}

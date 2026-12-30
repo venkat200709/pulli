@@ -35,6 +35,7 @@ export async function openChecks(page: Page) {
 }
 
 export async function accessible(page: Page) {
+  await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
   for (const colorScheme of ["dark", "light"] as const) {
     await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
     const { violations } = await new AxeBuilder({ page })

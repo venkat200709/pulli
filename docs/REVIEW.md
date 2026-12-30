@@ -17,6 +17,7 @@ Pulli checked and repaired stacks that people wrote for IaC-Eval, its action ran
 | 5 | The seal was invisible in the PDF, because the picture had no height | Looking at the first PDF | It has one |
 | 6 | A path with a space made the SARIF file point nowhere | Reading the format against the code | Paths are encoded |
 | 7 | The report of an old run would have ended in an error once a check is renamed | Reading the export code | The page says why and offers everything as a ZIP |
+| 8 | An assistant that asked for a wrong folder heard "Error executing tool check" and no reason | Using the MCP server from a real client | It hears the reason and what to do |
 
 ### Still open
 

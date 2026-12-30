@@ -47,8 +47,11 @@ test("a web server and its database become one stack, and the page says who can 
   page,
 }) => {
   await ask(page, shop);
-  if (test.info().project.name === "phone")
-    await page.getByRole("button", { name: "Show all 3 parts" }).click();
+  if (test.info().project.name === "phone") {
+    const all = page.getByRole("button", { name: "Show all 3 parts" });
+    await expect(all).toBeVisible();
+    await all.click();
+  }
   await expect(page.getByRole("button", { name: "Reached from the internet, port 443" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Reached from web" })).toBeVisible();
   await expect(page.getByRole("button", { name: /^For connects the rest/ })).toBeVisible();

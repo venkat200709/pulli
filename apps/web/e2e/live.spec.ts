@@ -95,6 +95,7 @@ test("a signal draws a thread to each stack that it touches", async ({ page }) =
   );
   expect(await sideways(page)).toBe(0);
   await accessible(page);
+  await page.unrouteAll({ behavior: "ignoreErrors" });
 });
 
 test("a bucket made public on the emulator opens the line within 30 seconds", async ({ page }) => {

@@ -32,7 +32,7 @@ Checked on 29 December 2026 in the project workspace: 4 cores, 15 GB of memory.
 | Ollama 0.40.26 with `qwen2.5-coder:7b` | Works in its official container, 3 to 6 tokens a second. Nothing else may run beside it: with the sandbox tests next to it, it wrote less than one token a second |
 | LocalStack 4.12, the community version | Works. The current version needs a token, and none is set |
 | News of AWS, Checkov, Prowler and Security Hub | Works from the workspace, but not from inside Compose here, because containers need the workspace proxy |
-| Provider releases on the GitHub API | Blocked here, works in GitHub Actions. HashiCorp's own list of releases works |
+| Provider releases on the GitHub API | Blocked here. In GitHub Actions all five news sources answer, with 28 items. HashiCorp's own list of releases works here |
 | Workflow artifacts | Blocked here. Print results to the job log |
 | GitHub container registry | Blocked here. Docker Hub works |
 | Data for the image scan (`grype.anchore.io`) | Blocked here, works in GitHub Actions |

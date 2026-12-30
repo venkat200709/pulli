@@ -1,6 +1,6 @@
 import asyncio
 import logging
-from collections.abc import AsyncGenerator
+from collections.abc import AsyncGenerator, Callable
 from contextlib import asynccontextmanager
 from typing import Annotated
 
@@ -10,6 +10,7 @@ from pydantic import BaseModel
 
 from pulli import events as ev
 from pulli.accounts.github import GitHub
+from pulli.accounts.guests import Guests
 from pulli.accounts.keeping import Keeping
 from pulli.accounts.people import Accounts
 from pulli.accounts.roles import Seat
@@ -17,6 +18,7 @@ from pulli.api.guard import LOOPBACK, Limit
 from pulli.api.hub import Hub
 from pulli.assembly import model
 from pulli.benchmark.results import Results
+from pulli.budget import Budget
 from pulli.intake import Given
 from pulli.library import Library
 from pulli.live.assembly import news
@@ -27,6 +29,7 @@ from pulli.live.watches import Watches
 from pulli.models.base import Model
 from pulli.names import RUN_ID
 from pulli.queue import enqueue, queue
+from pulli.recorded import Shelf, Source
 from pulli.settings import Settings
 from pulli.state import RunState, fold
 from pulli.store import Store
@@ -52,7 +55,7 @@ class Unsafe(Exception):
 
 class Services:
     def __init__(self, settings: Settings) -> None:
-        if not settings.signs_in and settings.public_host not in LOOPBACK:
+        if settings.alone and settings.public_host not in LOOPBACK:
             raise Unsafe(
                 f"Without sign-in Pulli answers only at localhost, and PULLI_PUBLIC_URL is {settings.public_url}"
             )
@@ -69,6 +72,9 @@ class Services:
         self.hub = Hub(settings.psycopg_url)
         self.library = Library(settings.controls_dir)
         self.results = Results(settings.results_dir)
+        self.shelf = Shelf(settings.demo_dir)
+        self.guests = Guests(self.store, settings.guest_runs, settings.guest_runs_each)
+        self.budget = Budget(self.store, settings)
         self.stacks = Stacks(self.store, self.library)
         self.watches = Watches(self.store)
         self.news = news(settings, self.store, self.library)
@@ -109,15 +115,47 @@ def conflict(message: str, next_step: str) -> HTTPException:
     return HTTPException(409, {"message": message, "next_step": next_step})
 
 
-async def state_of(given: Services, run: str) -> RunState:
-    events = await given.store.events(run)
+async def state_of(source: Source, run: str) -> RunState:
+    events = await source.events(run)
     if not events:
         raise missing()
     return fold(run, (event.payload for event in events))
 
 
-async def begin(given: Services, seat: Seat, created: ev.RunCreated) -> Created:
-    if not given.limit.allows(str(seat.person)):
+def _used_up() -> HTTPException:
+    return HTTPException(
+        429,
+        {
+            "message": "Today's live runs are used up",
+            "next_step": "New ones start at midnight UTC. The recorded runs are open at any time.",
+        },
+    )
+
+
+class Visit:
+    def __init__(
+        self, given: Services, seat: Seat | None, address: str, greet: Callable[[str], None] | None = None
+    ) -> None:
+        self.given, self.seat, self.address, self.greet = given, seat, address, greet
+
+    @property
+    def name(self) -> str:
+        return str(self.seat.person) if self.seat else self.address
+
+    async def admitted(self) -> Seat:
+        given, seat = self.given, self.seat
+        if (seat is None or seat.guest) and not await given.guests.take(self.address):
+            raise _used_up()
+        if seat is None:
+            person, token = await given.guests.let_in()
+            seat = await given.accounts.seat(person, None)
+            assert seat is not None and self.greet is not None
+            self.greet(token)
+        return seat
+
+
+async def begin(given: Services, who: Seat | Visit, created: ev.RunCreated) -> Created:
+    if not given.limit.allows(who.name if isinstance(who, Visit) else str(who.person)):
         raise HTTPException(
             429, {"message": "Too many runs in one minute", "next_step": "Wait a minute, then try again."}
         )
@@ -125,6 +163,9 @@ async def begin(given: Services, seat: Seat, created: ev.RunCreated) -> Created:
         raise HTTPException(
             422, {"message": "This benchmark version is not known", "next_step": "Pick one from the list."}
         )
+    if not await given.budget.pays_a_run():
+        raise _used_up()
+    seat = who if isinstance(who, Seat) else await who.admitted()
     run = await given.store.create(created, seat.workspace, seat.person)
     with within_run(run):
         open_trace(run)

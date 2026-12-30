@@ -57,7 +57,7 @@ async function latest(page: Page, words: string): Promise<string> {
   return id;
 }
 
-for (const path of ["/", "/check", "/runs", "/controls", "run"])
+for (const path of ["/", "/studio", "/check", "/runs", "/controls", "run"])
   test(`${path} on a slow phone`, async ({ browser }) => {
     const page = await watched(browser, true);
     await page.goto(path === "run" ? `/runs/${await latest(page, shop)}` : path, {
@@ -86,6 +86,8 @@ test("interactions on a slow phone", async ({ browser }) => {
   };
   const press = (name: string | RegExp) => page.getByRole("button", { name }).first().tap();
   await page.goto("/", { waitUntil: "networkidle" });
+  await measure("Pausing the first page", () => press("Pause"));
+  await page.goto("/studio", { waitUntil: "networkidle" });
   await measure("Typing a request", () =>
     page.getByRole("textbox").pressSequentially("A private bucket for logs", { delay: 60 }),
   );
@@ -112,7 +114,7 @@ test("the first sign of a run after submitting", async ({ browser }) => {
   const page = await watched(browser, false);
   const waits: number[] = [];
   for (let turn = 0; turn < 5; turn++) {
-    await page.goto("/", { waitUntil: "networkidle" });
+    await page.goto("/studio", { waitUntil: "networkidle" });
     await page.getByRole("textbox").fill(logs);
     await page.evaluate(() => {
       const state = window as unknown as { sent: number; shown: number };
@@ -138,11 +140,7 @@ test("the first sign of a run after submitting", async ({ browser }) => {
   expect(waits[4]).toBeLessThan(300);
 });
 
-test("frames while a whole run plays again", async ({ browser }) => {
-  const page = await watched(browser, false);
-  await page.goto(`/runs/${await latest(page, shop)}`, { waitUntil: "networkidle" });
-  await page.getByRole("button", { name: "Replay" }).click();
-  await page.waitForSelector("input[type=range]");
+async function smooth(page: Page, name: string) {
   const frames = await page.evaluate(async () => {
     const gaps: number[] = [];
     let last = performance.now();
@@ -156,8 +154,23 @@ test("frames while a whole run plays again", async ({ browser }) => {
   });
   const rate = (1000 * frames.length) / frames.reduce((sum, gap) => sum + gap, 0);
   const late = frames.filter((gap) => gap > 25).length / frames.length;
-  told("Frames each second in a replay", rate, "");
-  told("Frames that came late", late * 100, "%");
+  told(`Frames each second ${name}`, rate, "");
+  told(`Frames that came late ${name}`, late * 100, "%");
   expect(rate).toBeGreaterThan(57);
   expect(late).toBeLessThan(0.05);
+}
+
+test("frames while a whole run plays again", async ({ browser }) => {
+  const page = await watched(browser, false);
+  await page.goto(`/runs/${await latest(page, shop)}`, { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: "Replay" }).click();
+  await page.waitForSelector("input[type=range]");
+  await smooth(page, "in a replay");
+});
+
+test("frames while the first page plays", async ({ browser }) => {
+  const page = await watched(browser, false);
+  await page.goto("/");
+  await page.waitForTimeout(5000);
+  await smooth(page, "on the first page");
 });

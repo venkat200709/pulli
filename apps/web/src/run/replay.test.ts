@@ -30,6 +30,15 @@ describe("a replay", () => {
     expect(spent(track.since.at(-1) ?? 0)).toBe("7 min 1 s");
   });
 
+  test("leaves the time out that the run waited for a worker", () => {
+    const [created, ...rest] = log;
+    if (!created) throw new Error("no log");
+    const later = [created, event(1.5, 300, { type: "stage.started", stage: "understand", round: 0 })];
+    const waited = trackOf("r", [...later, ...rest.slice(1)]);
+    expect(waited.since.at(0)).toBe(0);
+    expect(spent(waited.since.at(-1) ?? 0)).toBe("2 min 1 s");
+  });
+
   test("finds the state for any moment", () => {
     expect(indexAt(track, 0)).toBe(0);
     expect(indexAt(track, track.total)).toBe(5);

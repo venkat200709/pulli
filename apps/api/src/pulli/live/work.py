@@ -23,7 +23,7 @@ from pulli.sandbox import SandboxUnavailable, Toolbox
 log = logging.getLogger("pulli.live")
 
 EVERY_MINUTE = "* * * * *"
-EVERY_NIGHT = "20 3 * * *"
+EVERY_HOUR = "20 * * * *"
 NOTICE_TRIES = 5
 LEFT_ALONE = {
     WATCHES: text("""
@@ -123,7 +123,7 @@ def register(app: App, live: Live) -> None:
                 await enqueue(app, name, queue)
         await cleared(live.stacks.store, "pulli.catch_up")
 
-    @app.periodic(cron=EVERY_NIGHT)
+    @app.periodic(cron=EVERY_HOUR)
     @app.task(name="pulli.tidy", queue=UPKEEP, queueing_lock="tidy", retry=2)
     async def tidy(timestamp: int) -> None:
         expired = await live.keeping.tidy()

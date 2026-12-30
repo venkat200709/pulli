@@ -10,6 +10,13 @@ import { useTheme } from "./theme";
 
 const row = "block w-full rounded-sm px-3 py-2 text-left hover:bg-raised";
 
+export const pages = (member: boolean) => [
+  ...(member ? [{ href: "/workspace", name: "Workspace" }] : []),
+  { href: "/recorded", name: "Recorded runs" },
+  { href: "/status", name: "Status" },
+  { href: "/about", name: "About Pulli" },
+];
+
 function Choice({ name, run }: Command) {
   return (
     <li>
@@ -47,16 +54,13 @@ export function More() {
           </p>
         )}
         <ul>
-          <li>
-            <Link href="/workspace" className={row}>
-              Workspace
-            </Link>
-          </li>
-          <li>
-            <Link href="/status" className={row}>
-              Status
-            </Link>
-          </li>
+          {pages(me.trial === null).map(({ href, name }) => (
+            <li key={href}>
+              <Link href={href} className={row}>
+                {name}
+              </Link>
+            </li>
+          ))}
           {place.others.map((other) => (
             <Choice key={other.name} {...other} />
           ))}

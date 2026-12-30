@@ -217,6 +217,19 @@ jobs:
       - run: pnpm test
       - run: pnpm build
 
+  others:
+    needs: changes
+    if: github.event_name != 'push' && needs.changes.outputs.stack == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: scripts/scan.sh others
+
   journey:
     needs: changes
     if: github.event_name != 'push' && needs.changes.outputs.stack == 'true'
@@ -228,7 +241,7 @@ jobs:
         screen: [desktop, phone]
     env:
       COMPOSE_FILE: compose.yaml:compose.recorded.yaml
-      COMPOSE_PROFILES: office
+      COMPOSE_PROFILES: office,demo
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -237,7 +250,7 @@ jobs:
         with:
           node-version: 24
       - run: docker compose up --build --detach
-      - run: docker compose up --detach --wait --no-deps web office-web
+      - run: docker compose up --detach --wait --no-deps web office-web visitor-web
       - name: List what the images contain, and look for known holes with a fix
         if: matrix.screen == 'desktop'
         run: docker builder prune --all --force >/dev/null && df -h / && scripts/scan.sh

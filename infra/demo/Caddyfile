@@ -1,0 +1,9 @@
+{$PULLI_PUBLIC_URL} {
+	header {
+		Strict-Transport-Security max-age=31536000
+		-Server
+		-Via
+		-X-Middleware-Rewrite
+	}
+	reverse_proxy web:3000
+}

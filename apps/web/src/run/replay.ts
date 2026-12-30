@@ -8,11 +8,15 @@ const LONGEST = 40_000;
 export type Track = { views: RunView[]; at: number[]; since: number[]; total: number; marks: Mark[] };
 export type Mark = { at: number; round: number };
 
+export function began(events: RunEvent[]): string {
+  return (events.find(({ payload }) => payload.type === "stage.started") ?? events[0])?.at ?? "";
+}
+
 export function trackOf(id: string, events: RunEvent[]): Track {
   const views: RunView[] = [];
   const since: number[] = [];
   const waits: number[] = [];
-  const started = Date.parse(events[0]?.at ?? "");
+  const started = Date.parse(began(events));
   let view = empty(id);
   let before = started;
   for (const event of events) {

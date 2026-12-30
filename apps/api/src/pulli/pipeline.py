@@ -270,9 +270,7 @@ class Pipeline:
         try:
             await self._graph().ainvoke({"state": self.state}, {"recursion_limit": 100})
         except ModelUnavailable as error:
-            await self._add(
-                ev.RunFailed(message=str(error), next_step="Check that the model is running, then continue.")
-            )
+            await self._add(ev.RunFailed(message=str(error), next_step=error.next_step))
         except PromptTooLong:
             await self._add(
                 ev.RunFailed(

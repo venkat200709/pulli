@@ -92,7 +92,7 @@ def publish(given: argparse.Namespace) -> None:
     found = result(given.name, records, _chosen(given), answers, options, kept.version, given.source, thinking)
     store(given.out, found, records)
     if given.out == HOME / "results":
-        write(ROOT / "README.md", list(Results(given.out).found.values()))
+        write(ROOT, list(Results(given.out).found.values()))
     print(f"{len(records)} runs in {given.out / given.name}")
 
 

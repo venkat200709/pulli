@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Pulli",
-    "version": "0.7.0"
+    "version": "0.8.0"
   },
   "paths": {
     "/api/live": {
@@ -2797,6 +2797,247 @@
               "type": "string",
               "pattern": "^[\\w-]{32}$",
               "title": "Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        }
+      }
+    },
+    "/api/recorded": {
+      "get": {
+        "summary": "List Recorded",
+        "operationId": "list_recorded_api_recorded_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Recording"
+                  },
+                  "type": "array",
+                  "title": "Response List Recorded Api Recorded Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/recorded/{recording}/log": {
+      "get": {
+        "summary": "Recorded Run Log",
+        "operationId": "recorded_run_log",
+        "parameters": [
+          {
+            "name": "recording",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z2-9]{4}-[a-z2-9]{4}$",
+              "title": "Recording"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Event"
+                  },
+                  "title": "Response Recorded Run Log"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        }
+      }
+    },
+    "/api/recorded/{recording}/stream": {
+      "get": {
+        "summary": "Run Stream",
+        "operationId": "recorded_run_stream",
+        "parameters": [
+          {
+            "name": "recording",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z2-9]{4}-[a-z2-9]{4}$",
+              "title": "Recording"
+            }
+          },
+          {
+            "name": "after",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "After"
+            }
+          },
+          {
+            "name": "last-event-id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Last-Event-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        }
+      }
+    },
+    "/api/recorded/{recording}/map/{number}": {
+      "get": {
+        "summary": "Run Map",
+        "operationId": "recorded_run_map",
+        "parameters": [
+          {
+            "name": "number",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "maximum": 9,
+              "minimum": 0,
+              "title": "Number"
+            }
+          },
+          {
+            "name": "recording",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z2-9]{4}-[a-z2-9]{4}$",
+              "title": "Recording"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Atlas"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        }
+      }
+    },
+    "/api/recorded/{recording}/{kept}": {
+      "get": {
+        "summary": "Download",
+        "operationId": "recorded_download",
+        "parameters": [
+          {
+            "name": "kept",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "evidence.zip",
+                "report.json",
+                "report.sarif",
+                "report.pdf"
+              ],
+              "type": "string",
+              "title": "Kept"
+            }
+          },
+          {
+            "name": "recording",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z2-9]{4}-[a-z2-9]{4}$",
+              "title": "Recording"
             }
           }
         ],
@@ -5973,6 +6214,7 @@
               "type": "string",
               "enum": [
                 "read",
+                "try",
                 "build",
                 "review",
                 "own"
@@ -5987,6 +6229,17 @@
             },
             "type": "array",
             "title": "Workspaces"
+          },
+          "trial": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Trial"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Set for somebody who tries Pulli without an account"
           }
         },
         "type": "object",
@@ -5999,7 +6252,8 @@
           "workspace_name",
           "role",
           "rights",
-          "workspaces"
+          "workspaces",
+          "trial"
         ],
         "title": "Me"
       },
@@ -6093,6 +6347,9 @@
                 },
                 {
                   "type": "number"
+                },
+                {
+                  "type": "string"
                 }
               ]
             },
@@ -6876,6 +7133,92 @@
         ],
         "title": "Record"
       },
+      "Recording": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "request": {
+            "type": "string",
+            "title": "Request"
+          },
+          "benchmark": {
+            "type": "string",
+            "title": "Benchmark"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "outcome": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outcome"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "states": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "holds",
+                "open",
+                "unproven"
+              ]
+            },
+            "type": "array",
+            "title": "States"
+          },
+          "missing": {
+            "type": "integer",
+            "title": "Missing"
+          },
+          "round": {
+            "type": "integer",
+            "title": "Round"
+          },
+          "shows": {
+            "type": "string",
+            "title": "Shows",
+            "description": "Why this run is worth a look"
+          },
+          "seconds": {
+            "type": "integer",
+            "title": "Seconds",
+            "description": "How long the run really took"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "request",
+          "benchmark",
+          "status",
+          "outcome",
+          "created_at",
+          "states",
+          "missing",
+          "round",
+          "shows",
+          "seconds",
+          "model"
+        ],
+        "title": "Recording"
+      },
       "RecordsCalls": {
         "properties": {
           "kind": {
@@ -6963,6 +7306,9 @@
                 },
                 {
                   "type": "number"
+                },
+                {
+                  "type": "string"
                 }
               ]
             },
@@ -8614,6 +8960,39 @@
           "purpose"
         ],
         "title": "Trail"
+      },
+      "Trial": {
+        "properties": {
+          "each": {
+            "type": "integer",
+            "title": "Each",
+            "description": "Live runs that one visitor may start in a day"
+          },
+          "left": {
+            "type": "integer",
+            "title": "Left",
+            "description": "How many of them are left today, in UTC"
+          },
+          "model_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model At",
+            "description": "The host that reads what a visitor writes, when the model is not here"
+          }
+        },
+        "type": "object",
+        "required": [
+          "each",
+          "left",
+          "model_at"
+        ],
+        "title": "Trial"
       },
       "Turn": {
         "properties": {

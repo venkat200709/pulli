@@ -12,8 +12,8 @@ import { More } from "./more";
 const Palette = dynamic(() => import("./palette"), { ssr: false });
 
 const places = [
-  { href: "/", name: "New request", needs: "build" },
-  { href: "/live", name: "Live", needs: "read" },
+  { href: "/studio", name: "New request", needs: "try" },
+  { href: "/live", name: "Live", needs: "read", member: true },
   { href: "/runs", name: "Runs", needs: "read" },
   { href: "/controls", name: "Controls" },
   { href: "/benchmarks", name: "Benchmarks" },
@@ -48,11 +48,12 @@ function Menu() {
     >
       {places
         .filter((place) => !("needs" in place) || me.may(place.needs))
+        .filter((place) => !("member" in place) || !me.trial)
         .map(({ href, name }) => (
           <Link
             key={href}
             href={href}
-            aria-current={here === href || (href !== "/" && here.startsWith(`${href}/`)) ? "page" : undefined}
+            aria-current={here === href || here.startsWith(`${href}/`) ? "page" : undefined}
             className={`${textual} aria-[current]:font-semibold ${onPhone.has(href) ? "" : "max-sm:hidden"}`}
           >
             {name}
@@ -92,7 +93,7 @@ export function Frame({ children, strip, border, name = "Checks", closing, note 
             </>
           ) : (
             <>
-              <Link href="/" aria-label="Pulli, start page">
+              <Link href="/" aria-label="Pulli, first page">
                 <Mark />
               </Link>
               <Menu />

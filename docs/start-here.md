@@ -9,7 +9,7 @@ You need Git, Docker with Compose, and for changes also Node 24 with `corepack e
    docker compose -f compose.yaml -f compose.recorded.yaml up --build --wait
    ```
 
-2. **Look at a run.** Open <http://localhost:3000> and ask for `A private bucket for app logs, deleted after 90 days`. Other requests need the real model, so they stop with a message here.
+2. **Look at a run.** Open <http://localhost:3000>, press **Open the Studio** and ask for `A private bucket for app logs, deleted after 90 days`. Other requests need the real model, so they stop with a message here.
 
 3. **Change something.** The words of a control stand in `controls/mapping.yaml`. The page Controls shows them after `docker compose up --build api`.
 

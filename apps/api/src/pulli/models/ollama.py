@@ -6,8 +6,9 @@ from typing import Any
 import httpx
 
 from pulli.models.base import Finished, ModelInfo, ModelUnavailable, Prompt, PromptTooLong
+from pulli.shapes import Options
 
-OPTIONS: dict[str, int | float] = {"num_ctx": 8192, "num_predict": 3072, "temperature": 0.2, "seed": 7}
+OPTIONS: Options = {"num_ctx": 8192, "num_predict": 3072, "temperature": 0.2, "seed": 7}
 
 
 class Ollama:
@@ -15,7 +16,7 @@ class Ollama:
         self.url = url
         self.model = model
 
-    def body(self, prompt: Prompt, options: dict[str, int | float]) -> dict[str, Any]:
+    def body(self, prompt: Prompt, options: Options) -> dict[str, Any]:
         body: dict[str, Any] = {
             "model": self.model,
             "system": prompt.system,

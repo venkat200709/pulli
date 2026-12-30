@@ -2,6 +2,36 @@
 
 Weaknesses found by using Pulli as its three users: an engineer, a review panel and a recruiter. Worst first. Each entry says what was seen, not what was expected.
 
+## Phase 8, 30 December 2026
+
+The first page was read as a stranger, the demo ran behind HTTPS with its own certificate, a visitor used up their runs, and a year of AWS bulletins was held against the rules of Live.
+
+### Found and fixed
+
+| # | What was wrong | How it was seen | What changed |
+|---|---|---|---|
+| 1 | Nothing told a visitor that their words go to a company that hosts the model | Reading the demo's own page against the Studio | The host stands next to the field, on both pages that take text |
+| 2 | Each page showed a visitor the full number of runs, however many were used. The server that draws the page asked for itself, not for the visitor | Starting a run and opening the Studio again | It passes the address of the visitor on |
+| 3 | A hosted model that was busy for a moment ended the run | Reading the limits of the free plan: 8,000 tokens a minute | Pulli waits as long as the host asks for, up to two minutes, then stops with a reason, and the run can go on later |
+| 4 | The first page showed an empty code window for seconds, because the model had read for minutes before its first word | The first version of the page, as a stranger | The clock of the picture starts again at the first word |
+| 5 | The page for submitted code let a visitor paste a stack and press the button, although no run was left | Writing the test for it | It says so first, and leads to the recorded runs |
+| 6 | Behind a proxy all visitors shared one address, so three runs would have been the whole day for everybody. The limit for sign-ins from phase 7 had the same fault. The web container does not add itself to the list of addresses, and we had counted it | The journey of a visitor, and a server that writes down what it is asked | The address is the last one in the list. Two visitors from two addresses were counted apart behind the real proxy |
+| 7 | With motion switched off the picture sometimes stopped one step before the end | The same journeys | Time cannot run backwards between two frames |
+| 8 | The proxy could not start, because its settings could not be written into a container that is read-only | The first start of the demo | They are a file in the repository |
+| 9 | A run's page moved while it loaded on a slow phone, three times as much as we allow, since buttons and a section were added below the code in phases 5 and 7. The first page moved once | `pnpm speed`, which nobody had run after phase 3 | Room is kept for what arrives later |
+| 10 | Three bulletins about RDS and IAM would have been missed, because their titles leave "Amazon" and "AWS" out | A year of bulletins | The rules know both ways to write them |
+| 11 | The viewer for traces came from a line of Jaeger that ended a year ago, with 24 critical holes | The first scan of other people's images | Jaeger 2, tried with the traces of a run |
+
+### Still open
+
+| # | Weakness | Plan |
+|---|---|---|
+| 1 | The demo has run behind HTTPS in the workspace only, and has not met the hosted model from there, because a key belongs to Venkatesan | It needs a server and a key, which are theirs to choose |
+| 2 | Somebody with many addresses can take all live runs of a day | Nothing planned. The cost has a limit, and the recorded runs stay |
+| 3 | "A network for a three-tier application in Singapore, with separate subnets for web, app and database" gets one public and two private subnets that are not named after the tiers, and the page does not say so. It was recorded for the first page and left out for this reason | With the other parts that people ask for, under phase 4 |
+| 4 | The newest image of Caddy, which faces the internet in a demo, is built with a Go that has four known ways to waste its time or memory. None of them lets anybody in | It has 128 MB and starts again by itself. Take the next image. The scan in CI names what it closes |
+| 5 | Nobody outside the project has read the first page | Ask the first visitors. The feedback list is only for people with an account |
+
 ## Phase 7, 30 December 2026
 
 Pulli ran as a deployed copy beside the one for development. Workers were killed, the model and the sandbox were switched off, a table was dropped, and somebody new started from the repository.
@@ -28,13 +58,13 @@ Pulli ran as a deployed copy beside the one for development. Workers were killed
 | # | Weakness | Plan |
 |---|---|---|
 | 1 | Sign-in and the webhook have only met a stand-in for GitHub | Venkatesan creates an OAuth app. The steps are in `docs/accounts.md` |
-| 2 | Nobody has applied the Terraform for an own server, because it costs money every month | Phase 8, when Venkatesan decides where Pulli runs |
+| 2 | Nobody has applied the Terraform for an own server, because it costs money every month | The public demo needs a much smaller server, see `docs/demo.md`. This one is for a team with its own model |
 | 3 | The API is one process. It is full at about 100 answers a second, and its limits live in its memory | More processes when one is not enough. The limits would have to move to the database |
 | 4 | With the local model, one run at a time takes minutes. The model is the first thing to break when several people write | A hosted model, or a computer with a graphics card |
 | 5 | Releases are not signed while the repository is private | They are as soon as it is public |
 | 6 | A start-up script is named, not checked | Nothing planned |
 | 7 | Backups lie on the same computer unless somebody names another folder | The Terraform for a server copies them to a bucket every hour |
-| 8 | The database, Ollama and the tools for traces and alerts run in images of other people. They are pinned, but no job scans them | Phase 8, before Pulli can be reached from outside |
+| 8 | The database, Ollama and the tools for traces and alerts run in images of other people. They are pinned, but no job scans them | Done in phase 8: CI lists their holes with every pull request. Only their publishers can close them |
 
 ## Phase 6, 30 December 2026
 
@@ -95,7 +125,7 @@ Pulli ran with real news, two emulators and two real versions of its tools, and 
 
 | # | Weakness | Plan |
 |---|---|---|
-| 1 | A bulletin is matched by the service in its title. In the 26 bulletins of December 2026 that was right: the two that name S3 only in their text are about other products. A longer time has not been tried | Phase 8, with a year of bulletins held against the rules |
+| 1 | A bulletin is matched by the service in its title. In the 26 bulletins of December 2026 that was right: the two that name S3 only in their text are about other products. A longer time has not been tried | Done in phase 8 with 384 titles, in `docs/decisions/0017-demo.md`. Three more match now |
 | 2 | The current LocalStack has not been tried, because it needs a token | When somebody has one |
 | 3 | The watch sees changes to the parts of the stack. A new bucket that somebody makes beside it is not in the stack, so nobody sees it | Say so in the write-up. A real account needs a tool that looks at the whole account |
 | 4 | Neither emulator decides who may open a file, so an open policy is read and not tried out. The page says so | Nothing planned |
@@ -167,7 +197,7 @@ Pulli got Terraform that it had not written, and the pages were read at 390, 820
 | 3 | Modules, `.tfvars` files and a second AWS provider are refused with a reason | After the benchmark shows what people have |
 | 4 | A stack of five parts takes nine minutes on a computer without a graphics card, and the repair of a small file three | Phase 4 measures it, also with a hosted model |
 | 5 | The start-up script of a server is not read | Named since phase 7, still not checked |
-| 6 | The speed numbers come from the workspace with a slowed connection and processor, not from a real phone | Phase 8, on the public address |
+| 6 | The speed numbers come from the workspace with a slowed connection and processor, not from a real phone | When the demo has a public address |
 | 7 | Terraform, its providers and Conftest are built with an older Go that has known holes. No newer releases exist yet. The sandbox has no network | Take new releases when they come |
 
 ## Phase 2, 29 December 2026
@@ -233,4 +263,4 @@ Pulli ran on requests that the model had not seen, and its Terraform was read li
 | 5 | A fault in our own tools during validation is reported as a fault in the code | Fixed in phase 2 |
 | 6 | Terraform, its providers and Conftest are built with an older Go that has known holes. No newer releases exist yet. The sandbox has no network | Take new releases when they come |
 | 7 | A bucket can use a key from outside the stack. Pulli cannot read the policy of that key, and does not say so | Fixed in phase 2 |
-| 8 | The grain on the line is an SVG filter, not the WebGL layer from the spec | Phase 8, with the landing page |
+| 8 | The grain on the line is an SVG filter, not the WebGL layer from the spec | Done in phase 8, on the first page and in the moment the line closes |

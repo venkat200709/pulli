@@ -1,8 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useRouter } from "next/navigation";
-import { startTransition, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { startTransition, useCallback, useEffect, useMemo, useState } from "react";
 import { type Intent, type Library, type Refusal, Refused, type RunEvent, send } from "@/api/client";
 import { changedLines, origins } from "@/run/lines";
 import { marksFor } from "@/run/marks";
@@ -21,6 +20,7 @@ import {
 } from "@/run/view";
 import { After } from "./after";
 import { Button, textual } from "./button";
+import { useClosing } from "./closing";
 import { type Command, useCommands } from "./commands";
 import { Download, kinds } from "./download";
 import { Evidence } from "./evidence";
@@ -29,8 +29,9 @@ import { Frame } from "./frame";
 import { Keep } from "./keep";
 import { Kolam } from "./kolam";
 import { MadeWith } from "./made-with";
-import { useMe } from "./me";
+import { useGo, useMe } from "./me";
 import { Notice } from "./notice";
+import { Recorded } from "./recorded";
 import { RequestBox } from "./request-box";
 import { Rounds, type Shows, viewsOf } from "./rounds";
 import { Share } from "./share";
@@ -39,7 +40,6 @@ import { Status } from "./status";
 
 const Replay = dynamic(() => import("./replay"), { ssr: false });
 const REJECTED_FOR = 1600;
-const CLOSING_FOR = 3200;
 
 const written = (round: Round) => round.code !== null || round.text !== "";
 
@@ -55,19 +55,6 @@ function useFollowed(view: RunView) {
     return () => clearTimeout(timer);
   }, [goal, shown, rejected]);
   return { number: picked ?? shown, pick: setPicked };
-}
-
-function useClosing(outcome: RunView["outcome"]) {
-  const before = useRef(outcome);
-  const [closing, setClosing] = useState(false);
-  useEffect(() => {
-    const was = before.current;
-    before.current = outcome;
-    setClosing(outcome === "closed" && was !== "closed");
-    const timer = setTimeout(() => setClosing(false), CLOSING_FOR);
-    return () => clearTimeout(timer);
-  }, [outcome]);
-  return closing;
 }
 
 function explain(view: RunView, dots: Shown[], missing: Loss[], open: number): string {
@@ -95,16 +82,23 @@ function closeWords(open: number, missing: number): string {
   return open === 1 ? "Close the last one" : `Close the last ${open}`;
 }
 
-type Props = { id: string; home: string; log: RunEvent[]; library: Library; shared?: boolean };
+type Props = {
+  id: string;
+  home: string;
+  log: RunEvent[];
+  library: Library;
+  kind?: "own" | "shared" | "recorded";
+};
 
-export function Studio({ id, home, log, library, shared }: Props) {
-  const router = useRouter();
+export function Studio({ id, home, log, library, kind = "own" }: Props) {
+  const go = useGo();
   const live = useRun(id, log, home);
   const [track, setTrack] = useState<Track | null>(null);
   const [seen, setSeen] = useState(0);
   const view = track?.views[seen] ?? live.view;
-  const { may } = useMe();
-  const reads = shared || !may("build");
+  const { may, trial } = useMe();
+  const own = kind === "own";
+  const reads = !own || !may("try");
   const locked = reads || track !== null;
   const { number, pick } = useFollowed(view);
   const closing = useClosing(view.outcome);
@@ -142,11 +136,11 @@ export function Studio({ id, home, log, library, shared }: Props) {
     setChosen(dot);
   }, []);
   const seek = useCallback((index: number) => setSeen(index), []);
-  const attempt = async (work: () => Promise<string>, go = true) => {
+  const attempt = async (work: () => Promise<string>, leave = true) => {
     setRefusal(null);
     try {
       const run = await work();
-      if (go) router.push(`/runs/${run}`);
+      if (leave) go(`/runs/${run}`);
     } catch (error) {
       if (!(error instanceof Refused)) throw error;
       setRefusal(error.refusal);
@@ -216,14 +210,14 @@ export function Studio({ id, home, log, library, shared }: Props) {
           Replay
         </button>
       )}
-      {!shared && !track && view.outcome && view.outcome !== "invalid" && <Keep run={id} />}
-      {!locked && <Share run={id} />}
+      {own && !trial && !track && view.outcome && view.outcome !== "invalid" && <Keep run={id} />}
+      {!locked && may("build") && <Share run={id} />}
     </div>
   );
 
   return (
     <Frame
-      note={shared ? "A shared run. You can read it, not change it" : undefined}
+      note={kind === "shared" ? "A shared run. You can read it, not change it" : undefined}
       closing={closing}
       strip={{
         drawing: dots.length ? <Kolam small run={id} dots={dots} /> : null,
@@ -294,6 +288,7 @@ export function Studio({ id, home, log, library, shared }: Props) {
       }
     >
       <div className="px-5 sm:px-8 wide:px-14">
+        {kind === "recorded" && log[0] && <Recorded log={log} given={view.given !== null} />}
         {locked || view.given ? (
           <h1 className="wide max-w-[24ch] text-large break-words text-balance sm:text-display">
             {view.request}
@@ -380,7 +375,7 @@ export function Studio({ id, home, log, library, shared }: Props) {
       ) : (
         <div className="mt-8 px-5 sm:px-8 wide:px-14">{actions}</div>
       )}
-      {!shared && view.ended && <After run={id} />}
+      {own && !trial && view.ended && <After run={id} />}
       {track && <Replay track={track} onSeek={seek} onClose={() => setTrack(null)} />}
     </Frame>
   );

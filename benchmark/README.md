@@ -37,3 +37,36 @@ One judge looks at all four arms and never at the names of resources. It removes
 Code that runs programs, loads modules or reads from an account is not run, and counts as not valid.
 
 The intervals hold 95 % of 10,000 draws. Whole prompts are drawn, not single runs, because three runs of one prompt say less than three prompts.
+
+## What came out
+
+The share of runs that pass, with its 95 % interval:
+
+<!-- numbers:start -->
+With `qwen2.5-coder:7b`, each prompt 3 times, finished on 2026-12-29, 840 runs in [`results/qwen2.5-coder-7b`](results/qwen2.5-coder-7b/result.json):
+
+| | 20 prompts of our own, kept aside while Pulli was improved | 30 prompts of our own, used to improve Pulli | 20 prompts from the public IaC-Eval data set |
+|---|---|---|---|
+| The model alone | **3 %** (0 to 8) | **6 %** (0 to 12) | **10 %** (0 to 25) |
+| The model, told to follow CIS | **5 %** (0 to 10) | **9 %** (0 to 20) | **10 %** (0 to 25) |
+| Pulli's first draft | **75 %** (55 to 95) | **86 %** (72 to 97) | **20 %** (5 to 40) |
+| Pulli after its repairs | **75 %** (55 to 95) | **87 %** (73 to 97) | **20 %** (5 to 40) |
+
+With `mimo-v2.6:9b`, asked not to think first, each prompt 3 times, finished on 2026-12-30, 840 runs in [`results/mimo-v2.6-9b`](results/mimo-v2.6-9b/result.json):
+
+| | 20 prompts of our own, kept aside while Pulli was improved | 30 prompts of our own, used to improve Pulli | 20 prompts from the public IaC-Eval data set |
+|---|---|---|---|
+| The model alone | **0 %** (0 to 0) | **0 %** (0 to 0) | **3 %** (0 to 10) |
+| The model, told to follow CIS | **0 %** (0 to 0) | **0 %** (0 to 0) | **0 %** (0 to 0) |
+| Pulli's first draft | **60 %** (40 to 80) | **67 %** (50 to 82) | **20 %** (5 to 40) |
+| Pulli after its repairs | **60 %** (40 to 80) | **70 %** (53 to 84) | **22 %** (5 to 40) |
+
+With `openai/gpt-oss-120b`, asked to think only a little, each prompt once, finished on 2026-12-30, 80 runs in [`results/gpt-oss-120b`](results/gpt-oss-120b/result.json):
+
+| | 20 prompts of our own, kept aside while Pulli was improved |
+|---|---|
+| The model alone | **20 %** (5 to 40) |
+| The model, told to follow CIS | **20 %** (5 to 40) |
+| Pulli's first draft | **70 %** (50 to 90) |
+| Pulli after its repairs | **75 %** (55 to 90) |
+<!-- numbers:end -->

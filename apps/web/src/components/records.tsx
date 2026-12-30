@@ -168,7 +168,7 @@ export function Data({ view, onChange }: { view: Workspace; onChange: () => unkn
     const name = new FormData(event.currentTarget).get("name");
     attempt(async () => {
       await tell("DELETE", "workspace", { name });
-      location.assign("/");
+      location.assign("/studio");
     });
   };
   return (

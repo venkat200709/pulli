@@ -42,3 +42,22 @@ services:
     depends_on: !override
       office-api: { condition: service_healthy }
       github: { condition: service_healthy }
+
+  visitor-api:
+    profiles: [demo]
+    extends: { file: compose.yaml, service: api }
+    build: !reset null
+    environment:
+      PULLI_PUBLIC_URL: http://127.0.0.1:3002
+      PULLI_GUEST_RUNS: 1000
+      PULLI_GUEST_RUNS_EACH: 2
+      PULLI_RUNS_PER_MINUTE: 60
+      PULLI_REQUESTS_PER_MINUTE: 6000
+  visitor-web:
+    profiles: [demo]
+    extends: { file: compose.yaml, service: web }
+    build: !reset null
+    environment: { PULLI_API_URL: "http://visitor-api:8000", PULLI_PUBLIC_URL: "http://127.0.0.1:3002" }
+    ports: !override ["127.0.0.1:3002:3000"]
+    depends_on: !override
+      visitor-api: { condition: service_healthy }

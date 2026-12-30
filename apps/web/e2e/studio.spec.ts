@@ -292,7 +292,7 @@ test("the search opens from anywhere and leads to runs, pages and actions", asyn
 });
 
 test("the start page is accessible, fits the screen and remembers the theme", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/studio");
   await accessible(page);
   expect(await sideways(page)).toBe(0);
   await page.emulateMedia({ colorScheme: "light" });
@@ -307,18 +307,22 @@ test("the start page is accessible, fits the screen and remembers the theme", as
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
 });
 
-test("the start page loads at most 180 KB of script", async ({ page }) => {
-  const sizes: Promise<number>[] = [];
-  page.on("requestfinished", (request) => {
-    if (request.resourceType() === "script")
-      sizes.push(request.sizes().then((size) => size.responseBodySize));
+for (const [name, path] of [
+  ["first page", "/"],
+  ["start page", "/studio"],
+])
+  test(`the ${name} loads at most 180 KB of script`, async ({ page }) => {
+    const sizes: Promise<number>[] = [];
+    page.on("requestfinished", (request) => {
+      if (request.resourceType() === "script")
+        sizes.push(request.sizes().then((size) => size.responseBodySize));
+    });
+    await page.goto(path ?? "/", { waitUntil: "networkidle" });
+    const total = (await Promise.all(sizes)).reduce((sum, size) => sum + size, 0);
+    test.info().annotations.push({ type: "script bytes", description: String(total) });
+    expect(total).toBeGreaterThan(0);
+    expect(total).toBeLessThan(180_000);
   });
-  await page.goto("/", { waitUntil: "networkidle" });
-  const total = (await Promise.all(sizes)).reduce((sum, size) => sum + size, 0);
-  test.info().annotations.push({ type: "script bytes", description: String(total) });
-  expect(total).toBeGreaterThan(0);
-  expect(total).toBeLessThan(180_000);
-});
 
 test("an unknown run gets a plain answer", async ({ page, complaints }) => {
   const response = await page.goto("/runs/aaaa-bbbb");

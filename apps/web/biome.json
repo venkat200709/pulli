@@ -38,5 +38,17 @@
         "noNoninteractiveTabindex": "off"
       }
     }
-  }
+  },
+  "overrides": [
+    {
+      "includes": ["src/run/flour.ts"],
+      "linter": {
+        "rules": {
+          "correctness": {
+            "useHookAtTopLevel": "off"
+          }
+        }
+      }
+    }
+  ]
 }

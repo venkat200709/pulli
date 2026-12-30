@@ -9,6 +9,7 @@ import { type RunList, read } from "@/api/client";
 import { usePlace } from "@/workspace/place";
 import { type Command, useOffered } from "./commands";
 import { useMe } from "./me";
+import { pages } from "./more";
 import { Queries } from "./queries";
 import { useTheme } from "./theme";
 
@@ -19,7 +20,8 @@ function Search({ onClose }: { onClose: () => void }) {
   const router = useRouter();
   const theme = useTheme();
   const offered = useOffered();
-  const { may } = useMe();
+  const { may, trial } = useMe();
+  const member = trial === null;
   const place = usePlace();
   const [words, setWords] = useState("");
   const asked = words.trim();
@@ -28,6 +30,7 @@ function Search({ onClose }: { onClose: () => void }) {
     queryKey: ["runs", "palette", sent],
     queryFn: () => read<RunList>(`runs?${new URLSearchParams({ words: sent, limit: "6" })}`),
     placeholderData: (before) => before,
+    enabled: may("read"),
   });
 
   const go = (name: string, href: string): Command => ({ name, run: () => router.push(href) });
@@ -36,13 +39,12 @@ function Search({ onClose }: { onClose: () => void }) {
     {
       label: "Go to",
       items: [
-        ...(may("build") ? [go("New request", "/"), go("Check your own Terraform", "/check")] : []),
-        go("Live", "/live"),
-        go("Runs", "/runs"),
+        ...(may("try") ? [go("New request", "/studio"), go("Check your own Terraform", "/check")] : []),
+        ...(member ? [go("Live", "/live")] : []),
+        ...(may("read") ? [go("Runs", "/runs")] : []),
         go("Controls", "/controls"),
         go("Benchmarks", "/benchmarks"),
-        go("Workspace", "/workspace"),
-        go("Status", "/status"),
+        ...pages(member).map(({ name, href }) => go(name, href)),
         ...place.others,
         { name: theme.name, run: theme.change },
         ...place.leave,
@@ -63,7 +65,7 @@ function Search({ onClose }: { onClose: () => void }) {
     named.push({
       label: "Search",
       items: [
-        go(`All runs with “${asked}”`, `/runs?${search}`),
+        ...(may("read") ? [go(`All runs with “${asked}”`, `/runs?${search}`)] : []),
         go(`Controls with “${asked}”`, `/controls?${search}`),
       ],
     });

@@ -191,8 +191,8 @@ function Runs({ first, words: givenWords, filter: givenFilter }: Props) {
             !found.isFetching &&
             (searching ? "No run matches this search." : "There are no runs yet.")}
         </p>
-        {!runs.length && !searching && may("build") && (
-          <Link href="/" className={`mt-4 ${primary}`}>
+        {!runs.length && !searching && may("try") && (
+          <Link href="/studio" className={`mt-4 ${primary}`}>
             Start the first one
           </Link>
         )}

@@ -5,6 +5,7 @@ This page is written from the code by `python -m pulli.api.export`. [`openapi.js
 - Everything is JSON. A refusal has a `message` and a `next_step`, both in plain words.
 - A run answers at once with its ID and goes on by itself. Follow it with its `stream`, which sends every event since the one named in `Last-Event-ID`.
 - With sign-in, a call needs the cookie of a signed-in person. **Who** names the roles that may make it.
+- A public demo also lets visitors without an account start a few runs a day, and read their own.
 - A page of another website cannot call it, and nobody gets more than 600 answers in a minute.
 
 ## Runs
@@ -66,6 +67,16 @@ This page is written from the code by `python -m pulli.api.export`. [`openapi.js
 | `GET /api/shared/{token}/stream` | Run stream | Anybody | `after`: number, optional<br>`last-event-id`: number, optional |
 | `GET /api/shared/{token}/map/{number}` | Run map | Anybody |  |
 | `GET /api/shared/{token}/{kept}` | Download | Anybody | `kept`: `evidence.zip` or `report.json` or `report.sarif` or `report.pdf` |
+
+## Recorded runs
+
+| Call | What | Who | Takes |
+|---|---|---|---|
+| `GET /api/recorded` | List recorded | Anybody |  |
+| `GET /api/recorded/{recording}/log` | Recorded run log | Anybody |  |
+| `GET /api/recorded/{recording}/stream` | Run stream | Anybody | `after`: number, optional<br>`last-event-id`: number, optional |
+| `GET /api/recorded/{recording}/map/{number}` | Run map | Anybody |  |
+| `GET /api/recorded/{recording}/{kept}` | Download | Anybody | `kept`: `evidence.zip` or `report.json` or `report.sarif` or `report.pdf` |
 
 ## The workspace
 

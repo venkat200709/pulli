@@ -2,7 +2,7 @@
 
 `PULLI_SPEC.md` in this repository is the current spec. The project instructions hold an older copy. Where they differ, follow this repository.
 
-Phases 0 to 7 are done. Phase 6 ended with [a real pull request](https://github.com/venkat200709/pulli-gate/pull/1) in the public repository `pulli-gate`: GitHub refused to merge it, `pulli fix` repaired it, and it was merged. Phase 0 results are in `docs/decisions/0002-phase-0-results.md`. Phase 1 is one thin slice for S3: request, code, checks, repair and proof, in the Studio. Phase 2 sorts every CIS control, checks 32 of them, builds ten kinds of resources, and catches the hostile cases in `docs/decisions/0010-hostile-input.md`. Phase 3 is the full Studio in `docs/decisions/0011-full-studio.md`: replay, changes, map, runs, controls, sharing, and Terraform that somebody already has. Phase 4 is the benchmark in `docs/decisions/0012-benchmark.md`: 70 requests, four ways to use one model, one judge, and a page that shows every run. Phase 5 is Live in `docs/decisions/0013-live.md`: saved stacks that are checked again when a tool changes, news matched to them, and a watch on an emulator. The weaknesses of all phases are in `docs/REVIEW.md`. Phase 6 is the gate in `docs/decisions/0014-gate.md`: a check on pull requests, the command line, an MCP server, and exports. Phase 7 makes it ready for more than one person and for a server: accounts and roles in `docs/decisions/0015-accounts.md`, and releases, backups, alerts, the threat model and what was measured in `docs/decisions/0016-production.md`.
+Phases 0 to 8 are done, which is all of the plan. Phase 6 ended with [a real pull request](https://github.com/venkat200709/pulli-gate/pull/1) in the public repository `pulli-gate`: GitHub refused to merge it, `pulli fix` repaired it, and it was merged. Phase 0 results are in `docs/decisions/0002-phase-0-results.md`. Phase 1 is one thin slice for S3: request, code, checks, repair and proof, in the Studio. Phase 2 sorts every CIS control, checks 32 of them, builds ten kinds of resources, and catches the hostile cases in `docs/decisions/0010-hostile-input.md`. Phase 3 is the full Studio in `docs/decisions/0011-full-studio.md`: replay, changes, map, runs, controls, sharing, and Terraform that somebody already has. Phase 4 is the benchmark in `docs/decisions/0012-benchmark.md`: 70 requests, four ways to use one model, one judge, and a page that shows every run. Phase 5 is Live in `docs/decisions/0013-live.md`: saved stacks that are checked again when a tool changes, news matched to them, and a watch on an emulator. The weaknesses of all phases are in `docs/REVIEW.md`. Phase 6 is the gate in `docs/decisions/0014-gate.md`: a check on pull requests, the command line, an MCP server, and exports. Phase 7 makes it ready for more than one person and for a server: accounts and roles in `docs/decisions/0015-accounts.md`, and releases, backups, alerts, the threat model and what was measured in `docs/decisions/0016-production.md`. Phase 8 is the first page, the recorded runs and the public demo in `docs/decisions/0017-demo.md`, with the 25 questions for the course review in `docs/VIVA.md`.
 
 ## Phase commits
 
@@ -18,6 +18,7 @@ Tags cannot be pushed from the workspace, because GitHub access here refuses the
 | 5 | `6a3ba8de5d20bd8a09aab1ed578d6328959f8cd8` |
 | 6 | `ce187f5f3d347cd51f198a608daf621ff39ebd03` |
 | 7 | The tag `v0.7.0`, which the release job sets |
+| 8 | The tag `v0.8.0` |
 
 ## What the workspace can run
 
@@ -50,6 +51,9 @@ A new workspace starts empty: start `dockerd`, then run `scripts/build-images.sh
 | `scripts/build-images.sh` | Builds every image, also behind the workspace proxy |
 | `docker compose up --build` | Builds and starts everything, with the local model |
 | `docker compose -f compose.yaml -f compose.recorded.yaml up` | The same with recorded model answers |
+| `scripts/demo.sh https://<address>` | Starts a public demo on a server, or brings it up to date. `docs/demo.md` |
+| `uv run python ../../scripts/record.py <run>`, in `apps/api` | Writes a finished run into `demo/`. `docs/demo.md` |
+| `scripts/first-run.sh <address>` | Waits until a new Pulli is ready and lets the real model close one line. `.github/workflows/clone.yml` does it from a fresh clone, once a month and on demand |
 | `pnpm journey`, in `apps/web` | Runs the browser journeys against the started stack, on desktop and phone |
 | `pnpm speed`, in `apps/web` | Measures the speed bars of section 12 on a slowed phone. Let the example requests for logs and for a web server with Postgres close once before |
 | `pnpm check` and `pnpm test`, in `apps/web` | Lints, checks types and runs unit tests |
@@ -62,7 +66,7 @@ A new workspace starts empty: start `dockerd`, then run `scripts/build-images.sh
 | `uv run pytest -m solutions -n 4`, in `apps/api` | Holds a good answer to each benchmark prompt against the judge. About six minutes |
 | `uv run python -m pulli.benchmark advance --work <folder> --batches ../../../pulli-benchmark/batches --batch <name>`, in `apps/api` | Takes the benchmark as far as the answers go, and writes the questions that are still open as a new batch. Push the batch, let the workflow there answer it, pull, and run it again |
 | `uv run python -m pulli.benchmark show` and `publish`, in `apps/api` | Print the numbers so far, and write the result files and the README's numbers |
-| `scripts/scan.sh` | Lists what the images contain and looks for known holes |
+| `scripts/scan.sh` | Lists what the images contain and looks for known holes. `scripts/scan.sh others` does it for the images of other people |
 | `scripts/gate-repository.sh <folder>` | Packs the checking part of Pulli for the repository `pulli-gate`. CI packs it and runs its action on an open and a closed stack |
 | `uv run pulli check <folder>`, in `apps/api` | Checks a stack. `docs/command-line.md` has the rest |
 | `uv run python ../../proofs/phase-6/foreign.py check <data.csv> <result.json>`, then `fix`, in `apps/api` | Measures repairs on stacks that people wrote for IaC-Eval. `fix` needs the model and about an hour |
@@ -75,24 +79,25 @@ A new workspace starts empty: start `dockerd`, then run `scripts/build-images.sh
 | `python proofs/phase-7/interrupted.py <result.json>`, with Pulli's settings for an empty database | Kills workers while 120 runs go on, and counts what was lost. 20 minutes |
 | `python proofs/phase-7/load.py <address> <result.json>` | Finds out how many readers and runs one Pulli carries. Set `PULLI_REQUESTS_PER_MINUTE` very high for it. 9 minutes |
 
-## Speed, measured in phase 3
+## Speed, measured in phase 8
 
-Slow 4G and a processor slowed four times, on a phone-sized page, 29 December 2026, in the project workspace. `pnpm speed` measures it again.
+Slow 4G and a processor slowed four times, on a phone-sized page, 30 December 2026, in the project workspace. `pnpm speed` measures it again.
 
 | Bar | Wanted | Measured |
 |---|---|---|
-| Largest paint (LCP) on five pages | under 2.0 s | 0.61 to 0.70 s |
-| Slowest of 14 kinds of taps and typing (INP) | under 200 ms | 112 to 168 ms in four of five measurements. One had a single tap of 208 ms, with the machine busy |
+| Largest paint (LCP) on six pages | under 2.0 s | 0.65 to 0.77 s |
+| Slowest of 15 kinds of taps and typing (INP) | under 200 ms | 80 to 104 ms in four of five measurements. One had a single tap of 208 ms, which took 56 to 64 ms in the other four |
 | Layout shift (CLS) | under 0.05 | 0 to 0.01 |
-| Script on the start page, compressed | under 180 KB | passes, checked by the test |
-| First sign of a run | within 300 ms | 85 ms in the middle, 129 ms at worst, of 5 runs |
-| Replay on a computer | 60 frames a second | 59.6, with 0.6 % late |
+| Script on the first page and in the Studio, compressed | under 180 KB | passes, checked by a test. The first page has about 151 KB |
+| First sign of a run | within 300 ms | 86 ms in the middle, 105 ms at worst, of 5 runs |
+| Replay on a computer | 60 frames a second | 58.9, with 1 % late |
+| The first page while it plays, on a computer | 60 frames a second | 59.8, with 0.4 % late |
 
 ## Next
 
 1. Sign-in against GitHub itself. It needs an OAuth app that Venkatesan creates, as `docs/accounts.md` describes. Until then it is proven against a stand-in.
-2. Phase 8.
-3. After phase 8, the parts that people ask for and Pulli leaves out. That is first under phase 4 in `docs/REVIEW.md`, and it needs new held-out prompts, because the ones we have were read.
+2. A server and a key for the public demo, which Venkatesan chooses. `docs/demo.md` has the one command.
+3. The parts that people ask for and Pulli leaves out. That is first under phase 4 in `docs/REVIEW.md`, and it needs new held-out prompts, because the ones we have were read.
 
 `pulli-benchmark` is public, approved by Venkatesan on 29 December 2026. `pulli-gate` is public, approved on 30 December 2026 for the checking part of Pulli and a sample stack. Neither approval covers `pulli` itself. `scripts/gate-repository.sh <folder>` packs `pulli-gate`, and every change there goes through a pull request, because its `main` is protected.
 

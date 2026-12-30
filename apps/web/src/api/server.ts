@@ -11,6 +11,7 @@ import type {
   Library,
   LiveView,
   Me,
+  Recording,
   Result,
   RunEvent,
   RunList,
@@ -24,14 +25,18 @@ import type {
 const api = process.env.PULLI_API_URL ?? "http://127.0.0.1:8000";
 
 async function signInFirst(): Promise<never> {
-  redirect(`/sign-in?then=${encodeURIComponent((await headers()).get("x-path") ?? "/")}`);
+  if (!(await readMe()).sign_in) redirect("/recorded");
+  redirect(`/sign-in?then=${encodeURIComponent((await headers()).get("x-path") ?? "/studio")}`);
 }
 
 async function read<T>(path: string): Promise<T | null> {
   const asked = await headers();
   const response = await fetch(`${api}/api/${path}`, {
     cache: "no-store",
-    headers: { cookie: asked.get("cookie") ?? "" },
+    headers: {
+      cookie: asked.get("cookie") ?? "",
+      "x-forwarded-for": asked.get("x-forwarded-for") ?? "",
+    },
   });
   if (response.status === 401) await signInFirst();
   if (response.status === 403) redirect("/sign-in?problem=no-workspace");
@@ -55,6 +60,8 @@ export const readStatus = () => read<Status>("status");
 export const readHealth = () => read<Health>("health");
 export const readRuns = (search: string) => read<RunList>(`runs?${search}`);
 export const readShared = (token: string) => read<RunEvent[]>(`shared/${encodeURIComponent(token)}/log`);
+export const readRecorded = () => must<Recording[]>("recorded");
+export const readRecording = (run: string) => read<RunEvent[]>(`recorded/${encodeURIComponent(run)}/log`);
 export const readLog = (run: string) => read<RunEvent[]>(`runs/${encodeURIComponent(run)}/log`);
 export const readLive = () => read<LiveView>("stacks");
 export const readStack = (stack: string) => read<StackView>(`stacks/${encodeURIComponent(stack)}`);
@@ -65,8 +72,9 @@ export const readAudit = () => must<AuditPage>("workspace/audit");
 export const readFeedback = () => must<Feedback[]>("workspace/feedback");
 export const readWork = () => must<Work>("workspace/work");
 
-export async function builds(): Promise<void> {
+export async function tries(): Promise<void> {
   const me = await readMe();
-  if (me.sign_in && !me.workspace) await signInFirst();
-  if (!me.rights.includes("build")) redirect("/runs");
+  if (me.rights.includes("try")) return;
+  if (!me.workspace) await signInFirst();
+  redirect("/runs");
 }

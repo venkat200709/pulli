@@ -18,6 +18,11 @@ PROMPTS = {
     "open": "of our own, used to improve Pulli",
     "iac_eval": "from the public IaC-Eval data set",
 }
+SHORT = {
+    "held_out": "20 prompts kept aside",
+    "open": "30 prompts used to improve Pulli",
+    "iac_eval": "20 public prompts",
+}
 
 
 def _cell(item: Span) -> str:
@@ -36,7 +41,7 @@ def _table(result: Result) -> list[str]:
     lines = [
         f"With `{result.model}`{THINKING[result.thinking]}, each prompt {_often(result.repeats)}, "
         f"finished on {result.finished}, "
-        f"{len(result.runs)} runs in [`benchmark/results/{result.name}`](benchmark/results/{result.name}/result.json):",
+        f"{len(result.runs)} runs in [`results/{result.name}`](results/{result.name}/result.json):",
         "",
         "| | " + " | ".join(f"{group.cases} prompts {PROMPTS[group.group]}" for group in groups) + " |",
         "|---|" + "---|" * len(groups),
@@ -47,17 +52,30 @@ def _table(result: Result) -> list[str]:
     return [*lines, ""]
 
 
-def numbers(results: Sequence[Result]) -> str:
-    if not results:
-        return "The benchmark has not been run on this version.\n"
+def tables(results: Sequence[Result]) -> str:
     return "\n".join(line for result in results for line in _table(result))
 
 
-def with_numbers(text: str, results: Sequence[Result]) -> str:
+def summary(results: Sequence[Result]) -> str:
+    lines = [
+        "| | " + " | ".join(SHORT[name] for name in GROUPS) + " |",
+        "|---|" + "---|" * len(GROUPS),
+    ]
+    for result in results:
+        groups = {group.group: {arm.arm: arm.passed for arm in group.arms} for group in result.groups}
+        for arm, name in (("plain", "`{}` alone"), ("repaired", "`{}` with Pulli")):
+            cells = [_cell(groups[group][arm]) if group in groups else "not asked" for group in GROUPS]
+            lines.append(f"| {name.format(result.model)} | " + " | ".join(cells) + " |")
+    return "\n".join([*lines, ""])
+
+
+def filled(text: str, numbers: str) -> str:
     if not PLACE.search(text):
-        raise ValueError("The README has no place for the numbers")
-    return PLACE.sub(lambda found: found[1] + numbers(results) + found[2], text)
+        raise ValueError("There is no place for the numbers")
+    return PLACE.sub(lambda found: found[1] + numbers + found[2], text)
 
 
-def write(path: Path, results: Sequence[Result]) -> None:
-    path.write_text(with_numbers(path.read_text(), results))
+def write(root: Path, results: Sequence[Result]) -> None:
+    for name, numbers in (("README.md", summary(results)), ("benchmark/README.md", tables(results))):
+        path = root / name
+        path.write_text(filled(path.read_text(), numbers))

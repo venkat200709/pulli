@@ -62,6 +62,10 @@ def stack(*kinds: str, engines: tuple[str, ...] = (), **tools: str) -> Subject:
         ("Issue with Amazon EC2 instance metadata", ("Amazon EC2",)),
         ("Issue with the Amazon EFS CSI Driver", ()),
         ("Unexpected behaviour in Amazon S3bucket", ()),
+        ("Issue With IAM Supporting Multiple MFA Devices", ("AWS IAM",)),
+        ("RDS PostgreSQL Updated to Address OpenSSL Vulnerability", ("Amazon RDS",)),
+        ("Reported EKS IAM Authenticator Issue", ()),
+        ("Unverified ownership of the default S3 bucket in the SageMaker Python SDK", ()),
     ],
 )
 def test_a_bulletin_names_a_service_or_none(title: str, services: tuple[str, ...]) -> None:

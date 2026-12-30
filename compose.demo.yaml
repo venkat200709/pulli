@@ -1,0 +1,24 @@
+services:
+  proxy:
+    image: caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    security_opt: ["no-new-privileges:true"]
+    logging:
+      options: { max-size: 10m, max-file: "3" }
+    ports: ["80:80", "443:443", "443:443/udp"]
+    environment: { PULLI_PUBLIC_URL: "${PULLI_PUBLIC_URL:?the https address of the demo}" }
+    tmpfs: [/config]
+    volumes: ["certificates:/data", "./infra/demo/Caddyfile:/etc/caddy/Caddyfile:ro"]
+    depends_on:
+      web: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--spider", "http://127.0.0.1:2019/config/"]
+      interval: 5s
+      retries: 12
+    mem_limit: 128m
+
+volumes:
+  certificates:

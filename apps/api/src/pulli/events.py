@@ -8,7 +8,7 @@ from pulli.intake import Given
 from pulli.intent import Baseline, IntentSpec, Outside, Question
 from pulli.recipe import Recipe
 from pulli.repair_rule import Judged, Problem, Reason
-from pulli.shapes import Frozen, types_of
+from pulli.shapes import Frozen, Options, types_of
 
 Stage = Literal["understand", "retrieve", "generate", "screen", "validate", "check", "repair", "prove"]
 Outcome = Literal["closed", "open", "invalid"]
@@ -18,7 +18,7 @@ class ModelUse(Frozen):
     model: str
     digest: str | None
     prompt: str
-    options: dict[str, int | float]
+    options: Options
     prompt_tokens: int
     output_tokens: int
     seconds: float

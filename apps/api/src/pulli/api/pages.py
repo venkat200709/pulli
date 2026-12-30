@@ -5,7 +5,7 @@ from fastapi import FastAPI
 from fastapi.routing import RouteContext, iter_route_contexts
 
 from pulli.accounts.roles import RIGHTS
-from pulli.api.access import Needs, anyone
+from pulli.api.access import Needs, Tries, anyone
 
 DESCRIPTION = "/api/openapi.json"
 GROUPS = {
@@ -14,6 +14,7 @@ GROUPS = {
     "watches": "Watches on the emulator",
     "exceptions": "Exceptions",
     "shared": "Links that show one run",
+    "recorded": "Recorded runs",
     "workspace": "The workspace",
     "me": "Your account",
     "sign-in": "Sign-in",
@@ -34,6 +35,7 @@ every field of every answer.
 - A run answers at once with its ID and goes on by itself. Follow it with its `stream`, which sends every event since \
 the one named in `Last-Event-ID`.
 - With sign-in, a call needs the cookie of a signed-in person. **Who** names the roles that may make it.
+- A public demo also lets visitors without an account start a few runs a day, and read their own.
 - A page of another website cannot call it, and nobody gets more than 600 answers in a minute.
 """
 
@@ -43,7 +45,7 @@ def allowed(route: RouteContext) -> set[str]:
     waiting = [route.dependant]
     while waiting:
         item = waiting.pop()
-        if isinstance(item.call, Needs):
+        if isinstance(item.call, Needs | Tries):
             found.add(item.call.right)
         elif item.call is anyone:
             found.add("anyone")

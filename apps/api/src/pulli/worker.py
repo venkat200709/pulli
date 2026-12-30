@@ -2,6 +2,7 @@ import asyncio
 import logging
 import signal
 import time
+from dataclasses import replace
 
 from procrastinate import App, JobContext, RetryStrategy
 from sqlalchemy import select, text
@@ -10,6 +11,7 @@ from pulli import events as ev
 from pulli import measures
 from pulli.accounts.work import cleared
 from pulli.assembly import tools
+from pulli.budget import Budget, Metered
 from pulli.live.assembly import at_work
 from pulli.live.work import register as register_live
 from pulli.operations.work import probes
@@ -117,7 +119,9 @@ async def main() -> None:
     settings = Settings()
     start("pulli-worker")
     store, app = Store(settings.database_url), queue(settings.psycopg_url)
-    given = tools(settings)
+    given, budget = tools(settings), Budget(store, settings)
+    if budget.most:
+        given = replace(given, model=Metered(given.model, budget))
     register(app, store, given)
     register_live(app, at_work(settings, store, given))
     register_probes(app, probes(settings, store, given))

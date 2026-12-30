@@ -3,7 +3,7 @@ import json
 from importlib.metadata import version
 from importlib.resources import files
 
-from pulli.shapes import Frozen
+from pulli.shapes import Frozen, Options
 
 VERSION = version("pulli")
 
@@ -26,7 +26,7 @@ def _prompts() -> str:
     return _short(kept)
 
 
-def recipe(model: str, options: dict[str, int | float], library: str, index: str) -> Recipe:
+def recipe(model: str, options: Options, library: str, index: str) -> Recipe:
     prompts = _prompts()
     return Recipe(
         id=_short(VERSION, model, options, prompts, library, index),

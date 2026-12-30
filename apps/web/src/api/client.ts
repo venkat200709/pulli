@@ -18,6 +18,7 @@ export type Atlas = Schemas["Atlas"];
 export type Place = Atlas["places"][number];
 export type Listed = Schemas["Listed"];
 export type RunList = Schemas["RunList"];
+export type Recording = Schemas["Recording"];
 export type Library = Schemas["LibraryView"];
 export type Health = Schemas["Health"];
 export type Refusal = Schemas["Refusal"];
@@ -57,6 +58,7 @@ export const nobody: Me = {
   workspace_name: null,
   role: null,
   rights: [],
+  trial: null,
   workspaces: [],
 };
 

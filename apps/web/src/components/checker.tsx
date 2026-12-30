@@ -1,13 +1,14 @@
 "use client";
 
 import { Tabs } from "@base-ui/react/tabs";
-import { useRouter } from "next/navigation";
 import { type DragEvent, useRef, useState } from "react";
 import { type Library, type Refusal, Refused, send } from "@/api/client";
 import { freeName, type Source } from "@/run/files";
 import { Button } from "./button";
 import { Frame } from "./frame";
+import { useGo, useMe } from "./me";
 import { Notice } from "./notice";
+import { Trial } from "./trial";
 
 const promises = [
   [
@@ -35,7 +36,8 @@ const promises = [
 type Props = { library: Library; given: Source[]; benchmark: string | null };
 
 export function Checker({ library, given, benchmark: before }: Props) {
-  const router = useRouter();
+  const go = useGo();
+  const { trial } = useMe();
   const [files, setFiles] = useState<Source[]>(given.length ? given : [{ name: "main.tf", text: "" }]);
   const [shown, setShown] = useState(files[0]?.name ?? "");
   const [benchmark, setBenchmark] = useState(before ?? library.default_benchmark);
@@ -90,14 +92,14 @@ export function Checker({ library, given, benchmark: before }: Props) {
     setSending(true);
     setRefusal(null);
     try {
-      router.push(`/runs/${await send("runs/check", { files: filled, benchmark, repair })}`);
+      go(`/runs/${await send("runs/check", { files: filled, benchmark, repair })}`);
     } catch (error) {
       if (!(error instanceof Refused)) throw error;
       setRefusal(error.refusal);
       setSending(false);
     }
   };
-  const idle = sending || !filled.length;
+  const idle = sending || !filled.length || trial?.left === 0;
 
   return (
     <Frame
@@ -124,6 +126,7 @@ export function Checker({ library, given, benchmark: before }: Props) {
             Paste the code of one stack, or drop its .tf files here. A check takes under a minute. A repair
             asks the model for up to three rounds.
           </p>
+          <Trial />
           <div aria-live="polite" className="mt-6 empty:hidden">
             {refusal && <Notice title={refusal.message}>{refusal.next_step}</Notice>}
           </div>

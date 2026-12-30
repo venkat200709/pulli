@@ -17,7 +17,7 @@ PARTS = (
     ("Docker command line", "Apache-2.0", "Unchanged, in the runner"),
     ("PostgreSQL", "PostgreSQL", "Its own image"),
     ("Ollama", "MIT", "Its own image"),
-    ("Prometheus, Alertmanager, Jaeger", "Apache-2.0", "Their own images, only when they are switched on"),
+    ("Prometheus, Alertmanager, Jaeger, Caddy", "Apache-2.0", "Their own images, only when they are switched on"),
     ("Qwen2.5-Coder 7B", "Apache-2.0", "Downloaded at the first start"),
     ("all-MiniLM-L6-v2", "Apache-2.0", "The embedding model, in the image of the API"),
     ("Anek Latin, Anek Tamil, Martian Mono", "OFL-1.1", "Fonts of the pages, the comment picture and the PDF report"),

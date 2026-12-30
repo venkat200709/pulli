@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any
 
 from sqlalchemy import BigInteger, CheckConstraint, ForeignKey, Identity, Index, func, text
@@ -28,6 +28,7 @@ class PersonRow(Base):
     name: Mapped[str | None]
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
     seen_at: Mapped[datetime | None]
+    guest: Mapped[bool] = mapped_column(default=False)
 
 
 class MemberRow(Base):
@@ -49,6 +50,14 @@ class SessionRow(Base):
     workspace: Mapped[str | None] = mapped_column(ForeignKey("workspaces.id", ondelete="SET NULL"))
     started_at: Mapped[datetime] = mapped_column(server_default=func.now())
     used_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class QuotaRow(Base):
+    __tablename__ = "quotas"
+
+    day: Mapped[date] = mapped_column(primary_key=True)
+    who: Mapped[str] = mapped_column(primary_key=True)
+    used: Mapped[int]
 
 
 class AuditRow(Base):

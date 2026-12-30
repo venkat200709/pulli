@@ -17,7 +17,7 @@ Tags cannot be pushed from the workspace, because GitHub access here refuses the
 | 4 | `9b0090b5ed65ddf871b69a270319547a2d320d10`, the results of a hosted model follow |
 | 5 | `6a3ba8de5d20bd8a09aab1ed578d6328959f8cd8` |
 | 6 | `ce187f5f3d347cd51f198a608daf621ff39ebd03` |
-| 7 | The merge of the pull request for version 0.7.0 |
+| 7 | The tag `v0.7.0`, which the release job sets |
 
 ## What the workspace can run
 

@@ -7,9 +7,10 @@ import pytest
 from fastapi.routing import RouteContext, iter_route_contexts
 
 from pulli.accounts.roles import HOME, RIGHTS, Right
-from pulli.api.access import Needs, anyone
+from pulli.api.access import LACKS, Needs, anyone
 from pulli.library import Library
 from pulli.live.rows import ExceptionRow
+from pulli.names import new_id
 from pulli.pipeline import Tools
 from pulli.queue import RUNS
 from pulli.seal import Kolam
@@ -118,10 +119,11 @@ class Place:
 
 
 async def excepted(office: Office, stack: str) -> str:
+    exception = new_id()
     async with office.services.store.session.begin() as session:
         given = {"dot": "a", "title": "a", "resource": "a", "reason": "a", "owner": "a", "asked_by": "a"}
-        session.add(ExceptionRow(id="aaaa-aaaa", stack=stack, expires=date.max, asker=0, **given))
-    return "aaaa-aaaa"
+        session.add(ExceptionRow(id=exception, stack=stack, expires=date.max, asker=0, **given))
+    return exception
 
 
 @pytest.fixture
@@ -180,12 +182,12 @@ async def test_every_role_on_every_route(place: Place) -> None:
         async with place.office.browser() as client:
             if (await place.ask(client, route)).status_code != 401:
                 wrong.append(f"{route} answers somebody who is not signed in")
-        for login, role in STAFF.items():
+        for login, role in reversed(STAFF.items()):
             async with place.office.of(login) as client:
-                status = (await place.ask(client, route)).status_code
-            allowed = right in RIGHTS[role]
-            if (status == 403) == allowed or status in {401, 500}:
-                wrong.append(f"{route} answers {status} to the {role}")
+                answer = await place.ask(client, route)
+            denied = answer.status_code == 403 and answer.json()["message"] == LACKS[right]
+            if denied == (right in RIGHTS[role]) or answer.status_code in {401, 500}:
+                wrong.append(f"{route} answers {answer.status_code} to the {role}")
     assert not wrong
 
 

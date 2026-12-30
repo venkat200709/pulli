@@ -19,6 +19,10 @@ Pulli checked and repaired stacks that people wrote for IaC-Eval, its action ran
 | 7 | The report of an old run would have ended in an error once a check is renamed | Reading the export code | The page says why and offers everything as a ZIP |
 | 8 | An assistant that asked for a wrong folder heard "Error executing tool check" and no reason | Using the MCP server from a real client | It hears the reason and what to do |
 | 9 | The results for `main` never reached GitHub's Security page, because the second workflow skipped pushes. A pull request had nothing to be compared with | Reading both workflows beside the code that they call | It answers a push too, and a test compares the workflows in the docs with the ones that are used |
+| 10 | GitHub refuses a whole SARIF file when one result names no file. A stack that Pulli cannot read made such a result | Reading the last part of the diff before the merge | Each result names a file. Without a better one it is the first of the stack |
+| 11 | A folder that holds only modules stopped the whole gate, and no other stack got an answer either | Trying the gate on refused folders | The folder is answered like every other that Pulli cannot check |
+| 12 | The headline said "1 of 6 checks is open" and left out nine folders that could not be checked. Nothing said how to leave a folder out | Twelve odd folders in one run | The headline counts them, and the comment shows the line for `.pulli.yaml` |
+| 13 | Every answer on the command line ended with 19 lines about AI controls that Pulli does not check yet | Reading the answers one after another | One line with the number. The report still names them |
 
 ### Still open
 
@@ -82,7 +86,7 @@ The benchmark asked the same model 70 requests in four ways. Only the answers to
 | # | Weakness | Plan |
 |---|---|---|
 | 1 | On prompts that other people wrote, Pulli holds everything asked for less often than the same model alone. It builds ten kinds of resources and leaves the rest out | The most useful next step after phase 8. The runs on the page show which parts people miss |
-| 2 | The repairs hardly ever run with the two small models, and 47 of 71 did not plan. They pay off with code that Pulli did not write | Measured in phase 6: 26 of 28 open checks in the first 8 stacks closed |
+| 2 | The repairs hardly ever run with the two small models, and 47 of 71 did not plan. They pay off with code that Pulli did not write | Measured in phase 6: 54 of 56 open checks in 16 stacks closed, and 55 after one fix |
 | 3 | A read replica, the users of a group, a NAT gateway, object lock, CloudWatch Logs for a trail and a firewall for one address range are left out, and the page says so | With number 1 |
 | 4 | Sizes, such as 100 GB of disk or 14 days of backups, are written by the model and not proven | With number 1 |
 | 5 | The held-out prompts have been read now. The next benchmark that follows changes to Pulli needs new ones | Before Pulli is changed because of these results |

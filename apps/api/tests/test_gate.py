@@ -9,6 +9,7 @@ import pytest
 import yaml
 
 from pulli.actions import Stopped
+from pulli.exports.sarif import sarif
 from pulli.gate.comment import Links, body, headline, summary
 from pulli.gate.repository import Repository
 from pulli.gate.result import GateResult, Stack
@@ -104,13 +105,30 @@ async def test_a_removed_stack_is_not_checked_and_a_removed_file_is(tools: Tools
     assert [item.folder for item in result.stacks] == ["b"]
 
 
+async def test_a_stack_of_modules_blocks_and_the_others_are_checked(tools: Tools, shop: Shop) -> None:
+    shop.commit({"infra/main.tf": CLOSED})
+    shop.commit({"infra/main.tf": OPEN, "net/main.tf": 'module "vpc" {\n  source = "./vpc"\n}\n'})
+    result = await looked(tools, shop)
+    assert [item.folder for item in result.stacks] == ["infra", "net"] and not result.passes
+
+
+def test_the_comment_names_what_it_cannot_check_and_how_to_leave_it_out(library: Library) -> None:
+    [opened] = result_of(check("aws_s3_bucket.a")).stacks
+    [unread] = result_of(faults=(Fault(summary="Modules are not allowed"),), folder="net").stacks
+    result = GateResult(benchmark="cis-aws-7.1.0", stacks=(opened, unread))
+    assert headline(result) == "Not ready to merge. 1 of 1 check is open, and Pulli cannot check 1 stack"
+    assert '`ignore: ["net"]` in `.pulli.yaml`' in body(library, result, LINKS)
+    assert not read_rules('ignore: ["net"]', library).covers("net")
+
+
 @pytest.mark.parametrize("name", ["evil.tf.json", "terraform.tfvars", "main.tofu", "x.auto.tfvars"])
 async def test_a_file_that_only_terraform_reads_blocks(tools: Tools, shop: Shop, name: str) -> None:
     shop.commit({"infra/main.tf": CLOSED})
     shop.commit({f"infra/{name}": "{}"})
     result = await looked(tools, shop)
     assert not result.passes
-    assert name in result.stacks[0].verdict.faults[0].summary
+    fault = result.stacks[0].verdict.faults[0]
+    assert name in fault.summary and fault.place and fault.place.file == name
 
 
 async def test_a_link_to_another_place_is_never_read(tools: Tools, shop: Shop) -> None:
@@ -250,6 +268,14 @@ async def test_the_gate_leaves_everything_the_comment_needs(
     assert uri["physicalLocation"]["artifactLocation"]["uri"] == "infra/logs/main.tf"
     assert await gate(Settings(), shop.home, "none", out) is False
     assert "There is no commit none" in (out / "summary.md").read_text()
+
+
+def test_every_result_for_code_scanning_names_a_file(library: Library) -> None:
+    found = result_of(faults=(Fault(summary="Pulli cannot read this"),)).stacks[0].verdict
+    for names, wanted in (({"net.tf", "z.tf"}, "infra/net.tf"), ((), "infra/main.tf")):
+        told = json.loads(sarif(library, found.benchmark, [("infra", found, names)]))
+        [place] = told["runs"][0]["results"][0]["locations"]
+        assert place["physicalLocation"]["artifactLocation"]["uri"] == wanted
 
 
 @pytest.mark.parametrize("name", ["pulli.yml", "pulli-comment.yml"])

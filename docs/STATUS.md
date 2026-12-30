@@ -16,6 +16,7 @@ Tags cannot be pushed from the workspace, because GitHub access here refuses the
 | 3 | `4c5f96dfa286bed073116a885e1511602369977e` |
 | 4 | `9b0090b5ed65ddf871b69a270319547a2d320d10`, the results of a hosted model follow |
 | 5 | `6a3ba8de5d20bd8a09aab1ed578d6328959f8cd8` |
+| 6 | `57f264115cf1870f0c18a7a8fe8fa7a38081fb61`, the proof in a public repository follows |
 
 ## What the workspace can run
 

@@ -57,7 +57,7 @@ Leave out the `paths` filter. A required check that never starts blocks every me
 
 ## What it checks
 
-Every folder with Terraform is a stack. The gate checks each stack in which a file changed, whole, not only the changed lines. At most 20 stacks in one pull request. After a merge it checks every stack on `main`, so that GitHub can tell a new finding from an old one.
+Every folder with Terraform is a stack. A folder that Pulli cannot check, such as one that uses modules, blocks as well, so nothing passes unseen. Name it under `ignore` to leave it out. The gate checks each stack in which a file changed, whole, not only the changed lines. At most 20 stacks in one pull request. After a merge it checks every stack on `main`, so that GitHub can tell a new finding from an old one.
 
 | Result | Meaning |
 |---|---|

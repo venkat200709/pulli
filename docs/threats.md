@@ -71,4 +71,4 @@ flowchart LR
 - **A start-up script that somebody submits is not judged.** Pulli says which server has one. In code that the model wrote, it is refused.
 - **Somebody with many addresses can take all live runs of a day.** They cannot take more than the day costs, and the recorded runs stay.
 - **Limits for requests live in one process.** A second one would double them.
-- **Images are not signed yet.** A signature would write the name of this private repository into a public log. The release job signs as soon as the repository is public.
+- **A signature is not asked for.** The images of a release are signed, but `scripts/deploy.sh` does not check it. It takes images by their digest from the release.

@@ -60,7 +60,13 @@ A job is tried three times. When a worker goes away, its job starts again within
 
 ## A release
 
-Write the new version at the top of `CHANGELOG.md`, and into `apps/api/pyproject.toml` and `apps/web/package.json`. When that reaches `main`, GitHub builds the images once, lists their parts, goes from the last release to this one and back on a staging place, and then publishes the release. The images are signed as soon as the repository is public. Before that, a signature would write the name of this private repository into a public log.
+Write the new version at the top of `CHANGELOG.md`, and into `apps/api/pyproject.toml` and `apps/web/package.json`. When that reaches `main`, GitHub builds the images once, lists their parts, goes from the last release to this one and back on a staging place, publishes the release, and signs the images. A signature says which commit and which job built an image. This checks one, with its line from `images.env`:
+
+```
+gh attestation verify oci://ghcr.io/venkat200709/pulli/app@sha256:<digest> --repo venkat200709/pulli
+```
+
+The packages themselves are still private, so it needs a login that may read them. Releases before 0.8.1 are not signed.
 
 ## A public demo
 

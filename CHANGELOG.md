@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.1, 2026-12-30
+
+### Added
+
+- The images of a release are signed, now that the repository is public. Anybody can check that they were built here, from this code.
+
 ## 0.8.0, 2026-12-30
 
 ### Added

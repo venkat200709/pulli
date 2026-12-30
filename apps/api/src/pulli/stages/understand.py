@@ -1,4 +1,5 @@
 import re
+from collections.abc import Iterable
 from itertools import chain, count
 from typing import Any, Literal
 
@@ -11,6 +12,7 @@ from pulli.intent import (
     Choice,
     Database,
     Engine,
+    Extra,
     Folder,
     Group,
     IntentSpec,
@@ -25,9 +27,11 @@ from pulli.intent import (
     Server,
     Trail,
 )
+from pulli.library import Library
 from pulli.models.base import Model, ModelUnavailable
-from pulli.prompting import ask, prompt, quoted
+from pulli.prompting import ask, prompt, quoted, total
 from pulli.stages import details
+from pulli.stages.notice import MOST_KINDS, Beyond, notice
 
 PLACES = {
     "ap-northeast-1": "tokyo|japan",
@@ -59,7 +63,7 @@ BUILT = {
     "group": "(?<!security )(?<!subnet )(?<!log )groups?|teams?|people|staff|colleagues|analysts|developers|engineers",
     "password_policy": "passwords?",
 }
-NOT_BUILT = {
+NOT_TESTED = {
     "a function": "lambda|functions?|serverless",
     "a queue": "sqs|sns|queues?|kafka|kinesis|rabbitmq",
     "a content delivery network": "cloudfront|cdn|static (?:web)?sites?",
@@ -70,6 +74,54 @@ NOT_BUILT = {
     "an API gateway": "api gateway",
     "a VPN": "vpn",
     "a data warehouse": "redshift|data warehouse",
+}
+EXTRAS = {
+    "a function": "lambda",
+    "a queue": "sqs|sns|kinesis|msk|mq",
+    "a content delivery network": "cloudfront",
+    "a load balancer": "lb|elb|alb",
+    "containers": "ecs|eks|ecr",
+    "a cache": "elasticache|memorydb|dax",
+    "a search index": "opensearch|elasticsearch|cloudsearch",
+    "an API gateway": "api_gateway|apigatewayv2",
+    "a VPN": "vpn|ec2_client_vpn|customer_gateway",
+    "a data warehouse": "redshift|redshiftserverless",
+    "a DynamoDB table": "dynamodb",
+    "an Aurora cluster": "rds_cluster",
+    "a MongoDB database": "docdb",
+    "a read replica": "db_instance",
+    "its users": "iam_user",
+    "a NAT gateway": "nat_gateway",
+    "a lock on the files": "s3_bucket_object_lock_configuration",
+    "CloudWatch Logs": "cloudwatch_log_group",
+    "a security group of its own": "security_group",
+    "a trail in CloudTrail": "cloudtrail",
+}
+LIKELY = {
+    "a read replica": ("aws_db_instance",),
+    "its users": ("aws_iam_user", "aws_iam_group_membership"),
+    "a NAT gateway": ("aws_nat_gateway",),
+    "a lock on the files": ("aws_s3_bucket_object_lock_configuration",),
+    "CloudWatch Logs": ("aws_cloudwatch_log_group",),
+    "a security group of its own": ("aws_security_group",),
+    "a trail in CloudTrail": ("aws_cloudtrail",),
+}
+SURE = {
+    "aws_apigatewayv2_api": "api gateway",
+    "aws_cloudfront_distribution": "cloudfront|cdn",
+    "aws_docdb_cluster": "documentdb|mongo(?:db)?",
+    "aws_dynamodb_table": "dynamodb",
+    "aws_ecs_cluster": "ecs|fargate",
+    "aws_eks_cluster": "eks|kubernetes|k8s",
+    "aws_elasticache_replication_group": "redis|elasticache",
+    "aws_kinesis_stream": "kinesis",
+    "aws_lambda_function": "lambda",
+    "aws_lb": "load balancers?|alb|nlb",
+    "aws_opensearch_domain": "opensearch|elasticsearch",
+    "aws_rds_cluster": "aurora",
+    "aws_redshift_cluster": "redshift",
+    "aws_sns_topic": "sns",
+    "aws_sqs_queue": "sqs|queues?",
 }
 OTHER_ENGINES = {
     "a DynamoDB table": "dynamodb",
@@ -90,7 +142,7 @@ VERSIONS = r"version|history|undo|previous|restor|recover|roll ?back|overwrit"
 KEPT = r"(?:never|nothing|not|don't|no)\b[^.,;]*\b(?:delet|expir|remov)|forever\b|indefinitely\b|permanently\b"
 KEPT_PRIVATE = r"private\s+(?:[\w-]+\s+){0,2}(?:buckets?|storage|files?)\b"
 PRIVATE_MATTERS = (
-    "invoices?|payments?|payroll|salar(?:y|ies)|tax|bank|financ|medical|patients?|health|passports?|identity|"
+    "students?|pupils?|marks|grades?|exams?|invoices?|payments?|payroll|salar(?:y|ies)|tax|bank|financ|medical|patients?|health|passports?|identity|"
     "personal|legal|contracts?|confidential|sensitive"
 )
 EXISTING = r"\b(?:the|this|that|our|my|its|their|existing)\s+(?:[\w-]+\s+){0,3}?buckets?\b"
@@ -122,7 +174,7 @@ NOTHING = Outside(
 )
 PLACED = (Server, Database, Folder)
 STORES = (Bucket, Database, Folder)
-NETWORK_ADDED = "Servers, databases and shared folders need a network, so Pulli adds its own tested one."
+NETWORK_ADDED = "Something in this stack needs a network, so Pulli adds its own tested one."
 STORES_FILES = "The request names a server and a bucket, so the server may read and write the files in it."
 EVERY_SERVER = "You did not say which servers use it."
 AGAINST_CHECKS = (
@@ -139,6 +191,7 @@ AGAINST_CHECKS = (
 DENIED = r"(?:\bnot|n't|\bnever)\b[^.,;]*$"
 MOST, MOST_DAYS = 8, 36500
 ACCOUNT_WIDE = "account"
+NOTHING_BEYOND = Beyond()
 TOO_MANY = Outside(
     needs=(),
     message=f"This asks for more than {MOST} things at once. Ask for them in smaller stacks, one after the other.",
@@ -198,16 +251,18 @@ def _word(request: str, words: str) -> bool:
     return _says(request, rf"(?:{words})\b")
 
 
+def _beyond(request: str, thing: Thing) -> list[str]:
+    said, needs = f"{thing.name} {thing.purpose}".replace("_", " "), list[str]()
+    if thing.kind == "database" and not any(_word(request, words) for words in ENGINES.values()):
+        needs += [name for name, words in OTHER_ENGINES.items() if _word(request, words)]
+    if thing.kind == "something_else" or not _word(request, BUILT[thing.kind]):
+        named = {**NOT_TESTED, **OTHER_ENGINES}
+        needs += [name for name, words in named.items() if _word(request, words) and _word(said, words)]
+    return needs
+
+
 def _not_built(request: str, things: list[Thing]) -> tuple[str, ...]:
-    needs: list[str] = []
-    for thing in things:
-        said = f"{thing.name} {thing.purpose}".replace("_", " ")
-        if thing.kind == "database" and not any(_word(request, words) for words in ENGINES.values()):
-            needs += [name for name, words in OTHER_ENGINES.items() if _word(request, words)]
-        if thing.kind == "something_else" or not _word(request, BUILT[thing.kind]):
-            named = {**NOT_BUILT, **OTHER_ENGINES}
-            needs += [name for name, words in named.items() if _word(request, words) and _word(said, words)]
-    return tuple(dict.fromkeys(needs))
+    return tuple(dict.fromkeys(name for thing in things for name in _beyond(request, thing)))
 
 
 def _refused(request: str, built: tuple[Required, ...]) -> list[str]:
@@ -224,7 +279,9 @@ def _refused(request: str, built: tuple[Required, ...]) -> list[str]:
     ]
 
 
-def _left_out(request: str, things: list[Thing], built: tuple[Required, ...]) -> tuple[str, ...]:
+def _left_out(
+    request: str, things: list[Thing], built: tuple[Required, ...], needs: tuple[str, ...]
+) -> tuple[str, ...]:
     dropped = [item for item in things if item.kind == "something_else" or not _word(request, BUILT[item.kind])]
     others = [re.sub(r"[_\W]+", " ", item.name).strip().lower() for item in dropped]
     known = {word for part in built for word in f"{part.name} {part.purpose}".replace("_", " ").lower().split()}
@@ -233,7 +290,7 @@ def _left_out(request: str, things: list[Thing], built: tuple[Required, ...]) ->
     said = [
         name for name in others if any(word not in known and _word(request, re.escape(word)) for word in name.split())
     ]
-    known_gaps = [*_refused(request, built), *details.not_covered(request, built)]
+    known_gaps = [*needs, *_refused(request, built), *details.not_covered(request, built)]
     covered = " ".join(known_gaps).lower()
     said = [name for name in said if not any(word in covered for word in name.split())]
     return tuple(dict.fromkeys(name[:40] for name in (*known_gaps, *said)))[:MOST]
@@ -371,13 +428,12 @@ class _Stack:
         if keys and named:
             self.parts[keys[0]] = self.parts[keys[0]].model_copy(update={"used_by": named})
 
-    def complete(self) -> tuple[Required, ...]:
+    def complete(self, placed: bool) -> tuple[Required, ...]:
         self._connect()
         self._archive()
         self._open_key()
-        if any(isinstance(part, PLACED) for part in self.parts) and not any(
-            isinstance(part, Network) for part in self.parts
-        ):
+        placed = placed or any(isinstance(part, PLACED) for part in self.parts)
+        if placed and not any(isinstance(part, Network) for part in self.parts):
             name = self.name("main", "main")
             self.parts.append(self._network(name, "connects the rest of this stack"))
             self.assume(name, NETWORK_ADDED)
@@ -465,15 +521,47 @@ def _exposure(stack: _Stack, readers: str) -> None:
         )
 
 
-def interpret(request: str, reading: Reading, default_region: str) -> IntentRead | IntentAsked | IntentOutside:
-    if needs := _not_built(request, reading.others):
-        listed = " and ".join(filter(None, [", ".join(needs[:-1]), needs[-1]]))
-        message = f"This also needs {listed}. Pulli builds {BUILDS} so far. Ask for those alone to continue."
-        return IntentOutside(outside=Outside(needs=needs, message=message))
-    stack = _built(request, reading)
-    resources = stack.complete()
-    if not resources:
-        return IntentOutside(outside=NOTHING)
+def _not_understood(needs: tuple[str, ...]) -> Outside:
+    listed = " and ".join(filter(None, [", ".join(needs[:-1]), needs[-1]]))
+    message = f"This asks for {listed}, and it does not say enough to build that. Say what it is for and who uses it."
+    return Outside(needs=needs, message=message)
+
+
+def _still_out(names: Iterable[str], beyond: Beyond) -> tuple[str, ...]:
+    kinds = [item.type.removeprefix("aws_") for item in beyond.extras]
+    said = " ".join([*(item.asked for item in (*beyond.extras, *beyond.settings)), *kinds]).replace("_", " ").lower()
+    values = " ".join(item.value or "" for item in beyond.settings)
+
+    def met(name: str) -> bool:
+        if name in EXTRAS:
+            return any(re.match(rf"(?:{EXTRAS[name]})(?:_|$)", kind) for kind in kinds)
+        return name.split()[-1] in values or all(re.search(rf"\b{re.escape(it)}", said) for it in name.lower().split())
+
+    return tuple(name for name in dict.fromkeys(names) if not met(name))[:MOST]
+
+
+def sure(request: str, reading: Reading, beyond: Beyond) -> Beyond:
+    things = [item for item in reading.others if item.kind in {"something_else", "database", "server"}]
+    needs = set(_still_out(_not_built(request, things), beyond))
+    known = {item.type for item in beyond.extras}
+    found: list[Extra] = []
+    for kind, words in SURE.items():
+        name = next((name for name in needs if re.match(rf"aws_(?:{EXTRAS.get(name, '-')})(?:_|$)", kind)), None)
+        said = re.search(rf"\b(?:{words})\b", request, re.IGNORECASE)
+        if name and said and kind not in known:
+            found.append(Extra(type=kind, name="main", asked=said[0]))
+    return beyond._replace(extras=(*beyond.extras, *found)[:MOST_KINDS])
+
+
+def interpret(
+    request: str, reading: Reading, default_region: str, beyond: Beyond = NOTHING_BEYOND
+) -> IntentRead | IntentAsked | IntentOutside:
+    needs = _not_built(request, reading.others)
+    others = [item for item in reading.others if not _beyond(request, item)]
+    stack = _built(request, reading.model_copy(update={"others": others}))
+    resources = stack.complete(beyond.placed)
+    if not resources and not beyond.extras:
+        return IntentOutside(outside=_not_understood(needs) if needs else NOTHING)
     if len(resources) > MOST:
         return IntentOutside(outside=TOO_MANY)
     _exposure(stack, reading.readers)
@@ -491,7 +579,9 @@ def interpret(request: str, reading: Reading, default_region: str) -> IntentRead
         sensitivity=Sensitivity.CONFIDENTIAL if confidential else Sensitivity.INTERNAL,
         region=region or default_region,
         assumptions=(*first, *stack.assumed),
-        left_out=_left_out(request, reading.others, resources),
+        left_out=_still_out(_left_out(request, reading.others, resources, needs), beyond),
+        extras=beyond.extras,
+        settings=beyond.settings,
         named_buckets=_named_buckets(request),
     )
     kept_private = _says(request, KEPT_PRIVATE)
@@ -504,11 +594,23 @@ def answered(draft: IntentSpec, choice: str) -> IntentRead | IntentOutside:
     return IntentRead(intent=draft) if choice == "private" else IntentOutside(outside=PUBLIC)
 
 
-async def understand(model: Model, request: str, default_region: str) -> IntentRead | IntentAsked | IntentOutside:
+async def understand(
+    model: Model, library: Library, request: str, default_region: str
+) -> IntentRead | IntentAsked | IntentOutside:
     given = prompt("understand", f"<request>\n{quoted(request)}\n</request>", Reading.model_json_schema())
     finished, use = await ask(model, given)
     try:
         reading = Reading.model_validate_json(finished.text)
     except ValidationError as error:
         raise ModelUnavailable("The model did not return a readable answer") from error
-    return interpret(request, reading, default_region).model_copy(update={"use": use})
+    found = interpret(request, reading, default_region)
+    if isinstance(found, IntentOutside) and found.outside == TOO_MANY:
+        return found.model_copy(update={"use": use})
+    draft = found.intent if isinstance(found, IntentRead) else found.draft if isinstance(found, IntentAsked) else None
+    likely = [kind for name in (draft.left_out if draft else ()) for kind in LIKELY.get(name, ())]
+    beyond, more = await notice(model, library, request, draft, likely)
+    beyond = sure(request, reading, beyond)
+    if beyond.extras or beyond.settings:
+        beyond = beyond._replace(placed=library.examples.need_a_network(item.type for item in beyond.extras))
+        found = interpret(request, reading, default_region, beyond)
+    return found.model_copy(update={"use": total([use, *more])})

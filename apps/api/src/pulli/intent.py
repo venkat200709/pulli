@@ -316,6 +316,35 @@ class Assumption(Frozen):
     because: str
 
 
+class Extra(Frozen):
+    type: str = Field(pattern=r"^aws_[a-z0-9_]{1,80}$")
+    name: Name
+    asked: Label
+
+    @property
+    def address(self) -> str:
+        return f"{self.type}.{self.name}"
+
+    @property
+    def id(self) -> str:
+        return self.address
+
+
+class Setting(Frozen):
+    address: str = Field(pattern=r"^aws_[a-z0-9_]{1,80}\.[a-z][a-z0-9_]{0,60}$")
+    setting: str = Field(pattern=r"^[a-z][a-z0-9_]{0,60}$")
+    value: str | None = Field(default=None, max_length=1000)
+    asked: Label
+
+    @property
+    def id(self) -> str:
+        return f"{self.address}.{self.setting}"
+
+    @property
+    def said(self) -> str:
+        return f"{self.setting} = {self.value}" if self.value else self.setting
+
+
 def _kept(address: str, part: Bucket | Trail) -> list[Duty]:
     jobs: list[Job] = [StaysPrivate()]
     if part.keeps_versions:
@@ -338,10 +367,12 @@ class IntentSpec(Frozen):
     left_out: tuple[str, ...] = Field(default=(), max_length=8)
     named_buckets: tuple[str, ...] = Field(default=(), max_length=16)
     declared: tuple[str, ...] = ()
+    extras: tuple[Extra, ...] = Field(default=(), max_length=12)
+    settings: tuple[Setting, ...] = Field(default=(), max_length=24)
 
     @model_validator(mode="after")
     def names_are_unique(self) -> Self:
-        if not self.resources and not self.declared:
+        if not self.resources and not self.declared and not self.extras:
             raise ValueError("a stack needs at least one resource")
         if len({item.name for item in self.resources}) != len(self.resources):
             raise ValueError("two resources share a name")
@@ -356,6 +387,10 @@ class IntentSpec(Frozen):
             if isinstance(item, Server) and not set(item.stores_in) <= {part.name for part in self.storage}:
                 raise ValueError("a server can store files only in a bucket of this stack")
         return self
+
+    @property
+    def read_from_plan(self) -> bool:
+        return not self.resources
 
     @property
     def servers(self) -> tuple[str, ...]:

@@ -1,7 +1,7 @@
 import re
 from collections.abc import Awaitable, Callable, Iterable
 
-from pulli import hcl
+from pulli import hcl, wishes
 from pulli.events import ModelUse
 from pulli.intent import IntentSpec, Required
 from pulli.jobs import Loss
@@ -9,8 +9,9 @@ from pulli.library import Library
 from pulli.models.base import Model, Prompt, PromptTooLong
 from pulli.patterns import Pattern
 from pulli.plan import without_index
-from pulli.prompting import CodeStream, ask, code_in, prompt, quoted, total
+from pulli.prompting import CodeStream, ask, code_in, prompt, quoted, total, unused
 from pulli.repair_rule import Problem
+from pulli.stages import extend
 from pulli.stages.fitting import corrected, fitted, own_settings, settings_beside
 from pulli.stages.keeping import kept
 from pulli.state import Round, RunState
@@ -190,10 +191,14 @@ def _invalid_parts(library: Library, state: RunState, to_fix: dict[str, list[str
         if (found := [block for block in hcl.blocks(item.text) if block.address in addresses])
     ]
     absent = _absent(library, intent, standing.code)
+    known = {block.address for item in useful for block in hcl.blocks(item.text)}
+    others = [block for block in broken if block.kind == "resource" and block.address not in known]
+    kinds = dict.fromkeys(block.labels[0] for block in others)
     return [
         _as_data("\n\n".join(block.text for block in broken)),
         problems,
         *(["Patterns that are known to work:", *_shown(useful)] if useful else []),
+        *(extend.described(library, state.request, kind) for kind in kinds),
         *(["These blocks are missing from the stack. Add them:", *_shown(absent)] if absent else []),
         every,
         "The other blocks of this stack are valid and stay as they are. Do not repeat them.",
@@ -299,10 +304,47 @@ async def _first_draft(model: Model, library: Library, state: RunState, show: Sh
     return code + "\n", total(used)
 
 
+def _as_if_accepted(state: RunState, item: Round) -> RunState:
+    judged = item.judged and item.judged.model_copy(update={"dots": (*item.judged.dots, *item.newcomer_results)})
+    rounds = [it.model_copy(update={"judged": judged, "accepted": True}) if it is item else it for it in state.rounds]
+    dots = (*(state.dots or ()), *item.newcomers)
+    earlier = [it if it.accepted is not False else it.model_copy(update={"reasons": ()}) for it in rounds]
+    return state.model_copy(update={"rounds": earlier, "current": item.number, "dots": dots})
+
+
+async def _extension(
+    model: Model, library: Library, state: RunState, show: Show
+) -> tuple[str, ModelUse, tuple[Problem, ...]]:
+    code, failed = extend.carried(state), extend.tries(state)
+    lacking = [wish for wish in extend.to_write(state) if not wishes.met(wish, code)]
+    if lacking:
+        answer, use = await _asked(model, extend.extension_prompt(library, state, code, lacking), show)
+        code = extend.extended(code, answer, lacking)
+        return code, use, () if hcl.blocks(answer) else (NO_CODE,)
+    if not failed or failed[-1].given_up:
+        return code, await unused(model), ()
+    seen = _as_if_accepted(state, failed[-1])
+    answer, use = await _repair(model, library, seen, show)
+    broken = {block.address for block in _broken_blocks(failed[-1])} if failed[-1].judged is None else set[str]()
+    return extend.mended(state, answer, broken), use, () if hcl.blocks(answer) else (NO_CODE,)
+
+
+async def _whole(model: Model, library: Library, state: RunState, show: Show) -> tuple[str, ModelUse]:
+    wanted = extend.to_write(state)
+    answer, use = await _asked(model, extend.extension_prompt(library, state, "", wanted), show)
+    return extend.extended("", answer, wanted) or answer, use
+
+
 async def write(
     model: Model, library: Library, state: RunState, show: Show
 ) -> tuple[str, ModelUse, tuple[Problem, ...]]:
-    if not state.rounds or state.last.number == 0:
+    assert state.intent is not None
+    if state.last.adds:
+        return await _extension(model, library, state, show)
+    if state.last.number == 0 and not state.intent.resources:
+        code, use = await _whole(model, library, state, show)
+        return code, use, () if hcl.blocks(code) else (NO_CODE,)
+    if state.last.number == 0:
         code, use = await _first_draft(model, library, state, show)
         return code, use, () if hcl.blocks(code) else (NO_CODE,)
     answer, use = await _repair(model, library, state, show)
@@ -314,4 +356,6 @@ async def write(
         return hcl.splice(standing.code, changes), use, problems or (() if hcl.blocks(changes) else (NOTHING_OPEN,))
     broken = _broken_blocks(standing)
     valid = hcl.without(standing.code, broken) if broken else ""
+    if state.intent.read_from_plan and state.given is None:
+        return extend.mended(state, answer, {block.address for block in broken}), use, problems
     return hcl.splice(valid, changes), use, problems

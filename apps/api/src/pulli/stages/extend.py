@@ -1,0 +1,261 @@
+from collections.abc import Collection, Iterable, Sequence
+from ipaddress import IPv4Network
+
+from pulli import hcl, ranges, wishes
+from pulli.intent import Extra, Setting
+from pulli.library import Library
+from pulli.models.base import Prompt
+from pulli.places import squeezed
+from pulli.prompting import prompt, quoted
+from pulli.repair_rule import Reason
+from pulli.stages.keeping import items, merged
+from pulli.state import Round, RunState
+
+PREFIXED = {"name": "name_prefix", "bucket": "bucket_prefix", "identifier": "identifier_prefix"}
+
+
+def described(library: Library, request: str, kind: str) -> str:
+    provider = library.provider
+    return f"The settings of {kind}:\n{provider.sketch(kind, request)}" if kind in provider.kinds else ""
+
+
+def _listed(library: Library, request: str, wanted: Sequence[wishes.Wish], blocks: dict[str, hcl.Block]) -> list[str]:
+    parts: list[str] = []
+    for number, wish in enumerate(wanted, 1):
+        if isinstance(wish, Extra):
+            example = library.examples.of(wish.type, wish.name, blocks)
+            parts.append(f"{number}. {wish.address}, for these words of the request: {quoted(wish.asked)}")
+            parts.append(described(library, request, wish.type))
+            if example:
+                parts.append(f"A tested example of it:\n```hcl\n{example}\n```")
+        else:
+            block = blocks[wish.address]
+            shape = library.provider.sketch(wish.address.split(".")[0], request, only=wish.setting)
+            parts.append(
+                f"{number}. {wish.address} again, whole, with a {wish.setting} block, "
+                f"for these words of the request: {quoted(wish.asked)}"
+            )
+            parts.append(f"As it is now:\n```hcl\n{block.text}\n```\nThe block to add has this form:\n{shape}")
+    return [part for part in parts if part]
+
+
+def to_write(state: RunState) -> tuple[wishes.Wish, ...]:
+    code = state.standing.code or "" if state.rounds and state.current < len(state.rounds) else ""
+    pending = wishes.unmet(state.intent, code, state.given_up)
+    return tuple(wish for wish in pending if isinstance(wish, Extra) or wish.value is None)
+
+
+def extension_prompt(library: Library, state: RunState, code: str, wanted: Sequence[wishes.Wish]) -> Prompt:
+    blocks = {block.address: block for block in hcl.blocks(code)}
+    have = "\n".join(f"- {address}" for address in blocks) or "- nothing yet"
+    parts = [
+        f"<request>\n{quoted(state.request)}\n</request>",
+        f"The stack has these already:\n{have}",
+        "Write these:",
+        *_listed(library, state.request, wanted, blocks),
+    ]
+    return prompt("extend", "\n\n".join(parts))
+
+
+def with_settings(code: str, wanted: Iterable[Setting]) -> str:
+    for wish in wanted:
+        block = next((item for item in hcl.blocks(code) if item.address == wish.address), None)
+        if block is None or wish.value is None:
+            continue
+        text = block.text
+        old, new = _address_range(text), ranges.network(wish.value)
+        if wish.id.startswith("aws_vpc.") and wish.setting == "cidr_block" and old and new:
+            code = ranges.moved(code, old, new)
+            continue
+        if instead := PREFIXED.get(wish.setting):
+            text = _without_setting(text, instead)
+        text = hcl.with_setting(text, wish.setting, wish.value)
+        code = code[: block.start] + text + code[block.end :]
+    return code
+
+
+def _address_range(text: str) -> IPv4Network | None:
+    place = hcl.settings(text).get("cidr_block")
+    return ranges.network(text[place[0] : place[1]]) if place else None
+
+
+def _without_setting(text: str, name: str) -> str:
+    place = hcl.settings(text).get(name)
+    if place is None:
+        return text
+    start = text.rfind("\n", 0, place[0])
+    return text[:start] + text[place[1] :]
+
+
+def _at_their_address(answer: str, extras: Sequence[Extra], known: Collection[str]) -> str:
+    for extra in extras:
+        found = [block for block in hcl.blocks(answer) if block.kind == "resource" and block.labels[0] == extra.type]
+        fresh = [block for block in found if block.address not in known]
+        if fresh and extra.address not in {block.address for block in fresh}:
+            wanted = {item.address for item in extras}
+            free = next((block for block in fresh if block.address not in wanted), None)
+            if free:
+                answer = hcl.renamed(answer, extra.type, free.labels[1], extra.name)
+    return answer
+
+
+def _connected(blocks: Sequence[hcl.Block], roots: Collection[str]) -> list[hcl.Block]:
+    near = {block.address for block in blocks if block.address in roots}
+    grown = True
+    while grown:
+        more = {
+            block.address
+            for block in blocks
+            if block.address not in near
+            and any(
+                hcl.mentions(block, other.address) or hcl.mentions(other, block.address)
+                for other in blocks
+                if other.address in near
+            )
+        }
+        near |= more
+        grown = bool(more)
+    return [block for block in blocks if block.address in near]
+
+
+def _linked(mine: str, new: str, fresh: Collection[str], blocks_to_add: Collection[str]) -> str:
+    if blocks_to_add:
+        mine = merged(mine, new, tuple(blocks_to_add))
+    have = {item.name for item in items(mine)}
+    for item in items(new):
+        text = new[item.start : item.end].strip()
+        points_there = any(hcl.mentions(hcl.Block("", (), text, 0, 0, True), address) for address in fresh)
+        if points_there and squeezed(text) not in squeezed(mine) and (item.nested or item.name not in have):
+            mine = f"{mine.rstrip().removesuffix('}').rstrip()}\n\n  {text}\n}}"
+    return mine
+
+
+def extended(code: str, answer: str, wanted: Sequence[wishes.Wish]) -> str:
+    known = {block.address: block for block in hcl.blocks(code)}
+    extras = [wish for wish in wanted if isinstance(wish, Extra)]
+    answer = _at_their_address(answer, extras, known)
+    theirs = [block for block in hcl.blocks(answer) if block.closed and block.kind in {"resource", "data", "locals"}]
+    fresh = _connected([block for block in theirs if block.address not in known], {item.address for item in extras})
+    names = {block.address for block in fresh}
+    changes: list[str] = []
+    for block in theirs:
+        if mine := known.get(block.address):
+            add = [wish.setting for wish in wanted if isinstance(wish, Setting) and wish.address == block.address]
+            text = _linked(mine.text, block.text, names, add)
+            if squeezed(text) != squeezed(mine.text):
+                changes.append(text)
+    once = dict.fromkeys([*changes, *(block.text for block in fresh)])
+    return hcl.splice(code, "\n\n".join(once)) if once else code
+
+
+def additions(before: str, after: str) -> list[hcl.Block]:
+    known = {block.address for block in hcl.blocks(before)}
+    return [block for block in hcl.blocks(after) if block.address not in known]
+
+
+def without(code: str, before: str, dropped: Collection[str]) -> str:
+    gone = set(dropped)
+    fresh = additions(before, code)
+    grown = True
+    while grown:
+        more = {
+            block.address
+            for block in fresh
+            if block.address not in gone and any(hcl.mentions(block, address) for address in gone)
+        }
+        gone |= more
+        grown = bool(more)
+    return hcl.without(code, [block for block in fresh if block.address in gone])
+
+
+def tries(state: RunState) -> list[Round]:
+    after = state.rounds[state.current + 1 :]
+    return [item for item in after if item.adds and item.accepted is False]
+
+
+def carried(state: RunState) -> str:
+    standing = state.standing.code or ""
+    pending = wishes.unmet(state.intent, standing, state.given_up)
+    code = with_settings(standing, (wish for wish in pending if isinstance(wish, Setting)))
+    failed = tries(state)
+    last = failed[-1].code if failed else None
+    if last is None:
+        return code
+    kept = {wish.address for wish in pending if isinstance(wish, Extra)}
+    asked = {wish.address for wish in wishes.of(state.intent) if isinstance(wish, Extra)}
+    lost = {block.address for block in additions(standing, last)} & (asked - kept)
+    return extended(code, without(last, standing, lost), pending)
+
+
+def mended(state: RunState, answer: str, broken: Collection[str]) -> str:
+    standing, code = state.standing.code or "", carried(state)
+    pending = wishes.unmet(state.intent, standing, state.given_up)
+    returned = {block.address for block in hcl.blocks(answer)}
+    asked = {wish.address for wish in pending}
+    last = without(code, standing, set(broken) - returned - asked)
+    settled = with_settings(standing, (wish for wish in pending if isinstance(wish, Setting)))
+    return extended(settled, hcl.splice(last, answer), pending)
+
+
+def _blocks_at(item: Round) -> dict[str, list[str]]:
+    code, found = item.code or "", dict[str, list[str]]()
+    for problem in item.problems:
+        named = (problem.block or "").replace('"', "").removeprefix("resource ").replace(" ", ".")
+        for block in hcl.blocks(code):
+            inside = problem.line is not None and block.line <= problem.line <= block.last_line
+            if block.address == named or (not named and inside):
+                line = code.split("\n")[problem.line - 1] if problem.line else ""
+                found.setdefault(block.address, []).append(f"{problem.summary} {problem.detail} {line}")
+    return found
+
+
+def _opened(library: Library, before: Round, item: Round) -> dict[str, list[str]]:
+    if item.judged is None:
+        return {}
+    held = {dot.dot for dot in before.judged.dots if dot.state == "holds"} if before.judged else set[str]()
+    found: dict[str, list[str]] = {}
+    for result in (*item.judged.dots, *item.newcomer_results):
+        if result.state != "open" or (result.dot not in held and result not in item.newcomer_results):
+            continue
+        slug, resource = result.dot.split("@", 1)
+        lines = " ".join(check.line or "" for check in library.controls[slug].checks)
+        for place in {resource, *(piece.resource for piece in result.evidence if piece.result != "pass")}:
+            found.setdefault(place, []).append(lines)
+    for loss in item.judged.losses:
+        found.setdefault(loss.resource, []).append("")
+    for name in set(before.judged.held if before.judged else ()) - set(item.judged.held):
+        found.setdefault(name.split("@", 1)[1], []).append("")
+    return found
+
+
+def _named(item: Round, reasons: Sequence[Reason]) -> dict[str, list[str]]:
+    said = " ".join(reason.message for reason in reasons)
+    near = hcl.Block("", (), said, 0, 0, True)
+    return {block.address: ["cidr_block"] for block in hcl.blocks(item.code or "") if hcl.mentions(near, block.address)}
+
+
+def to_give_up(library: Library, state: RunState, item: Round, reasons: Sequence[Reason]) -> tuple[str, ...]:
+    if not item.adds or not reasons:
+        return ()
+    pending = [wish for wish in wishes.of(state.intent) if wish.id in item.adds]
+    writes = [wish for wish in pending if isinstance(wish, Extra) or wish.value is None]
+    sets = [wish for wish in pending if wish not in writes and isinstance(wish, Setting)]
+    blamed = _blocks_at(item) or _opened(library, state.standing, item) or _named(item, reasons)
+    near = [wish for wish in sets if wish.address in blamed]
+    named = [wish for wish in near if any(wishes.names(text, wish.setting) for text in blamed[wish.address])]
+    if named or not writes:
+        return tuple(wish.id for wish in named or near or sets)
+    if not tries(state):
+        return ()
+    blocks = additions(state.standing.code or "", item.code or "")
+    faulty = [block for block in blocks if block.address in blamed]
+    beside = {
+        wish.address
+        for wish in writes
+        for block in blocks
+        if block.address == wish.address
+        and any(hcl.mentions(block, other.address) or hcl.mentions(other, block.address) for other in faulty)
+    }
+    guilty = [wish.id for wish in writes if wish.address in blamed]
+    guilty = guilty or [wish.id for wish in writes if wish.address in beside or not wishes.met(wish, item.code or "")]
+    return tuple([wish.id for wish in near] + guilty or [wish.id for wish in pending])

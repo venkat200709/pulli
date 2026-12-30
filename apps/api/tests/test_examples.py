@@ -1,0 +1,70 @@
+import pytest
+
+from pulli import hcl
+from pulli.intent import Bucket, Database, IntentSpec, Network, Sensitivity, Server
+from pulli.library import Library
+from pulli.sandbox import DockerSandbox
+from pulli.screen import screen
+from pulli.stages.check import check
+from pulli.stages.validate import validate
+
+
+async def quiet(step: str, seconds: float) -> None:
+    return None
+
+
+BASE = IntentSpec(
+    title="base",
+    resources=(
+        Network(name="main", purpose="network"),
+        Server(name="web", purpose="server"),
+        Database(name="orders", purpose="orders"),
+        Bucket(name="files", purpose="files"),
+    ),
+    sensitivity=Sensitivity.INTERNAL,
+    region="us-east-1",
+)
+
+
+def stack(library: Library) -> str:
+    code = library.patterns.stack(BASE)
+    have = [block.address for block in hcl.blocks(code)]
+    texts = [library.examples.of(kind, f"x{at}", have) for at, kind in enumerate(library.examples.texts)]
+    return "\n\n".join([code, *texts])
+
+
+def test_an_example_takes_the_name_and_the_network_of_the_stack(library: Library) -> None:
+    text = library.examples.of("aws_lb", "front_door", ["aws_vpc.office", "aws_s3_bucket.logs"])
+    assert 'resource "aws_lb" "front_door"' in text and '"front-door-"' in text
+    assert "aws_vpc.office.id" in text and "aws_subnet.office_private_a.id" in text
+    assert "shop" not in text.replace("shop.example.com", "")
+
+
+def test_a_block_beside_an_example_is_shown_alone(library: Library) -> None:
+    found = hcl.blocks(library.examples.of("aws_lb_listener", "front"))
+    assert [block.address for block in found] == ["aws_lb_listener.front"]
+    assert library.examples.of("aws_no_such_thing", "x") == ""
+
+
+def test_what_lives_in_a_network_is_known(library: Library) -> None:
+    assert library.examples.need_a_network(["aws_lb"])
+    assert not library.examples.need_a_network(["aws_sqs_queue", "aws_dynamodb_table"])
+
+
+def test_every_setting_of_an_example_is_one_of_the_provider(library: Library) -> None:
+    for kind, text in library.examples.texts.items():
+        assert kind in library.provider.kinds
+        for block in hcl.blocks(text):
+            if block.kind == "resource":
+                assert set(hcl.settings(block.text)) <= library.provider.kinds[block.labels[0]].keys() | {"depends_on"}
+
+
+@pytest.mark.sandbox
+async def test_every_example_plans_and_opens_nothing(docker: DockerSandbox, library: Library) -> None:
+    code = stack(library)
+    assert not list(screen(code, True))
+    found = await validate(docker, "us-east-1", code, quiet)
+    assert not found.problems and found.plan
+    judged = await check(docker, library, library.default_benchmark, BASE, (), found.code, found.plan, quiet)
+    assert len(judged.newcomer_results) > 20
+    assert not [item for item in judged.newcomer_results if item.state == "open"] and not judged.judged.losses

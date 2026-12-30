@@ -288,6 +288,8 @@ def losses(
     present = {item["address"] for item in managed(plan)}
     wanted = [item.address for item in intent.resources] + list(baseline.resources if baseline else ())
     duties = [duty for item in intent.resources for duty in intent.duties(item)]
+    extras = () if intent.resources else tuple(item.address for item in intent.extras)
+    wanted += extras if present.isdisjoint(extras) else ()
     found = [missing(address) for address in wanted if address not in present]
     found += _unmet([*duties, *(baseline.duties if baseline else ())], present, plan, findings)
     named = [account for item in intent.resources if isinstance(item, Bucket) for account in item.read_by]

@@ -56,7 +56,7 @@ def _in_text(code: str) -> Iterator[Refusal]:
                 yield Refusal(rule="secret", message=f"The code contains {name}.", line=line)
 
 
-def _type_refused(kind: str) -> tuple[str, str] | None:
+def refused_kind(kind: str) -> tuple[str, str] | None:
     if not kind.startswith(ALLOWED_PREFIXES):
         return "provider", f"{kind} needs a provider that is not on the allowed list."
     if kind in HIDES_RESOURCES:
@@ -89,7 +89,7 @@ def _in_block(block: hcl.Block, ours: bool) -> Iterator[Refusal]:
         yield refuse("provider", "A second AWS provider is not allowed, because Pulli checks one region at a time.")
     elif block.kind == "data" and kind in {"external", "http"}:
         yield refuse("data_source", f"The {kind} data source can run programs or reach the internet.")
-    elif block.kind in {"resource", "data"} and (refused := _type_refused(kind)):
+    elif block.kind in {"resource", "data"} and (refused := refused_kind(kind)):
         yield refuse(*refused)
     if block.kind == "variable" and re.search(NAMED, kind, re.IGNORECASE):
         for found in SECRET_DEFAULT.finditer(block.text):

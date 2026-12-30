@@ -1,0 +1,258 @@
+import json
+import re
+from collections.abc import Iterable, Mapping
+from typing import Any, NamedTuple
+
+from pydantic import BaseModel, ValidationError
+
+from pulli import hcl
+from pulli.events import ModelUse
+from pulli.intent import Extra, IntentSpec, Required, Setting
+from pulli.library import Library
+from pulli.models.base import Model, ModelUnavailable
+from pulli.prompting import ask, prompt, quoted
+from pulli.provider import Provider, distinctive, said_in
+from pulli.screen import refused_kind
+
+STRONG, MOST_KINDS, MOST_SETTINGS = 0.8, 12, 24
+NAMES = ("name", "bucket", "identifier", "description", "tags")
+NAMED = r"\b(?:named?|names|called|tag(?:s|ged)?|titled|labell?ed)\b"
+QUOTED = r"[\"“”`]([^\"“”`\n]{1,80})[\"“”`]|(?<!\w)'([^'\n]{1,80})'(?!\w)"
+SIZES = r"\b(?:db\.|cache\.)?[a-z]\d[a-z]{0,3}\.(?:nano|micro|small|medium|\d*x?large)\b|\b(?:io[12]|gp[23]|st1|sc1)\b"
+AMOUNTS = r"\b(\d{1,6})\s?(?:gb|gib|tb|mb|iops|minutes?|hours?|days?|seconds?|vcpus?)\b"
+FOUR = r"(?<![\d.])\d{1,3}(?:\.\d{1,3}){3}(?:/\d{1,2})?(?![\d.])"
+NEVER = {"aws_connect_instance", "aws_default_subnet", "aws_default_vpc", "aws_internet_gateway_attachment"}
+ELSEWHERE = {"provider", "password", "user_data", "user_data_base64", "password_wo", "secret_string"}
+ENOUGH_WORDS = 0.7
+_CALLED = {
+    "aws_cloudtrail": "cloudtrail",
+    "aws_db_instance": "rds",
+    "aws_instance": "ec2",
+    "aws_s3_bucket": "s3",
+}
+YES, NO = {"true", "yes", "on", "enabled", "enable"}, {"false", "no", "off", "disabled", "disable"}
+
+
+class Missing(BaseModel):
+    type: str
+    name: str
+    words: str
+
+
+class Value(BaseModel):
+    setting: str
+    value: str
+    words: str
+
+
+class Rest(BaseModel):
+    resources: list[Missing]
+    settings: list[Value]
+
+
+class Beyond(NamedTuple):
+    extras: tuple[Extra, ...] = ()
+    settings: tuple[Setting, ...] = ()
+    placed: bool = False
+
+
+def values_in(request: str) -> list[str]:
+    found = [one or other for one, other in re.findall(QUOTED, request)]
+    found += re.findall(FOUR, request) + re.findall(SIZES, request, re.IGNORECASE)
+    found += re.findall(AMOUNTS, request, re.IGNORECASE)
+    return list(dict.fromkeys(item.strip() for item in found if item.strip()))
+
+
+def _has(text: str, value: str) -> bool:
+    return re.search(rf"(?<![\w.]){re.escape(value)}(?![\w.]\w)", text, re.IGNORECASE) is not None
+
+
+def planned(library: Library, intent: IntentSpec | None) -> dict[str, hcl.Block]:
+    if intent is None:
+        return {}
+    return {block.address: block for block in hcl.blocks(library.patterns.stack(intent)) if block.kind == "resource"}
+
+
+class Noticing:
+    def __init__(
+        self,
+        provider: Provider,
+        request: str,
+        plan: Mapping[str, hcl.Block],
+        parts: tuple[Required, ...] = (),
+        likely: Iterable[str] = (),
+    ) -> None:
+        self.provider, self.request, self.plan, self.parts = provider, request, plan, parts
+        self.likely = tuple(likely)
+        self.kinds = {address.split(".")[0] for address in plan}
+        strong = {name for name in provider.named_in(request, STRONG) if self._may(name)}
+        self.missing = strong - self.kinds
+        self.types = self._types()
+        self.homes = self._homes(strong)
+        self.settings = self._settings()
+
+    def _may(self, kind: str) -> bool:
+        return kind not in NEVER and refused_kind(kind) is None
+
+    def _types(self) -> list[str]:
+        found = [name for name in self.provider.named_in(self.request) if name not in self.kinds and self._may(name)]
+        return list(dict.fromkeys([*self.likely, *found]))[:MOST_KINDS]
+
+    def _homes(self, strong: set[str]) -> list[str]:
+        main = [part.address for part in self.parts]
+        return list(dict.fromkeys([*main, *(name for name in self.plan if name.split(".")[0] in strong)]))
+
+    def _settings(self) -> dict[str, str]:
+        named = re.search(NAMED, self.request, re.IGNORECASE) is not None or bool(values_in(self.request))
+        ranked: list[tuple[int, str, str]] = []
+        for home in self.homes:
+            kind = home.split(".")[0]
+            shape = self.provider.top(kind)
+            said = [name for name in self.provider.settings_in(kind, self.request) if name in shape]
+            names = [name for name in NAMES if named and name in shape]
+            for at, name in enumerate(dict.fromkeys([*names, *said])):
+                if name not in ELSEWHERE and not name.endswith("_prefix"):
+                    ranked.append((at, f"{home}.{name}", shape[name]))
+        return {name: kind for _, name, kind in sorted(ranked, key=lambda item: item[0])[:MOST_SETTINGS]}
+
+    def now(self, name: str) -> str | None:
+        home, setting = name.rsplit(".", 1)
+        text = self.plan[home].text if home in self.plan else ""
+        place = hcl.settings(text).get(setting)
+        if place is None:
+            return None
+        return " ".join(text[place[0] : place[1]].split())[:80]
+
+    @property
+    def worth_asking(self) -> bool:
+        text = "\n".join(block.text for block in self.plan.values())
+        if self.likely or self.missing or any(not _has(text, value) for value in values_in(self.request)):
+            return True
+        strong = {
+            f"{home}.{name}"
+            for home in self.homes
+            for name in self.provider.settings_in(home.split(".")[0], self.request, STRONG)
+            if name not in NAMES and not set(distinctive(name)) <= set(distinctive(home.split(".")[0]))
+        }
+        if any(self.now(name) is None for name in strong & self.settings.keys()):
+            return True
+        said = set(re.findall(r"[a-z0-9]+", self.request.lower())) & self.provider.services
+        have = {kind.split("_")[1] for kind in self.kinds} | {_CALLED[kind] for kind in self.kinds if kind in _CALLED}
+        return bool(said - have)
+
+    def question(self) -> str:
+        have = "\n".join(f"- {address}" for address in self.plan) or "- nothing yet"
+        settings = "\n".join(
+            f"- {name} ({kind}), {f'now {now}' if (now := self.now(name)) else 'not set'}"
+            for name, kind in self.settings.items()
+        )
+        return "\n\n".join(
+            [
+                f"<request>\n{quoted(self.request)}\n</request>",
+                f"The plan has:\n{have}",
+                "Types to choose from:\n" + "\n".join(f"- {name}" for name in self.types),
+                *([f"Settings to choose from:\n{settings}"] if settings else []),
+            ]
+        )
+
+    def form(self) -> dict[str, Any]:
+        shape = Rest.model_json_schema()
+        shape["$defs"]["Missing"]["properties"]["type"]["enum"] = self.types
+        shape["$defs"]["Value"]["properties"]["setting"]["enum"] = list(self.settings)
+        if not self.settings:
+            shape["properties"]["settings"]["maxItems"] = 0
+        return shape
+
+
+def _asked(request: str, words: str) -> bool:
+    said, wanted = said_in(request), said_in(words)
+    return bool(wanted) and len(wanted & said) >= ENOUGH_WORDS * len(wanted)
+
+
+def _text(value: str) -> str:
+    return json.dumps(value, ensure_ascii=False).replace("${", "$${").replace("%{", "%%{")
+
+
+def _listed(value: str) -> list[str]:
+    return [item.strip(" \"'") for item in re.split(r"[,;]|\band\b", value.strip("[] ")) if item.strip(" \"'")]
+
+
+def written(kind: str, value: str) -> str | None:
+    value = value.strip().strip("\"'").strip()
+    if not value:
+        return None
+    match kind.split(" ")[0]:
+        case "string":
+            return _text(value)
+        case "bool":
+            return "true" if value.lower() in YES else "false" if value.lower() in NO else None
+        case "number":
+            found = re.fullmatch(r"(\d{1,9})(?:\s?[a-z]+)?", value, re.IGNORECASE)
+            return found[1] if found else None
+        case "list" | "set" if kind.endswith("of string"):
+            return f"[{', '.join(map(_text, _listed(value)))}]"
+        case "map":
+            pairs = [re.split(r"\s*[=:]\s*", item, maxsplit=1) for item in _listed(value.strip("{} "))]
+            whole = [pair if len(pair) == 2 else ["Name", *pair] for pair in pairs]
+            named = [[text.strip(" \"'") for text in pair] for pair in whole]
+            return f"{{ {', '.join(f'{_text(key)} = {_text(text)}' for key, text in named)} }}" if named else None
+        case _:
+            return None
+
+
+def _slug(text: str) -> str:
+    return re.sub(r"^[0-9_]+", "", re.sub(r"[^a-z0-9]+", "_", text.lower()))[:40].strip("_")
+
+
+def _free(name: str, kind: str, taken: Iterable[str]) -> str:
+    known = set(taken)
+    names = (name, *(f"{name[:37]}_{number}" for number in range(2, 20)))
+    return next(item for item in names if f"{kind}.{item}" not in known)
+
+
+def _about(words: str, setting: str, value: str) -> bool:
+    if value.strip().lower() not in YES | NO and _has(words, value.strip().strip("\"'")):
+        return True
+    return bool(set(distinctive(setting)) & said_in(words))
+
+
+def _extras(seen: Noticing, found: Iterable[Missing]) -> tuple[Extra, ...]:
+    extras: dict[str, Extra] = {}
+    for item in found:
+        if item.type not in seen.types or not _asked(seen.request, item.words):
+            continue
+        name = _free(_slug(item.name) or "main", item.type, [*seen.plan, *extras])
+        if not any(other.type == item.type and other.asked == item.words[:200] for other in extras.values()):
+            extra = Extra(type=item.type, name=name, asked=item.words[:200])
+            extras[extra.address] = extra
+    return tuple(extras.values())[:MOST_KINDS]
+
+
+def _settings(seen: Noticing, found: Iterable[Value]) -> tuple[Setting, ...]:
+    settings: dict[str, Setting] = {}
+    for item in found:
+        kind = seen.settings.get(item.setting)
+        if kind is None or not _asked(seen.request, item.words):
+            continue
+        address, name = item.setting.rsplit(".", 1)
+        if not _about(item.words, name, item.value):
+            continue
+        value = None if kind == "block" else written(kind, item.value)
+        if (value is None) == (kind == "block") and value != seen.now(item.setting):
+            settings[item.setting] = Setting(address=address, setting=name, value=value, asked=item.words[:200])
+    return tuple(settings.values())
+
+
+async def notice(
+    model: Model, library: Library, request: str, intent: IntentSpec | None, likely: Iterable[str] = ()
+) -> tuple[Beyond, tuple[ModelUse, ...]]:
+    parts = intent.resources if intent else ()
+    seen = Noticing(library.provider, request, planned(library, intent), parts, likely)
+    if not seen.types or not seen.worth_asking:
+        return Beyond(), ()
+    finished, use = await ask(model, prompt("notice", seen.question(), seen.form()))
+    try:
+        rest = Rest.model_validate_json(finished.text)
+    except ValidationError as error:
+        raise ModelUnavailable("The model did not return a readable answer") from error
+    return Beyond(_extras(seen, rest.resources), _settings(seen, rest.settings)), (use,)

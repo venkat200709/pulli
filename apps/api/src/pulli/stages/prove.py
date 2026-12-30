@@ -4,7 +4,8 @@ import json
 import zipfile
 from typing import Any
 
-from pulli.events import CodeWritten, Event, IntentAsked, IntentRead, Outcome, StageFinished
+from pulli import wishes
+from pulli.events import CodeWritten, Event, IntentAsked, IntentRead, LeftOut, Outcome, StageFinished
 from pulli.intake import split
 from pulli.library import Library, Unchecked
 from pulli.seal import Kolam, seal
@@ -12,6 +13,9 @@ from pulli.stages.validate import settings_file
 from pulli.state import RunState
 
 EPOCH = (2026, 1, 1, 0, 0, 0)
+NO_WAY = "Pulli knows no way to build it that keeps every check closed"
+NO_TRIES_LEFT = "Pulli ran out of tries"
+NOT_CLOSED = "The rest of the stack has to be closed first"
 
 
 def outcome(state: RunState) -> Outcome:
@@ -19,6 +23,22 @@ def outcome(state: RunState) -> Outcome:
     if judged is None:
         return "invalid"
     return "closed" if judged.closed else "open"
+
+
+def _why(state: RunState, wish: wishes.Wish) -> str:
+    tried = [item for item in state.rounds if wish.id in item.adds and item.accepted is False and item.reasons]
+    if tried:
+        return tried[-1].reasons[0].message
+    closed = state.standing.judged is not None and state.standing.judged.closed
+    return NO_TRIES_LEFT if closed else NOT_CLOSED
+
+
+def left_out(state: RunState) -> tuple[LeftOut, ...]:
+    if state.intent is None:
+        return ()
+    unmet = wishes.unmet(state.intent, state.standing.code or "")
+    named = [LeftOut(what=name, why=NO_WAY) for name in state.intent.left_out]
+    return (*named, *(LeftOut(what=wishes.said(wish), why=_why(state, wish)) for wish in unmet))
 
 
 def files_of(state: RunState) -> dict[str, str]:
@@ -79,11 +99,13 @@ def report(library: Library, state: RunState, events: list[Event], tools: dict[s
         "submitted": {"files": list(state.given.files), "masked_lines": list(state.given.masked)}
         if state.given
         else None,
+        "left_out": [item.model_dump() for item in left_out(state)],
         "missing": [loss.message for loss in standing.judged.losses] if standing.judged else [],
         "rounds": [
             {
                 "round": item.number,
                 "accepted": item.accepted,
+                "adds": list(item.adds),
                 "reasons": [reason.message for reason in item.reasons],
                 "problems": [problem.model_dump() for problem in item.problems],
                 "open": len(item.judged.open_dots) if item.judged else None,

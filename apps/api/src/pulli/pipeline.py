@@ -19,17 +19,19 @@ from pulli.library import Library
 from pulli.models.base import Model, ModelUnavailable, PromptTooLong
 from pulli.observed import observe
 from pulli.plan import Plan
+from pulli.ranges import impossible
 from pulli.recipe import Recipe
-from pulli.repair_rule import Problem, reasons_to_reject
+from pulli.repair_rule import Problem, reasons_not_to_add, reasons_to_reject
 from pulli.sandbox import Sandbox, SandboxUnavailable, ToolFault
 from pulli.screen import screen
 from pulli.seal import Kolam
 from pulli.stages.check import check
-from pulli.stages.prove import bundle, outcome, report
+from pulli.stages.prove import bundle, left_out, outcome, report
 from pulli.stages.retrieve import Index, retrieve
 from pulli.stages.validate import tidy, validate
-from pulli.state import RunState, Step, apply, fold, next_step
+from pulli.state import RunState, Step, adding, apply, fold, next_step
 from pulli.telemetry import span
+from pulli.wishes import unmet
 
 BATCH_SECONDS = 0.12
 
@@ -89,13 +91,17 @@ class Pipeline:
             if choice and self.state.draft:
                 await self._add(answered(self.state.draft, choice))
             else:
-                await self._add(await understand(self.tools.model, self.state.request, self.tools.default_region))
+                await self._add(
+                    await understand(
+                        self.tools.model, self.tools.library, self.state.request, self.tools.default_region
+                    )
+                )
 
     async def retrieve(self) -> None:
         intent = self.state.intent
         assert intent is not None
         library, benchmark = self.tools.library, self.state.benchmark
-        plan = await self._plan(self.state.last.plan) if intent.declared else None
+        plan = await self._plan(self.state.last.plan) if intent.read_from_plan else None
         dots = fixed(library, benchmark, intent) if plan is None else newcomers(library, benchmark, plan, ())
         kinds = {dot.resource.split(".")[0] for dot in dots}
         about = self.state.request if plan is None else f"{self.state.request} {' '.join(sorted(kinds))}"
@@ -135,7 +141,8 @@ class Pipeline:
         rounds = self.state.rounds
         number = rounds[-1].number if rounds and rounds[-1].code is None else len(rounds)
         async with self._stage("repair" if number else "generate", number):
-            await self._add(ev.CodeStarted(round=number))
+            adds = rounds[number].adds if number < len(rounds) else adding(self.state)
+            await self._add(ev.CodeStarted(round=number, adds=adds))
             self._pending = ""
             code, use, problems = await write(self.tools.model, self.tools.library, self.state, self._show)
             await self._flush()
@@ -203,7 +210,14 @@ class Pipeline:
         if item.number:
             unknown = missing_from_source(intent, before.code or "") if before.judged is None else ()
             reasons = reasons_to_reject(before.judged, unknown, item.judged, item.problems)
-        await self._add(ev.RoundSettled(round=item.number, accepted=not reasons, reasons=reasons))
+        given_up: tuple[str, ...] = ()
+        if item.adds:
+            added = bool(set(item.adds) - {wish.id for wish in unmet(intent, item.code or "")})
+            reasons = reasons or reasons_not_to_add(item.newcomer_results, impossible(item.code or ""), added)
+            from pulli.stages.extend import to_give_up
+
+            given_up = to_give_up(self.tools.library, self.state, item, reasons)
+        await self._add(ev.RoundSettled(round=item.number, accepted=not reasons, reasons=reasons, given_up=given_up))
 
     async def join(self) -> None:
         item = self.state.standing
@@ -226,6 +240,7 @@ class Pipeline:
                     round=item.number,
                     bundle=await self.journal.keep(body),
                     report=await self.journal.keep(_packed(told)),
+                    left_out=left_out(state),
                 )
             )
 

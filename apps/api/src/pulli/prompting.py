@@ -56,6 +56,19 @@ def total(used: Sequence[ModelUse]) -> ModelUse:
     )
 
 
+async def unused(model: Model) -> ModelUse:
+    info = await model.info()
+    return ModelUse(
+        model=info.name,
+        digest=info.digest,
+        prompt="none",
+        options=info.options,
+        prompt_tokens=0,
+        output_tokens=0,
+        seconds=0,
+    )
+
+
 async def ask(
     model: Model, given: Prompt, show: Callable[[str], Awaitable[None]] | None = None
 ) -> tuple[Finished, ModelUse]:

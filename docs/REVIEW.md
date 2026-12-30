@@ -18,14 +18,15 @@ The benchmark asked the same model 70 requests in four ways. Only the answers to
 | 6 | A strict hosted model refused every request, because the form did not forbid extra fields | The first call to Groq | The form says so |
 | 7 | An encrypted audit trail got a second key that nothing used, and every key was described as "Encrypts the signing data" | Reading the drafts as an engineer | The trail has its own key, and the description names what the key is for |
 | 8 | A model took "CloudTrail that records every read and write" for two buckets, and no trail was built | The first drafts of the second model | A trail that the request names is built, or listed as left out |
-| 9 | With one more entry the menu was one pixel wider than a phone, and "Left out" broke into two lines | Screenshots at 390 pixels | Both fit |
+| 9 | A pasted file that uses one name for a setting and for a block below it crashed the run, again and again | An answer of the second model that got twice the room | The file is refused with the reason, with a test |
+| 10 | With one more entry the menu was one pixel wider than a phone, and "Left out" broke into two lines | Screenshots at 390 pixels | Both fit |
 
 ### Still open
 
 | # | Weakness | Plan |
 |---|---|---|
 | 1 | On prompts that other people wrote, Pulli holds everything asked for less often than the same model alone. It builds ten kinds of resources and leaves the rest out | The most useful next step after phase 8. The runs on the page show which parts people miss |
-| 2 | The repairs hardly ever run with this model, and 15 of 24 did not plan. They pay off with code that Pulli did not write | Phase 6 repairs other people's code. Measure it there |
+| 2 | The repairs hardly ever run with the two small models, and 47 of 71 did not plan. They pay off with code that Pulli did not write | Phase 6 repairs other people's code. Measure it there |
 | 3 | A read replica, the users of a group, a NAT gateway, object lock, CloudWatch Logs for a trail and a firewall for one address range are left out, and the page says so | With number 1 |
 | 4 | Sizes, such as 100 GB of disk or 14 days of backups, are written by the model and not proven | With number 1 |
 | 5 | The held-out prompts have been read now. The next benchmark that follows changes to Pulli needs new ones | Before Pulli is changed because of these results |

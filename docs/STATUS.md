@@ -73,8 +73,8 @@ Slow 4G and a processor slowed four times, on a phone-sized page, 29 December 20
 
 ## Next
 
-1. The benchmark goes on with two more models: `mimo-v2.6:9b`, a newer one that fits the laptop, and `gpt-oss-120b`, a hosted one. Their answers are written in `pulli-benchmark`. Until both are in, do not change controls, patterns, prompts, the reading of a request or the judge. The results then choose the default model.
-2. Phase 5, live: signals, re-checking and watch. It can start now, because it changes none of the parts above.
+1. The benchmark goes on with `gpt-oss-120b`, a hosted model, on the 20 held-out prompts. Its answers are written in `pulli-benchmark`, about 100 a day on the free plan. It runs from commit `9b0090b5ed65ddf871b69a270319547a2d320d10`, so Pulli itself may change.
+2. Phase 5, live: signals, re-checking and watch.
 
 `pulli-benchmark` is public, approved by Venkatesan on 29 December 2026. The approval does not cover `pulli` itself or the public test repository for the gate in phase 6.
 

@@ -116,6 +116,10 @@ def _unreadable(code: str) -> list[str]:
         return []
     except RecursionError:
         return ["The brackets are nested too deeply to read."]
+    except RuntimeError as error:
+        found = re.search(r"Attribute (\w{1,60}) is already defined", str(error))
+        name = found[1] if found else "One name"
+        return [f"{name} is a setting and a block in the same place. Terraform refuses that."]
     seen: set[tuple[str, ...]] = {(block.kind, *block.labels[:1]) for block in hcl.blocks(code)}
     parsed: set[tuple[str, ...]] = set()
     for kind, items in tree.items():

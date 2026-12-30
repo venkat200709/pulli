@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.8.3, 2026-12-30
+
+### Security
+
+- ONNX Runtime, the library that runs the search over the controls, reports its use to Microsoft unless it is told not to. Pulli now tells it. No request and no code was in those reports, but `docs/data.md` says that nothing leaves the computer, and that was not true.
+
+### Fixed
+
+- `pulli fix` and `pulli gen` stopped with "Read-only file system" when Docker ran them with `--user`, which the guide asks for on Linux.
+- Both say at once when they may not write to a folder. Before, `fix` said so after minutes of work.
+- The pages about the gate still said that Pulli is not public and has no licence.
+
 ## 0.8.2, 2026-12-30
 
 ### Fixed

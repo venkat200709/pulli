@@ -1,5 +1,6 @@
 import json
 import logging
+import os
 import re
 from collections.abc import Iterator
 from importlib.resources import files
@@ -120,3 +121,8 @@ async def test_the_box_for_code_has_no_way_out() -> None:
         *("run", *LIMITS, "--entrypoint", "python", "pulli/sandbox:local", "-c", WAYS_OUT), given=b""
     )
     assert (code, said.split()) == (0, ["tried"]), error
+
+
+def test_the_library_for_the_search_reports_nothing_to_its_maker() -> None:
+    assert Index and os.environ["ORT_DISABLE_TELEMETRY"] == "1"
+    assert "ORT_DISABLE_TELEMETRY=1" in (ROOT / "apps/api/Dockerfile").read_text().split(" AS app")[1]

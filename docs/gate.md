@@ -68,7 +68,7 @@ Every folder with Terraform is a stack. A folder that Pulli cannot check, such a
 
 Pulli says no to what it cannot judge: modules, `.tf.json` files, files with values for variables, and anything the screen refuses. The checks know the 32 controls that Pulli knows. The list is on the page Controls.
 
-To close a line, change the code, or let `pulli fix <folder>` do it. Then read what changed, and push it. `pulli fix` is part of the full Pulli (`docs/command-line.md`), which is not public yet.
+To close a line, change the code, or let `pulli fix <folder>` do it. Then read what changed, and push it. `pulli fix` is part of the [full Pulli](https://github.com/venkat200709/pulli/blob/main/docs/command-line.md).
 
 ## Rules of your own
 

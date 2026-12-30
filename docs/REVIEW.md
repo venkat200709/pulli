@@ -12,6 +12,15 @@ Venkatesan installed Pulli on a Windows laptop, with sign-in through GitHub.
 | 2 | "New request" and "Search" broke into two lines at the width of a laptop, next to a GitHub name of twelve letters | The first page after signing in | The bar goes by its own width. A test holds it at ten widths with the longest name |
 | 3 | The Studio, the page for submitted code and the controls scrolled sideways on phones narrower than 368 pixels | Measuring the bar at every width | Choice lists shrink with the page. The same test holds it |
 
+The finished version 0.8.2 was then tried from a fresh public clone, after an update from 0.7.0, with the real model:
+
+| # | What was wrong | How it was seen | What changed |
+|---|---|---|---|
+| 4 | A library reported its use to Microsoft: ONNX Runtime, which has this switched on in its releases. `docs/data.md` said that nothing leaves the computer | A warning about "telemetry" on the command line | It is switched off in the images and in the code. A test holds it |
+| 5 | `pulli fix` with the command from the guide for Linux ended with "Read-only file system" | Following the guide word for word | The model of the search is found by every user. CI runs that command |
+| 6 | Without `--user`, `pulli fix` worked for three minutes and then could not write the file | The same | It looks first |
+| 7 | A check on GitHub failed now and then, because two tests fetched the model of the search into the same folder at once | The pull request for the rows above | It is fetched once, before the tests |
+
 ## Phase 8, 30 December 2026
 
 The first page was read as a stranger, the demo ran behind HTTPS with its own certificate, a visitor used up their runs, and a year of AWS bulletins was held against the rules of Live.

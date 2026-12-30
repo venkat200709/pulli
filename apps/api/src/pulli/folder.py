@@ -1,3 +1,4 @@
+import os
 from collections.abc import Iterable
 from pathlib import Path
 
@@ -55,6 +56,11 @@ def as_text(name: str, body: bytes) -> str:
         return body.decode()
     except UnicodeDecodeError as error:
         raise NotReadable(f"{name[:80]} is not a text file", "Save it as UTF-8.") from error
+
+
+def writable(folder: Path) -> bool:
+    whole = folder.absolute()
+    return os.access(next(place for place in (whole, *whole.parents) if place.exists()), os.W_OK)
 
 
 def write_files(folder: Path, files: dict[str, str]) -> None:

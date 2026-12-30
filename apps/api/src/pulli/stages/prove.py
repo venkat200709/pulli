@@ -21,7 +21,7 @@ def outcome(state: RunState) -> Outcome:
     return "closed" if judged.closed else "open"
 
 
-def _files(state: RunState) -> dict[str, str]:
+def files_of(state: RunState) -> dict[str, str]:
     assert state.intent is not None
     settings = (state.given.settings.strip() if state.given else "") or settings_file(state.intent).strip()
     files = split(state.standing.code or "")
@@ -90,7 +90,7 @@ def report(library: Library, state: RunState, events: list[Event], tools: dict[s
             for item in state.rounds
         ],
         "delivered_round": standing.number,
-        "files": {name: hashlib.sha256(text.encode()).hexdigest() for name, text in _files(state).items()},
+        "files": {name: hashlib.sha256(text.encode()).hexdigest() for name, text in files_of(state).items()},
         "tools": tools,
         "library": library.version,
         "model_calls": _uses(events),
@@ -114,10 +114,11 @@ def bundle(
 ) -> bytes:
     judged = state.standing.judged
     opened = set(judged.open_dots) if judged else {dot.id for dot in state.dots or ()}
-    files: dict[str, bytes] = {name: text.encode() for name, text in _files(state).items()}
+    files: dict[str, bytes] = {name: text.encode() for name, text in files_of(state).items()}
     files["report.json"] = json.dumps(told, indent=2).encode()
     if state.dots:
-        files["seal.svg"] = seal(kolam, state.id, [dot.id in opened for dot in state.dots], headline(state)).encode()
+        states = ["open" if dot.id in opened else "holds" for dot in state.dots]
+        files["seal.svg"] = seal(kolam, state.id, states, headline(state)).encode()
     files["events.jsonl"] = "".join(item.model_dump_json() + "\n" for item in events).encode()
     files |= {name: body for name, body in (("plan.json", plan), ("findings.json", findings)) if body is not None}
     sums = "".join(f"{hashlib.sha256(body).hexdigest()}  {name}\n" for name, body in sorted(files.items()))

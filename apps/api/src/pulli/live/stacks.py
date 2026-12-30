@@ -17,11 +17,12 @@ from pulli.live.events import (
     stack_payloads,
 )
 from pulli.live.rows import StackRow
+from pulli.names import new_id
 from pulli.plan import Plan, managed
 from pulli.repair_rule import Judged
 from pulli.shapes import Frozen
 from pulli.state import RunState, fold
-from pulli.store import EventRow, Store, new_id
+from pulli.store import EventRow, Store
 
 CHECKS = "checks"
 TRY_AGAIN = timedelta(hours=1)

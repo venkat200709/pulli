@@ -15,6 +15,7 @@ from pulli.live.tending import Tending
 from pulli.live.watches import Watches
 from pulli.live.watchroom import DockerWatchroom
 from pulli.migrate import migrate
+from pulli.names import new_id
 from pulli.pipeline import Pipeline, Tools
 from pulli.plan import managed
 from pulli.sandbox import DockerSandbox, SandboxUnavailable
@@ -22,7 +23,7 @@ from pulli.seal import Kolam
 from pulli.settings import Settings
 from pulli.stages.check import assess
 from pulli.stages.retrieve import Index
-from pulli.store import PostgresJournal, Store, new_id
+from pulli.store import PostgresJournal, Store
 from tests.builders import intent
 from tests.fakes import FakeModel
 from tests.test_sandbox import STACKS, V7

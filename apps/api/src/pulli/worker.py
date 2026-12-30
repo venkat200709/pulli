@@ -7,7 +7,8 @@ from procrastinate import App, JobContext, RetryStrategy
 from sqlalchemy import select, text
 
 from pulli import events as ev
-from pulli.assembly import at_work, tools
+from pulli.assembly import tools
+from pulli.live.assembly import at_work
 from pulli.live.work import register as register_live
 from pulli.pipeline import Pipeline, Tools
 from pulli.queue import NEWS, NOTICES, RUNS, STACKS, TASKS, UPKEEP, WATCHES, enqueue, queue

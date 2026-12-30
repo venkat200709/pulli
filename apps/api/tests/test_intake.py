@@ -8,6 +8,7 @@ import pytest
 from pulli import events as ev
 from pulli.intake import MAX_BYTES, File, Given, NotReadable, named, read, split, take_in
 from pulli.library import Library
+from pulli.local import MemoryJournal
 from pulli.masking import MASK
 from pulli.models.base import ModelUnavailable, PromptTooLong
 from pulli.pipeline import Pipeline
@@ -17,7 +18,6 @@ from pulli.stages.prove import bundle, report
 from pulli.stages.retrieve import Index
 from pulli.state import RunState
 from tests.fakes import ACCESS, CLOSED, KMS, TLS, Bench, FakeModel, block, fenced
-from tests.journal import MemoryJournal
 
 BUCKET = block("")
 AKIA = "AKIA" + "IOSFODNN7EXAMPLE"

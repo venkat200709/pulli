@@ -1,6 +1,6 @@
 import asyncio
 import logging
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import Any
@@ -10,6 +10,7 @@ from sqlalchemy import delete, func, select, update
 from sqlalchemy.dialects.postgresql import insert
 
 from pulli.library import Library
+from pulli.live.gates import Gates
 from pulli.live.matching import About, Subject, why
 from pulli.live.rows import SignalRow, SourceRow, StackRow
 from pulli.live.sources import Item, Source, Unreadable, safe
@@ -49,7 +50,14 @@ def subject(library: Library, row: StackRow) -> Subject:
     numbers = {
         library.controls[name].numbers.get(row.benchmark, "") for name in facts.controls if name in library.controls
     }
-    return Subject(facts=facts, tools=row.tools, benchmark=row.benchmark, numbers=tuple(sorted(numbers - {""})))
+    return Subject(
+        facts=facts,
+        tools=row.tools,
+        benchmark=row.benchmark,
+        numbers=tuple(sorted(numbers - {""})),
+        repository=row.repository,
+        folder=row.folder,
+    )
 
 
 def touched(library: Library, about: About, rows: Sequence[StackRow]) -> list[Touch]:
@@ -103,24 +111,31 @@ class News:
         store: Store,
         library: Library,
         sources: Sequence[Source],
+        gates: Gates | None = None,
         transport: httpx.AsyncBaseTransport | None = None,
     ) -> None:
         self.store = store
         self.library = library
         self.sources = {source.name: source for source in sources}
+        self.gates = gates
         self.transport = transport
 
-    async def known(self) -> dict[str, SourceRow]:
+    async def every(self, workspace: str | None = None) -> dict[str, Source]:
+        gates = await self.gates.sources(workspace) if self.gates else []
+        return {**self.sources, **{source.name: source for source in gates}}
+
+    async def known(self, names: Collection[str] | None = None) -> dict[str, SourceRow]:
+        wanted = self.sources if names is None else names
         async with self.store.session.begin() as session:
             for name in self.sources:
                 await session.execute(insert(SourceRow).values(name=name, marks={}).on_conflict_do_nothing())
-            rows = await session.scalars(select(SourceRow).where(SourceRow.name.in_(self.sources)))
+            rows = await session.scalars(select(SourceRow).where(SourceRow.name.in_(wanted)))
             return {row.name: row for row in rows}
 
-    async def due(self) -> list[SourceRow]:
+    async def due(self, names: Collection[str]) -> list[SourceRow]:
         await self.known()
         async with self.store.session() as session:
-            query = select(SourceRow).where(SourceRow.name.in_(self.sources), SourceRow.next_at <= func.now())
+            query = select(SourceRow).where(SourceRow.name.in_(names), SourceRow.next_at <= func.now())
             return list(await session.scalars(query))
 
     async def _worked(self, source: Source, answer: Answer) -> None:
@@ -164,8 +179,7 @@ class News:
                 )
             )
 
-    async def visit(self, row: SourceRow, afresh: bool = False) -> list[Item]:
-        source = self.sources[row.name]
+    async def visit(self, source: Source, row: SourceRow, afresh: bool = False) -> list[Item]:
         try:
             async with httpx.AsyncClient(timeout=TIMEOUT, follow_redirects=False, transport=self.transport) as client:
                 answer = await fetch(client, source, {} if afresh else row.marks, self.library)
@@ -176,10 +190,11 @@ class News:
         await self._worked(source, answer)
         return answer.items or []
 
-    async def signals(self, limit: int = SHOWN) -> list[SignalRow]:
+    async def signals(self, names: Collection[str] | None = None, limit: int = SHOWN) -> list[SignalRow]:
         when = func.coalesce(SignalRow.published_at, SignalRow.found_at)
         async with self.store.session() as session:
-            query = select(SignalRow).where(SignalRow.source.in_(self.sources)).order_by(when.desc(), SignalRow.id)
+            wanted = SignalRow.source.in_(self.sources if names is None else names)
+            query = select(SignalRow).where(wanted).order_by(when.desc(), SignalRow.id)
             return list(await session.scalars(query.limit(limit)))
 
     async def unsummed(self, stacks: Stacks) -> list[tuple[SignalRow, tuple[str, ...]]]:
@@ -196,15 +211,16 @@ class News:
 
     async def round(self, stacks: Stacks, model: Model) -> None:
         read: dict[str, list[Item]] = {}
-        for row in await self.due():
-            read[row.name] = await self.visit(row)
+        asked = await self.every() if self.gates and self.gates.polled else self.sources
+        for row in await self.due(asked):
+            read[row.name] = await self.visit(asked[row.name], row)
         wanting = await self.unsummed(stacks)
         if not wanting or not await answers(model):
             return
         known = await self.known()
         for name in {signal.source for signal, _ in wanting if not read.get(signal.source)}:
             if not known[name].failures:
-                read[name] = await self.visit(known[name], afresh=True)
+                read[name] = await self.visit(self.sources[name], known[name], afresh=True)
         for signal, kinds in wanting:
             item = next((item for item in read.get(signal.source, []) if item.key == signal.key), None)
             try:

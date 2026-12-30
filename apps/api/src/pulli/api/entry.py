@@ -11,10 +11,10 @@ from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, Field, StringConstraints
 
 from pulli.accounts.github import GitHubDown, NotSignedIn
-from pulli.accounts.people import LONGEST, NotInvited, Workspace
+from pulli.accounts.people import LONGEST, LastOwner, NotInvited, Workspace
 from pulli.accounts.roles import RIGHTS, Right, Role
 from pulli.api.access import OPEN, cookie, person_of, visitor
-from pulli.api.site import Services, Site
+from pulli.api.site import Services, Site, conflict
 
 log = logging.getLogger("pulli.api")
 
@@ -154,6 +154,27 @@ async def sign_out(said: Leaving, request: Request, response: Response, given: S
     _needs_sign_in(given)
     if token := request.cookies.get(cookie(given.settings)):
         await given.accounts.sign_out(token, said.everywhere)
+    _drop(given, response, "pulli")
+    return {"ok": True}
+
+
+@entry.delete("/api/me")
+async def forget_me(request: Request, response: Response, given: Site) -> dict[str, bool]:
+    _needs_sign_in(given)
+    found = await person_of(request, given)
+    if found is None:
+        raise HTTPException(401, {"message": "You are not signed in", "next_step": "Sign in with GitHub."})
+    for place in await given.accounts.workspaces(found[0]):
+        seat = await given.accounts.seat(found[0], place.id)
+        try:
+            if seat:
+                await given.accounts.remove(seat, seat.person)
+        except LastOwner as error:
+            raise conflict(
+                f"You are the only Owner of {place.name}",
+                "Make somebody else an Owner, or delete that workspace first.",
+            ) from error
+    await given.keeping.delete_person(found[0])
     _drop(given, response, "pulli")
     return {"ok": True}
 

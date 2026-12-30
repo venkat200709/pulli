@@ -180,6 +180,11 @@ class Accounts:
             await session.execute(update(WorkspaceRow).where(WorkspaceRow.id == seat.workspace).values(name=name))
             note(session, seat, "workspace.renamed", name, {"before": seat.workspace_name})
 
+    async def settings_of(self, workspace: str) -> tuple[str | None, int | None]:
+        async with self.store.session() as session:
+            row = await session.get_one(WorkspaceRow, workspace)
+            return row.webhook, row.keep_days
+
     async def members(self, workspace: str) -> list[Member]:
         query = (
             select(PersonRow, MemberRow)

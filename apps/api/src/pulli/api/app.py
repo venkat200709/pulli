@@ -12,12 +12,14 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, StringConstraints
 
 from pulli import events as ev
-from pulli.api.access import OPEN, Builder
+from pulli.accounts.keeping import StillBusy
+from pulli.api.access import OPEN, Builder, Owner
 from pulli.api.benchmarks import results
 from pulli.api.entry import entry
 from pulli.api.guard import guard, refused
 from pulli.api.live import live as live_routes
 from pulli.api.reading import here, listing, reading, shared
+from pulli.api.risks import risks
 from pulli.api.site import Created, Refusal, RunId, Services, Site, begin, conflict, state_of, to_repair
 from pulli.api.workspace import workspace
 from pulli.intake import File, NotReadable, named, take_in
@@ -246,11 +248,20 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         await enqueue(given.jobs, run)
         return Created(id=run)
 
+    @app.delete("/api/runs/{run}")
+    async def delete_run(run: RunId, seat: Owner, given: Site) -> dict[str, bool]:
+        try:
+            await given.keeping.delete_run(seat, run)
+        except StillBusy as error:
+            raise conflict("This run is still going", "Wait for it to end, and stop its watch.") from error
+        return {"ok": True}
+
     app.include_router(entry)
     app.include_router(workspace)
     app.include_router(listing)
     app.include_router(results)
     app.include_router(live_routes)
+    app.include_router(risks)
     app.include_router(reading(here, "/api/runs/{run}"))
     app.include_router(reading(shared, "/api/shared/{token}", "shared_"))
     return app

@@ -7,12 +7,12 @@ from sqlalchemy import Select, select
 
 from pulli.accounts.roles import HOME, Right, Seat
 from pulli.api.site import Services, Site
-from pulli.live.rows import StackRow, WatchRow
+from pulli.live.rows import ExceptionRow, StackRow, WatchRow
 from pulli.settings import Settings
 from pulli.store import RunRow
 
 STILL_SECONDS = 15.0
-WHAT = {"run": "run", "stack": "saved stack", "watch": "watch"}
+WHAT = {"run": "run", "stack": "saved stack", "watch": "watch", "exception": "exception"}
 LACKS: dict[Right, str] = {
     "read": "",
     "build": "Only an Owner or an Engineer can do this",
@@ -26,6 +26,10 @@ HOMES: dict[str, Select[str]] = {
     .join(StackRow, StackRow.run == RunRow.id)
     .join(WatchRow, WatchRow.stack == StackRow.id)
     .add_columns(WatchRow.id),
+    "exception": select(RunRow.workspace)
+    .join(StackRow, StackRow.run == RunRow.id)
+    .join(ExceptionRow, ExceptionRow.stack == StackRow.id)
+    .add_columns(ExceptionRow.id),
 }
 
 

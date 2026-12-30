@@ -202,7 +202,7 @@ class Store:
             return await session.get(RunRow, run)
 
     async def events(self, run: str, after: int = 0) -> list[ev.Event]:
-        return [_event(row) for row in await self.rows(run, after)]
+        return [_event(row) for row in await self.rows(run, after) if row.type in ev.TYPES]
 
     async def _append(self, session: AsyncSession, run: str, payload: ev.Payload, after: int | None = None) -> ev.Event:
         row = await self.write(session, run, payload, after)

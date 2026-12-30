@@ -6,9 +6,11 @@ from typing import Any, Literal
 from sqlalchemy import case, func, or_, select, update
 from sqlalchemy.dialects.postgresql import distinct_on, insert
 
+from pulli.accounts.rows import WorkspaceRow
 from pulli.dots import Dot
 from pulli.library import Library
 from pulli.live.events import (
+    STACK_TYPES,
     StackChecked,
     StackEvent,
     StackPayload,
@@ -156,6 +158,17 @@ class Stacks:
         async with self.store.session() as session:
             return await session.scalar(select(StackRow).where(StackRow.id == stack, StackRow.removed_at.is_(None)))
 
+    async def webhook(self, stack: str) -> str | None:
+        query = select(WorkspaceRow.webhook).join(RunRow, RunRow.workspace == WorkspaceRow.id)
+        async with self.store.session() as session:
+            return await session.scalar(query.join(StackRow, StackRow.run == RunRow.id).where(StackRow.id == stack))
+
+    async def come_from(self, stack: str, repository: str | None, folder: str | None) -> None:
+        async with self.store.session.begin() as session:
+            await session.execute(
+                update(StackRow).where(StackRow.id == stack).values(repository=repository, folder=folder)
+            )
+
     async def all(self, workspace: str | None = None) -> list[StackRow]:
         async with self.store.session() as session:
             standing = StackRow.standing
@@ -167,11 +180,15 @@ class Stacks:
             return list(await session.scalars(query.order_by(closed, StackRow.checked_at.desc()).limit(200)))
 
     async def log(self, stack: str, after: int = 0) -> list[StackEvent]:
-        return [_event(row) for row in await self.store.rows(stack, after)]
+        return [_event(row) for row in await self.store.rows(stack, after) if row.type in STACK_TYPES]
 
     async def newest(self, stacks: Sequence[str]) -> dict[str, StackPayload]:
         newest = distinct_on(EventRow.log)
-        query = select(EventRow).ext(newest).where(EventRow.log.in_(stacks), EventRow.type != "stack.notified")
+        query = (
+            select(EventRow)
+            .ext(newest)
+            .where(EventRow.log.in_(stacks), EventRow.type.in_(STACK_TYPES - {"stack.notified"}))
+        )
         async with self.store.session() as session:
             rows = await session.scalars(query.order_by(EventRow.log, EventRow.seq.desc()))
             return {row.log: stack_payloads.validate_python(row.payload) for row in rows}

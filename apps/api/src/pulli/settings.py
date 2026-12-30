@@ -35,8 +35,6 @@ class Settings(BaseSettings):
     github_api: str = "https://api.github.com"
     owners: str = ""
     proxies: int = Field(default=1, ge=0, le=5)
-    repositories: str = Field(default="", pattern=r"^\s*([\w.-]+/[\w.-]+\s*(,\s*|$))*$")
-    webhook_url: SecretStr = SecretStr("")
     public_url: str = "http://localhost:3000"
 
     emulator: Literal["aws", "localstack"] = "aws"
@@ -50,10 +48,6 @@ class Settings(BaseSettings):
 
     worker_runs: int = Field(default=2, ge=1, le=16)
     runs_per_minute: int = Field(default=10, ge=1)
-
-    @property
-    def connected(self) -> tuple[str, ...]:
-        return tuple(dict.fromkeys(self.repositories.replace(",", " ").split()))
 
     @property
     def signs_in(self) -> bool:

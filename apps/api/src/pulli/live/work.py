@@ -4,9 +4,13 @@ from dataclasses import dataclass
 from procrastinate import App, JobContext, RetryStrategy
 from sqlalchemy import text
 
+from pulli.accounts.keeping import Keeping
+from pulli.accounts.work import cleared
 from pulli.live.events import StackNotified
+from pulli.live.exceptions import Exceptions
 from pulli.live.news import News
-from pulli.live.notices import host_of, notice, opened, send
+from pulli.live.notices import notice, opened, ran_out
+from pulli.live.outward import NotAllowed, NotDelivered, host_of, send
 from pulli.live.recheck import Recheck
 from pulli.live.stacks import Stacks, with_checks
 from pulli.live.tending import Tending
@@ -19,6 +23,7 @@ from pulli.sandbox import SandboxUnavailable, Toolbox
 log = logging.getLogger("pulli.live")
 
 EVERY_MINUTE = "* * * * *"
+EVERY_NIGHT = "20 3 * * *"
 NOTICE_TRIES = 5
 LEFT_ALONE = {
     WATCHES: text("""
@@ -44,7 +49,9 @@ class Live:
     room: Watchroom
     model: Model
     news: News | None
-    webhook: str
+    exceptions: Exceptions
+    keeping: Keeping
+    inside: bool
     site: str
     look_seconds: float
 
@@ -57,8 +64,13 @@ def register(app: App, live: Live) -> None:
     async def check(name: str) -> None:
         row = await live.stacks.get(name)
         said = await recheck.run(name)
-        if row and said and live.webhook and opened(said, row.standing["valid"]):
-            await tell.defer_async(stack=name, body=notice(row, said, live.site))
+        if row and said and opened(said, row.standing["valid"]):
+            await announce(name, notice(row, said, live.site))
+        await cleared(live.stacks.store, TASKS[STACKS], name)
+
+    async def announce(stack: str, body: dict[str, object]) -> None:
+        if await live.stacks.webhook(stack):
+            await tell.defer_async(stack=stack, body=body)
 
     @app.task(
         name="pulli.notice",
@@ -67,10 +79,13 @@ def register(app: App, live: Live) -> None:
         retry=RetryStrategy(max_attempts=NOTICE_TRIES, exponential_wait=5),
     )
     async def tell(context: JobContext, stack: str, body: dict[str, object]) -> None:
-        host = host_of(live.webhook)
+        url = await live.stacks.webhook(stack)
+        if url is None:
+            return
+        host = host_of(url)
         try:
-            await send(live.webhook, body)
-        except Exception:
+            await send(url, body, live.inside)
+        except (NotAllowed, NotDelivered):
             if context.job.attempts >= NOTICE_TRIES:
                 await live.stacks.add(stack, StackNotified(host=host, sent=False))
             raise
@@ -85,10 +100,14 @@ def register(app: App, live: Live) -> None:
     async def news(timestamp: int) -> None:
         if live.news:
             await live.news.round(live.stacks, live.model)
+        await cleared(live.stacks.store, "pulli.news")
 
     @app.periodic(cron=EVERY_MINUTE)
     @app.task(name="pulli.catch_up", queue=UPKEEP, queueing_lock="catch_up")
     async def catch_up(timestamp: int) -> None:
+        for stack, title, resource in await live.exceptions.run_out():
+            if row := await live.stacks.get(stack):
+                await announce(stack, ran_out(row, title, resource, live.site))
         try:
             now = with_checks(await live.sandbox.tools(), live.stacks.library)
             await live.room.sweep([row.id for row in await live.watches.running()])
@@ -102,3 +121,11 @@ def register(app: App, live: Live) -> None:
                 alone = list(await session.scalars(query))
             for name in alone:
                 await enqueue(app, name, queue)
+        await cleared(live.stacks.store, "pulli.catch_up")
+
+    @app.periodic(cron=EVERY_NIGHT)
+    @app.task(name="pulli.tidy", queue=UPKEEP, queueing_lock="tidy", retry=2)
+    async def tidy(timestamp: int) -> None:
+        expired = await live.keeping.tidy()
+        log.info("tidied", extra={"fields": {"runs": expired}})
+        await cleared(live.stacks.store, "pulli.tidy")

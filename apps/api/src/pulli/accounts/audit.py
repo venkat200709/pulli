@@ -19,6 +19,19 @@ Action = Literal[
     "run.shared",
     "run.unshared",
     "run.downloaded",
+    "run.deleted",
+    "repository.connected",
+    "repository.disconnected",
+    "webhook.changed",
+    "webhook.removed",
+    "exception.asked",
+    "exception.approved",
+    "exception.declined",
+    "exception.ended",
+    "workspace.exported",
+    "workspace.keeps",
+    "workspace.emptied",
+    "workspace.deleted",
 ]
 BY_LINK = "somebody with the link"
 

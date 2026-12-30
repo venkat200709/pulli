@@ -10,6 +10,7 @@ from pydantic import BaseModel
 
 from pulli import events as ev
 from pulli.accounts.github import GitHub
+from pulli.accounts.keeping import Keeping
 from pulli.accounts.people import Accounts
 from pulli.accounts.roles import Seat
 from pulli.api.guard import LOOPBACK, Limit
@@ -19,6 +20,8 @@ from pulli.benchmark.results import Results
 from pulli.intake import Given
 from pulli.library import Library
 from pulli.live.assembly import news
+from pulli.live.exceptions import Exceptions
+from pulli.live.gates import Gates
 from pulli.live.stacks import Stacks
 from pulli.live.watches import Watches
 from pulli.models.base import Model
@@ -69,6 +72,9 @@ class Services:
         self.stacks = Stacks(self.store, self.library)
         self.watches = Watches(self.store)
         self.news = news(settings, self.store, self.library)
+        self.gates = Gates(self.store, settings.github_token.get_secret_value(), polled=not settings.signs_in)
+        self.exceptions = Exceptions(self.store)
+        self.keeping = Keeping(self.store)
         self.model: Model = model(settings)
         self.drawing = asyncio.Semaphore(1)
         self.limit = Limit(settings.runs_per_minute)
@@ -91,6 +97,11 @@ Site = Annotated[Services, Depends(services)]
 
 def missing() -> HTTPException:
     return HTTPException(404, {"message": "There is no run with this ID", "next_step": "Check the link."})
+
+
+def needs_accounts(given: Services) -> None:
+    if not given.settings.signs_in:
+        raise conflict("This Pulli runs for one person", "Switch on sign-in with GitHub to work with others.")
 
 
 def conflict(message: str, next_step: str) -> HTTPException:

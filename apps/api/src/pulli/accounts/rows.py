@@ -15,6 +15,8 @@ class WorkspaceRow(Base):
     id: Mapped[str] = mapped_column(primary_key=True)
     name: Mapped[str]
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    webhook: Mapped[str | None]
+    keep_days: Mapped[int | None]
 
 
 class PersonRow(Base):
@@ -62,3 +64,17 @@ class AuditRow(Base):
     details: Mapped[dict[str, Any]]
 
     __table_args__ = (Index("audit_newest_first", "workspace", text("id desc")),)
+
+
+class FeedbackRow(Base):
+    __tablename__ = "feedback"
+    __table_args__ = (Index("feedback_of_run", "run"),)
+
+    id: Mapped[int] = mapped_column(Identity(always=True), primary_key=True)
+    run: Mapped[str] = mapped_column(ForeignKey("runs.id", ondelete="CASCADE"))
+    said_by: Mapped[str]
+    about: Mapped[str]
+    words: Mapped[str]
+    at: Mapped[datetime] = mapped_column(server_default=func.now())
+    settled_at: Mapped[datetime | None]
+    settled_by: Mapped[str | None]

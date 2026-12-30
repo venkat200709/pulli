@@ -9,6 +9,8 @@ from fastapi.responses import JSONResponse
 MAX_BYTES = 64_000
 MAX_CODE_BYTES = 400_000
 CODE = "/api/runs/check"
+MAX_TOLD_BYTES = 1_000_000
+TOLD = "/api/github/"
 LOOPBACK = ("localhost", "127.0.0.1", "::1")
 CHANGES = {"POST", "PUT", "PATCH", "DELETE"}
 HEADERS = {
@@ -64,6 +66,7 @@ async def guard(request: Request, call_next: Next) -> Response:
         if size is None or not size.isdigit():
             return refused(411, "The request did not say how large it is", "Send it again from the Studio.")
         most = MAX_CODE_BYTES if request.url.path == CODE else MAX_BYTES
+        most = MAX_TOLD_BYTES if request.url.path.startswith(TOLD) else most
         if int(size) > most:
             return refused(413, f"This is larger than {most // 1000} KB", "Shorten it and send it again.")
         if int(size) and not request.headers.get("content-type", "").startswith("application/json"):

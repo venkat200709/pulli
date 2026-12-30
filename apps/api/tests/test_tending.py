@@ -1,7 +1,8 @@
 import asyncio
-from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
+from collections.abc import AsyncIterator, Coroutine
+from contextlib import AbstractAsyncContextManager, asynccontextmanager
 from datetime import UTC, datetime, timedelta
+from typing import Any
 
 import pytest
 from sqlalchemy import update
@@ -61,14 +62,25 @@ class Post(Desk):
             past = datetime.now(UTC) - by
             await session.execute(update(WatchRow).where(WatchRow.id == watch).values(seen_at=past))
 
+    async def _visit(self, watch: str) -> None:
+        while True:
+            await self.watches.seen(watch)
+            await asyncio.sleep(2)
+
     @asynccontextmanager
-    async def tended(self, watch: str) -> AsyncIterator[asyncio.Task[None]]:
-        task = asyncio.create_task(self.tending.run(watch))
+    async def _beside(self, work: Coroutine[Any, Any, None]) -> AsyncIterator[asyncio.Task[None]]:
+        task = asyncio.create_task(work)
         try:
             yield task
         finally:
             task.cancel()
             await asyncio.gather(task, return_exceptions=True)
+
+    def tended(self, watch: str) -> AbstractAsyncContextManager[asyncio.Task[None]]:
+        return self._beside(self.tending.run(watch))
+
+    def visited(self, watch: str) -> AbstractAsyncContextManager[asyncio.Task[None]]:
+        return self._beside(self._visit(watch))
 
 
 @pytest.fixture(scope="module", autouse=True)

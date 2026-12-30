@@ -87,7 +87,7 @@ async def test_a_bucket_made_public_opens_the_line_within_thirty_seconds(
     sandbox = DockerSandbox(settings.sandbox_image, settings.sandbox_seconds)
     await Pipeline(Tools(FakeModel(), sandbox, library, index, kolam, "us-east-1"), PostgresJournal(store, run)).run()
     watch = await post.watches.start(await post.stacks.save(run), 1)
-    async with post.tended(watch) as task, asyncio.timeout(300):
+    async with post.tended(watch) as task, post.visited(watch), asyncio.timeout(300):
         while not (deployed := await post.last(watch, WatchDeployed)):
             await asyncio.sleep(0.2)
         assert deployed[0].judged.closed and not deployed[0].unproven and not deployed[0].left_out

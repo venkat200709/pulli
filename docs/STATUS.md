@@ -2,7 +2,7 @@
 
 `PULLI_SPEC.md` in this repository is the current spec. The project instructions hold an older copy. Where they differ, follow this repository.
 
-Phases 0 to 5 are done. Phase 0 results are in `docs/decisions/0002-phase-0-results.md`. Phase 1 is one thin slice for S3: request, code, checks, repair and proof, in the Studio. Phase 2 sorts every CIS control, checks 32 of them, builds ten kinds of resources, and catches the hostile cases in `docs/decisions/0010-hostile-input.md`. Phase 3 is the full Studio in `docs/decisions/0011-full-studio.md`: replay, changes, map, runs, controls, sharing, and Terraform that somebody already has. Phase 4 is the benchmark in `docs/decisions/0012-benchmark.md`: 70 requests, four ways to use one model, one judge, and a page that shows every run. Phase 5 is Live in `docs/decisions/0013-live.md`: saved stacks that are checked again when a tool changes, news matched to them, and a watch on an emulator. The weaknesses of all phases are in `docs/REVIEW.md`. Phase 6, the gate, is next.
+Phases 0 to 5 are done, and phase 6 is built. Only its last proof is missing: a real pull request that is blocked, repaired and merged in a public test repository. Phase 0 results are in `docs/decisions/0002-phase-0-results.md`. Phase 1 is one thin slice for S3: request, code, checks, repair and proof, in the Studio. Phase 2 sorts every CIS control, checks 32 of them, builds ten kinds of resources, and catches the hostile cases in `docs/decisions/0010-hostile-input.md`. Phase 3 is the full Studio in `docs/decisions/0011-full-studio.md`: replay, changes, map, runs, controls, sharing, and Terraform that somebody already has. Phase 4 is the benchmark in `docs/decisions/0012-benchmark.md`: 70 requests, four ways to use one model, one judge, and a page that shows every run. Phase 5 is Live in `docs/decisions/0013-live.md`: saved stacks that are checked again when a tool changes, news matched to them, and a watch on an emulator. The weaknesses of all phases are in `docs/REVIEW.md`. Phase 6 is the gate in `docs/decisions/0014-gate.md`: a check on pull requests, the command line, an MCP server, and exports.
 
 ## Phase commits
 
@@ -61,6 +61,9 @@ A new workspace starts empty: start `dockerd`, then run `scripts/build-images.sh
 | `uv run python -m pulli.benchmark advance --work <folder> --batches ../../../pulli-benchmark/batches --batch <name>`, in `apps/api` | Takes the benchmark as far as the answers go, and writes the questions that are still open as a new batch. Push the batch, let the workflow there answer it, pull, and run it again |
 | `uv run python -m pulli.benchmark show` and `publish`, in `apps/api` | Print the numbers so far, and write the result files and the README's numbers |
 | `scripts/scan.sh` | Lists what the images contain and looks for known holes |
+| `scripts/gate-repository.sh <folder>` | Packs the checking part of Pulli for the repository `pulli-gate`. CI packs it and runs its action on an open and a closed stack |
+| `uv run pulli check <folder>`, in `apps/api` | Checks a stack. `docs/command-line.md` has the rest |
+| `uv run python ../../proofs/phase-6/foreign.py check <data.csv> <result.json>`, then `fix`, in `apps/api` | Measures repairs on stacks that people wrote for IaC-Eval. `fix` needs the model and about an hour |
 | `scripts/sandbox.sh <folder>` | Plans and checks one stack, prints JSON |
 
 ## Speed, measured in phase 3
@@ -79,9 +82,10 @@ Slow 4G and a processor slowed four times, on a phone-sized page, 29 December 20
 ## Next
 
 1. The benchmark goes on with two more models: `mimo-v2.6:9b`, a newer one that fits the laptop, and `gpt-oss-120b`, a hosted one. Their answers are written in `pulli-benchmark`. Until both are in, do not change controls, patterns, prompts, the reading of a request or the judge. The results then choose the default model.
-2. Phase 6, the gate on pull requests. Its results become the sixth source of signals in Live.
+2. The test repository for the gate, `pulli-gate`. It needs Venkatesan's yes, because it is public. `scripts/gate-repository.sh <folder>` packs its content.
+3. Phase 7, production readiness.
 
-`pulli-benchmark` is public, approved by Venkatesan on 29 December 2026. The approval does not cover `pulli` itself or the public test repository for the gate in phase 6.
+`pulli-benchmark` is public, approved by Venkatesan on 29 December 2026. The approval does not cover `pulli` itself or `pulli-gate`.
 
 ## Open items
 

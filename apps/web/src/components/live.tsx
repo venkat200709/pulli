@@ -135,7 +135,7 @@ function Sources({ sources }: { sources: SourceState[] }) {
               "Not read yet"
             )}
           </span>
-          {source.trouble && <span className="block text-open">{source.trouble}</span>}
+          {source.trouble && <span className="block font-semibold">{source.trouble}</span>}
         </li>
       ))}
     </Section>
@@ -183,7 +183,7 @@ function Live({ first }: { first: LiveView }) {
             A signal never opens a line by itself. Only a check does.
           </p>
           {down.map((source) => (
-            <p key={source.name} className="mb-4 text-small text-open">
+            <p key={source.name} className="mb-4 text-small font-semibold">
               {source.title} cannot be read. {source.trouble}.{" "}
               {source.worked_at ? (
                 <>

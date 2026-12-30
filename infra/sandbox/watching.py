@@ -19,7 +19,7 @@ EMULATOR = json.loads(os.environ.get("PULLI_EMULATOR", "{}"))
 READY_SECONDS = 60
 MOST = 2000
 RESTLESS = {"latest_restorable_time"}
-FILLED_IN = ("primary_network_interface",)
+FILLED_IN = {"aws_instance": "primary_network_interface", "aws_vpc_endpoint": "policy"}
 BLOCKS = ("block_public_acls", "ignore_public_acls", "block_public_policy", "restrict_public_buckets")
 
 PROVIDER = """
@@ -56,10 +56,9 @@ def as_deployed(plan):
         item["address"]: item.get("expressions", {}) for item in plan["configuration"]["root_module"]["resources"]
     }
     for item in resources(root):
-        named = written.get(item["address"].split("[")[0], {})
-        for name in FILLED_IN:
-            if name not in named:
-                item["values"].pop(name, None)
+        name = FILLED_IN.get(item["type"])
+        if name and name not in written.get(item["address"].split("[")[0], {}):
+            item["values"].pop(name, None)
     changes = [
         {
             **{key: item[key] for key in ("address", "mode", "type", "name", "provider_name")},
@@ -96,6 +95,26 @@ def settings(change):
     return found
 
 
+def without_copies(found):
+    said = [
+        (item["resource"].split(".")[0], setting["before"], setting["after"])
+        for item in found
+        for setting in item["settings"]
+    ]
+    for item in found:
+        kind = item["resource"].split(".")[0]
+        item["settings"] = [
+            setting
+            for setting in item["settings"]
+            if setting["name"] != "policy"
+            or not any(
+                other.startswith(f"{kind}_") and (before, after) == (setting["before"], setting["after"])
+                for other, before, after in said
+            )
+        ]
+    return [item for item in found if item["settings"] or item["how"] == "deleted"]
+
+
 def drift_in(plan):
     found = []
     for item in plan.get("resource_drift", []):
@@ -104,7 +123,7 @@ def drift_in(plan):
             found.append({"resource": item["address"], "how": "deleted", "settings": []})
         elif changed := settings(change):
             found.append({"resource": item["address"], "how": "changed", "settings": changed})
-    return sorted(found, key=lambda item: item["resource"])
+    return sorted(without_copies(found), key=lambda item: item["resource"])
 
 
 def warm_checkov(log, path):

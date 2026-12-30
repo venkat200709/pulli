@@ -11,10 +11,11 @@ import {
   type Wish,
 } from "@/api/client";
 import type { useWatch } from "@/live/use-watch";
-import { type Change, doing, secondsBetween, type WatchView } from "@/live/watch";
+import { type Change, differing, doing, secondsBetween, type WatchView } from "@/live/watch";
 import { nameOf } from "@/live/words";
 import { Button, field } from "./button";
 import { Notice } from "./notice";
+import { useSeconds } from "./status";
 import { Clock } from "./when";
 
 export function useAsk(watch: string) {
@@ -33,59 +34,55 @@ export function useAsk(watch: string) {
 
 const value = (text: string | null | undefined) => text ?? "not set";
 
+function Long({ before, after }: { before: string; after: string }) {
+  return (
+    <pre
+      tabIndex={0}
+      className="code mt-1 max-h-60 overflow-auto bg-deep p-3 text-[13px] leading-[19px] whitespace-pre-wrap"
+    >
+      {differing(before, after).map(({ sign, text, at }) => (
+        <span key={`${sign}${at}`} className="grid grid-cols-[1.5rem_1fr]">
+          <span aria-hidden="true">{sign}</span>
+          <span>
+            <span className="sr-only">{sign === "+" ? "Added: " : "Taken away: "}</span>
+            {text}
+          </span>
+        </span>
+      ))}
+    </pre>
+  );
+}
+
 function Changed({ change }: { change: Change }) {
   return (
     <li className="border-t border-rule py-3">
       <p className="code text-[13px]">{change.resource}</p>
-      {change.how === "deleted" ? (
-        <p>It is gone from the emulator.</p>
-      ) : (
-        <dl className="mt-1 space-y-2 text-small">
-          {change.settings.map((setting) => (
-            <div key={setting.name}>
-              <dt className="font-semibold">{setting.name.replaceAll("_", " ")}</dt>
-              <dd className="grid gap-x-6 sm:grid-cols-2">
-                <Side name="Approved" text={value(setting.before)} />
-                <Side name="Now" text={value(setting.after)} />
-              </dd>
-            </div>
-          ))}
-        </dl>
-      )}
+      {change.how === "deleted" && <p>It is gone from the emulator.</p>}
+      <ul className="mt-1 space-y-1 text-small">
+        {change.settings.map(({ name, before, after }) => {
+          const long = Math.max(value(before).length, value(after).length) > 40;
+          return (
+            <li key={name}>
+              <span className="code text-[13px]">{name}</span>
+              {long ? (
+                <Long before={before ?? ""} after={after ?? ""} />
+              ) : (
+                <>
+                  {" "}
+                  was {value(before)}, now <strong>{value(after)}</strong>
+                </>
+              )}
+            </li>
+          );
+        })}
+      </ul>
     </li>
   );
 }
 
-function Side({ name, text }: { name: string; text: string }) {
-  const long = text.length > 40;
-  return (
-    <div className="min-w-0">
-      <span className="text-muted">{name}</span>
-      {long ? (
-        <pre
-          tabIndex={0}
-          className="code max-h-40 overflow-auto bg-deep p-2 text-[13px] leading-[19px] whitespace-pre-wrap"
-        >
-          {pretty(text)}
-        </pre>
-      ) : (
-        <p className="code text-[13px] break-words">{text}</p>
-      )}
-    </div>
-  );
-}
-
-function pretty(text: string): string {
-  try {
-    return JSON.stringify(JSON.parse(text), null, 1);
-  } catch {
-    return text;
-  }
-}
-
-function noticed({ madePublicAt, noticedAt }: WatchView): string {
-  if (!madePublicAt || !noticedAt || madePublicAt > noticedAt) return "";
-  return `, ${secondsBetween(madePublicAt, noticedAt)} seconds after you made the bucket public`;
+function noticed({ madePublic, noticedAt }: WatchView): string {
+  if (!madePublic || !noticedAt || madePublic.at > noticedAt) return "";
+  return `, ${secondsBetween(madePublic.at, noticedAt)} seconds after you made the bucket public`;
 }
 
 function Seen({ view, dots, ask, busy }: { view: WatchView; dots: Dot[]; ask: () => void; busy: boolean }) {
@@ -122,49 +119,58 @@ function Seen({ view, dots, ask, busy }: { view: WatchView; dots: Dot[]; ask: ()
   );
 }
 
-function Demo({
-  buckets,
-  busy,
-  onOpen,
-}: {
+type DemoProps = {
   buckets: string[];
   busy: boolean;
+  done: WatchView["madePublic"];
   onOpen: (bucket: string) => void;
-}) {
+};
+
+function Demo({ buckets, busy, done, onOpen }: DemoProps) {
   const [bucket, setBucket] = useState(buckets[0] ?? "");
   return (
     <section aria-labelledby="demo" className="border border-rule px-5 py-4">
       <h3 id="demo" className="text-small text-muted">
         Demo
       </h3>
-      <p className="max-w-[60ch]">
-        See what happens when somebody opens a bucket to the internet behind Terraform's back. It happens only
-        on the emulator.
-      </p>
-      <div className="mt-3 flex flex-wrap items-center gap-3">
-        {buckets.length > 1 && (
-          <select
-            aria-label="Which bucket"
-            value={bucket}
-            onChange={(event) => setBucket(event.target.value)}
-            className={`max-w-xs ${field}`}
-          >
-            {buckets.map((name) => (
-              <option key={name}>{name}</option>
-            ))}
-          </select>
-        )}
-        <Button look="quiet" disabled={busy} onClick={() => onOpen(bucket)}>
-          Make this bucket public
-        </Button>
-        {buckets.length === 1 && <span className="code text-[13px] text-muted">{bucket}</span>}
-      </div>
+      {done ? (
+        <p role="status" className="max-w-[60ch]">
+          <span className="code text-[13px]">{done.resource}</span> is public since <Clock at={done.at} />.
+          Nobody told the watch, so it finds out when it looks next.
+        </p>
+      ) : (
+        <>
+          <p className="max-w-[60ch]">
+            See what happens when somebody opens a bucket to the internet behind Terraform's back. It happens
+            only on the emulator.
+          </p>
+          <div className="mt-3 flex flex-wrap items-center gap-3">
+            {buckets.length > 1 && (
+              <select
+                aria-label="Which bucket"
+                value={bucket}
+                onChange={(event) => setBucket(event.target.value)}
+                className={`max-w-xs ${field}`}
+              >
+                {buckets.map((name) => (
+                  <option key={name}>{name}</option>
+                ))}
+              </select>
+            )}
+            <Button look="quiet" disabled={busy} onClick={() => onOpen(bucket)}>
+              Make this bucket public
+            </Button>
+            {buckets.length === 1 && <span className="code text-[13px] text-muted">{bucket}</span>}
+          </div>
+        </>
+      )}
     </section>
   );
 }
 
 function Standing({ view, lookedAt, connected }: Omit<ReturnType<typeof useWatch>, "log">) {
   const work = doing(view);
+  const seconds = useSeconds(work && !view.judged ? view.startedAt : undefined);
   return (
     <p className="flex flex-wrap items-center gap-x-2.5 text-small">
       <span
@@ -176,6 +182,11 @@ function Standing({ view, lookedAt, connected }: Omit<ReturnType<typeof useWatch
           ? "Connection lost. Trying again"
           : (work ?? `Watching on ${view.emulator}`)}
       </span>
+      {connected && seconds !== null && (
+        <span aria-hidden="true" className="text-muted tabular-nums">
+          {seconds} s
+        </span>
+      )}
       {connected && !work && lookedAt && (
         <span className="text-muted">
           Last looked at <Clock at={lookedAt} />
@@ -221,7 +232,8 @@ export function Watch({ id, live, given, onAgain }: Props) {
       {view.judged && !view.changes.length && there.length > 0 && (
         <Demo
           buckets={there}
-          busy={busy || view.madePublicAt !== null}
+          busy={busy}
+          done={view.madePublic}
           onOpen={(name) => ask("make_public", name)}
         />
       )}

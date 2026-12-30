@@ -1,5 +1,7 @@
 import asyncio
 import json
+import os
+import signal
 from contextlib import suppress
 from datetime import timedelta
 from typing import Any
@@ -14,6 +16,8 @@ from pulli.live.rows import SignalRow, SourceRow, StackRow, WatchRow
 from pulli.live.work import Live
 from pulli.live.work import register as register_live
 from pulli.queue import NOTICES, STACKS, UPKEEP, WATCHES
+from pulli.store import RunRow
+from pulli.worker import serve
 from tests.fakes import CLOSED, READING, block, fenced
 from tests.rooms import FakeRoom
 from tests.test_api import Site, schema, site, submit
@@ -81,6 +85,7 @@ async def desk(site: Site, monkeypatch: pytest.MonkeyPatch) -> Desk:
     found = Desk(site)
     monkeypatch.setattr("pulli.live.work.send", found.hook)
     await found.change(update(StackRow).values(removed_at=func.now()))
+    await found.change(update(RunRow).where(RunRow.status == "running").values(status="failed"))
     await found.change(update(WatchRow).values(ended_at=func.now()))
     return found
 
@@ -249,3 +254,17 @@ async def test_code_that_was_only_checked_can_be_kept_open(desk: Desk) -> None:
     stack = (await desk.site.client.post(f"/api/runs/{run}/stack")).json()["stack"]
     shown = (await desk.get("/api/stacks"))["stacks"][0]
     assert (shown["id"], shown["closed"]) == (stack, False)
+
+
+async def test_one_process_serves_every_queue_and_stops_when_asked(desk: Desk) -> None:
+    stack = await desk.saved()
+    work = asyncio.create_task(serve(desk.site.services.jobs, desk.site.services.settings))
+    async with asyncio.timeout(20):
+        await desk.site.client.post(f"/api/stacks/{stack}/check")
+        while (await desk.get(f"/api/stacks/{stack}"))["log"][-1]["seq"] < 4:
+            await asyncio.sleep(0.1)
+        await desk.site.client.post(f"/api/stacks/{stack}/watch")
+        while not desk.room.told:
+            await asyncio.sleep(0.1)
+        os.kill(os.getpid(), signal.SIGTERM)
+        await work

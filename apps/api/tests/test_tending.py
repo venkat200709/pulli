@@ -81,9 +81,9 @@ async def post(library: Library, index: Index, kolam: Kolam, monkeypatch) -> Asy
     monkeypatch.setattr("pulli.live.tending.POLL_SECONDS", 0.02)
     store = Store(URL)
     found = Post(store, library, index, kolam)
-    yield found
     for row in await found.watches.running():
-        await found.watches.end(row.id, "The test is over")
+        await found.watches.end(row.id, "Another test is over")
+    yield found
     await store.close()
 
 

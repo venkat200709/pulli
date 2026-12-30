@@ -1,6 +1,6 @@
 "use client";
 
-import { type RefObject, useLayoutEffect, useState } from "react";
+import { type RefObject, useEffect, useState } from "react";
 
 type Thread = { id: string; d: string };
 type Drawn = { join: number; threads: Thread[] };
@@ -23,7 +23,7 @@ export function Threads({ from, to, ends }: Props) {
   const [drawn, setDrawn] = useState<Drawn | null>(null);
   const wanted = to.join(" ");
 
-  useLayoutEffect(() => {
+  useEffect(() => {
     const start = from ? ends.current.get(from) : null;
     const border = start?.closest("aside");
     if (!start || !border) {

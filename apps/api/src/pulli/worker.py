@@ -76,7 +76,7 @@ async def serve(app: App, settings: Settings) -> None:
     workers = [
         asyncio.create_task(
             app.run_worker_async(
-                queues=queues,
+                queues=list(queues),
                 concurrency=most,
                 shutdown_graceful_timeout=5,
                 delete_jobs="successful",

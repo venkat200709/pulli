@@ -8,7 +8,7 @@ const sentence = (text: string) => `${text}.`;
 
 export function standingOf({ states, missing, valid, closed }: Stack): string {
   if (!valid) return "Open, Terraform no longer accepts the code";
-  if (closed) return `Closed, all ${states.length} hold`;
+  if (closed) return states.length === 1 ? "Closed, its check holds" : `Closed, all ${states.length} hold`;
   const open = states.filter((state) => state === "open").length;
   const left = [open && `${open} of ${checks(states.length)} open`, missing && `${missing} missing`];
   return left.filter(Boolean).join(", ");
@@ -33,7 +33,11 @@ export const nameOf = (dots: Dot[], id: string) => {
 function result({ judged, dots, problems }: Checked): string {
   if (!judged) return problems[0]?.summary ?? "Terraform no longer accepts the code";
   const open = judged.dots.filter((dot) => dot.state === "open").length;
-  return open ? `${open} of ${checks(dots.length)} open` : `All ${dots.length} checks hold`;
+  return open
+    ? `${open} of ${checks(dots.length)} open`
+    : dots.length === 1
+      ? "Its check holds"
+      : `All ${dots.length} checks hold`;
 }
 
 function lineOf({ seq, at, payload }: StackEvent, known: Dot[]): Line | null {

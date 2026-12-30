@@ -21,7 +21,7 @@ export type WatchView = {
   changes: Change[];
   opened: string[];
   noticedAt: string | null;
-  madePublicAt: string | null;
+  madePublic: { resource: string; at: string } | null;
   wishes: Asked[];
   refused: Of<"watch.refused"> | null;
   ended: { at: string; because: string; failed: boolean } | null;
@@ -42,13 +42,13 @@ export const fresh: WatchView = {
   changes: [],
   opened: [],
   noticedAt: null,
-  madePublicAt: null,
+  madePublic: null,
   wishes: [],
   refused: null,
   ended: null,
 };
 
-const quiet = { changes: [], opened: [], noticedAt: null, madePublicAt: null, refused: null };
+const quiet = { changes: [], opened: [], noticedAt: null, madePublic: null, refused: null };
 
 function apply(view: WatchView, payload: Payload, at: string): WatchView {
   switch (payload.type) {
@@ -65,7 +65,7 @@ function apply(view: WatchView, payload: Payload, at: string): WatchView {
     case "watch.asked":
       return { ...view, wishes: [...view.wishes, payload], refused: null };
     case "watch.bucket_opened":
-      return { ...view, wishes: view.wishes.slice(1), madePublicAt: at };
+      return { ...view, wishes: view.wishes.slice(1), madePublic: { resource: payload.resource, at } };
     case "watch.put_back":
       return { ...view, ...quiet, wishes: view.wishes.slice(1), judged: payload.judged };
     case "watch.changed":
@@ -108,4 +108,26 @@ export function watchLine(dots: Shown[], missing: Loss[]): string {
   if (open) return `${open} of ${dots.length} checks ${open === 1 ? "is" : "are"} open`;
   if (missing.length) return "The checks hold, but the stack lost a part of its job";
   return unproven ? `${holds} of ${dots.length} checks hold` : `All ${dots.length} checks hold`;
+}
+
+const pretty = (text: string): string[] => {
+  try {
+    return JSON.stringify(JSON.parse(text), null, 2).split("\n");
+  } catch {
+    return text.split("\n");
+  }
+};
+
+export type Piece = { sign: "+" | "−"; at: number; text: string };
+
+export function differing(before: string, after: string): Piece[] {
+  const [old, now] = [pretty(before), pretty(after)];
+  const least = Math.min(old.length, now.length);
+  let top = 0;
+  while (top < least && old[top] === now[top]) top++;
+  let bottom = 0;
+  while (bottom < least - top && old.at(-1 - bottom) === now.at(-1 - bottom)) bottom++;
+  const middle = (sign: Piece["sign"], lines: string[]) =>
+    lines.slice(top, lines.length - bottom).map((text, at) => ({ sign, at, text }));
+  return [...middle("−", old), ...middle("+", now)];
 }

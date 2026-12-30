@@ -1,6 +1,7 @@
 import asyncio
 import json
 import re
+import time
 from collections.abc import AsyncGenerator, Awaitable, Callable, Sequence
 from contextlib import asynccontextmanager
 from typing import Any, Literal, Protocol
@@ -14,7 +15,8 @@ Note = Callable[[dict[str, Any]], Awaitable[None]]
 
 IDLE_SECONDS = 900
 COMMAND_SECONDS = 420
-LABEL = "pulli.watch"
+FORGOTTEN_SECONDS = IDLE_SECONDS + 300
+LABEL, SINCE = "pulli.watch", "pulli.since"
 CONNECTION = "/connection/9297"
 NAME = re.compile(r"[a-z2-9]{4}-[a-z2-9]{4}")
 AWS_EMULATOR = {
@@ -67,7 +69,7 @@ class DockerWatchroom:
         emulator, watcher, connection = self._names(watch)
         await self.end(watch)
         label = ("--label", f"{LABEL}={watch}")
-        await _done("volume", "create", *label, connection)
+        await _done("volume", "create", *label, "--label", f"{SINCE}={int(time.time())}", connection)
         await _done(
             *("run", "--detach", "--rm", "--init", "--name", emulator, *label, "--network", "none"),
             *("--cap-drop", "ALL", "--security-opt", "no-new-privileges", "--pids-limit", "512"),
@@ -122,11 +124,10 @@ class DockerWatchroom:
         await docker("volume", "rm", "--force", connection)
 
     async def sweep(self, keep: Sequence[str]) -> None:
-        there = '{{.Label "' + LABEL + '"}}'
-        found = set((await _done("ps", "--all", "--filter", f"label={LABEL}", "--format", there)).split())
-        found |= set((await _done("volume", "ls", "--filter", f"label={LABEL}", "--format", there)).split())
-        for watch in found - set(keep):
-            if NAME.fullmatch(watch):
+        shape = f'{{{{.Label "{LABEL}"}}}} {{{{.Label "{SINCE}"}}}}'
+        found = await _done("volume", "ls", "--filter", f"label={LABEL}", "--format", shape)
+        for watch, since in (line.split() for line in found.splitlines()):
+            if watch not in keep and int(since) < time.time() - FORGOTTEN_SECONDS:
                 await self.end(watch)
 
 

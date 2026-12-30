@@ -66,6 +66,16 @@ def test_a_fix_can_be_shown_before_it_is_written(shop: Path, answers: Any, capsy
     assert (shop / "more.tf").read_text() == OPEN[1].text
 
 
+@pytest.mark.usefixtures("answers")
+def test_a_folder_that_is_locked_is_refused_before_the_model_works(
+    shop: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setattr("os.access", lambda *_: False)
+    for command in (["fix", str(shop)], ["gen", "A private bucket", "--to", str(shop / "new/one")]):
+        assert cli.main(command) == 2
+        assert "may not write to" in capsys.readouterr().err
+
+
 def test_a_new_stack_goes_into_an_empty_folder(shop: Path, answers: Any, capsys: pytest.CaptureFixture[str]) -> None:
     answers(json.dumps(READING), fenced(CLOSED))
     assert cli.main(["gen", "A bucket for app logs", "--to", str(shop)]) == 2

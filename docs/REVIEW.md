@@ -2,6 +2,31 @@
 
 Weaknesses found by using Pulli as its three users: an engineer, a review panel and a recruiter. Worst first. Each entry says what was seen, not what was expected.
 
+## Phase 6, 30 December 2026
+
+Pulli checked and repaired stacks that people wrote for IaC-Eval, its action ran on GitHub, and the comment, the PDF and the pages were read as an engineer.
+
+### Found and fixed
+
+| # | What was wrong | How it was seen | What changed |
+|---|---|---|---|
+| 1 | A repair closed the line and also gave somebody's network another address range and took its IPv6 away. On a real account that deletes the network | The first stack that a person wrote, repaired by the real model, read line by line | In code that Pulli did not write, a block changes only when an open check points to it, and in it only the setting in question. The rest of the answer is thrown away. The merge was tried on 2,713 blocks |
+| 2 | A pull request that changes the workflow could also change what the check says about that | Reading the gate as an attacker | The workflow that comments asks GitHub for the changed files itself, and puts the warning first |
+| 3 | A `.env` file in a checked folder would have been read as Pulli's own settings | The same | Settings come only from Pulli's own folder |
+| 4 | The seal was invisible in the PDF, because the picture had no height | Looking at the first PDF | It has one |
+| 5 | A path with a space made the SARIF file point nowhere | Reading the format against the code | Paths are encoded |
+| 6 | The report of an old run would have ended in an error once a check is renamed | Reading the export code | The page says why and offers everything as a ZIP |
+
+### Still open
+
+| # | Weakness | Plan |
+|---|---|---|
+| 1 | Pulli refuses modules, `.tf.json` and files with values, and the gate blocks them. Many real repositories use modules | The most useful next step for the gate, after phase 8: modules inside the same repository |
+| 2 | A pull request can change the workflow that checks it. The comment warns, and only a required owner for `.github` stops it | GitHub's rules for required workflows need a paid plan |
+| 3 | On the free plan a private repository cannot block a merge | Nothing planned. The check fails visibly |
+| 4 | A stack with a password in the code shows only that. The other checks come after the password is gone | Nothing planned |
+| 5 | A network that gets its rules at the edge from a repair lets in only port 443 and answers. Somebody who serves port 80 there has to add it | The change is shown with `--show` before it is written |
+
 ## Phase 5, 30 December 2026
 
 Pulli ran with real news, two emulators and two real versions of its tools, and the new pages were read at 390 and 1440 pixels.

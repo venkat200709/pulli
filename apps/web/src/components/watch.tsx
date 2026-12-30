@@ -33,7 +33,7 @@ function Long({ before, after }: { before: string; after: string }) {
       className="code mt-1 max-h-60 overflow-auto bg-deep p-3 text-[13px] leading-[19px] whitespace-pre-wrap"
     >
       {differing(before, after).map(({ sign, text, at }) => (
-        <span key={`${sign}${at}`} className="grid grid-cols-[1.5rem_1fr]">
+        <span key={`${sign}${at}`} className="grid grid-cols-[1.5rem_minmax(0,1fr)]">
           <span aria-hidden="true">{sign}</span>
           <span>
             <span className="sr-only">{sign === "+" ? "Added: " : "Taken away: "}</span>
@@ -211,7 +211,7 @@ export function Watch({ id, live, given, onAgain }: Props) {
       </Notice>
     );
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 wrap-anywhere">
       <Standing {...live} />
       {said && (
         <div role="alert">

@@ -32,18 +32,18 @@ from tests.test_tending import Post
 pytestmark = pytest.mark.emulator
 NOTICE_SECONDS = 30
 WITHOUT_A_TOKEN = "localstack/localstack:4.12@sha256:0df3a97da57de03a588c05d9b8f390f15c7033fc7c4512f94619d344bc3cd317"
-AWS = AwsEmulator(Settings().emulator_image)
+AWS, LOCALSTACK = AwsEmulator(Settings().emulator_image), LocalStack(WITHOUT_A_TOKEN, "")
 
 
-@pytest.fixture
-def room() -> DockerWatchroom:
-    return DockerWatchroom(Settings().sandbox_image, AWS)
-
-
-@pytest.mark.parametrize("stack", STACKS)
+@pytest.mark.parametrize(
+    ("emulator", "stack"),
+    [*((AWS, stack) for stack in STACKS), (LOCALSTACK, "rights")],
+    ids=lambda item: item if isinstance(item, str) else item.name,
+)
 async def test_every_kind_that_pulli_builds_deploys_and_stays_closed(
-    room: DockerWatchroom, library: Library, stack: str
+    emulator: Emulator, library: Library, stack: str
 ) -> None:
+    room = DockerWatchroom(Settings().sandbox_image, emulator)
     spec = intent().model_copy(update={"resources": STACKS[stack], "region": "eu-central-1"})
     code, watch = library.patterns.stack(spec), new_id()
     extra, _ = adjusted(code)
@@ -54,14 +54,14 @@ async def test_every_kind_that_pulli_builds_deploys_and_stays_closed(
             parts.append(line["part"])
 
     try:
-        assert re.fullmatch(r"AWS Emulator \d+\.\d+\.\d+", await room.begin(watch))
+        assert re.fullmatch(rf"{emulator.name} \d+\.\d+(\.\d+)?", await room.begin(watch))
         given = {"files": {"main.tf": code}, "policies": library.policies, "region": spec.region, "adjusted": extra}
         said = await room.tell(watch, "deploy", given, note)
         assert said["ok"], said["error"]
         assert said["errors"] == []
         there = managed(said["plan"])
         assert sorted(parts) == sorted(item["address"] for item in there)
-        assert untried(library, "AWS Emulator", {item["type"] for item in there}) == []
+        assert untried(library, emulator.name, {item["type"] for item in there}) == []
         found = assess(library, V7, spec, (), code, said["plan"], said["findings"], {})
         assert [item.dot for item in found.newcomer_results if item.state == "open"] == []
         assert [(item.resource, item.job) for item in found.judged.losses] == []
@@ -73,7 +73,7 @@ async def test_every_kind_that_pulli_builds_deploys_and_stays_closed(
 
 @pytest.mark.database
 @pytest.mark.xdist_group("database")
-@pytest.mark.parametrize("emulator", [AWS, LocalStack(WITHOUT_A_TOKEN, "")], ids=lambda item: item.name)
+@pytest.mark.parametrize("emulator", [AWS, LOCALSTACK], ids=lambda item: item.name)
 async def test_a_bucket_made_public_opens_the_line_within_thirty_seconds(
     emulator: Emulator, library: Library, index: Index, kolam: Kolam
 ) -> None:
@@ -87,7 +87,7 @@ async def test_a_bucket_made_public_opens_the_line_within_thirty_seconds(
     sandbox = DockerSandbox(settings.sandbox_image, settings.sandbox_seconds)
     await Pipeline(Tools(FakeModel(), sandbox, library, index, kolam, "us-east-1"), PostgresJournal(store, run)).run()
     watch = await post.watches.start(await post.stacks.save(run), 1)
-    async with post.tended(watch), asyncio.timeout(300):
+    async with post.tended(watch) as task, asyncio.timeout(300):
         while not (deployed := await post.last(watch, WatchDeployed)):
             await asyncio.sleep(0.2)
         assert deployed[0].judged.closed and not deployed[0].unproven and not deployed[0].left_out
@@ -109,8 +109,8 @@ async def test_a_bucket_made_public_opens_the_line_within_thirty_seconds(
             await asyncio.sleep(0.2)
         assert back[0].judged.closed
         await post.ask(watch, "stop")
-        while not await post.last(watch, WatchEnded):
-            await asyncio.sleep(0.2)
+        await task
+        assert await post.last(watch, WatchEnded)
     assert not await room.alive(watch)
     await store.close()
 

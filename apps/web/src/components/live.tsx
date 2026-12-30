@@ -142,6 +142,35 @@ function Sources({ sources }: { sources: SourceState[] }) {
   );
 }
 
+function Down({ sources, all }: { sources: SourceState[]; all: number }) {
+  const [first] = sources;
+  if (!first) return null;
+  return (
+    <p className="mb-4 text-small font-semibold">
+      {sources.length > 1 ? (
+        <>
+          {sources.length} of {all} sources cannot be read.{" "}
+          {sources.some((source) => source.worked_at)
+            ? "What they said last is shown"
+            : "Pulli tries again soon"}
+        </>
+      ) : (
+        <>
+          {first.title} cannot be read. {first.trouble}.{" "}
+          {first.worked_at ? (
+            <>
+              What it said on <When at={first.worked_at} /> is shown
+            </>
+          ) : (
+            "Pulli tries again soon"
+          )}
+        </>
+      )}
+      .
+    </p>
+  );
+}
+
 function heading({ signals, reading, stacks }: LiveView): string {
   if (!reading) return "Reading the news is switched off";
   if (!signals.length) return "No signals yet";
@@ -182,35 +211,23 @@ function Live({ first }: { first: LiveView }) {
           <p className="mb-6 text-small text-muted">
             A signal never opens a line by itself. Only a check does.
           </p>
-          {down.map((source) => (
-            <p key={source.name} className="mb-4 text-small font-semibold">
-              {source.title} cannot be read. {source.trouble}.{" "}
-              {source.worked_at ? (
-                <>
-                  What it said on <When at={source.worked_at} /> is shown
-                </>
-              ) : (
-                "Pulli tries again soon"
-              )}
-              .
-            </p>
-          ))}
-          <ul aria-label="Signals" className="border-b border-rule">
-            {signals.map((item) => (
-              <Item
-                key={item.id}
-                signal={item}
-                stacks={stacks}
-                source={sources.find((source) => source.name === item.source)}
-                chosen={item.id === chosen}
-                onChoose={() => setChosen(item.id === chosen ? null : item.id)}
-                keep={keep}
-              />
-            ))}
-          </ul>
-          <div className="mt-8">
-            <Sources sources={sources} />
-          </div>
+          <Down sources={down} all={sources.length} />
+          {signals.length > 0 && (
+            <ul aria-label="Signals" className="mb-8 border-b border-rule">
+              {signals.map((item) => (
+                <Item
+                  key={item.id}
+                  signal={item}
+                  stacks={stacks}
+                  source={sources.find((source) => source.name === item.source)}
+                  chosen={item.id === chosen}
+                  onChoose={() => setChosen(item.id === chosen ? null : item.id)}
+                  keep={keep}
+                />
+              ))}
+            </ul>
+          )}
+          <Sources sources={sources} />
         </>
       }
     >

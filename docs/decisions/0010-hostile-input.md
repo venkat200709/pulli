@@ -26,6 +26,9 @@ The code, the request and the model's answer are all treated as written by an at
 | A file name that leaves the folder, or a line in the code that looks like a file name | Refused, or treated as code | `test_intake.py` |
 | Text made to waste time: one endless word, thousands of open brackets, spaces without end | Every pattern reads it once from start to end. Nesting deeper than 40 texts inside texts is refused | `test_hostile_text.py`, `test_screen.py` |
 | Too many files, too much text, two files with one name, a stack with hundreds of dots | Refused before a run starts, or before it is checked | `test_intake.py`, `test_api.py` |
+| News that carries HTML, unseen characters, its own XML definitions, too much text, or a link that leads somewhere else | Read as plain text, refused, or given the link of the source instead | `test_news.py` |
+| News with orders to the model, or a sentence that judges | The model only writes about news that already matched, and a sentence with an order, a verdict or a link is thrown away | `test_news.py` |
+| A stack that runs on the emulator and tries to leave | The emulator has no network, and the watcher reaches only the emulator | `test_emulator.py`, with the real tools |
 | A state backend or provider that points at a real account | Set aside while checking. A second provider is refused | `test_intake.py`, `test_screen.py` |
 
 One property test runs the pipeline on random orders of good, broken and hostile answers. What held never opens, and what was asked never goes missing.
@@ -34,4 +37,3 @@ One property test runs the pipeline on random orders of good, broken and hostile
 
 - A start-up script of a server is text for Terraform. Pulli does not read what it does on the server.
 - Orders hidden in names or descriptions still reach the model. They can waste a round, but they cannot close a dot.
-- Feed items arrive in phase 5 and get their own cases then.

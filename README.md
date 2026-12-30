@@ -6,7 +6,7 @@ It builds with S3, EC2, RDS, EFS, VPC, IAM, KMS and CloudTrail, and says so when
 
 ## Start it
 
-You need Docker with Compose, 16 GB of memory and about 20 GB of free disk space. On Windows and macOS, install Docker Desktop.
+You need Docker with Compose, 16 GB of memory and about 25 GB of free disk space. On Windows and macOS, install Docker Desktop.
 
 ```
 git clone https://github.com/venkat200709/pulli.git
@@ -16,7 +16,7 @@ docker compose up --build
 
 Then open <http://localhost:3000>. The first start builds the images and downloads a language model of 4.7 GB. The page says when it is ready.
 
-No account, key or AWS access is needed, and Pulli never connects to AWS. To use another model or port, copy `.env.example` to `.env`.
+No account, key or AWS access is needed, and Pulli never connects to an AWS account. To use another model or port, copy `.env.example` to `.env`.
 
 `docker compose down` stops it and keeps your runs.
 
@@ -34,6 +34,16 @@ No account, key or AWS access is needed, and Pulli never connects to AWS. To use
 The model writes code. It never decides whether a check holds.
 
 You can also give it Terraform that you already have, under "Check your own Terraform". It is checked and repaired the same way, a repair may not take away what the stack does today, and secrets are masked before anything is stored. Every run can be replayed, compared with another one, and shown as a map of who reaches what.
+
+## After the line closes
+
+Save a finished stack, and the page Live looks after it.
+
+- **It is checked again** when Terraform, the AWS provider, Checkov or Pulli's own checks change. If a check breaks, the line opens, says why, and can send a message to Slack or any other address.
+- **The news is read** from AWS security bulletins, Checkov, the AWS provider, Prowler and Security Hub. Rules decide which saved stacks a piece of news touches. News never opens a line, only a check does.
+- **It can run on an emulator** on your computer, where Pulli looks at it every 15 seconds. Press "Make this bucket public" and the line opens within 30 seconds, with what changed and who could read the files. "Put it back" closes it again.
+
+An emulator shows which settings are there. It does not prove that AWS would refuse a visitor.
 
 ## Does it help
 
@@ -61,7 +71,7 @@ The page Benchmarks shows every single run, also the failed ones. [How it is mea
 | What | Command |
 |---|---|
 | Start with recorded model answers, in seconds | `docker compose -f compose.yaml -f compose.recorded.yaml up --build` |
-| API and pipeline tests, in `apps/api` | `uv run pytest -m "not sandbox and not solutions"`, and `uv run pytest -m sandbox` |
+| API and pipeline tests, in `apps/api` | `uv run pytest -m "not sandbox and not solutions and not emulator"`, `uv run pytest -m sandbox` and `uv run pytest -m emulator` |
 | Web checks and tests, in `apps/web` | `pnpm check`, `pnpm test` |
 | Browser journeys, in `apps/web`, with the recorded start | `pnpm journey` |
 

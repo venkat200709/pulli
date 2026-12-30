@@ -2,6 +2,34 @@
 
 Weaknesses found by using Pulli as its three users: an engineer, a review panel and a recruiter. Worst first. Each entry says what was seen, not what was expected.
 
+## Phase 5, 30 December 2026
+
+Pulli ran with real news, two emulators and two real versions of its tools, and the new pages were read at 390 and 1440 pixels.
+
+### Found and fixed
+
+| # | What was wrong | How it was seen | What changed |
+|---|---|---|---|
+| 1 | A stack that was safe in the code opened as soon as it was deployed: a private server looked reachable, and a network endpoint "let everyone in" | Deploying every kind of stack to the emulator | AWS and the emulator fill in values that the code does not name. They no longer count as the owner's choice |
+| 2 | One look at the emulator took 10 to 14 seconds, too slow to notice a change within 30 | Timing the parts of a look | The AWS provider and Checkov stay warm. A look takes 1 to 3 seconds |
+| 3 | On a phone, a changed bucket policy pushed the page 44 pixels to the side | The browser journey on the phone | Long names and values break |
+| 4 | Choosing a piece of news marked the stacks, and no line was drawn to them | A screenshot | The line is drawn after the page is in place, and a journey counts the lines |
+| 5 | A second Pulli on the same computer ended the watches of the first | A test that lost its emulator while the app ran beside it | Only rooms older than any watch are cleaned up |
+| 6 | One public bucket was reported as two changes, with the whole policy twice | Reading the notice as an engineer | The copy is left out, and only the lines that differ are shown |
+| 7 | The emulator went on being asked while nobody looked at the page | Leaving the tab open in the background | A hidden page stops the looks, and a watch without a visitor ends after five minutes |
+| 8 | With no internet, five sources said the same thing in five paragraphs, in the colour of an open check | Starting Pulli without a network | One sentence, in the colour of text |
+| 9 | A LocalStack without a token ended in "No such container" | Starting it without one | The page says that the token may be missing or wrong |
+
+### Still open
+
+| # | Weakness | Plan |
+|---|---|---|
+| 1 | A bulletin is matched by the service in its title. In the 26 bulletins of December 2026 that was right: the two that name S3 only in their text are about other products. A longer time has not been tried | Phase 8, with a year of bulletins held against the rules |
+| 2 | The current LocalStack has not been tried, because it needs a token | When somebody has one |
+| 3 | The watch sees changes to the parts of the stack. A new bucket that somebody makes beside it is not in the stack, so nobody sees it | Say so in the write-up. A real account needs a tool that looks at the whole account |
+| 4 | Neither emulator decides who may open a file, so an open policy is read and not tried out. The page says so | Nothing planned |
+| 5 | A rule that deletes files keeps a deploy waiting for about a minute, because the AWS provider waits | Take a provider that does not |
+
 ## Phase 4, 29 December 2026
 
 The benchmark asked the same model 70 requests in four ways. Only the answers to the 30 open ones were read to improve Pulli.

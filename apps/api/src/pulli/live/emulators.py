@@ -17,8 +17,16 @@ CONNECTION = "/connection/9297"
 DECLARED = re.compile(r'^resource "(aws_\w+)"', re.MULTILINE)
 ON_LOCALSTACK = frozenset(
     {
+        "aws_iam_account_password_policy",
+        "aws_iam_group",
+        "aws_iam_group_policy",
+        "aws_iam_role",
+        "aws_iam_role_policy",
+        "aws_kms_alias",
+        "aws_kms_key",
         "aws_s3_bucket",
         "aws_s3_bucket_lifecycle_configuration",
+        "aws_s3_bucket_logging",
         "aws_s3_bucket_policy",
         "aws_s3_bucket_public_access_block",
         "aws_s3_bucket_server_side_encryption_configuration",

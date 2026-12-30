@@ -79,18 +79,19 @@ A new workspace starts empty: start `dockerd`, then run `scripts/build-images.sh
 | `python proofs/phase-7/interrupted.py <result.json>`, with Pulli's settings for an empty database | Kills workers while 120 runs go on, and counts what was lost. 20 minutes |
 | `python proofs/phase-7/load.py <address> <result.json>` | Finds out how many readers and runs one Pulli carries. Set `PULLI_REQUESTS_PER_MINUTE` very high for it. 9 minutes |
 
-## Speed, measured in phase 3
+## Speed, measured in phase 8
 
-Slow 4G and a processor slowed four times, on a phone-sized page, 29 December 2026, in the project workspace. `pnpm speed` measures it again.
+Slow 4G and a processor slowed four times, on a phone-sized page, 30 December 2026, in the project workspace. `pnpm speed` measures it again.
 
 | Bar | Wanted | Measured |
 |---|---|---|
-| Largest paint (LCP) on five pages | under 2.0 s | 0.61 to 0.70 s |
-| Slowest of 14 kinds of taps and typing (INP) | under 200 ms | 112 to 168 ms in four of five measurements. One had a single tap of 208 ms, with the machine busy |
+| Largest paint (LCP) on six pages | under 2.0 s | 0.65 to 0.77 s |
+| Slowest of 15 kinds of taps and typing (INP) | under 200 ms | 80 to 104 ms in four of five measurements. One had a single tap of 208 ms, which took 56 to 64 ms in the other four |
 | Layout shift (CLS) | under 0.05 | 0 to 0.01 |
-| Script on the start page, compressed | under 180 KB | passes, checked by the test |
-| First sign of a run | within 300 ms | 85 ms in the middle, 129 ms at worst, of 5 runs |
-| Replay on a computer | 60 frames a second | 59.6, with 0.6 % late |
+| Script on the first page and in the Studio, compressed | under 180 KB | passes, checked by a test. The first page has about 151 KB |
+| First sign of a run | within 300 ms | 86 ms in the middle, 105 ms at worst, of 5 runs |
+| Replay on a computer | 60 frames a second | 58.9, with 1 % late |
+| The first page while it plays, on a computer | 60 frames a second | 59.8, with 0.4 % late |
 
 ## Next
 

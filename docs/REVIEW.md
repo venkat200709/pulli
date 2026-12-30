@@ -18,7 +18,8 @@ The first page was read as a stranger, the demo ran behind HTTPS with its own ce
 | 6 | Behind a proxy all visitors shared one address, so three runs would have been the whole day for everybody. The limit for sign-ins from phase 7 had the same fault. The web container does not add itself to the list of addresses, and we had counted it | The journey of a visitor, and a server that writes down what it is asked | The address is the last one in the list. Two visitors from two addresses were counted apart behind the real proxy |
 | 7 | With motion switched off the picture sometimes stopped one step before the end | The same journeys | Time cannot run backwards between two frames |
 | 8 | The proxy could not start, because its settings could not be written into a container that is read-only | The first start of the demo | They are a file in the repository |
-| 9 | Three bulletins about RDS and IAM would have been missed, because their titles leave "Amazon" and "AWS" out | A year of bulletins | The rules know both ways to write them |
+| 9 | A run's page moved while it loaded on a slow phone, three times as much as we allow, since buttons and a section were added below the code in phases 5 and 7. The first page moved once | `pnpm speed`, which nobody had run after phase 3 | Room is kept for what arrives later |
+| 10 | Three bulletins about RDS and IAM would have been missed, because their titles leave "Amazon" and "AWS" out | A year of bulletins | The rules know both ways to write them |
 
 ### Still open
 

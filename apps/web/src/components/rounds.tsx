@@ -14,6 +14,7 @@ const ChangesView = dynamic(() => import("./changes-view"), { ssr: false });
 const MapView = dynamic(() => import("./map-view"), { ssr: false });
 
 export type Shows = "code" | "changes" | "map";
+const LINE = 25;
 const words: Record<Shows, string> = { code: "Code", changes: "Changes", map: "Map" };
 
 type Props = {
@@ -103,7 +104,12 @@ export function Rounds({ rounds, round, given, shows, onShow, onPick, children, 
           />
         )}
       </div>
-      <Tabs.Panel value={round.number} className="grow bg-deep" tabIndex={-1}>
+      <Tabs.Panel
+        value={round.number}
+        className="grow bg-deep"
+        style={view === "code" ? { minHeight: textOf(round).split("\n").length * LINE } : undefined}
+        tabIndex={-1}
+      >
         {(round.problems.length > 0 || round.accepted === false) && (
           <div className="px-5 pt-5 sm:px-8 wide:px-14">
             <Problems round={round} given={given} change={rest.change} />

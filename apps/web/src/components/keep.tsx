@@ -35,7 +35,13 @@ export function Keep({ run }: { run: string }) {
     }
   };
 
-  if (!known || (!stack && !may("build"))) return null;
+  if (!stack && !may("build")) return null;
+  if (!known)
+    return (
+      <span aria-hidden="true" className="invisible">
+        Save this stack
+      </span>
+    );
   return (
     <>
       {stack ? (

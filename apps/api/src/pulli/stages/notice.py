@@ -25,6 +25,7 @@ NEVER = {"aws_connect_instance", "aws_default_subnet", "aws_default_vpc", "aws_i
 ELSEWHERE = {"provider", "password", "user_data", "user_data_base64", "password_wo", "secret_string"}
 ACTED_ON = r"\b(?:may|can|could|able to|allowed to|reads?|writes?)\b"
 ENGINES = r"\b(?:mysql|mariadb|postgres\w*|sql|rds|database)\b"
+ONCE = {"aws_iam_group_membership", "aws_iam_account_password_policy"}
 OF_A_BUCKET, OFTEN_MISTAKEN = "aws_s3_bucket_", {"aws_s3_bucket_logging"}
 ONLY_THERE = {"replica_mode", "replicate_source_db", "replicate_source_db_cluster"}
 CODE = r"jsonencode|\$\{|^\s*\{\s*\"|\b(?:aws|data|var|local|module)[_.]\w+\.\w+"
@@ -278,7 +279,8 @@ def _extras(seen: Noticing, found: Iterable[Missing]) -> tuple[Extra, ...]:
         if not _meant(seen, item.type, item.words):
             continue
         name = _free(_slug(item.name) or "main", item.type, [*seen.plan, *extras])
-        if not any(other.type == item.type and other.asked == item.words[:200] for other in extras.values()):
+        twice = (other for other in extras.values() if other.type == item.type)
+        if not any(item.type in ONCE or other.asked == item.words[:200] for other in twice):
             extra = Extra(type=item.type, name=name, asked=item.words[:200])
             extras[extra.address] = extra
     return tuple(extras.values())[:MOST_KINDS]

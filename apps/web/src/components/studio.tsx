@@ -263,6 +263,12 @@ export function Studio({ id, home, log, library, shared }: Props) {
               ))}
             </ul>
           )}
+          {round?.scripts.map((server) => (
+            <p key={server} className="mb-4 border-l-4 border-text pl-3 text-small">
+              <span className="code text-[13px]">{server}</span> runs a script when it starts. Pulli does not
+              check scripts, so read it yourself.
+            </p>
+          ))}
           {examples.map((address) => (
             <p key={address} className="mb-4 border-l-4 border-text pl-3 text-small">
               <span className="code text-[13px]">{address}</span> is an example address that nobody has. Put

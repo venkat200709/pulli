@@ -15,7 +15,7 @@ import type {
 
 type Of<T extends Payload["type"]> = Extract<Payload, { type: T }>;
 
-export type Borrowed = { kind: "key" | "bucket" | "script"; name: string };
+export type Borrowed = { kind: "key" | "bucket"; name: string };
 
 export type Round = {
   number: number;
@@ -27,6 +27,7 @@ export type Round = {
   joining: DotResult[];
   advice: Advice[];
   borrowed: Borrowed[];
+  scripts: string[];
   accepted: boolean | null;
   reasons: string[];
   joined: string | null;
@@ -98,6 +99,7 @@ function begin(view: RunView, number: number): RunView {
     joining: [],
     advice: [],
     borrowed: [],
+    scripts: [],
     accepted: null,
     reasons: [],
     joined: null,
@@ -176,8 +178,8 @@ function apply(view: RunView, payload: Payload, at: string): RunView {
         borrowed: [
           ...(keys_from_outside ?? []).map((name) => ({ kind: "key" as const, name })),
           ...(buckets_from_outside ?? []).map((name) => ({ kind: "bucket" as const, name })),
-          ...(scripts_unread ?? []).map((name) => ({ kind: "script" as const, name })),
         ],
+        scripts: scripts_unread ?? [],
       }));
     }
     case "round.settled":

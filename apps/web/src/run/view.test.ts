@@ -112,6 +112,13 @@ describe("what a round shows", () => {
     expect(examplesIn({ ...view, given } as typeof view, round)).toEqual([]);
   });
 
+  test("names the servers whose start-up script nobody checked", () => {
+    const checked = { type: "code.checked", round: 0, judged: null, advice: [], newcomer_results: [] };
+    const scripted = { ...checked, scripts_unread: ["aws_instance.web"] };
+    const view = project("k7m2-9xqp", log(...start, ...draft.slice(0, 4), scripted));
+    expect(view.rounds[0]?.scripts).toEqual(["aws_instance.web"]);
+  });
+
   test("nothing is proven before the first check", () => {
     const view = project("k7m2-9xqp", log(...start));
     const dots = dotsIn(view, undefined);

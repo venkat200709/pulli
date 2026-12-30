@@ -31,5 +31,6 @@ On 4 processors and 16 GB, with recorded model answers, on 30 December 2026. The
 | Deploy, back, and again | 18 to 26 seconds for a new version, 13 seconds back. Runs from both versions opened in both, also those with fields that the older version does not know |
 | A backup put back after the table with all events was dropped | Pulli ran again after 18 seconds, with the same 39 runs and 1,790 events, compared by content |
 | The model and the sandbox switched off | An alert for each, 10 minutes and 5 minutes after Prometheus saw it, with a link to its runbook. Both ended by themselves after the parts were back |
+| A new developer, from `git clone` by `docs/start-here.md` | The first finished run after 185 seconds: 145 to build every image without a cache, 18 to start, 22 for the run. The tests that need nothing else took 82 more. The base images were on the computer already, and reading is not counted |
 
 Two versions of phase 7 were used for the rehearsal. The version from phase 6 refuses fields that it does not know, so going back that far is not supported. It was never released.

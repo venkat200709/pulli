@@ -2,6 +2,9 @@ import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { cookies } from "next/headers";
 import type { ReactNode } from "react";
+import { nobody } from "@/api/client";
+import { readMe } from "@/api/server";
+import { MeProvider } from "@/components/me";
 import "./globals.css";
 
 const anek = localFont({
@@ -31,11 +34,14 @@ export const viewport: Viewport = {
 };
 
 export default async function Layout({ children }: { children: ReactNode }) {
-  const theme = (await cookies()).get("theme")?.value;
+  const [kept, me] = await Promise.all([cookies(), readMe().catch(() => nobody)]);
+  const theme = kept.get("theme")?.value;
   const chosen = theme === "light" || theme === "dark" ? theme : undefined;
   return (
     <html lang="en" data-theme={chosen} className={`${anek.variable} ${martian.variable}`}>
-      <body>{children}</body>
+      <body>
+        <MeProvider me={me}>{children}</MeProvider>
+      </body>
     </html>
   );
 }

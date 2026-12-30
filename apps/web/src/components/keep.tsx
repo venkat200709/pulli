@@ -4,8 +4,10 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { type Kept, keepRun, Refused, readKept } from "@/api/client";
 import { textual } from "./button";
+import { useMe } from "./me";
 
 export function Keep({ run }: { run: string }) {
+  const { may } = useMe();
   const [stack, setStack] = useState<string | null>(null);
   const [known, setKnown] = useState(false);
   const [said, setSaid] = useState("");
@@ -33,7 +35,7 @@ export function Keep({ run }: { run: string }) {
     }
   };
 
-  if (!known) return null;
+  if (!known || (!stack && !may("build"))) return null;
   return (
     <>
       {stack ? (

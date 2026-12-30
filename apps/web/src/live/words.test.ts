@@ -36,6 +36,9 @@ test("a stack says how it stands", () => {
   expect(standingOf(stack({ states: ["holds"], closed: true }))).toBe("Closed, its check holds");
   expect(standingOf(stack({ valid: false }))).toBe("Open, Terraform no longer accepts the code");
   expect(standingOf(stack({ states: ["holds"], missing: 2 }))).toBe("2 missing");
+  expect(standingOf(stack({ states: ["holds", "excepted"], accepted_until: "2027-03-03" }))).toBe(
+    "1 risk accepted until 3 Mar 2027",
+  );
 });
 
 test("a line that opened says why", () => {
@@ -55,6 +58,23 @@ test("the history reads newest first and names each check", () => {
     "Its check holds",
   ]);
   expect(lines[1]?.more).toContain("Opened: Refuse plain HTTP, aws_s3_bucket.logs");
+});
+
+test("the history says who accepted a risk, and how it ended", () => {
+  const risk = { title: "Refuse plain HTTP", resource: "aws_s3_bucket.logs" };
+  const accepted = { ...risk, owner: "eshan", approved_by: "rosa", expires: "2027-03-03" };
+  const lines = historyOf(
+    log(
+      { type: "stack.excepted", ...accepted },
+      { type: "stack.exception_ended", ...risk, ended_by: "olive" },
+      { type: "stack.exception_ended", ...risk, ended_by: null },
+    ),
+  );
+  expect(lines.map((line) => line.title)).toEqual([
+    "An accepted risk ran out",
+    "olive ended an accepted risk",
+    "rosa accepted a risk until 3 Mar 2027",
+  ]);
 });
 
 test("a signal says what it reaches", () => {

@@ -18,6 +18,7 @@ import {
   roundName,
   type Shown,
 } from "@/run/view";
+import { After } from "./after";
 import { Button, textual } from "./button";
 import { type Command, useCommands } from "./commands";
 import { Download, kinds } from "./download";
@@ -26,6 +27,7 @@ import { Facts } from "./facts";
 import { Frame } from "./frame";
 import { Keep } from "./keep";
 import { Kolam } from "./kolam";
+import { useMe } from "./me";
 import { Notice } from "./notice";
 import { RequestBox } from "./request-box";
 import { Rounds, type Shows, viewsOf } from "./rounds";
@@ -99,7 +101,9 @@ export function Studio({ id, home, log, library, shared }: Props) {
   const [track, setTrack] = useState<Track | null>(null);
   const [seen, setSeen] = useState(0);
   const view = track?.views[seen] ?? live.view;
-  const locked = shared || track !== null;
+  const { may } = useMe();
+  const reads = shared || !may("build");
+  const locked = reads || track !== null;
   const { number, pick } = useFollowed(view);
   const closing = useClosing(view.outcome);
   const [request, setRequest] = useState(view.request);
@@ -197,9 +201,9 @@ export function Studio({ id, home, log, library, shared }: Props) {
   const actions = (
     <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
       <Status view={view} connected={live.connected} replayed={track !== null} />
-      {!track && repairable && !shared && <Button onClick={repair}>{closeWords(left, lost)}</Button>}
-      {!track && view.proven && <Download home={home} look={repairable && !shared ? "quiet" : "primary"} />}
-      {!track && view.outcome === "open" && !view.given && !shared && (
+      {!track && repairable && !reads && <Button onClick={repair}>{closeWords(left, lost)}</Button>}
+      {!track && view.proven && <Download home={home} look={repairable && !reads ? "quiet" : "primary"} />}
+      {!track && view.outcome === "open" && !view.given && !reads && (
         <Button look="quiet" onClick={() => view.intent && revise(view.intent)}>
           Write it again
         </Button>
@@ -209,14 +213,14 @@ export function Studio({ id, home, log, library, shared }: Props) {
           Replay
         </button>
       )}
-      {!locked && view.outcome && view.outcome !== "invalid" && <Keep run={id} />}
+      {!shared && !track && view.outcome && view.outcome !== "invalid" && <Keep run={id} />}
       {!locked && <Share run={id} />}
     </div>
   );
 
   return (
     <Frame
-      shared={shared ?? false}
+      note={shared ? "A shared run. You can read it, not change it" : undefined}
       closing={closing}
       strip={{
         drawing: dots.length ? <Kolam small run={id} dots={dots} /> : null,
@@ -360,6 +364,7 @@ export function Studio({ id, home, log, library, shared }: Props) {
       ) : (
         <div className="mt-8 px-5 sm:px-8 wide:px-14">{actions}</div>
       )}
+      {!shared && view.ended && <After run={id} />}
       {track && <Replay track={track} onSeek={seek} onClose={() => setTrack(null)} />}
     </Frame>
   );

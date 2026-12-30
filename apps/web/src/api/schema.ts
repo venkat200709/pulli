@@ -1198,7 +1198,7 @@ export interface components {
              * Turns
              * @default []
              */
-            turns: components["schemas"]["Turn-Output"][];
+            turns: components["schemas"]["Turn"][];
         };
         /** AuditPage */
         AuditPage: {
@@ -3098,12 +3098,7 @@ export interface components {
             expires_after_days?: number | null;
         };
         /** Turn */
-        "Turn-Input": {
-            /** Workspace */
-            workspace: string;
-        };
-        /** Turn */
-        "Turn-Output": {
+        Turn: {
             /** Number */
             number: number;
             /** Code */
@@ -3330,6 +3325,11 @@ export interface components {
             kind: "reach" | "rights" | "key" | "records";
             /** Says */
             says: string;
+        };
+        /** Whereto */
+        Whereto: {
+            /** Workspace */
+            workspace: string;
         };
         /** Wish */
         Wish: {
@@ -3926,7 +3926,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Turn-Input"];
+                "application/json": components["schemas"]["Whereto"];
             };
         };
         responses: {

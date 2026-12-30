@@ -669,7 +669,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Turn-Input"
+                "$ref": "#/components/schemas/Whereto"
               }
             }
           },
@@ -3334,7 +3334,7 @@
           },
           "turns": {
             "items": {
-              "$ref": "#/components/schemas/Turn-Output"
+              "$ref": "#/components/schemas/Turn"
             },
             "type": "array",
             "title": "Turns",
@@ -8425,21 +8425,7 @@
         ],
         "title": "Trail"
       },
-      "Turn-Input": {
-        "properties": {
-          "workspace": {
-            "type": "string",
-            "maxLength": 40,
-            "title": "Workspace"
-          }
-        },
-        "type": "object",
-        "required": [
-          "workspace"
-        ],
-        "title": "Turn"
-      },
-      "Turn-Output": {
+      "Turn": {
         "properties": {
           "number": {
             "type": "integer",
@@ -8991,6 +8977,20 @@
           "says"
         ],
         "title": "Way"
+      },
+      "Whereto": {
+        "properties": {
+          "workspace": {
+            "type": "string",
+            "maxLength": 40,
+            "title": "Workspace"
+          }
+        },
+        "type": "object",
+        "required": [
+          "workspace"
+        ],
+        "title": "Whereto"
       },
       "Wish": {
         "properties": {

@@ -29,3 +29,11 @@
 - Every run can be downloaded as a PDF to read, and as SARIF for code scanning tools.
 - Gate results of connected repositories appear on Live.
 - A daily job that opens a pull request for each new tool version, with every test.
+- Sign-in with GitHub, workspaces and four roles. Without the settings for it, Pulli stays a program for one person that answers on its own computer only.
+- Exceptions: a person asks to accept the risk of an open check, with a reason, an owner and a last day, and somebody else decides. The line stays open at that dot.
+- The Workspace page: members, repositories, the webhook, feedback, failed work, how long runs are kept, export, deletion, and an audit log that nobody can change.
+- GitHub tells Pulli about gate results by itself. A saved stack can say which repository and folder it lives in.
+
+### Changed
+
+- `PULLI_REPOSITORIES` and `PULLI_WEBHOOK_URL` are gone. Both are set on the Workspace page.

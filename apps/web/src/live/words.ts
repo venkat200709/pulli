@@ -1,4 +1,5 @@
 import type { Dot, Signal, Stack, StackEvent } from "@/api/client";
+import { day } from "@/workspace/words";
 
 type Checked = Extract<StackEvent["payload"], { type: "stack.checked" }>;
 export type Line = { seq: number; at: string; title: string; more: string[] };
@@ -6,11 +7,17 @@ export type Line = { seq: number; at: string; title: string; more: string[] };
 const checks = (many: number) => (many === 1 ? "1 check" : `${many} checks`);
 const sentence = (text: string) => `${text}.`;
 
-export function standingOf({ states, missing, valid, closed }: Stack): string {
+export function standingOf({ states, missing, valid, closed, accepted_until }: Stack): string {
   if (!valid) return "Open, Terraform no longer accepts the code";
   if (closed) return states.length === 1 ? "Closed, its check holds" : `Closed, all ${states.length} hold`;
   const open = states.filter((state) => state === "open").length;
-  const left = [open && `${open} of ${checks(states.length)} open`, missing && `${missing} missing`];
+  const accepted = states.filter((state) => state === "excepted").length;
+  const left = [
+    open && `${open} of ${checks(states.length)} open`,
+    missing && `${missing} missing`,
+    accepted_until &&
+      `${accepted === 1 ? "1 risk" : `${accepted} risks`} accepted until ${day(accepted_until)}`,
+  ];
   return left.filter(Boolean).join(", ");
 }
 
@@ -69,6 +76,16 @@ function lineOf({ seq, at, payload }: StackEvent, known: Dot[]): Line | null {
         title: "It could not be checked",
         more: [sentence(payload.message), payload.next_step],
       };
+    case "stack.excepted": {
+      const { title, resource, owner, approved_by, expires } = payload;
+      const more = [`${title}, ${resource}`, `${owner} answers for it.`];
+      return { seq, at, title: `${approved_by} accepted a risk until ${day(expires)}`, more };
+    }
+    case "stack.exception_ended": {
+      const { ended_by, title, resource } = payload;
+      const how = ended_by ? `${ended_by} ended an accepted risk` : "An accepted risk ran out";
+      return { seq, at, title: how, more: [`${title}, ${resource}`] };
+    }
     case "stack.notified": {
       const title = payload.sent ? `Told ${payload.host}` : `Could not tell ${payload.host}`;
       return { seq, at, title, more: payload.sent ? [] : ["Pulli tried five times."] };

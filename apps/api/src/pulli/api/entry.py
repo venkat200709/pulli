@@ -35,7 +35,7 @@ class Me(BaseModel):
     workspaces: list[Workspace]
 
 
-class Turn(BaseModel):
+class Whereto(BaseModel):
     workspace: Annotated[str, StringConstraints(max_length=40)]
 
 
@@ -180,7 +180,7 @@ async def forget_me(request: Request, response: Response, given: Site) -> dict[s
 
 
 @entry.post("/api/me/workspace")
-async def turn_to(said: Turn, request: Request, given: Site) -> dict[str, bool]:
+async def turn_to(said: Whereto, request: Request, given: Site) -> dict[str, bool]:
     found = await person_of(request, given)
     if found is None or await given.accounts.seat(found[0], said.workspace) is None:
         raise HTTPException(404, {"message": "You are not in this workspace", "next_step": "Reload the page."})

@@ -1,7 +1,18 @@
 import { describe, expect, test } from "vitest";
 import type { Judged, Payload, RunEvent } from "@/api/client";
 import { marksFor } from "./marks";
-import { closedBy, dotsIn, headline, missingIn, next, project, refused, roundName, roundNote } from "./view";
+import {
+  closedBy,
+  dotsIn,
+  headline,
+  missingIn,
+  next,
+  project,
+  refused,
+  roundName,
+  roundNote,
+  withStates,
+} from "./view";
 
 const dot = (id: string) => ({
   id,
@@ -108,6 +119,16 @@ describe("what a round shows", () => {
     expect([...closedBy(view, view.rounds[1] as never)]).toEqual(["b"]);
     expect(headline(dotsIn(view, view.rounds[1]), [])).toBe("All 2 checks hold");
     expect(view.rounds.map(roundNote)).toEqual(["1 open", "all hold"]);
+  });
+
+  test("an accepted risk is never called closed", () => {
+    const view = project("k7m2-9xqp", log(...start, ...draft));
+    const judged = view.rounds[0]?.judged ?? null;
+    const dots = withStates(view.dots, judged, new Set(["a", "b"]));
+    expect(dots.map((item) => item.state)).toEqual(["holds", "excepted"]);
+    expect(headline(dots, [])).toBe("1 accepted risk keeps the line open");
+    const other = dots.map((item, at) => ({ ...item, state: at ? item.state : ("open" as const) }));
+    expect(headline(other, [])).toBe("1 of 2 checks is open, and 1 risk is accepted");
   });
 
   test("a part of the request that is missing is never called all hold", () => {

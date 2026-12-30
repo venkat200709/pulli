@@ -102,10 +102,15 @@ jobs:
           persist-credentials: false
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
-          path: ~/.cache/uv
-          key: sandbox-${{ hashFiles('apps/api/uv.lock') }}
+          path: |
+            ~/.cache/uv
+            ~/.cache/chroma
+          key: search-${{ hashFiles('apps/api/uv.lock') }}
       - run: pip install --quiet uv==0.11.32
       - run: scripts/build-images.sh sandbox
+      - name: Fetch the embedding model once, before the tests run side by side
+        run: uv run --locked python -c "from chromadb.utils.embedding_functions import ONNXMiniLM_L6_V2 as M; M()(['ready'])"
+        working-directory: apps/api
       - run: uv run --locked pytest -m sandbox -n 2
         working-directory: apps/api
 

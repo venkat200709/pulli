@@ -4,8 +4,9 @@ This folder holds what the benchmark asks and what came out of it. The page Benc
 
 | Path | Content |
 |---|---|
-| `prompts.yaml` | 50 requests written for Pulli, with what each one needs. `held_out` names the 20 that nobody looks at while Pulli is improved |
+| `prompts.yaml` | 50 requests written for Pulli, with what each one needs. `held_out` names the 20 that nobody looked at before the first measurement |
 | `iac-eval.yaml` | 20 requests from [IaC-Eval](https://huggingface.co/datasets/autoiac-project/iac-eval), version 1.1, by its authors, under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), with the check that belongs to each. Nothing in them was changed |
+| `iac-eval-2.yaml` | 70 more requests from the same data set, drawn by chance for the second measurement. `held_out` names the 50 that nobody read while Pulli was improved |
 | `results/<name>/result.json` | The numbers of one model and the list of its runs |
 | `results/<name>/runs/<prompt>.json` | Every run of one prompt, with its Terraform and what the judge found |
 
@@ -23,6 +24,16 @@ One model writes everything, with the same settings. Every prompt runs three tim
 | `repaired` | The same draft after Pulli's repairs |
 
 `retrieved` and `repaired` share one draft, so the difference between them is the repairs and nothing else.
+
+## Two measurements
+
+The first one showed what Pulli did badly, and Pulli was changed because of it. From then on its prompts could no longer judge Pulli fairly. The second one therefore has other groups:
+
+| Group | Prompts | Fair |
+|---|---|---|
+| New public ones, kept aside | The 50 under `held_out` in `iac-eval-2.yaml` | Yes. They were drawn by chance before the work began, and nobody read them until the answers were judged |
+| Public ones, used to improve Pulli | The 20 of the first measurement and the 20 others in `iac-eval-2.yaml` | No |
+| Our own, used to improve Pulli | All 50 in `prompts.yaml` | No |
 
 ## What counts
 

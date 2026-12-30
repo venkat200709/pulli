@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Pulli",
-    "version": "0.8.5"
+    "version": "0.9.0"
   },
   "paths": {
     "/api/live": {

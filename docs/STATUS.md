@@ -57,6 +57,7 @@ A new workspace starts empty: start `dockerd`, then run `scripts/build-images.sh
 | `pnpm journey`, in `apps/web` | Runs the browser journeys against the started stack, on desktop and phone |
 | `pnpm speed`, in `apps/web` | Measures the speed bars of section 12 on a slowed phone. Let the example requests for logs and for a web server with Postgres close once before |
 | `pnpm check` and `pnpm test`, in `apps/web` | Lints, checks types and runs unit tests |
+| `uv run python ../../scripts/provider.py`, in `apps/api` | Writes the list of every resource and setting of the AWS provider in the sandbox again, after a new version of the provider. The job for new versions does it by itself |
 | `pnpm types`, in `apps/web` | Writes the API types again after `uv run python -m pulli.api.export openapi.json ../../docs/api.md` in `apps/api` |
 | `uv run pytest -m "not sandbox and not solutions and not emulator"`, in `apps/api` | Tests without Docker. They need Postgres on port 55432, password `pulli` |
 | `uv run pytest -m sandbox`, in `apps/api` | Tests with the real tools in the sandbox |

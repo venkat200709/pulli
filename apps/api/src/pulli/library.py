@@ -98,7 +98,7 @@ class Library:
         parts = [(self.home / "mapping.yaml").read_text(), *self.policies.values()]
         parts += [self.snippet(slug, "logs") for slug in sorted(self.controls)]
         parts += [path.read_text() for path in sorted((self.home / "patterns").glob("*/*.tf"))]
-        parts += [path.read_text() for path in sorted((self.home / "extras").glob("*.tf"))]
+        parts += [path.read_text() for path in sorted((self.home / "extras").rglob("*.tf"))]
         return hashlib.sha256("\n".join(parts).encode()).hexdigest()[:12]
 
     @cached_property

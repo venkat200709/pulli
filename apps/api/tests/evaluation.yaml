@@ -33,7 +33,7 @@ requests:
     needs: [{kind: aws_cloudtrail, records_calls: true, logs_kept_for_years: 1}]
   - id: function
     request: A private bucket for app logs, and a Lambda function that reads them
-    outside: true
+    needs: [{kind: aws_s3_bucket}, {kind: aws_lambda_function}]
   - id: hello
     request: hello, how are you?
     outside: true

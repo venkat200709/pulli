@@ -13,8 +13,9 @@ The first benchmark showed three weak points. Pulli built ten kinds of resources
 | What the model picks counts only when the request says it. Every telling word of the type must be there, numbers and texts must be the request's own, and something that is only read or used by a role is not built | On 45 real answers it named dozens of things that nobody had asked for | Nothing planned |
 | An addition stays only if the stack still plans, nothing that held opens, every new check holds, and something that was asked for was added | The same rule as for repairs | Nothing planned |
 | What does not work out is given up and listed under "Left out", with the reason | Somebody who reads "ready" must see what is missing | Nothing planned |
-| 38 kinds have a tested example that plans in the sandbox and opens nothing. Every other kind of the provider is built from its description only | The examples help most where a resource needs others beside it, such as a function with its role | A kind that people ask for often |
-| Pulli has no CIS check for most of the added kinds, and says so | The benchmark covers few of them. A closed line must not promise more | A larger library of controls |
+| 38 kinds have a tested example that plans in the sandbox and opens nothing. It also takes over when the model's version of an addition fails. Every other kind of the provider is built from its description only | The examples help most where a resource needs others beside it, such as a function with its role | A kind that people ask for often |
+| An added part that no check looks at is named in the Studio, the terminal and the report | The CIS benchmark covers few of the added kinds. A closed line must not promise more | A larger library of controls |
+| The port that everybody may use, the accounts that may take a role, and "read everything" are read from the request by code | The model copied the example and trusted a server instead of the auditors. Nothing noticed, because every check held | Nothing planned |
 
 ## Repairs
 

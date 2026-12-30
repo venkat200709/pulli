@@ -1,3 +1,6 @@
+from dataclasses import replace
+from typing import Any, override
+
 from pulli import actions, hcl
 from pulli.intake import File
 from pulli.library import Library
@@ -5,7 +8,7 @@ from pulli.places import squeezed
 from pulli.seal import Kolam
 from pulli.stages.keeping import merged
 from tests.desk import desk, with_answers
-from tests.fakes import KMS, TLS, block, fenced
+from tests.fakes import KMS, TLS, FakeModel, FakeSandbox, block, fenced, finding
 from tests.test_actions import NEAR
 
 DATABASE = """resource "aws_db_instance" "orders" {
@@ -129,3 +132,36 @@ async def test_code_that_terraform_refuses_keeps_what_was_right(library: Library
     result = await actions.fix(with_answers(desk(library, kolam), fenced(answer)), given)
     assert result.verdict and result.verdict.closed
     assert '"team-logs-live"' in result.files["main.tf"] and "acll" not in result.files["main.tf"]
+
+
+class Walls(FakeSandbox):
+    @override
+    def _findings(self, code: str) -> dict[str, Any]:
+        rule = next(block for block in hcl.blocks(code) if block.labels[0].endswith("_ingress_rule"))
+        opened = finding("pulli.sg_admin_ports_ipv4", "aws_security_group.web", "fail", "opa") | {"where": rule.address}
+        closed = finding("pulli.sg_admin_ports_ipv4", "aws_security_group.web", "pass", "opa")
+        others = ("pulli.sg_admin_ports_ipv6", "pulli.sg_public_file_sharing")
+        held = [finding(check, "aws_security_group.web", "pass", "opa") for check in others]
+        return {"plan": [], "source": [], "opa": [*held, opened if "0.0.0.0/0" in rule.text else closed]}
+
+
+async def test_a_rule_beside_its_group_is_repaired_and_the_group_stays(library: Library, kolam: Kolam) -> None:
+    group = 'resource "aws_security_group" "web" {\n  name = "web"\n}'
+    rule = """resource "aws_vpc_security_group_ingress_rule" "ssh" {
+  security_group_id = aws_security_group.web.id
+  description       = "Support"
+  from_port         = 22
+  cidr_ipv4         = "0.0.0.0/0"
+}"""
+    inside = '  ingress {\n    from_port   = 22\n    cidr_blocks = ["203.0.113.0/24"]\n  }\n}'
+    mended = rule.replace("0.0.0.0/0", "203.0.113.0/24")
+    model = FakeModel(fenced(group.removesuffix("}") + inside + "\n"), fenced(f"{mended}\n"))
+    tools = replace(desk(library, kolam, sandbox=Walls()), model=model)
+    result = await actions.fix(tools, [File(name="main.tf", text=f"{group}\n\n{rule}\n")])
+    assert "changed nothing that is open" in result.rounds[0]
+    assert "203.0.113.0/24 is an example address" in result.to_do[0]
+    assert result.files == {"main.tf": f"{group}\n\n{mended}\n"}
+    assert (
+        "Return these blocks, complete and corrected:\n1. aws_vpc_security_group_ingress_rule.ssh"
+        in model.prompts[0].user
+    )

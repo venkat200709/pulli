@@ -23,6 +23,9 @@ Pulli checked and repaired stacks that people wrote for IaC-Eval, its action ran
 | 11 | A folder that holds only modules stopped the whole gate, and no other stack got an answer either | Trying the gate on refused folders | The folder is answered like every other that Pulli cannot check |
 | 12 | The headline said "1 of 6 checks is open" and left out nine folders that could not be checked. Nothing said how to leave a folder out | Twelve odd folders in one run | The headline counts them, and the comment shows the line for `.pulli.yaml` |
 | 13 | Every answer on the command line ended with 19 lines about AI controls that Pulli does not check yet | Reading the answers one after another | One line with the number. The report still names them |
+| 14 | A firewall rule that stands beside its group could not be repaired. The model wrote new rules into the group instead, one of them open to everyone, and that was accepted as a repair | The first real pull request in `pulli-gate` | The repair works on the rule at fault, with a tested example, and may no longer touch the group. The same pull request closed in one round, with one changed line in the rule |
+| 15 | A repair put the example address 203.0.113.0/24 into somebody's rule and said nothing about it | Reading that repair | The answer says that nobody has this address, and what to put there |
+| 16 | The public copy of the gate would have held the code and the prompts that write Terraform | Reading the copy before it left the workspace | They load only when something is written, and the script leaves them out |
 
 ### Still open
 
@@ -33,6 +36,7 @@ Pulli checked and repaired stacks that people wrote for IaC-Eval, its action ran
 | 3 | On the free plan a private repository cannot block a merge | Nothing planned. The check fails visibly |
 | 4 | A stack with a password in the code shows only that. The other checks come after the password is gone | Nothing planned |
 | 5 | A network that gets its rules at the edge from a repair lets in only port 443 and answers. Somebody who serves port 80 there has to add it | The change is shown with `--show` before it is written |
+| 6 | On the page, a repair does not yet say that an address is only an example. The command line and the MCP server do | With the next change to the Studio, in phase 7 |
 
 ## Phase 5, 30 December 2026
 

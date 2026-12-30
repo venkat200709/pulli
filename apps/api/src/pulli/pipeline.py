@@ -27,9 +27,7 @@ from pulli.seal import Kolam
 from pulli.stages.check import check
 from pulli.stages.prove import bundle, outcome, report
 from pulli.stages.retrieve import Index, retrieve
-from pulli.stages.understand import answered, understand
-from pulli.stages.validate import validate
-from pulli.stages.write import tidy, write
+from pulli.stages.validate import tidy, validate
 from pulli.state import RunState, Step, apply, fold, next_step
 from pulli.telemetry import span
 
@@ -85,7 +83,10 @@ class Pipeline:
             choice = self.state.answers.get("exposure")
             if self.state.given:
                 await self._add(ev.IntentRead(intent=read(self.state.given, self.tools.default_region)))
-            elif choice and self.state.draft:
+                return
+            from pulli.stages.understand import answered, understand
+
+            if choice and self.state.draft:
                 await self._add(answered(self.state.draft, choice))
             else:
                 await self._add(await understand(self.tools.model, self.state.request, self.tools.default_region))
@@ -129,6 +130,8 @@ class Pipeline:
             await self._add(ev.CodeDelta(round=self.state.last.number, text=piece))
 
     async def write(self) -> None:
+        from pulli.stages.write import write
+
         rounds = self.state.rounds
         number = rounds[-1].number if rounds and rounds[-1].code is None else len(rounds)
         async with self._stage("repair" if number else "generate", number):

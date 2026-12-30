@@ -1,7 +1,5 @@
 from pulli.library import Library
 from pulli.models.base import Model
-from pulli.models.ollama import Ollama
-from pulli.models.openai import OpenAICompatible
 from pulli.pipeline import Tools
 from pulli.recipe import recipe
 from pulli.remote import RemoteSandbox
@@ -12,6 +10,9 @@ from pulli.stages.retrieve import MADE_WITH, Index
 
 
 def model(settings: Settings) -> Model:
+    from pulli.models.ollama import Ollama
+    from pulli.models.openai import OpenAICompatible
+
     if settings.model_host == "openai":
         return OpenAICompatible(settings.openai_url, settings.model, settings.openai_key.get_secret_value())
     return Ollama(settings.ollama_url, settings.model)

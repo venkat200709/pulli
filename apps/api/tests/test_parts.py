@@ -10,7 +10,7 @@ from pulli.library import Library
 from pulli.prompting import CodeStream, code_in, prompt, quoted
 from pulli.seal import Kolam, seal
 from pulli.stages.retrieve import Index
-from pulli.stages.write import tidy
+from pulli.stages.validate import tidy
 
 KOLAM = Path(__file__).parents[3] / "packages/kolam"
 

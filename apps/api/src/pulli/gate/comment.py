@@ -124,7 +124,8 @@ def _stack(library: Library, benchmark: str, stack: Stack, links: Links | None) 
         lines += ["", f"Pulli does not check what a server runs when it starts. Read that yourself: {named}"]
     if found.open:
         asked = "." if folder == "." else folder
-        lines += ["", f"To close the line, run {code(f'pulli fix {asked}')}, read what it changed, and push it."]
+        repair = code(f"pulli fix {asked}")
+        lines += ["", f"To close the line, change the code or run {repair}. Then read what changed, and push it."]
         lines += _instead(folder, found.open)
     return lines
 

@@ -3,6 +3,7 @@ from collections.abc import Iterable, Sequence
 
 from pulli import hcl
 from pulli.library import Control
+from pulli.stages.keeping import speaks_of
 
 MANY = ("for_each", "count")
 
@@ -19,6 +20,14 @@ def own_settings(control: Control, pattern: str, address: str) -> dict[str, str]
     names = {check.line for check in control.checks if check.line}
     found = {name: value for name in names if (value := _value(blocks[0].text, name))}
     return found if found and len(found) == len(names) else None
+
+
+def settings_beside(control: Control, example: dict[str, str], text: str) -> dict[str, str]:
+    keys = [check.line for check in control.checks if check.line]
+    named = {name: value for name, value in example.items() if speaks_of(f"{name} =", keys)}
+    theirs = {name: value for name in named if (value := _value(text, name))}
+    shared = any(word in value for value in theirs.values() for word in ("each.", "count."))
+    return {} if shared else {name: named[name] for name in theirs}
 
 
 def corrected(text: str, changes: Iterable[dict[str, str]]) -> str:

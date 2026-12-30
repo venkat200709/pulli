@@ -25,6 +25,11 @@ provider "aws" {{
 """
 
 
+def tidy(code: str) -> str:
+    ours = [item for item in hcl.blocks(code) if item.kind == "terraform" or item.address == "provider.aws"]
+    return hcl.without(code, ours) if ours else code
+
+
 class Validated(Frozen):
     code: str
     plan: Plan | None

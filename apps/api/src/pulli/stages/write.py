@@ -11,7 +11,7 @@ from pulli.patterns import Pattern
 from pulli.plan import without_index
 from pulli.prompting import CodeStream, ask, code_in, prompt, quoted, total
 from pulli.repair_rule import Problem
-from pulli.stages.fitting import corrected, fitted, own_settings
+from pulli.stages.fitting import corrected, fitted, own_settings, settings_beside
 from pulli.stages.keeping import kept
 from pulli.state import Round, RunState
 
@@ -37,20 +37,31 @@ def _keeps_access_logs(near: list[hcl.Block], address: str) -> bool:
 
 
 def _records(
-    library: Library, slugs: Iterable[str], benchmark: str, near: list[hcl.Block], address: str
+    library: Library, places: dict[str, set[str]], benchmark: str, near: list[hcl.Block], address: str
 ) -> tuple[list[str], list[str]]:
-    mine = next((block.text for block in near if block.address == address), "")
-    settings: dict[str, dict[str, str]] = {}
+    texts = {block.address: block.text for block in near}
+    mine = texts.get(address, "")
+    settings: dict[str, dict[str, dict[str, str]]] = {}
     patterns: dict[str, list[str]] = {}
-    for slug in slugs:
+    for slug, failing in places.items():
+        beside = {
+            place: settings_beside(
+                library.controls[slug], library.settings_beside(slug, place.split(".")[0]), texts[place]
+            )
+            for place in failing & texts.keys() - {address}
+        }
+        if beside and failing == beside.keys() and all(beside.values()):
+            for place, own in beside.items():
+                settings.setdefault(place, {})[slug] = own
+            continue
         pattern = library.snippet(slug, address.split(".")[-1], _keeps_access_logs(near, address))
         own = own_settings(library.controls[slug], pattern, address) if mine else None
         if own:
-            settings[slug] = own
+            settings.setdefault(address, {})[slug] = own
         else:
             patterns.setdefault(fitted(pattern, near, address), []).append(slug)
-    if settings:
-        patterns[corrected(mine, settings.values())] = list(settings)
+    for place, changes in settings.items():
+        patterns[corrected(texts[place], changes.values())] = list(changes)
     found: list[str] = []
     for pattern, sharing in patterns.items():
         controls = [library.controls[slug] for slug in sharing]
@@ -129,16 +140,20 @@ def _broken_blocks(standing: Round) -> list[hcl.Block]:
     ]
 
 
-def _near(standing: Round, resource: str) -> list[hcl.Block]:
-    assert standing.code is not None and standing.judged is not None
+def _places(standing: Round, resource: str) -> dict[str, set[str]]:
+    assert standing.judged is not None
+    found: dict[str, set[str]] = {}
+    for result in standing.judged.dots:
+        control, address = result.dot.split("@", 1)
+        if result.state == "open" and without_index(address) == resource:
+            failing = {without_index(item.resource) for item in result.evidence if item.result != "pass"}
+            found.setdefault(control, set()).update(failing)
+    return found
+
+
+def _near(standing: Round, resource: str, failing: set[str]) -> list[hcl.Block]:
+    assert standing.code is not None
     near = hcl.around(standing.code, resource)
-    failing = {
-        without_index(item.resource)
-        for result in standing.judged.dots
-        if without_index(result.dot.split("@", 1)[1]) == resource
-        for item in result.evidence
-        if item.result != "pass"
-    }
     known = {block.address for block in near}
     return near + [block for block in hcl.blocks(standing.code) if block.address in failing - known]
 
@@ -208,17 +223,14 @@ def repair_prompt(library: Library, state: RunState, most: int | None = None) ->
     if standing.judged is None:
         parts += _invalid_parts(library, state, to_fix)
     else:
-        opened = set(standing.judged.open_dots)
-        open_dots = {dot.id: dot.control for dot in state.dots or () if dot.id in opened}
         for resource, texts in list(to_fix.items())[:most]:
-            near = _near(standing, resource)
+            places = _places(standing, resource)
+            near = _near(standing, resource, set[str]().union(*places.values()))
             shown = "\n\n".join(block.text for block in near)
             parts.append(f"## {resource}\n{_as_data(shown)}" if near else f"## {resource}")
             parts.append("Problems:\n" + "\n".join(f"- {text}" for text in texts))
             if near:
-                about = (dot for dot in open_dots if without_index(dot.split("@", 1)[1]) == resource)
-                slugs = dict.fromkeys(open_dots[dot] for dot in about)
-                records, addresses = _records(library, slugs, state.benchmark, near, resource)
+                records, addresses = _records(library, places, state.benchmark, near, resource)
                 parts += records
                 expected += addresses
         parts += _shown(_absent(library, intent, standing.code, to_fix))
@@ -227,11 +239,6 @@ def repair_prompt(library: Library, state: RunState, most: int | None = None) ->
             listed = "\n".join(f"{number}. {address}" for number, address in enumerate(dict.fromkeys(expected), 1))
             parts.append(f"Return these blocks, complete and corrected:\n{listed}")
     return prompt("repair", "\n\n".join(parts))
-
-
-def tidy(code: str) -> str:
-    ours = [item for item in hcl.blocks(code) if item.kind == "terraform" or item.address == "provider.aws"]
-    return hcl.without(code, ours) if ours else code
 
 
 def _usable(answer: str) -> str:

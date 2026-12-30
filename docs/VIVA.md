@@ -65,7 +65,7 @@ The code stays on the computer, it costs nothing, and with Pulli it passes as ma
 Nothing happens to the checks, because the model has no say in them. At worst a round is wasted. [Threat model](threats.md), `test_hostile.py`.
 
 **19. You run code that a stranger or a model wrote. How is that safe?**
-It is screened first: no programs, no file reads, no modules. Then it runs in a container without a network, without rights, without root, with a disk that cannot be written, and with limits on time and memory. Docker is the wall, so a hole in the kernel would be a way out. We say so. [`screen.py`](../apps/api/src/pulli/screen.py), [`runner.py`](../apps/api/src/pulli/runner.py), `test_sandbox.py`.
+It is screened first: no programs, no file reads, no modules from elsewhere. Then it runs in a container without a network, without rights, without root, with a disk that cannot be written, and with limits on time and memory. Docker is the wall, so a hole in the kernel would be a way out. We say so. [`screen.py`](../apps/api/src/pulli/screen.py), [`runner.py`](../apps/api/src/pulli/runner.py), `test_sandbox.py`.
 
 **20. What about passwords in code that somebody pastes?**
 They are masked before the first write, because the event log can never be changed. The line is named and refused. [`masking.py`](../apps/api/src/pulli/masking.py), `test_intake.py`.

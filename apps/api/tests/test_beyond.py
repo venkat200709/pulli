@@ -13,6 +13,7 @@ from pulli.ranges import impossible
 from pulli.seal import Kolam
 from pulli.stages.extend import extended, with_settings
 from pulli.stages.notice import Noticing, notice
+from pulli.stages.prove import without_a_check
 from pulli.stages.retrieve import Index
 from tests.fakes import CLOSED, READING, Bench, FakeModel, block, fenced
 
@@ -195,6 +196,7 @@ async def test_the_tested_base_comes_first_and_the_rest_is_added(bench: Bench) -
     state, _, model = await bench.run(FOUND, fenced(CLOSED), fenced(ACCELERATE), request=ASKED, reading=READ)
     assert [item.adds for item in state.rounds] == [(), ("aws_s3_bucket_accelerate_configuration.logs",)]
     assert (state.outcome, state.current, state.proof.left_out) == ("closed", 1, ())
+    assert without_a_check(state) == ("aws_s3_bucket_accelerate_configuration.logs",)
     assert "aws_s3_bucket_accelerate_configuration.logs" in model.prompts[-1].user
     assert state.rounds[0].code.strip() in state.standing.code
 
@@ -204,6 +206,7 @@ async def test_an_addition_that_never_works_is_left_out_with_its_reason(bench: B
     state, _, _ = await bench.run(FOUND, fenced(CLOSED), *[broken] * 4, request=ASKED, reading=READ)
     assert (state.outcome, state.current) == ("closed", 0)
     assert "accelerate" not in state.standing.code
+    assert without_a_check(state) == ()
     [left] = state.proof.left_out
     assert left.what == "aws_s3_bucket_accelerate_configuration.logs" and "Unsupported argument" in left.why
 
@@ -213,3 +216,20 @@ async def test_an_addition_that_opens_a_line_is_not_taken(bench: Bench) -> None:
     state, _, _ = await bench.run(FOUND, fenced(CLOSED), *[opens] * 4, request=ASKED, reading=READ)
     assert "PUBLIC" not in state.standing.code
     assert all(dot.state == "holds" for dot in state.standing.judged.dots)
+
+
+QUEUE = 'resource "aws_sqs_queue" "jobs" {\n  BROKEN = "jobs"\n}\n'
+
+
+async def test_an_addition_that_fails_gets_its_tested_example_before_the_model_is_asked(bench: Bench) -> None:
+    asked = "A bucket for app logs and an SQS queue"
+    found = rest(missing("aws_sqs_queue", "an SQS queue", "jobs"))
+    state, _, model = await bench.run(found, fenced(CLOSED), fenced(QUEUE), request=asked, reading=READ)
+    assert [(item.number, bool(item.adds), item.accepted) for item in state.rounds] == [
+        (0, False, True),
+        (1, True, False),
+        (2, True, True),
+    ]
+    assert state.outcome == "closed" and state.proof.left_out == ()
+    assert "BROKEN" not in state.standing.code and 'resource "aws_sqs_queue" "jobs"' in state.standing.code
+    assert "SQS queue" in model.prompts[-1].user and len(state.rounds) == 3

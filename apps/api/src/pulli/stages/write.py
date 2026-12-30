@@ -311,6 +311,9 @@ async def _extension(
         return code, use, () if hcl.blocks(answer) else (NO_CODE,)
     if not failed or failed[-1].given_up:
         return code, await unused(model), ()
+    if tested := extend.from_examples(library, state):
+        await show(tested.removeprefix((state.standing.code or "").rstrip()))
+        return tested, await unused(model), ()
     seen = _as_if_accepted(state, failed[-1])
     answer, use = await _repair(model, library, seen, show)
     broken = {block.address for block in broken_blocks(failed[-1])} if failed[-1].judged is None else set[str]()

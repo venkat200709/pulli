@@ -1,0 +1,33 @@
+# 0019: More than ten kinds of resources, repairs without the model, and modules
+
+Date: 30 December 2026. Status: accepted.
+
+The first benchmark showed three weak points. Pulli built ten kinds of resources and left the rest of a request out. Its repairs added next to nothing. Its gate blocked every stack that uses modules.
+
+## What a request asks for beyond the ten kinds
+
+| Decision | Reason | What would change it |
+|---|---|---|
+| The tested base comes first and must hold. What else was asked is added to it afterwards, in at most four rounds of its own | An addition that goes wrong can never cost a check that held | A model that writes everything rightly at once |
+| Code looks for likely resources in the AWS provider's own list of types and settings. The model then picks among them in one short question | A 7B model that may name anything invents types. One that may only choose cannot | Nothing planned |
+| What the model picks counts only when the request says it. Every telling word of the type must be there, numbers and texts must be the request's own, and something that is only read or used by a role is not built | On 45 real answers it named dozens of things that nobody had asked for | Nothing planned |
+| An addition stays only if the stack still plans, nothing that held opens, every new check holds, and something that was asked for was added | The same rule as for repairs | Nothing planned |
+| What does not work out is given up and listed under "Left out", with the reason | Somebody who reads "ready" must see what is missing | Nothing planned |
+| 38 kinds have a tested example that plans in the sandbox and opens nothing. Every other kind of the provider is built from its description only | The examples help most where a resource needs others beside it, such as a function with its role | A kind that people ask for often |
+| Pulli has no CIS check for most of the added kinds, and says so | The benchmark covers few of them. A closed line must not promise more | A larger library of controls |
+
+## Repairs
+
+| Decision | Reason | What would change it |
+|---|---|---|
+| A draft that Pulli wrote gets its tested blocks back first, only the wrong ones and those that use them, then the whole tested stack. No model is asked | In the first benchmark a repair by the model added at most five points. The tested block is known to hold | Nothing planned |
+| The model repairs only code that somebody submitted, additions, and what is still open after that | There the tested block is not the answer | Nothing planned |
+
+## Modules in the gate and in `pulli check`
+
+| Decision | Reason | What would change it |
+|---|---|---|
+| A module in the same repository is read as part of every stack that uses it. Each file goes through the same screen | The values that the stack gives decide whether a check holds | Nothing planned |
+| A module from a registry or another repository is refused | Nothing may be downloaded while code is checked, and nobody has looked at that code | A way to pin and store such modules |
+| `terraform.tfvars` and `*.auto.tfvars` are read. Other files with values are not | Terraform reads only these by itself. With others, the command that deploys decides | A line in `.pulli.yaml` that names the file |
+| A stack with modules or files with values is checked and never repaired | One block can serve several stacks, so a repair for one can break another | Repairs that check every stack that uses the module |

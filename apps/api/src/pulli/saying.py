@@ -62,4 +62,5 @@ def told_all(result: Result, advice: bool = False) -> str:
     lines += _listed("For you to do", result.to_do)
     lines += _listed("Assumed", result.assumed)
     lines += _listed("Left out", result.left_out)
+    lines += _listed("Added, but no check looks at it", result.unchecked)
     return "\n".join(lines) + "\n"

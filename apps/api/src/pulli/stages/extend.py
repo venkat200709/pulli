@@ -247,6 +247,35 @@ def _named(item: Round, reasons: Sequence[Reason]) -> dict[str, list[str]]:
     return {block.address: ["cidr_block"] for block in hcl.blocks(item.code or "") if hcl.mentions(near, block.address)}
 
 
+def _touch(one: hcl.Block, other: hcl.Block) -> bool:
+    return hcl.mentions(one, other.address) or hcl.mentions(other, one.address)
+
+
+def from_examples(library: Library, state: RunState) -> str | None:
+    standing, last = state.standing.code or "", tries(state)[-1]
+    code = carried(state)
+    blamed = _blocks_at(last) or _opened(library, state.standing, last)
+    fresh = additions(standing, code)
+    faulty = [block for block in fresh if block.address in blamed]
+    have = [block.address for block in hcl.blocks(standing)]
+    parts: list[str] = []
+    gone = {block.address for block in faulty}
+    for wish in wishes.unmet(state.intent, standing, state.given_up):
+        mine = next((block for block in fresh if block.address == wish.address), None)
+        if not isinstance(wish, Extra) or mine is None or not any(it is mine or _touch(mine, it) for it in faulty):
+            continue
+        if example := library.examples.of(wish.type, wish.name, have):
+            parts.append(example)
+            gone |= {wish.address, *(block.address for block in hcl.blocks(example))}
+    if not parts:
+        return None
+    kept = hcl.without(code, [block for block in fresh if block.address in gone])
+    tested = extended(kept, "\n\n".join(parts), wishes.unmet(state.intent, standing, state.given_up))
+    there = {block.address for block in hcl.blocks(tested)}
+    tested = without(tested, standing, gone - there)
+    return None if squeezed(tested) == squeezed(code) else tested
+
+
 def to_give_up(library: Library, state: RunState, item: Round, reasons: Sequence[Reason]) -> tuple[str, ...]:
     if not item.adds or not reasons:
         return ()
@@ -266,8 +295,7 @@ def to_give_up(library: Library, state: RunState, item: Round, reasons: Sequence
         wish.address
         for wish in writes
         for block in blocks
-        if block.address == wish.address
-        and any(hcl.mentions(block, other.address) or hcl.mentions(other, block.address) for other in faulty)
+        if block.address == wish.address and any(_touch(block, other) for other in faulty)
     }
     guilty = [wish.id for wish in writes if wish.address in blamed]
     guilty = guilty or [wish.id for wish in writes if wish.address in beside or not wishes.met(wish, item.code or "")]

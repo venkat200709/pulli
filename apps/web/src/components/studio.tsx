@@ -315,6 +315,7 @@ export function Studio({ id, home, log, library, kind = "own" }: Props) {
               intent={view.intent}
               given={view.given}
               leftOut={view.leftOut}
+              checked={view.outcome ? view.dots.map((dot) => dot.resource.replace(/\[.*$/, "")) : null}
               onRevise={locked ? undefined : revise}
             />
           )}

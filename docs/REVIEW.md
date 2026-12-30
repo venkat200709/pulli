@@ -117,7 +117,7 @@ Pulli checked and repaired stacks that people wrote for IaC-Eval, its action blo
 
 | # | Weakness | Plan |
 |---|---|---|
-| 1 | Pulli refuses modules, `.tf.json` and files with values, and the gate blocks them. Many real repositories use modules | The most useful next step for the gate, after phase 8: modules inside the same repository |
+| 1 | Pulli refuses modules, `.tf.json` and files with values, and the gate blocks them. Many real repositories use modules | Modules inside the same repository, `terraform.tfvars` and `*.auto.tfvars` are read since 0.9.0. `.tf.json` and modules from elsewhere still block |
 | 2 | A pull request can change the workflow that checks it. The comment warns, and only a required owner for `.github` stops it | GitHub's rules for required workflows need a paid plan |
 | 3 | On the free plan a private repository cannot block a merge | Nothing planned. The check fails visibly |
 | 4 | A stack with a password in the code shows only that. The other checks come after the password is gone | Nothing planned |
@@ -215,7 +215,7 @@ Pulli got Terraform that it had not written, and the pages were read at 390, 820
 |---|---|---|
 | 1 | Nobody has reviewed the control mappings. The page says so beside each check | Venkatesan and Neethivendhan |
 | 2 | Whoever can open Pulli can open every run. Links for reading only matter once there are accounts | Fixed in phase 7 |
-| 3 | Modules, `.tfvars` files and a second AWS provider are refused with a reason | After the benchmark shows what people have |
+| 3 | Modules, `.tfvars` files and a second AWS provider are refused with a reason | Modules in the same repository and the files with values that Terraform reads by itself are checked since 0.9.0. A second AWS provider is still refused |
 | 4 | A stack of five parts takes nine minutes on a computer without a graphics card, and the repair of a small file three | Phase 4 measures it, also with a hosted model |
 | 5 | The start-up script of a server is not read | Named since phase 7, still not checked |
 | 6 | The speed numbers come from the workspace with a slowed connection and processor, not from a real phone | When the demo has a public address |

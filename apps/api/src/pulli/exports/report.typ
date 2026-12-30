@@ -88,6 +88,10 @@
 ]
 
 == What this does not prove
+#if report.at("without_a_check", default: ()).len() > 0 [
+  No check looks at these parts, which the request asked for:
+  #for item in report.without_a_check [- #item]
+]
 #if report.not_visible_from_code.len() > 0 [
   Code cannot show these:
   #for item in report.not_visible_from_code [- #item.title (CIS #item.number). #item.why]

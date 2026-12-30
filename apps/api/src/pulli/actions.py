@@ -12,7 +12,7 @@ from pulli.mend import NotMended, mended
 from pulli.names import new_id
 from pulli.pipeline import Tools
 from pulli.shapes import Frozen
-from pulli.stages.prove import files_of
+from pulli.stages.prove import files_of, without_a_check
 from pulli.state import RunState
 from pulli.verdict import Verdict, verdict
 from pulli.wishes import unmet
@@ -34,6 +34,7 @@ class Result(Frozen):
     rounds: tuple[str, ...] = ()
     assumed: tuple[str, ...] = ()
     left_out: tuple[str, ...] = ()
+    unchecked: tuple[str, ...] = ()
     to_do: tuple[str, ...] = ()
     code: dict[str, str] = Field(default_factory=dict[str, str])
     bundle: bytes | None = None
@@ -90,6 +91,7 @@ async def _finish(tools: Tools, journal: MemoryJournal, files: Sequence[File] | 
         rounds=rounds_of(state),
         assumed=tuple(item.because for item in intent.assumptions) if intent and files is None else (),
         left_out=tuple(f"{item.what}. {item.why}" for item in (state.proof.left_out or () if state.proof else ())),
+        unchecked=without_a_check(state),
         to_do=_to_do((file.text for file in files or ()), changed.values()),
         code={file.name: file.text for file in sorted(given, key=lambda file: file.name)},
         bundle=done.bundle,

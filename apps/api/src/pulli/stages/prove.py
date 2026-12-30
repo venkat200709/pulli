@@ -42,6 +42,13 @@ def left_out(state: RunState) -> tuple[NotAdded, ...]:
     return (*named, *(NotAdded(what=wishes.said(wish), why=_why(state, wish)) for wish in unmet))
 
 
+def without_a_check(state: RunState) -> tuple[str, ...]:
+    seen = {dot.resource.split("[")[0] for dot in state.dots or ()}
+    code = state.standing.code or ""
+    extras = state.intent.extras if state.intent else ()
+    return tuple(item.address for item in extras if item.address not in seen and wishes.met(item, code))
+
+
 def files_of(state: RunState) -> dict[str, str]:
     assert state.intent is not None
     settings = (state.given.settings.strip() if state.given else "") or settings_file(state.intent).strip()
@@ -101,6 +108,7 @@ def report(library: Library, state: RunState, events: list[Event], tools: dict[s
         if state.given
         else None,
         "left_out": [item.model_dump() for item in left_out(state)],
+        "without_a_check": list(without_a_check(state)),
         "missing": [loss.message for loss in standing.judged.losses] if standing.judged else [],
         "rounds": [
             {

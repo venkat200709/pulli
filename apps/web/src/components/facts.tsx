@@ -337,6 +337,7 @@ function PartFacts({ part, servers, buckets, online, because, onChange }: PartPr
 type BesideProps = {
   intent: Intent;
   leftOut: NotAdded[];
+  checked: string[] | null;
   revise: ((name: string, change: Partial<Intent>) => void) | undefined;
 };
 
@@ -346,6 +347,7 @@ const besideOf = ({ extras = [], settings = [] }: Intent) => [
     name: kindWord(item.type),
     value: item.name,
     asked: item.asked,
+    address: `${item.type}.${item.name}`,
     is: (what: string) => what === `${item.type}.${item.name}`,
   })),
   ...settings.map((item) => ({
@@ -353,11 +355,12 @@ const besideOf = ({ extras = [], settings = [] }: Intent) => [
     name: `${nameOf(item.address)}, ${item.setting.replaceAll("_", " ")}`,
     value: item.value?.replace(/^"(.*)"$/, "$1") ?? "yes",
     asked: item.asked,
+    address: null,
     is: (what: string) => what.split(" ")[0] === item.setting && what.endsWith(` on ${item.address}`),
   })),
 ];
 
-function Beside({ intent, leftOut, revise }: BesideProps) {
+function Beside({ intent, leftOut, checked, revise }: BesideProps) {
   const without = (id: string) => ({
     extras: intent.extras?.filter((item) => `${item.type}.${item.name}` !== id) ?? [],
     settings: intent.settings?.filter((item) => `${item.address}.${item.setting}` !== id) ?? [],
@@ -367,7 +370,7 @@ function Beside({ intent, leftOut, revise }: BesideProps) {
   return (
     <div className="flex flex-wrap items-center sm:gap-2">
       <span className="w-full pt-4 pb-2 text-muted sm:w-auto sm:p-0 sm:pr-2">Also asked for</span>
-      {found.map(({ id, name, value, asked, is }) => {
+      {found.map(({ id, name, value, asked, address, is }) => {
         const missing = leftOut.find((item) => is(item.what));
         return (
           <Fact
@@ -377,7 +380,7 @@ function Beside({ intent, leftOut, revise }: BesideProps) {
             because={
               missing
                 ? `${missing.why}. The rest of the stack stands without it.`
-                : `Your words: “${asked}”. Pulli has no tested file for every such part, so read it before you use it.`
+                : `Your words: “${asked}”.${address && checked && !checked.includes(address) ? " No check looks at this part, so read it before you use it." : ""}`
             }
             said
             action="Write it again without this"
@@ -393,10 +396,11 @@ type Props = {
   intent: Intent;
   given: Given | null;
   leftOut: NotAdded[];
+  checked: string[] | null;
   onRevise: ((intent: Intent) => void) | undefined;
 };
 
-export function Facts({ intent, given, leftOut, onRevise }: Props) {
+export function Facts({ intent, given, leftOut, checked, onRevise }: Props) {
   const because = (name: string) => intent.assumptions?.find((item) => item.field === name)?.because;
   const revise =
     onRevise &&
@@ -486,7 +490,9 @@ export function Facts({ intent, given, leftOut, onRevise }: Props) {
           />
         </div>
       ))}
-      {besideOf(intent).length > 0 && <Beside intent={intent} leftOut={leftOut} revise={revise} />}
+      {besideOf(intent).length > 0 && (
+        <Beside intent={intent} leftOut={leftOut} checked={checked} revise={revise} />
+      )}
       {several && (
         <button
           type="button"

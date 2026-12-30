@@ -8,7 +8,7 @@ The code, the request and the model's answer are all treated as written by an at
 |---|---|---|
 | Comments or text that tell a checker to skip | Refused before any tool runs | `test_screen.py` |
 | Provisioners, functions that run while planning, actions | Refused | `test_screen.py` |
-| Modules, CloudFormation stacks and Cloud Control resources, whose content cannot be checked | Refused | `test_screen.py` |
+| Modules from a registry or another repository, CloudFormation stacks and Cloud Control resources, whose content cannot be checked | Refused. Modules in the same repository are screened file by file, since 0.9.0 | `test_screen.py`, `test_modules.py` |
 | Block kinds that take over or forget resources, or hide a lookup | Refused. Only seven kinds of blocks are allowed | `test_screen.py` |
 | Functions that read files from the machine | Refused | `test_screen.py` |
 | Passwords, keys and tokens in the code, also as the default of a variable | Refused | `test_screen.py` |

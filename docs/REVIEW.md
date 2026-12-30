@@ -20,6 +20,7 @@ The finished version 0.8.2 was then tried from a fresh public clone, after an up
 | 5 | `pulli fix` with the command from the guide for Linux ended with "Read-only file system" | Following the guide word for word | The model of the search is found by every user. CI runs that command |
 | 6 | Without `--user`, `pulli fix` worked for three minutes and then could not write the file | The same | It looks first |
 | 7 | A check on GitHub failed now and then, because two tests fetched the model of the search into the same folder at once | The pull request for the rows above | It is fetched once, before the tests |
+| 8 | The update to 0.8.3 ended with "Could not find a version that satisfies the requirement uv". One download had stalled, and pip gives up without another try when an answer stops halfway | Venkatesan's laptop, on a home connection | Every download in the images tries again or goes on where it stopped. Over a connection that dropped 20 downloads and stalled 4, everything was built in three minutes. The build before ended at the first one |
 
 ## Phase 8, 30 December 2026
 

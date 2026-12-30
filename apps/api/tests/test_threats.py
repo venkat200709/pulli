@@ -71,6 +71,7 @@ def test_every_image_from_elsewhere_is_pinned_to_its_content() -> None:
         lines = re.findall(r"^FROM (\S+)(?: AS (\S+))?", path.read_text(), re.MULTILINE)
         stages |= {name for _, name in lines}
         used += [image for image, _ in lines if image not in stages]
+        used += re.findall(r"^COPY --from=(\S+/\S+)", path.read_text(), re.MULTILINE)
     for path in (*ROOT.glob("compose*.yaml"), *(ROOT / ".github/workflows").glob("*.yml")):
         used += re.findall(r"^\s*image: ([^\s\[]\S*)", path.read_text(), re.MULTILINE)
     assert len(used) > 15

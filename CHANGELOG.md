@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.8.4, 2026-12-30
+
+### Fixed
+
+- The first start and every update get through a connection that drops or stalls. Every download goes on where it stopped or tries again, and what has arrived is kept for the next start. Before, one stalled download ended everything, with "Could not find a version that satisfies the requirement uv".
+- An update no longer downloads the model of the search again.
+
 ## 0.8.3, 2026-12-30
 
 ### Security

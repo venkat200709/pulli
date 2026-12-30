@@ -2,6 +2,7 @@
 !apps/api/pyproject.toml
 !apps/api/uv.lock
 !apps/api/src
+!infra/sandbox/fetch.py
 !apps/web
 !packages
 !controls

@@ -1,18 +1,28 @@
-FROM python:3.13-slim@sha256:8ecf205d1da0963036b80808e1d91b2a92c6eb305ecf9e663b5b4934e33d0f1f AS build
-ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PROJECT_ENVIRONMENT=/opt/pulli HOME=/home/pulli ORT_DISABLE_TELEMETRY=1
+FROM python:3.13-slim@sha256:8ecf205d1da0963036b80808e1d91b2a92c6eb305ecf9e663b5b4934e33d0f1f AS search
+COPY infra/sandbox/fetch.py /src/
+WORKDIR /src
 RUN --mount=type=secret,id=ca,target=/run/ca.crt \
-    if [ -s /run/ca.crt ]; then export PIP_CERT=/run/ca.crt; fi; \
-    pip install --no-cache-dir --quiet uv==0.11.32
+    if [ -s /run/ca.crt ]; then export SSL_CERT_FILE=/run/ca.crt; fi; \
+    python fetch.py https://chroma-onnx-models.s3.amazonaws.com/all-MiniLM-L6-v2/onnx.tar.gz \
+    913d7300ceae3b2dbc2c50d1de4baacab4be7b9380491c27fab7418616a16ec3 /onnx.tar.gz
+
+FROM python:3.13-slim@sha256:8ecf205d1da0963036b80808e1d91b2a92c6eb305ecf9e663b5b4934e33d0f1f AS build
+ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PROJECT_ENVIRONMENT=/opt/pulli UV_HTTP_TIMEOUT=60 \
+    HOME=/home/pulli ORT_DISABLE_TELEMETRY=1
+COPY --from=astral/uv:0.11.32@sha256:df4cae8f3a96d175e2e5f992e597550000edbe78fdc2594d5cd8de1a217f504c /uv /usr/local/bin/uv
 WORKDIR /src/apps/api
 COPY apps/api/pyproject.toml apps/api/uv.lock ./
-RUN --mount=type=secret,id=ca,target=/run/ca.crt \
+RUN --mount=type=secret,id=ca,target=/run/ca.crt --mount=type=cache,target=/home/pulli/.cache/uv \
     if [ -s /run/ca.crt ]; then export SSL_CERT_FILE=/run/ca.crt; fi; \
-    uv sync --quiet --locked --no-dev --no-install-project
+    n=0; until uv sync --quiet --locked --no-dev --no-install-project; \
+    do n=$((n + 1)); [ $n -lt 5 ] || exit 1; sleep 5; done
+COPY --from=search /onnx.tar.gz /home/pulli/.cache/chroma/onnx_models/all-MiniLM-L6-v2/
+RUN --network=none /opt/pulli/bin/python -c "from chromadb.utils.embedding_functions import ONNXMiniLM_L6_V2 as M; M()(['ready'])"
 COPY apps/api/src src
-RUN --mount=type=secret,id=ca,target=/run/ca.crt \
+RUN --mount=type=secret,id=ca,target=/run/ca.crt --mount=type=cache,target=/home/pulli/.cache/uv \
     if [ -s /run/ca.crt ]; then export SSL_CERT_FILE=/run/ca.crt; fi; \
-    uv sync --quiet --locked --no-dev --no-editable \
-    && /opt/pulli/bin/python -c "from chromadb.utils.embedding_functions import ONNXMiniLM_L6_V2 as M; M()(['ready'])"
+    n=0; until uv sync --quiet --locked --no-dev --no-editable; \
+    do n=$((n + 1)); [ $n -lt 5 ] || exit 1; sleep 5; done
 
 FROM python:3.13-slim@sha256:8ecf205d1da0963036b80808e1d91b2a92c6eb305ecf9e663b5b4934e33d0f1f AS app
 RUN useradd --uid 10002 --create-home --shell /usr/sbin/nologin pulli && chmod 755 /home/pulli

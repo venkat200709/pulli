@@ -27,7 +27,7 @@ cd pulli
 docker compose up --build
 ```
 
-Then open <http://localhost:3000>. A recorded run plays there at once. The first start builds the images and downloads a language model of 4.7 GB, which took GitHub's machines four and six and a half minutes. The page says when it is ready.
+Then open <http://localhost:3000>. A recorded run plays there at once. The first start builds the images and downloads a language model of 4.7 GB, which took GitHub's machines four and six and a half minutes. The page says when it is ready. If your connection breaks for longer, run the last command again. It goes on where it stopped.
 
 No account, key or AWS access is needed, and Pulli never connects to an AWS account. To use another model or port, copy `.env.example` to `.env`.
 

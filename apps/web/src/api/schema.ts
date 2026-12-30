@@ -2526,6 +2526,8 @@ export interface components {
             report: string;
             /** Left Out */
             left_out?: components["schemas"]["NotAdded"][] | null;
+            /** Made Up */
+            made_up?: string[] | null;
         };
         /** PutBack */
         PutBack: {

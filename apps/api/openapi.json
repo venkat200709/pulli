@@ -7038,6 +7038,20 @@
               }
             ],
             "title": "Left Out"
+          },
+          "made_up": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Made Up"
           }
         },
         "additionalProperties": false,

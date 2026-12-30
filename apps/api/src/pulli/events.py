@@ -168,6 +168,7 @@ class ProofBuilt(Frozen):
     bundle: str
     report: str
     left_out: tuple[NotAdded, ...] | None = None
+    made_up: tuple[str, ...] | None = None
 
 
 class RunFinished(Frozen):

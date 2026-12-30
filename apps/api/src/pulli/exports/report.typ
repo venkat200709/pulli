@@ -92,6 +92,10 @@
   No check looks at these parts, which the request asked for:
   #for item in report.without_a_check [- #item]
 ]
+#if report.at("made_up", default: ()).len() > 0 [
+  The request did not give these values, so they are made up. Replace them before you apply:
+  #for item in report.made_up [- #item]
+]
 #if report.not_visible_from_code.len() > 0 [
   Code cannot show these:
   #for item in report.not_visible_from_code [- #item.title (CIS #item.number). #item.why]

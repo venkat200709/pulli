@@ -34,24 +34,9 @@ ENOUGH_WORDS = 0.7
 MAKING = "create|set up|provision|deploy|build|configure|generate|make|launch|add|define|want|need"
 STATED = rf"\b(?:(?:{MAKING})\s+(?:me\s+|us\s+)?(?:an?\s+|the\s+|new\s+)?|(?:and|with|plus)\s+(?:an?|another)\s+)"
 JOINING = {
-    *(
-        "and",
-        "as",
-        "at",
-        "behind",
-        "by",
-        "called",
-        "for",
-        "from",
-        "in",
-        "inside",
-        "into",
-        "logging",
-        "named",
-        "of",
-        "on",
-    ),
-    *("or", "over", "running", "so", "than", "that", "the", "then", "to", "using", "where", "which", "with", "without"),
+    *("and", "or", "so", "than", "that", "then", "the", "to", "using", "where", "which", "with", "without"),
+    *("as", "at", "behind", "by", "for", "from", "in", "inside", "into", "of", "on", "over", "running"),
+    *("called", "logging", "named"),
 }
 ALLOWED = r"\b(?:may|can|could|able to|allowed to|lets?|permission to|rights? to)\b"
 CALLED = r"\s+(?:named|called)\s+[\"“'`]?([\w-]+)"

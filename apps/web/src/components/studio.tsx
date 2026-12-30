@@ -61,6 +61,8 @@ function explain(view: RunView, dots: Shown[], missing: Loss[], open: number): s
   if (view.outside) return "Change the request to start a new run.";
   if (view.outcome === "closed" && (open || missing.length))
     return "This is an earlier draft. A later round closed the line.";
+  if (view.outcome === "closed" && view.madeUp.length)
+    return "Every check holds. Replace the made-up values before you apply it.";
   if (view.outcome === "closed" && view.leftOut.length)
     return "Every check holds. What was left out stands with your request.";
   if (view.outcome === "closed" && view.given)
@@ -315,6 +317,7 @@ export function Studio({ id, home, log, library, kind = "own" }: Props) {
               intent={view.intent}
               given={view.given}
               leftOut={view.leftOut}
+              madeUp={view.madeUp}
               checked={view.outcome ? view.dots.map((dot) => dot.resource.replace(/\[.*$/, "")) : null}
               onRevise={locked ? undefined : revise}
             />

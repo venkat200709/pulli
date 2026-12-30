@@ -8,6 +8,7 @@ from typing import Any
 from pulli import hcl, wishes
 from pulli.events import CodeWritten, Event, IntentAsked, IntentRead, NotAdded, Outcome, StageFinished
 from pulli.intake import split
+from pulli.invented import invented
 from pulli.library import Library, Unchecked
 from pulli.plan import kind_of
 from pulli.seal import Kolam, seal
@@ -53,6 +54,10 @@ def left_out(state: RunState) -> tuple[NotAdded, ...]:
     unmet = wishes.unmet(state.intent, state.standing.code or "")
     named = [NotAdded(what=name, why=NO_WAY) for name in state.intent.left_out if not _there(name, state)]
     return (*named, *(NotAdded(what=wishes.said(wish), why=_why(state, wish)) for wish in unmet))
+
+
+def made_up(state: RunState) -> tuple[str, ...]:
+    return invented(state.request, state.standing.code or "") if state.given is None else ()
 
 
 def without_a_check(state: RunState) -> tuple[str, ...]:
@@ -122,6 +127,7 @@ def report(library: Library, state: RunState, events: list[Event], tools: dict[s
         else None,
         "left_out": [item.model_dump() for item in left_out(state)],
         "without_a_check": list(without_a_check(state)),
+        "made_up": list(made_up(state)),
         "missing": [loss.message for loss in standing.judged.losses] if standing.judged else [],
         "rounds": [
             {

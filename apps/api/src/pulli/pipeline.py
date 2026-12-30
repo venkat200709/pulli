@@ -27,7 +27,7 @@ from pulli.sandbox import Sandbox, SandboxUnavailable, ToolFault
 from pulli.screen import screen
 from pulli.seal import Kolam
 from pulli.stages.check import check
-from pulli.stages.prove import bundle, left_out, outcome, report
+from pulli.stages.prove import bundle, left_out, made_up, outcome, report
 from pulli.stages.retrieve import Index, retrieve
 from pulli.stages.validate import tidy, validate
 from pulli.state import RunState, Step, adding, apply, fold, next_step
@@ -242,6 +242,7 @@ class Pipeline:
                     bundle=await self.journal.keep(body),
                     report=await self.journal.keep(_packed(told)),
                     left_out=left_out(state),
+                    made_up=made_up(state),
                 )
             )
 

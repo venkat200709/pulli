@@ -45,7 +45,7 @@ No account, key or AWS access is needed, and Pulli never connects to an AWS acco
 8. **Add** what else you asked for, once the line is closed. An addition stays only if nothing opens. What does not work out is named, with the reason.
 9. **Prove** it: the code, the evidence for every check, and checksums, in one file.
 
-It has tested files for S3, EC2, RDS, EFS, VPC, IAM, KMS and CloudTrail, and tested examples for 38 more parts, such as a load balancer, a function or a queue. Any other resource of the AWS provider is written from its description alone. When no check looks at a part, Pulli says so. Its library has 32 checks for 31 of the 94 CIS controls, and names the ones it cannot check.
+It has tested files for S3, EC2, RDS, EFS, VPC, IAM, KMS and CloudTrail, and tested examples for 39 more parts, such as a load balancer, a function or a queue. Any other resource of the AWS provider is written from its description alone. When no check looks at a part, Pulli says so. Its library has 32 checks for 31 of the 94 CIS controls, and names the ones it cannot check.
 
 You can also give it Terraform that you already have, under "Check your own Terraform". It is checked and repaired the same way, a repair may not take away what the stack does today, and secrets are masked before anything is stored. Every run can be replayed, compared with another one, and shown as a map of who reaches what.
 

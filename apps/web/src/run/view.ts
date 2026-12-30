@@ -53,6 +53,7 @@ export type RunView = {
   digest: string | null;
   proven: boolean;
   leftOut: NotAdded[];
+  madeUp: string[];
   outcome: Of<"run.finished">["outcome"] | null;
   failed: Of<"run.failed"> | null;
   started: string;
@@ -78,6 +79,7 @@ export function empty(id: string): RunView {
     stage: null,
     proven: false,
     leftOut: [],
+    madeUp: [],
     outcome: null,
     failed: null,
     started: "",
@@ -193,7 +195,12 @@ function apply(view: RunView, payload: Payload, at: string): RunView {
     case "round.settled":
       return settle(view, payload);
     case "proof.built":
-      return { ...view, proven: true, leftOut: payload.left_out ?? before(view.intent) };
+      return {
+        ...view,
+        proven: true,
+        leftOut: payload.left_out ?? before(view.intent),
+        madeUp: payload.made_up ?? [],
+      };
     case "run.finished":
       return { ...view, outcome: payload.outcome, stage: null, ended: at };
     case "run.failed":

@@ -403,11 +403,12 @@ type Props = {
   intent: Intent;
   given: Given | null;
   leftOut: NotAdded[];
+  madeUp: string[];
   checked: string[] | null;
   onRevise: ((intent: Intent) => void) | undefined;
 };
 
-export function Facts({ intent, given, leftOut, checked, onRevise }: Props) {
+export function Facts({ intent, given, leftOut, madeUp, checked, onRevise }: Props) {
   const unbuilt = (intent.left_out ?? []).filter(
     (name) => !checked || leftOut.some((item) => item.what === name),
   );
@@ -476,6 +477,14 @@ export function Facts({ intent, given, leftOut, checked, onRevise }: Props) {
             name="Left out"
             value={unbuilt.join(" and ")}
             because="This is not in the stack. Pulli builds only what the request asks for by name, what it knows how to build, and what its checks allow."
+            said
+          />
+        ) : null}
+        {madeUp.length ? (
+          <Fact
+            name="To replace"
+            value={madeUp.length === 1 ? "1 made-up value" : `${madeUp.length} made-up values`}
+            because={`Your request did not give these, so they are made up. Put in your own before you apply: ${madeUp.join(", ")}.`}
             said
           />
         ) : null}

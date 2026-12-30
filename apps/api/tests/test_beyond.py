@@ -7,6 +7,7 @@ import pytest
 
 from pulli import hcl, wishes
 from pulli.intent import AskedSetting, Bucket, Extra, Group, IntentSpec, Sensitivity, Trail
+from pulli.invented import invented
 from pulli.library import Library
 from pulli.provider import distinctive, unsaid
 from pulli.ranges import impossible
@@ -284,3 +285,43 @@ def test_what_is_asked_for_by_its_own_name_is_found_without_the_model(
     library: Library, request_text: str, kinds: list[str]
 ) -> None:
     assert [item.type for item in stated(Noticing(library.provider, request_text, {}, ()))] == kinds
+
+
+def test_what_the_model_made_up_is_named() -> None:
+    code = """
+resource "aws_kinesis_firehose_delivery_stream" "events" {
+  name = "events"
+
+  extended_s3_configuration {
+    role_arn    = "arn:aws:iam::123456789012:role/firehose"
+    bucket_arn  = "arn:aws:s3:::my-bucket"
+    kms_key_arn = aws_kms_key.events.arn
+  }
+}
+
+resource "aws_iam_role_policy_attachment" "events" {
+  role       = aws_iam_role.events.name
+  policy_arn = "arn:aws:iam::aws:policy/ReadOnlyAccess"
+}
+
+resource "aws_instance" "web" {
+  ami       = "ami-0abcdef1234567890"
+  user_data = "curl https://example.com/start"
+}
+
+resource "aws_s3_bucket" "kept" {
+  bucket = "kept-files"
+}
+
+resource "aws_iam_role_policy" "events" {
+  policy = jsonencode({ Resource = ["arn:aws:s3:::kept-files/*", "${aws_s3_bucket.kept.arn}/*", "arn:aws:logs:*:*:*"] })
+}
+"""
+    assert invented("Deliver events", code) == (
+        "arn:aws:iam::123456789012:role/firehose in aws_kinesis_firehose_delivery_stream.events",
+        "arn:aws:s3:::my-bucket in aws_kinesis_firehose_delivery_stream.events",
+        "ami-0abcdef1234567890 in aws_instance.web",
+        "curl https://example.com/start in aws_instance.web",
+    )
+    known = "Use arn:aws:iam::123456789012:role/firehose, my-bucket, ami-0abcdef1234567890 and curl https://example.com/start"
+    assert invented(known, code) == ()

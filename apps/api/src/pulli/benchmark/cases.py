@@ -6,6 +6,8 @@ import yaml
 from pulli.benchmark.needs import Need
 from pulli.shapes import Frozen
 
+FILES = ("prompts.yaml", "iac-eval.yaml", "iac-eval-2.yaml", "iac-eval-3.yaml")
+
 
 class Case(Frozen):
     id: str
@@ -22,10 +24,9 @@ def _read(path: Path) -> Any:
 
 
 def cases(home: Path) -> tuple[Case, ...]:
-    own, known, new = (_read(home / name) for name in ("prompts.yaml", "iac-eval.yaml", "iac-eval-2.yaml"))
-    unread = set(new["held_out"])
-    public = [
-        Case(**item, group="new_public" if item["id"] in unread else "open_public")
-        for item in (*new["prompts"], *known["prompts"])
-    ]
-    return (*public, *(Case(**item, group="open_own") for item in own["prompts"]))
+    own, first, second, new = (_read(home / name)["prompts"] for name in FILES)
+    return (
+        *(Case(**item, group="new_public") for item in new),
+        *(Case(**item, group="open_public") for item in (*second, *first)),
+        *(Case(**item, group="open_own") for item in own),
+    )

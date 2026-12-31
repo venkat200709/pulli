@@ -264,8 +264,8 @@ async def test_the_site_shows_every_run_and_says_when_there_is_none(tmp_path: Pa
 def test_the_frozen_prompts_are_the_ones_the_spec_asks_for() -> None:
     found = cases(ROOT / "benchmark")
     counts = {group: sum(item.group == group for item in found) for group in NOW}
-    assert counts == {"new_public": 50, "open_public": 40, "open_own": 50}
-    assert len({item.id for item in found}) == 140
+    assert counts == {"new_public": 50, "open_public": 90, "open_own": 50}
+    assert len({item.id for item in found}) == 190
     assert {item.service for item in found if item.group == "open_own"} == {
         "S3",
         "IAM",

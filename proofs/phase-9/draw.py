@@ -157,4 +157,5 @@ async def main() -> None:
     print(len(untouched), "untouched for our services,", len(others), "eligible for others,", len(out["prompts"]), "drawn")
 
 
-asyncio.run(main())
+if __name__ == "__main__":
+    asyncio.run(main())

@@ -7,6 +7,7 @@ This folder holds what the benchmark asks and what came out of it. The page Benc
 | `prompts.yaml` | 50 requests written for Pulli, with what each one needs. `held_out` names the 20 that nobody looked at before the first measurement |
 | `iac-eval.yaml` | 20 requests from [IaC-Eval](https://huggingface.co/datasets/autoiac-project/iac-eval), version 1.1, by its authors, under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), with the check that belongs to each. Nothing in them was changed |
 | `iac-eval-2.yaml` | 70 more requests from the same data set, drawn by chance for the second measurement. `held_out` names the 50 that nobody read while Pulli was improved |
+| `iac-eval-3.yaml` | 50 more, drawn the same way after the second measurement. `held_out` names all of them, and `left_for_later` the ones that are still unread |
 | `results/<name>/result.json` | The numbers of one model and the list of its runs |
 | `results/<name>/runs/<prompt>.json` | Every run of one prompt, with its Terraform and what the judge found |
 

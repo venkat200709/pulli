@@ -22,12 +22,12 @@ PROMPTS = {
     "iac_eval": "from the public IaC-Eval data set",
 }
 SHORT = {
-    "new_public": "50 public prompts nobody had read",
-    "open_public": "40 public prompts used to improve Pulli",
-    "open_own": "50 prompts of our own used to improve Pulli",
-    "held_out": "20 prompts kept aside",
-    "open": "30 prompts used to improve Pulli",
-    "iac_eval": "20 public prompts",
+    "new_public": "public prompts nobody had read",
+    "open_public": "public prompts used to improve Pulli",
+    "open_own": "prompts of our own used to improve Pulli",
+    "held_out": "prompts kept aside",
+    "open": "prompts used to improve Pulli",
+    "iac_eval": "public prompts",
 }
 
 
@@ -63,8 +63,9 @@ def tables(results: Sequence[Result]) -> str:
 
 
 def _short(results: Sequence[Result], names: Sequence[str]) -> list[str]:
+    cases = {group.group: group.cases for result in reversed(results) for group in result.groups}
     lines = [
-        "| | " + " | ".join(SHORT[name] for name in names) + " |",
+        "| | " + " | ".join(f"{cases.get(name, 0)} {SHORT[name]}" for name in names) + " |",
         "|---|" + "---|" * len(names),
     ]
     for result in results:

@@ -7,7 +7,7 @@ import pytest
 
 from pulli import hcl, wishes
 from pulli.events import IntentRead
-from pulli.intent import AskedSetting, Bucket, Extra, Group, IntentSpec, Network, Sensitivity, Trail
+from pulli.intent import AskedSetting, Bucket, Database, Extra, Group, IntentSpec, Network, Sensitivity, Trail
 from pulli.invented import invented
 from pulli.library import Library
 from pulli.provider import distinctive, unsaid
@@ -53,7 +53,9 @@ def spec() -> IntentSpec:
     )
 
 
-async def noticed(library: Library, intent: IntentSpec, request: str, answer: str, *likely: str) -> tuple[Any, Any]:
+async def noticed(
+    library: Library, intent: IntentSpec | None, request: str, answer: str, *likely: str
+) -> tuple[Any, Any]:
     found, _ = await notice(FakeModel(answer), library, request, intent, likely)
     return [extra.type for extra in found.extras], [item.said for item in found.settings]
 
@@ -299,6 +301,30 @@ async def test_an_added_network_alone_needs_no_model(library: Library) -> None:
     state = RunState(id="x", request="Create a load balancer", intent=read.intent, rounds=(Round(number=0),))
     code, use, problems = await write(FakeModel(), library, state, quiet)
     assert 'resource "aws_vpc"' in code and use.output_tokens == 0 and problems == ()
+
+
+@pytest.mark.parametrize(
+    ("request_text", "kind"),
+    [
+        ("A Neptune cluster with a custom parameter group", "aws_neptune_cluster_parameter_group"),
+        ("A Neptune instance in a cluster with a parameter group", "aws_neptune_parameter_group"),
+    ],
+)
+async def test_the_group_of_a_cluster_is_the_one_for_clusters(library: Library, request_text: str, kind: str) -> None:
+    answer = rest(missing("aws_neptune_parameter_group", "parameter group"))
+    found, _ = await noticed(library, None, request_text, answer)
+    assert kind in found
+
+
+async def test_a_database_is_no_part_of_a_cluster_unless_the_request_says_so(library: Library) -> None:
+    intent = IntentSpec(
+        title="shop",
+        resources=(Network(name="main", purpose="network"), Database(name="shop", purpose="orders")),
+        sensitivity=Sensitivity.INTERNAL,
+        region="us-east-1",
+    )
+    answer = rest(missing("aws_rds_cluster_instance", "an RDS database instance"))
+    assert await noticed(library, intent, "An RDS database instance for orders", answer) == ([], [])
 
 
 async def test_words_with_a_typing_mistake_still_count(library: Library, spec: IntentSpec) -> None:

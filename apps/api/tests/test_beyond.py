@@ -289,6 +289,13 @@ def test_what_the_finished_stack_holds_is_not_called_left_out(spec: IntentSpec) 
     assert [item.what for item in left_out(state)] == ["the address range 1.1.1.1", "a queue"]
 
 
+def test_a_right_that_was_given_is_not_called_left_out(spec: IntentSpec) -> None:
+    names = ("lambda read logs", "lambda read orders")
+    code = 'resource "aws_iam_role_policy" "lambda_may" {\n  policy = [aws_s3_bucket.app_logs.arn]\n}\n'
+    state = RunState(id="r", intent=spec.model_copy(update={"left_out": names}), rounds=[Round(number=0, code=code)])
+    assert [item.what for item in left_out(state)] == ["lambda read orders"]
+
+
 async def quiet(text: str) -> None:
     return
 

@@ -17,6 +17,7 @@ from pulli.state import RunState
 
 EPOCH = (2026, 1, 1, 0, 0, 0)
 NO_WAY = "Pulli knows no way to build it that keeps every check closed"
+RIGHTS = {"access", "permission", "permissions", "read", "reads", "rights", "write", "writes"}
 SETTING = r"(?m)^ {2}(\w+)\s*[={]"
 ADDRESS_RANGE = "the address range "
 NOT_TAKEN = "Terraform does not take it there, or not with the value that was asked for"
@@ -39,6 +40,12 @@ def _why(state: RunState, wish: wishes.Wish) -> str:
     return NO_TRIES_LEFT if closed else NOT_CLOSED
 
 
+def _rights(code: str) -> list[hcl.Block]:
+    return [
+        block for block in hcl.blocks(code) if "aws_iam_role_policy" in block.labels and block.address[-4:] == "_may"
+    ]
+
+
 def _there(name: str, state: RunState) -> bool:
     code = state.standing.code or ""
     if name.startswith(ADDRESS_RANGE):
@@ -47,6 +54,8 @@ def _there(name: str, state: RunState) -> bool:
         return True
     kinds = [set(block.labels[0].split("_")) for block in hcl.blocks(code) if block.kind == "resource"]
     words = set(name.lower().replace("_", " ").split()) - wishes.FILLERS
+    if words & RIGHTS and any(all(word in block.text for word in words - RIGHTS) for block in _rights(code)):
+        return True
     return len(words) > 1 and any(words <= kind for kind in kinds)
 
 

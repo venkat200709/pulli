@@ -240,9 +240,10 @@ class Patterns:
 
     def database(self, name: str, network: str) -> str:
         part = Database(name=name, purpose="keeps the data of this stack")
-        around = Network(name=network, purpose="connects the rest of this stack")
+        apart = f"{network}_net" if name == network else network
+        around = Network(name=apart, purpose="connects the rest of this stack")
         intent = IntentSpec(title="database", resources=(around, part), sensitivity=Sensitivity.INTERNAL, region=REGION)
-        return self.example(intent, part)
+        return re.sub(rf"\b(aws_vpc|aws_subnet)\.{apart}(?=[._])", rf"\1.{network}", self.example(intent, part))
 
     def stack(self, intent: IntentSpec) -> str:
         code = ""

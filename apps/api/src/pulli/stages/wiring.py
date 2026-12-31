@@ -84,10 +84,10 @@ def _network(blocks: list[hcl.Block], group: str) -> str | None:
 
 def _goes(blocks: list[hcl.Block], group: str, way: str) -> bool:
     own = next((block.text for block in blocks if block.address == group), "")
-    rules = [it for it in _users(blocks, group) if "_rule" in it.labels[0]]
+    rules = [it for it in _users(blocks, group) if "_rule" in it.type]
     mine = [it for it in rules if re.search(rf"\bsecurity_group_id\s*=\s*{re.escape(group)}\.", it.text)]
     inline = re.search(rf"(?m)^\s*{way}\s*[{{=]", own) is not None
-    return inline or any(way in it.labels[0] or f'"{way}"' in it.text for it in mine)
+    return inline or any(way in it.type or f'"{way}"' in it.text for it in mine)
 
 
 def with_a_way_out(code: str, request: str, fresh: Collection[str]) -> str:
@@ -96,7 +96,7 @@ def with_a_way_out(code: str, request: str, fresh: Collection[str]) -> str:
         if block.labels[:1] != (GROUP,) or block.address not in fresh or _goes(blocks, block.address, "egress"):
             continue
         home = _network(blocks, block.address)
-        speaks = any(it.labels[0] in SPEAKS_FIRST for it in _users(blocks, block.address))
+        speaks = any(it.type in SPEAKS_FIRST for it in _users(blocks, block.address))
         if home and speaks and f"{EGRESS}.{block.labels[1]}" not in {it.address for it in blocks}:
             code = hcl.splice(code, way_out(block.labels[1], home, request))
     return code
@@ -127,7 +127,7 @@ def _tied_servers(blocks: list[hcl.Block], request: str, target: hcl.Block) -> I
 def with_its_targets(code: str, request: str, fresh: Collection[str]) -> str:
     blocks = hcl.blocks(code)
     for target in [it for it in blocks if it.labels[:1] == (TARGETS,) and it.address in fresh]:
-        if any(it.labels[0] not in {LISTENER, "aws_lb_listener_rule"} for it in _users(blocks, target.address)):
+        if any(it.type not in {LISTENER, "aws_lb_listener_rule"} for it in _users(blocks, target.address)):
             continue
         if '"lambda"' in target.text or '"ip"' in target.text:
             continue
@@ -136,7 +136,7 @@ def with_its_targets(code: str, request: str, fresh: Collection[str]) -> str:
 
 
 def _behind(blocks: list[hcl.Block], balancer: hcl.Block) -> Iterator[tuple[str, str]]:
-    listeners = [it for it in _users(blocks, balancer.address) if it.labels[0] == LISTENER]
+    listeners = [it for it in _users(blocks, balancer.address) if it.type == LISTENER]
     for target in [it for it in blocks if it.labels[:1] == (TARGETS,)]:
         port = re.search(r"(?m)^\s*port\s*=\s*(\d+)", target.text)
         if port is None or not any(hcl.mentions(it, target.address) for it in listeners):
@@ -144,12 +144,12 @@ def _behind(blocks: list[hcl.Block], balancer: hcl.Block) -> Iterator[tuple[str,
         for user in _users(blocks, target.address):
             served = [it for it in blocks if it.labels[:1] == (SERVER,) and hcl.mentions(user, it.address)]
             inner = re.search(r"\bcontainer_port\s*=\s*(\d+)", user.text)
-            for item in [*served, *([user] if user.labels[0] == "aws_ecs_service" else [])]:
+            for item in [*served, *([user] if user.type == "aws_ecs_service" else [])]:
                 yield from ((group, inner[1] if inner else port[1]) for group in _groups(item.text))
 
 
 def _balancers(code: str, fresh: Collection[str]) -> list[hcl.Block]:
-    return [it for it in hcl.blocks(code) if it.labels[:1] and it.labels[0] in BALANCERS and it.address in fresh]
+    return [it for it in hcl.blocks(code) if it.type in BALANCERS and it.address in fresh]
 
 
 def with_https(example: Callable[[str, str], str], code: str, request: str, fresh: Collection[str]) -> str:
@@ -157,10 +157,10 @@ def with_https(example: Callable[[str, str], str], code: str, request: str, fres
         return code
     for balancer in _balancers(code, fresh):
         label = balancer.labels[1]
-        tested = next(it for it in hcl.blocks(example(TESTED, label)) if it.labels[0] == LISTENER)
+        tested = next(it for it in hcl.blocks(example(TESTED, label)) if it.type == LISTENER)
         for listener in reversed([it for it in _users(hcl.blocks(code), balancer.address) if it.address in fresh]):
             plain = re.search(r'(?m)^\s*protocol\s*=\s*"HTTP"', listener.text) and "target_group" in listener.text
-            if listener.labels[0] != LISTENER or not plain:
+            if listener.type != LISTENER or not plain:
                 continue
             text = listener.text
             for name in ("port", "protocol", "ssl_policy", "certificate_arn"):
@@ -175,7 +175,7 @@ def _beside(code: str, first: hcl.Block) -> str | None:
     blocks = hcl.blocks(code)
     around = next((it for it in blocks if home and it.address == f"aws_vpc.{home[1]}"), None)
     own, whole = range_of(first), range_of(around) if around else None
-    ties = [it for it in _users(blocks, first.address) if it.labels[0] == ROUTES]
+    ties = [it for it in _users(blocks, first.address) if it.type == ROUTES]
     places = [place for it in blocks if it.labels[:1] == (SUBNET,) and (place := range_of(it))]
     if own is None or whole is None or not ties or ".names[0]" not in first.text or not own.subnet_of(whole):
         return None
@@ -223,14 +223,14 @@ def with_two_zones_outside(code: str, request: str, fresh: Collection[str]) -> s
 def with_doors(code: str, fresh: Collection[str]) -> str:
     blocks, found = hcl.blocks(code), dict[str, str]()
     have = {block.address for block in blocks}
-    for balancer in [it for it in blocks if it.labels[:1] and it.labels[0] in BALANCERS and it.address in fresh]:
+    for balancer in [it for it in blocks if it.type in BALANCERS and it.address in fresh]:
         group = next(iter(_groups(balancer.text)), None)
         home = _network(blocks, group) if group else None
         if group is None or home is None or group not in fresh:
             continue
         label = group.split(".")[1]
         shut = re.search(r"\binternal\s*=\s*true\b", balancer.text)
-        for listener in [it for it in _users(blocks, balancer.address) if it.labels[0] == LISTENER]:
+        for listener in [it for it in _users(blocks, balancer.address) if it.type == LISTENER]:
             port = re.search(r"(?m)^\s*port\s*=\s*\"?(\d+)", listener.text)
             if port and (shut or port[1] == "443") and not _goes(blocks, group, "ingress"):
                 source = f"cidr_ipv4 = aws_vpc.{home}.cidr_block" if shut else 'cidr_ipv4 = "0.0.0.0/0"'
@@ -248,13 +248,13 @@ def with_doors(code: str, fresh: Collection[str]) -> str:
 
 def with_a_way_in(code: str, fresh: Collection[str]) -> str:
     blocks, parts = hcl.blocks(code), dict[str, str]()
-    for store in [it for it in blocks if it.labels[:1] and it.labels[0] in ANSWERS_ON and it.address in fresh]:
+    for store in [it for it in blocks if it.type in ANSWERS_ON and it.address in fresh]:
         group = next((it for it in _groups(store.text) if it in fresh), None)
         home = _network(blocks, group) if group else None
         if group and home and not _goes(blocks, group, "ingress"):
             name = f"{group.split('.')[1]}_from_network"
             source = f"cidr_ipv4 = aws_vpc.{home}.cidr_block"
-            parts[name] = _rule(group, name, "Everything inside the network", ANSWERS_ON[store.labels[0]], source)
+            parts[name] = _rule(group, name, "Everything inside the network", ANSWERS_ON[store.type], source)
     return hcl.splice(code, "\n\n".join(parts.values())) if parts else code
 
 
@@ -328,7 +328,7 @@ def when(request: str) -> str:
         return f"rate({number} {unit}{'' if number == 1 else 's'})"
     if re.search(r"\bhourly\b", request, re.IGNORECASE):
         return "rate(1 hour)"
-    if re.search(r"\bweek(?:ly|s)?\b", request, re.IGNORECASE):
+    if re.search(r"\bweekly\b|\b(?:every|each) (?:other |few )?weeks?\b", request, re.IGNORECASE):
         return f"cron({minute} {hour} ? * MON *)"
     return f"cron({minute} {hour} * * ? *)"
 
@@ -341,15 +341,15 @@ def needs_a_schedule(request: str, kinds: Collection[str]) -> str | None:
 
 def with_a_schedule(code: str, request: str, fresh: Collection[str]) -> str:
     blocks = hcl.blocks(code)
-    runs = [block for block in blocks if block.kind == "resource" and block.labels[0] in RUNS]
+    runs = [block for block in blocks if block.kind == "resource" and block.type in RUNS]
     schedules = [block for block in blocks if block.labels[:1] == (SCHEDULE,) and block.address in fresh]
     said = re.search(TIMES, request, re.IGNORECASE)
     if not said or len(runs) != 1 or len(schedules) != 1 or hcl.mentions(schedules[0], runs[0].address):
         return code
     thing, schedule = runs[0], schedules[0]
-    action, call, given = RUNS[thing.labels[0]]
+    action, call, given = RUNS[thing.type]
     queue = next((block.address for block in blocks if block.labels[:1] == (QUEUE,)), None)
-    if thing.labels[0] == "aws_batch_job_definition" and queue is None:
+    if thing.type == "aws_batch_job_definition" and queue is None:
         return code
     label = schedule.labels[1]
     old = {f"aws_iam_role.{label}", f"aws_iam_role_policy.{label}", f"aws_sqs_queue.{label}"} & set(fresh)

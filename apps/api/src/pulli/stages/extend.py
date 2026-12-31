@@ -156,7 +156,7 @@ def _without_setting(text: str, name: str) -> str:
 
 def _at_their_address(answer: str, extras: Sequence[Extra], known: Collection[str]) -> str:
     for extra in extras:
-        found = [block for block in hcl.blocks(answer) if block.kind == "resource" and block.labels[0] == extra.type]
+        found = [block for block in hcl.blocks(answer) if block.kind == "resource" and block.type == extra.type]
         fresh = [block for block in found if block.address not in known]
         if fresh and extra.address not in {block.address for block in fresh}:
             wanted = {item.address for item in extras}
@@ -253,7 +253,7 @@ def _pointed_elsewhere(code: str, before: str, kind: str, label: str, instead: s
 
 def _is_taken(blocks: Sequence[hcl.Block], role: hcl.Block) -> bool:
     users = [block for block in blocks if block.address != role.address and hcl.mentions(block, role.address)]
-    return role.labels[0] in {ROLE, GROUP} and any(not re.search("_policy|_rule", it.labels[0]) for it in users)
+    return role.type in {ROLE, GROUP} and any(not re.search("_policy|_rule", it.type) for it in users)
 
 
 def _in_its_place(code: str, before: str, kind: str, labels: Sequence[str]) -> list[str]:
@@ -297,7 +297,7 @@ def finished(code: str, pending: Sequence[wishes.Wish], request: str = "", befor
 
 def _with_its_package(code: str, fresh: Collection[str]) -> str:
     for block in reversed(hcl.blocks(code)):
-        if block.address in fresh and block.labels[0] == FUNCTION:
+        if block.address in fresh and block.type == FUNCTION:
             package = f'"{block.labels[1].replace("_", "-")}.zip"'
             code = code[: block.start] + block.text.replace(EXAMPLE_PACKAGE, package) + code[block.end :]
     return code
@@ -327,7 +327,7 @@ def with_references(code: str, fresh: Collection[str]) -> str:
             found = [
                 (other, setting)
                 for other, setting in named.get(text[start:end].strip(), ())
-                if other.address != block.address and about and about & set(other.labels[0].split("_")[1:])
+                if other.address != block.address and about and about & set(other.type.split("_")[1:])
             ]
             if (
                 len(found) == 1
@@ -341,16 +341,16 @@ def with_references(code: str, fresh: Collection[str]) -> str:
 
 def with_targets(code: str, fresh: Collection[str]) -> str:
     blocks = hcl.blocks(code)
-    places = [block for block in blocks if block.kind == "resource" and block.labels[0] in REACHED_BY]
+    places = [block for block in blocks if block.kind == "resource" and block.type in REACHED_BY]
     for block in reversed(blocks):
-        if block.address not in fresh or block.labels[0] != RECORD or '"A"' not in block.text:
+        if block.address not in fresh or block.type != RECORD or '"A"' not in block.text:
             continue
         named = [item for item in places if re.search(LEADS_TO.format(re.escape(item.address)), block.text)]
         near = named or (places if NO_ADDRESS in block.text else [])
         if not near:
             continue
-        place = min(near, key=lambda item: list(REACHED_BY).index(item.labels[0]))
-        name, zone = REACHED_BY[place.labels[0]]
+        place = min(near, key=lambda item: list(REACHED_BY).index(item.type))
+        name, zone = REACHED_BY[place.type]
         text = _without_setting(_without_setting(block.text, "records"), "ttl")
         if zone:
             text = f"""{text.rstrip().removesuffix("}").rstrip()}
@@ -378,13 +378,13 @@ def with_room(code: str) -> str:
 
 
 def _has_no_home(block: hcl.Block) -> bool:
-    return block.labels[0] in {"aws_iam_role_policy", ATTACHED}
+    return block.type in {"aws_iam_role_policy", ATTACHED}
 
 
 def _of_its_neighbour(library: Library, fresh: Sequence[hcl.Block], kind: str, label: str, have: Sequence[str]) -> str:
     for block in fresh:
-        home = library.examples.home_of(block.labels[0]) if block.kind == "resource" else None
-        itself = home == block.labels[0]
+        home = library.examples.home_of(block.type) if block.kind == "resource" else None
+        itself = home == block.type
         if home and (itself or not _has_no_home(block)) and hcl.mentions(block, f"{kind}.{label}"):
             name = block.labels[1] if itself else library.examples.label_in(home)
             tested = hcl.blocks(library.examples.of(home, name, have))
@@ -402,13 +402,13 @@ def _with_closed_buckets(library: Library, before: str, code: str) -> str:
     for bucket in [block for block in additions(before, code) if block.labels[:1] == (BUCKET,)]:
         blocks = hcl.blocks(code)
         beside = {
-            block.labels[0]: block.labels[1]
+            block.type: block.labels[1]
             for block in blocks
             if block.kind == "resource" and hcl.mentions(block, bucket.address)
         }
         have = [block.address for block in blocks if block.address != bucket.address]
         tested = hcl.blocks(library.examples.of(BUCKET, bucket.labels[1], have))
-        lacking = "\n\n".join(it.text for it in tested if it.labels[0] != BUCKET and it.labels[0] not in beside)
+        lacking = "\n\n".join(it.text for it in tested if it.type != BUCKET and it.type not in beside)
         for kind, label in beside.items():
             lacking = hcl.renamed(lacking, kind, bucket.labels[1], label)
         code = hcl.splice(code, lacking) if lacking else code
@@ -455,7 +455,7 @@ def as_tested(library: Library, before: str, code: str, pending: Sequence[wishes
     said = {word[:STEM] for word in re.findall(r"[a-z0-9]+", request.lower())}
     have = {block.address for block in hcl.blocks(code)}
     for block in reversed(additions(before, code)):
-        kind = block.labels[0] if block.kind == "resource" else ""
+        kind = block.type if block.kind == "resource" else ""
         if kind not in library.examples.texts:
             continue
         tested = next(it for it in hcl.blocks(library.examples.texts[kind]) if it.labels[:1] == (kind,))
@@ -485,7 +485,7 @@ def _services(role: hcl.Block) -> set[str]:
 
 
 def _called_apart(block: hcl.Block, label: str, instead: str) -> str:
-    return hcl.renamed(hcl.renamed(block.text, ROLE, label, instead), block.labels[0], label, instead)
+    return hcl.renamed(hcl.renamed(block.text, ROLE, label, instead), block.type, label, instead)
 
 
 def _with_its_own(library: Library, before: str, code: str) -> str:
@@ -494,7 +494,7 @@ def _with_its_own(library: Library, before: str, code: str) -> str:
     taken += [block for block in known if block.labels[:1] in {(GROUP,), (f"aws_default_{GROUP[4:]}",)}]
     roles: list[hcl.Block] = []
     for block in reversed(additions(before, code)):
-        kind = block.labels[0] if block.kind == "resource" else ""
+        kind = block.type if block.kind == "resource" else ""
         if kind not in library.examples.texts or kind.startswith(WRITTEN_BY_THE_MODEL):
             continue
         example = hcl.blocks(library.examples.of(*block.labels))
@@ -510,7 +510,7 @@ def _with_its_own(library: Library, before: str, code: str) -> str:
             and any(own and not own & _services(it) for own in trusted.values() if hcl.mentions(block, it.address))
         ]
         for theirs in [it for it in (*taken, *strange) if hcl.mentions(block, it.address)]:
-            needed = ROLE if theirs.labels[0] == ROLE else GROUP
+            needed = ROLE if theirs.type == ROLE else GROUP
             own = re.search(rf"\b{needed}\.[\w-]+", tested.text)
             if own and own[0] == theirs.address and theirs in strange:
                 label = f"{block.labels[1]}_{kind.split('_')[-1]}"
@@ -536,7 +536,7 @@ def _with_its_own(library: Library, before: str, code: str) -> str:
 
 def completed(library: Library, before: str, code: str) -> str:
     code = _with_its_own(library, before, code)
-    written = {block.labels[0] for block in additions(before, code) if block.kind == "resource"}
+    written = {block.type for block in additions(before, code) if block.kind == "resource"}
     left_alone = written & (WITH_ITS_NEIGHBOUR - {ATTACHED})
     for _ in range(MOST_LINKS):
         missing = [pair for pair in _missing(code, before) if pair[0] in library.provider.kinds]

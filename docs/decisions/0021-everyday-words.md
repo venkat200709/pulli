@@ -38,4 +38,8 @@ After the third measurement we read the 33 prompts that Pulli never passed. Abou
 | CloudFront may read its bucket, and nobody else may. The bucket gets a key of its own, because CloudFront cannot use the one that AWS manages | The site would answer "access denied" | Nothing planned |
 | A load balancer that the public uses stands in two public zones, with HTTPS and a certificate | AWS refuses one zone, and plain text can be read on the way | A request that says HTTP |
 | Three brokers get a third zone. A number that fits neither two nor three zones is rounded up | AWS wants the same number in each zone | Nothing planned |
+| A size that nobody asked for is the size of the tested example | The model took sizes that AWS no longer sells or that cannot be encrypted | Nothing planned |
+| What answers on a port inside the network, such as a data warehouse, lets the network in on that port | It stood there and nobody could reach it | A request that names who may reach it |
+| New code reaches the servers in steps, and goes back when it fails, when the request asks for a rollout. The page says what the servers need for it | The model wrote the pipeline without the stage | Nothing planned |
+| A backup plan names what stands beside it | It copied only what carries a certain tag, and nothing did | Nothing planned |
 | A name that repeats the name of another part becomes a link to it | Terraform then builds them in the right order | Nothing planned |

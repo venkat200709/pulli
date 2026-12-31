@@ -6,7 +6,7 @@ from pulli.library import Library
 from pulli.sandbox import DockerSandbox
 from pulli.stages.check import check
 from pulli.stages.extend import completed, finished, with_lookups
-from pulli.stages.flows import with_asked_stages
+from pulli.stages.flows import with_asked_stages, with_its_loads, with_its_rollout
 from pulli.stages.notice import Beyond
 from pulli.stages.phrases import kinds_said
 from pulli.stages.purposes import comes_in, days_kept, gaps, keeps_a_secret, meant
@@ -260,3 +260,20 @@ async def test_what_serves_these_purposes_plans_and_opens_nothing(docker: Docker
     assert not found.problems and found.plan
     judged = await check(docker, library, library.default_benchmark, BASE, (), found.code, found.plan, quiet)
     assert not [item for item in judged.newcomer_results if item.state == "open"] and not judged.judged.losses
+
+
+def test_a_rollout_to_containers_stays_as_it_was_written(library: Library) -> None:
+    code = "\n\n".join(
+        library.examples.of(kind, "web", ()).replace('"CodeBuild"', '"CodeDeployToECS"')
+        for kind in ("aws_codepipeline", "aws_codedeploy_deployment_group")
+    )
+    fresh = {block.address for block in hcl.blocks(code)}
+    assert with_its_rollout(code, fresh).count("CodeDeployToECS") == code.count("CodeDeployToECS") > 0
+
+
+def test_a_load_balancer_loads_no_warehouse(library: Library) -> None:
+    bucket = 'resource "aws_s3_bucket" "files" {}'
+    code = f"{library.examples.of('aws_redshift_cluster', 'web', ())}\n\n{bucket}\n"
+    fresh = {block.address for block in hcl.blocks(code)}
+    assert with_its_loads(code, "A warehouse, a bucket and a load balancer", fresh) == code
+    assert "iam_roles" in with_its_loads(code, "A warehouse that loads files from a bucket", fresh)

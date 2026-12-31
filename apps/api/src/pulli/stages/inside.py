@@ -80,8 +80,8 @@ def way_out(label: str, home: str, request: str) -> str:
 def _group_for(blocks: list[hcl.Block], fresh: Collection[str], label: str, home: str, request: str) -> tuple[str, str]:
     for block in blocks:
         users = [it for it in blocks if hcl.mentions(it, block.address)]
-        if block.labels[:1] == (GROUP,) and block.address in fresh and all("_rule" in it.labels[0] for it in users):
-            out = "egress" in block.text or any("egress" in f"{it.labels[0]} {it.text}" for it in users)
+        if block.labels[:1] == (GROUP,) and block.address in fresh and all("_rule" in it.type for it in users):
+            out = "egress" in block.text or any("egress" in f"{it.type} {it.text}" for it in users)
             return block.address, "" if out else way_out(block.labels[1], home, request)
     return f"{GROUP}.{label}", (
         f'resource "{GROUP}" "{label}" {{\n  name_prefix = "{label.replace("_", "-")[:30]}-"\n'
@@ -139,7 +139,7 @@ def _way_in(blocks: list[hcl.Block], label: str, group: str) -> list[str]:
         engine = re.search(r'\bengine\s*=\s*"([^"]+)"', block.text)
         port = next((number for name, number in PORTS.items() if engine and name in engine[1]), None)
         theirs = re.search(rf"\b{GROUP}\.([\w-]+)\.id", block.text)
-        if block.kind == "resource" and block.labels[0] in IN_PRIVATE and port and theirs:
+        if block.kind == "resource" and block.type in IN_PRIVATE and port and theirs:
             found.append(
                 f'resource "{INGRESS}" "{theirs[1]}_from_{label}" {{\n'
                 f"  security_group_id            = {GROUP}.{theirs[1]}.id\n"
@@ -151,11 +151,11 @@ def _way_in(blocks: list[hcl.Block], label: str, group: str) -> list[str]:
 
 
 def with_network(code: str, request: str, fresh: Collection[str]) -> str:
-    asked = goes_inside(request, {block.labels[0] for block in hcl.blocks(code) if block.kind == "resource"})
+    asked = goes_inside(request, {block.type for block in hcl.blocks(code) if block.kind == "resource"})
     place = _network_of(hcl.blocks(code))
     for block in hcl.blocks(code) if place else ():
-        inside = block.kind == "resource" and block.labels[0] in CALLED and "vpc_config" in block.text
-        if block.address not in fresh or not (inside or block.labels[0] in asked) or not place:
+        inside = block.kind == "resource" and block.type in CALLED and "vpc_config" in block.text
+        if block.address not in fresh or not (inside or block.type in asked) or not place:
             continue
         now = next(it for it in hcl.blocks(code) if it.address == block.address)
         code = code[: now.start] + _outside(now.text) + code[now.end :]
@@ -240,7 +240,7 @@ def with_its_server(code: str, fresh: Collection[str]) -> str:
     blocks = hcl.blocks(code)
     servers = [block.address for block in blocks if block.labels[:1] == ("aws_instance",) and _is_outside(block)]
     for block in reversed([it for it in blocks if it.labels[:1] == (ADDRESS,) and it.address in fresh]):
-        used = any(hcl.mentions(it, block.address) for it in blocks if it.labels and it.labels[0] in HOLDS_ADDRESS)
+        used = any(hcl.mentions(it, block.address) for it in blocks if it.type in HOLDS_ADDRESS)
         if len(servers) == 1 and not used and not {"instance", "network_interface"} & hcl.settings(block.text).keys():
             text = hcl.with_setting(block.text, "instance", f"{servers[0]}.id")
             code = code[: block.start] + text + code[block.end :]
@@ -256,8 +256,8 @@ def _subject(tie: hcl.Block) -> str:
 def _still_needs(blocks: list[hcl.Block], home: hcl.Block, tie: hcl.Block) -> bool:
     have, subject = {block.address for block in blocks}, _subject(tie)
     refs = {f"{kind}.{name}" for kind, name in re.findall(r"(?<![\w.])(aws_\w+)\.([a-z][\w-]*)", tie.text)}
-    alike = "_policy" if tie.labels[0] in OWN_RIGHTS else tie.labels[0]
-    done = any(alike in it.labels[0] and hcl.mentions(it, subject) for it in blocks if it.kind == "resource")
+    alike = "_policy" if tie.type in OWN_RIGHTS else tie.type
+    done = any(alike in it.type and hcl.mentions(it, subject) for it in blocks if it.kind == "resource")
     return bool(subject) and hcl.mentions(home, subject) and not done and refs <= have and tie.address not in have
 
 
@@ -265,22 +265,22 @@ def _is_missed(blocks: list[hcl.Block], home: hcl.Block, tie: hcl.Block) -> bool
     have = {block.address for block in blocks}
     refs = {f"{kind}.{name}" for kind, name in re.findall(r"(?<![\w.])(aws_\w+)\.([a-z][\w-]*)", tie.text)}
     there = any(block.labels[:1] == tie.labels[:1] for block in blocks)
-    return tie.labels[0] == NOTHING_WITHOUT.get(home.labels[0]) and not there and refs <= have
+    return tie.type == NOTHING_WITHOUT.get(home.type) and not there and refs <= have
 
 
 def with_the_rest(library: Library, code: str, before: str) -> str:
     known = {block.address for block in hcl.blocks(before)}
     fresh = {block.address for block in hcl.blocks(code)} - known
     for home in [block for block in hcl.blocks(code) if block.address in fresh and block.kind == "resource"]:
-        if home.labels[0] not in library.examples.texts:
+        if home.type not in library.examples.texts:
             continue
         blocks = hcl.blocks(code)
         stack = [block.address for block in blocks]
-        for tie in hcl.blocks(library.examples.of(home.labels[0], home.labels[1], stack)):
-            kind = tie.labels[0] if tie.kind == "resource" else ""
+        for tie in hcl.blocks(library.examples.of(home.type, home.labels[1], stack)):
+            kind = tie.type if tie.kind == "resource" else ""
             wanted = (
                 kind == VERSIONS
-                or kind == NOTHING_WITHOUT.get(home.labels[0])
+                or kind == NOTHING_WITHOUT.get(home.type)
                 or (kind in {*OWN_RIGHTS, INGRESS, EGRESS} and _subject(tie) in fresh)
             )
             if wanted and (_is_missed(blocks, home, tie) or _still_needs(blocks, home, tie)):
@@ -292,11 +292,11 @@ def with_ties(library: Library, code: str, fresh: Collection[str]) -> str:
     for home in [block for block in hcl.blocks(code) if block.address in fresh and block.kind == "resource"]:
         kind, label = home.labels
         blocks = hcl.blocks(code)
-        have = {block.labels[0] for block in blocks if block.kind == "resource"}
+        have = {block.type for block in blocks if block.kind == "resource"}
         known = kind in library.examples.texts
         example = library.examples.of(kind, label, [block.address for block in blocks]) if known else ""
         for tie in hcl.blocks(example):
-            if tie.kind == "resource" and tie.labels[0].endswith(TIES) and tie.labels[0] not in have:
+            if tie.kind == "resource" and tie.type.endswith(TIES) and tie.type not in have:
                 text = _tied(blocks, home, tie)
                 if text and (home.address in text or _leads_to(blocks, home, text)):
                     code = hcl.splice(code, text)

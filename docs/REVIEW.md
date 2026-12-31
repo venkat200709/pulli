@@ -55,6 +55,7 @@ Then came 16 more, which name a purpose and hardly any service: "users should be
 | 33 | A backup plan copied only what carries a certain tag, and the database beside it did not | It names what stands beside it, and the page says how to add the rest |
 | 34 | The model took an old size for a data warehouse, and nobody could reach it | A size that nobody asked for is the tested one. The network can reach it, as with a database |
 | 35 | A user pool came without a client, so no app could log anybody in | The client comes along |
+| 36 | A name that the model gave to a value (`locals`), or a database called like its network, stopped a run. 4,400 random stacks found it | Both work. The random stacks run without an error, and 100 of them planned without one |
 
 ### Still open
 

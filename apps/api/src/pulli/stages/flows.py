@@ -29,12 +29,12 @@ BACKED_UP = (
 INCOMING = r"upload|incoming|original|source|input|raw"
 WRITES_BACK = r"\b(?:resiz|convert|thumbnail|compress|transcod|shrink|watermark|writ|stor|sav|put|keep)\w*"
 FOLDER = "uploads/"
-LOADS = r"\b(?:load\w*|import\w*|cop(?:y|ie[sd])|fill\w*)\b"
+LOADS = r"\b(?:load(?![ -]?balanc)\w*|import\w*|cop(?:y|ie[sd])|fill\w*)\b"
 ANOTHER_REGION = r"\b(?!us-east-1)(?:us|eu|ap|sa|ca|me|af|il)-[a-z]+-\d\b"
 
 
 def _of(blocks: list[hcl.Block], *kinds: str) -> list[hcl.Block]:
-    return [block for block in blocks if block.kind == "resource" and block.labels[0] in kinds]
+    return [block for block in blocks if block.kind == "resource" and block.type in kinds]
 
 
 def _changed(code: str, block: hcl.Block, text: str) -> str:
@@ -172,8 +172,8 @@ def _with_a_rollout(text: str, app: str, group: str) -> str:
     if "CodeDeploy" in text:
         steps = [item for item in items(text) if item.name == "stage"]
         build = next((it for it in steps if "CodeBuild" in text[it.start : it.end]), None)
-        last = next(it for it in steps if '"CodeDeploy"' in text[it.start : it.end])
-        given = re.search(r'\binput_artifacts\s*=\s*\["([^"]+)"\]', text[last.start : last.end])
+        last = next((it for it in steps if '"CodeDeploy"' in text[it.start : it.end]), None)
+        given = re.search(r'\binput_artifacts\s*=\s*\["([^"]+)"\]', text[last.start : last.end]) if last else None
         body = text[build.start : build.end] if build else ""
         if not given or not build or f'output_artifacts = ["{given[1]}"]' in re.sub(r" +", " ", body):
             return text
@@ -303,7 +303,7 @@ def with_its_calls(code: str, fresh: Collection[str]) -> str:
     parts: list[str] = []
     if not any("apigateway.amazonaws.com" in it.text and hcl.mentions(it, function) for it in _of(blocks, PERMISSION)):
         parts.append(_called_by(function, name, api.address))
-    if api.labels[0] == API and not _of(blocks, f"{API[:-4]}_integration"):
+    if api.type == API and not _of(blocks, f"{API[:-4]}_integration"):
         label = api.labels[1]
         parts.append(
             f'resource "{API[:-4]}_integration" "{label}" {{\n  api_id = {api.address}.id\n'

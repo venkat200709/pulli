@@ -70,6 +70,7 @@ def test_two_servers_that_nobody_ties_stay_alone(library: Library) -> None:
         ("A report every hour", "rate(1 hour)"),
         ("A report every week", "cron(0 2 ? * MON *)"),
         ("A mail every morning", "cron(0 6 * * ? *)"),
+        ("Clean files that are older than 2 weeks every night", "cron(0 2 * * ? *)"),
     ],
 )
 def test_the_time_is_the_one_that_was_said(request_: str, wanted: str) -> None:
@@ -292,3 +293,23 @@ def test_a_part_does_not_take_a_role_that_serves_something_else(library: Library
     assert "aws_iam_role.shop_cluster.arn" in blocks["aws_eks_cluster.shop"]
     assert '"eks.amazonaws.com"' in blocks["aws_iam_role.shop_cluster"]
     assert "AmazonEKSClusterPolicy" in blocks["aws_iam_role_policy_attachment.shop_cluster"]
+
+
+def test_names_that_the_model_adds_do_not_stop_a_run(library: Library) -> None:
+    before = library.patterns.stack(BASE)
+    answer = (
+        library.examples.of("aws_lambda_function", "web", ())
+        + """
+locals {
+  name = aws_lambda_function.web.function_name
+}
+"""
+    )
+    code = as_tested(library, before, hcl.splice(before, answer), (), "A function")
+    code = finished(completed(library, before, code), (), "A function", before)
+    assert {"aws_lambda_function.web", "locals"} <= {block.address for block in hcl.blocks(code)}
+
+
+def test_a_database_may_have_the_name_of_its_network(library: Library) -> None:
+    text = library.patterns.database("main", "main")
+    assert "aws_vpc.main.id" in text and "aws_subnet.main_private_a.id" in text and "main_net" not in text

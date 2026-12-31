@@ -25,6 +25,8 @@
 - An added part brings what ties it to its neighbour, such as the attachment of an address or the rights of a server's role.
 - A Route 53 record points at the load balancer, distribution, site or address beside it, and a name that repeats another part becomes a link to it.
 - Three Kafka brokers get a third zone.
+- A size that nobody asked for is the tested one, and a data warehouse can be reached from inside the network.
+- A backup plan names what stands beside it, and a rollout to the servers gets its stage and its rights.
 
 ### Fixed
 

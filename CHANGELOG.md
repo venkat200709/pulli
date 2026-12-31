@@ -8,7 +8,7 @@
 - Two of a kind: a second network with its own range, a second bucket, two users. Networks can be connected, and a NAT gateway can stand on its own.
 - AWS's own policies are attached by name, except those that give full rights.
 - An added function gets the right to the bucket, table, queue, topic or secret beside it, as far as the request says so.
-- Tested examples for 38 more kinds, such as Aurora's relatives Neptune and DocumentDB, Elastic Beanstalk, Kafka, SageMaker, Glue and Route 53 records. That makes 78.
+- Tested examples for 73 more kinds, such as Neptune, DocumentDB, Elastic Beanstalk, Kafka, SageMaker, Glue, pipelines, flow logs and Route 53 records. That makes 113.
 
 ### Changed
 

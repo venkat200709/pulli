@@ -8,12 +8,12 @@ The second measurement showed that most public prompts fail because a part or a 
 
 | Decision | Reason | What would change it |
 |---|---|---|
-| Names, tags, address ranges and settings that the request writes down go into the code as written. A name becomes the whole name, no longer only its beginning | The model changed or dropped them, and nothing noticed, because every check held | Nothing planned |
-| A bucket gets its exact name only when the request puts that name in quotes. Otherwise the name stays a beginning, and Terraform adds the rest | Names of buckets are taken worldwide. Two people who ask for a bucket called logs cannot both have it | Nothing planned |
+| Names, tags, address ranges and settings that the request writes down go into the code as written | The model changed or dropped them, and nothing noticed, because every check held | Nothing planned |
+| A name in quotes, or given with the word "name", becomes the whole name. A thing that is only called something keeps that word as the beginning, and Terraform adds the rest | Names of buckets are taken worldwide. Two people who ask for a bucket called logs cannot both have it | Nothing planned |
 | Two things of a kind are built when the request names two or counts two. That includes a second network with a range of its own, and a second bucket | The model saw one of them | Nothing planned |
 | AWS's own policies are attached by their name, from a list. Those that give full or administrator rights are not on it | The model invented numbers for them | A policy that people ask for often |
 | Services that are often taken for a relative are named by code: Aurora, Lightsail, Elastic Beanstalk, Route 53, NAT gateways | An Aurora cluster became a plain database, an Elastic Beanstalk environment a server | Nothing planned |
-| 78 kinds have a tested example, 38 more than before | The second measurement showed which ones people ask for | A kind that people ask for often |
+| 113 kinds have a tested example, 73 more than before | The second measurement showed which ones people ask for | A kind that people ask for often |
 
 ## Correcting without a model
 

@@ -224,6 +224,18 @@ async def test_an_addition_that_opens_a_line_is_not_taken(bench: Bench) -> None:
     assert all(dot.state == "holds" for dot in state.standing.judged.dots)
 
 
+async def test_a_setting_that_opens_a_line_costs_the_addition_no_try(bench: Bench) -> None:
+    wanted = value("aws_s3_bucket_policy.logs.policy", "PUBLIC", "a policy PUBLIC")
+    kinds = missing("aws_s3_bucket_accelerate_configuration", "an accelerate configuration", "logs")
+    asked = f"{ASKED} and a policy PUBLIC"
+    closed = CLOSED.replace("TLS", "TLS\n  bucket = aws_s3_bucket.logs.id")
+    answers = [rest(kinds, settings=(wanted,)), fenced(closed), *[fenced(ACCELERATE)] * 2]
+    state, _, _ = await bench.run(*answers, request=asked, reading=READ)
+    assert [item.given_up for item in state.rounds] == [(), ("aws_s3_bucket_policy.logs.policy",), ()]
+    assert [item.accepted for item in state.rounds] == [True, False, True]
+    assert "accelerate" in state.standing.code and "PUBLIC" not in state.standing.code
+
+
 async def test_a_setting_that_the_provider_does_not_know_goes_without_another_round(bench: Bench) -> None:
     extra = fenced(ACCELERATE.replace("}", '  transfer_speed = "BROKEN"\n}'))
     asked = f"{ASKED} and a high transfer speed"

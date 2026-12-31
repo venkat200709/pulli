@@ -20,6 +20,7 @@ FAST_DISK_NEEDS = {"allocated_storage": 100, "iops": 1000}
 REFERENCE = r"(?<![\w.\"])(aws_\w+)\.([a-z]\w*)"
 WRITTEN_BY_THE_MODEL = "aws_iam_"
 WRITTEN_BY_PULLI = {"aws_vpc"}
+NEVER_OPENS = {"bucket", "description", "identifier", "name", "tags"}
 PLACES = {"aws_subnet", "aws_vpc"}
 PREFIXED = {"name": "name_prefix", "bucket": "bucket_prefix", "identifier": "identifier_prefix"}
 
@@ -389,9 +390,15 @@ def to_give_up(library: Library, state: RunState, item: Round, reasons: Sequence
     named = [wish for wish in near if any(wishes.names(text, wish.setting) for text in blamed[wish.address])]
     if named or not writes:
         return tuple(wish.id for wish in named or near or sets)
+    blocks = additions(state.standing.code or "", item.code or "")
+    if blamed and blamed.keys().isdisjoint(block.address for block in blocks):
+        places = {block.address: block for block in hcl.blocks(item.code or "")}
+        about = [places[name] for name in blamed if name in places]
+        risky = [wish for wish in sets if wish.setting not in NEVER_OPENS and wish.address in places]
+        if risky := [wish for wish in risky if any(_touch(places[wish.address], other) for other in about)]:
+            return tuple(wish.id for wish in risky)
     if not tries(state):
         return ()
-    blocks = additions(state.standing.code or "", item.code or "")
     faulty = [block for block in blocks if block.address in blamed]
     beside = {
         wish.address

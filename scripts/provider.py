@@ -36,6 +36,14 @@ def _shape(block: dict[str, Any], deep: int = 0) -> dict[str, Any]:
     return found
 
 
+def _old(block: dict[str, Any]) -> dict[str, str]:
+    return {
+        name: _kind(item.get("type", "object"))
+        for name, item in block.get("attributes", {}).items()
+        if item.get("deprecated") and (item.get("optional") or item.get("required"))
+    }
+
+
 def main() -> None:
     image = sys.argv[1] if len(sys.argv) > 1 else "pulli/sandbox:local"
     box = ["--rm", "--network", "none", "--tmpfs", "/work:rw,exec,size=1g,uid=10001,gid=10001"]
@@ -48,6 +56,7 @@ def main() -> None:
         "kinds": {
             name: _shape(item["block"]) for name, item in resources.items() if not item["block"].get("deprecated")
         },
+        "old": {name: old for name, item in resources.items() if (old := _old(item["block"]))},
     }
     PLACE.write_bytes(gzip.compress(json.dumps(kept, separators=(",", ":"), sort_keys=True).encode(), 9, mtime=0))
     print(f"{len(kept['kinds'])} kinds of resources, {PLACE.stat().st_size // 1000} KB")

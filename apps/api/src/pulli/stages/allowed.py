@@ -185,7 +185,21 @@ def _pointed(code: str, block: hcl.Block, trail: list[Place], said: str) -> Edit
     return _gone(code, trail)
 
 
+def _along(code: str, block: hcl.Block, shape: dict[str, Any], path: str) -> list[Place]:
+    trail: list[Place] = []
+    start, end = block.start, block.end
+    for name, number in re.findall(r"([a-z_]\w*)(?:\.(\d+))?", path):
+        same, at = [place for place in _inside(code, start, end, shape) if place.name == name], int(number or 0)
+        if at >= len(same):
+            break
+        trail.append(same[at])
+        start, end, shape = same[at].start, same[at].end, _below(same[at])
+    return trail
+
+
 def _spoken_of(code: str, block: hcl.Block, shape: dict[str, Any], said: str) -> Edit | None:
+    if (path := re.search(r'"(\w+(?:\.\w+)+)"', said)) and (trail := _along(code, block, shape, path[1])):
+        return _gone(code, trail)
     named = [(said.find(it.name), it) for it in _inside(code, block.start, block.end, shape) if it.name in said]
     trail = [min(named, key=lambda item: item[0])[1]] if named else []
     return _gone(code, trail)
@@ -260,10 +274,10 @@ def allowed(
     return code if edits else None
 
 
-def _wrong(code: str, start: int, end: int, shape: dict[str, Any]) -> Iterator[Edit]:
+def _wrong(code: str, start: int, end: int, shape: dict[str, Any], old: Collection[str] = ()) -> Iterator[Edit]:
     seen: set[str] = set()
     for place in _inside(code, start, end, shape):
-        if place.name in ALWAYS or re.match(r"[ \t]*dynamic\b", code[place.start : place.end]):
+        if place.name in ALWAYS or place.name in old or re.match(r"[ \t]*dynamic\b", code[place.start : place.end]):
             continue
         if place.name not in shape or (not place.nested and place.name in seen):
             yield _removed(code, place)
@@ -283,7 +297,8 @@ def shaped(provider: Provider, code: str, known: Collection[str] = ()) -> str:
     edits: list[Edit] = []
     for block in hcl.blocks(code):
         if block.kind == "resource" and block.address not in known and block.labels[0] in provider.kinds:
-            edits += _wrong(code, block.start, block.end, provider.kinds[block.labels[0]])
+            kind = block.labels[0]
+            edits += _wrong(code, block.start, block.end, provider.kinds[kind], provider.old(kind))
     for start, end, text in _apart(edits):
         code = code[:start] + text + code[end:]
     return code

@@ -100,13 +100,15 @@ def _literal(provider: Provider, request: str, homes: Iterable[str]) -> list[Ask
     homes = list(homes)
     for sentence in re.split(naming.SENTENCE, request):
         said = said_in(sentence)
-        near: dict[str, str] = {}
+        near: dict[str, tuple[str, str]] = {}
         for home in sorted(homes, key=lambda home: _share(home.split(".")[0], said), reverse=True):
-            for name in provider.top(home.split(".")[0]):
+            of_kind = home.split(".")[0]
+            old = {name: kind for name, kind in provider.old(of_kind).items() if name in sentence}
+            for name, kind in {**old, **provider.top(of_kind)}.items():
                 if "_" in name and not name.endswith(NOT_LITERAL):
-                    near.setdefault(name, home)
-        for name, home in near.items():
-            if given := _given(sentence, name, provider.top(home.split(".")[0])[name]):
+                    near.setdefault(name, (home, kind))
+        for name, (home, kind) in near.items():
+            if given := _given(sentence, name, kind):
                 asked = AskedSetting(address=home, setting=name, value=given[0], asked=given[1])
                 found.setdefault(asked.id, asked)
     return list(found.values())

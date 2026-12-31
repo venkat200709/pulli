@@ -98,3 +98,15 @@ async def test_corrections_stop_when_they_stop_helping() -> None:
 
     result = await corrected(PROVIDER, DAX, (), "", "eu-west-1", attempt)
     assert len(asked) == 1 and result.problems and not result.corrected
+
+
+def test_a_setting_that_aws_calls_old_stays() -> None:
+    code = 'resource "aws_s3_bucket_versioning" "a" {\n  expected_bucket_owner = "111122223333"\n  owner = "me"\n}\n'
+    assert "expected_bucket_owner" in shaped(PROVIDER, code) and '"me"' not in shaped(PROVIDER, code)
+
+
+def test_a_wrong_value_deep_inside_costs_only_the_smallest_block_around_it() -> None:
+    auth = '    auth {\n      type     = "OAUTH"\n      resource = "GITHUB"\n    }\n'
+    code = f'resource "aws_codebuild_project" "b" {{\n  secondary_sources {{\n    type = "GITHUB"\n{auth}  }}\n}}\n'
+    said = '"secondary_sources.0.auth.0.resource" (GITHUB) is an invalid ARN: arn: invalid prefix'
+    assert fixed(code, said, 1) == code.replace(auth, "")

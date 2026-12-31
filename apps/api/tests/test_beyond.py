@@ -11,7 +11,7 @@ from pulli.intent import AskedSetting, Bucket, Database, Extra, Group, IntentSpe
 from pulli.invented import invented
 from pulli.library import Library
 from pulli.provider import distinctive, unsaid
-from pulli.ranges import impossible
+from pulli.ranges import impossible, settled
 from pulli.repair_rule import Reason
 from pulli.seal import Kolam
 from pulli.stages.extend import completed, extended, with_settings
@@ -445,3 +445,12 @@ def test_what_a_tested_example_dropped_is_named(spec: IntentSpec) -> None:
         current=2,
     )
     assert [item.what for item in left_out(state)] == ["secondary_sources on aws_codebuild_project.builds"]
+
+
+@pytest.mark.parametrize("wanted", ["10.0.0.0/24", "192.168.0.0/16", "172.16.0.0/20"])
+def test_subnets_follow_a_network_that_the_model_moved_alone(library: Library, wanted: str) -> None:
+    code = library.patterns.network()
+    assert settled(code) == code
+    alone = code.replace('"10.20.0.0/16"', f'"{wanted}"')
+    assert impossible(alone) and impossible(settled(alone)) == []
+    assert settled(alone).replace(wanted, "10.20.0.0/16").count("\n") == code.count("\n")

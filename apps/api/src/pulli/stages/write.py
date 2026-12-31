@@ -1,7 +1,7 @@
 import re
 from collections.abc import Awaitable, Callable, Iterable
 
-from pulli import hcl, wishes
+from pulli import hcl, ranges, wishes
 from pulli.events import ModelUse
 from pulli.intent import IntentSpec, Required
 from pulli.jobs import Loss
@@ -289,7 +289,7 @@ async def _first_draft(model: Model, library: Library, state: RunState, show: Sh
             if block.address in present or owners.get(block.address, part.address) != part.address
         ]
         code = "\n\n".join(filter(None, [code.strip(), hcl.without(answer, theirs).strip()]))
-    return extend.with_room(code) + "\n", total(used) if used else await unused(model)
+    return ranges.settled(extend.with_room(code)) + "\n", total(used) if used else await unused(model)
 
 
 def _as_if_accepted(state: RunState, item: Round) -> RunState:

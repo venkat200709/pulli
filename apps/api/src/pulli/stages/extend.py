@@ -395,7 +395,11 @@ def to_give_up(library: Library, state: RunState, item: Round, reasons: Sequence
         places = {block.address: block for block in hcl.blocks(item.code or "")}
         about = [places[name] for name in blamed if name in places]
         risky = [wish for wish in sets if wish.setting not in NEVER_OPENS and wish.address in places]
-        if risky := [wish for wish in risky if any(_touch(places[wish.address], other) for other in about)]:
+        if risky := [
+            wish
+            for wish in risky
+            if wish.address in blamed or any(_touch(places[wish.address], other) for other in about)
+        ]:
             return tuple(wish.id for wish in risky)
     if not tries(state):
         return ()

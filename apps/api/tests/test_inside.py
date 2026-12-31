@@ -146,3 +146,13 @@ def test_a_build_keeps_its_results_in_the_bucket(library: Library) -> None:
     assert "location = aws_s3_bucket.results.bucket" in here["aws_codebuild_project.tests"]
     assert "s3:PutObject" in here["aws_iam_role_policy.tests_keeps"]
     assert "NO_ARTIFACTS" in finished(hcl.splice(bucket, build), [wish], "A build and a bucket for photos", bucket)
+
+
+def test_a_fixed_address_belongs_to_the_only_server(library: Library) -> None:
+    before = 'resource "aws_instance" "web" {\n  associate_public_ip_address = true\n}\n'
+    address = 'resource "aws_eip" "front" {\n  domain = "vpc"\n}\n'
+    assert "instance = aws_instance.web.id" in completed(library, before, before + address)
+    way = 'resource "aws_nat_gateway" "way" {\n  allocation_id = aws_eip.front.id\n}\n'
+    assert "instance = aws_instance.web.id" not in completed(library, before, before + address + way)
+    inside = before.replace("true", "false")
+    assert "instance =" not in completed(library, inside, inside + address)

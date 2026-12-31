@@ -159,6 +159,10 @@ ACCESS_LOGS = (
 ANOTHER_BUCKET = r"\b(?:another|second|separate|different)\s+(?:[\w-]+\s+){0,2}bucket\b"
 RECORDS = r"trails?\b|audit|cloudtrail|api (?:calls?|activity)"
 WEB = r"web|sites?\b|https?\b|public|internet|visitors|online|browser"
+FIXED_ADDRESS = r"(?:elastic|public|(?:static|fixed)(?: public)?) ipv?4?s?"
+NO_ADDRESS = (
+    rf"(?:no|not|without|never|private|internal|nat)\b(?:\W+\w+){{0,4}}?\W+{FIXED_ADDRESS}|private|internal|nat"
+)
 REMOTE = r"ssh|rdp|remote (?:desktop|work|access|login)"
 NAMED_SERVICES = {
     "aws_backup_plan": "backup",
@@ -415,7 +419,10 @@ class _Stack:
         return Database(name=name, purpose=purpose, engine=engine, own_key=own_key)
 
     def _server(self, name: str, purpose: str, claimed: bool) -> Server:
-        opened = claimed and _says(self.request, WEB)
+        address = _word(self.request, FIXED_ADDRESS) and not _word(self.request, NO_ADDRESS)
+        opened = address or (claimed and _says(self.request, WEB))
+        if address and not claimed:
+            self.assume(f"{name}.open_to_internet", "A server with a public address answers HTTPS from the internet.")
         if not opened and _word(self.request, REMOTE):
             self.assume(f"{name}.open_to_internet", REMOTE_CLOSED)
         elif not opened and not _word(self.request, "private|internal"):

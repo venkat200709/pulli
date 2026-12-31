@@ -424,6 +424,20 @@ def test_the_port_that_everybody_may_use_is_read_from_the_words(words: str, open
     assert (server.open_to_internet, str(server.port) if server.port else None) == (opened, port)
 
 
+@pytest.mark.parametrize(
+    ("request_", "opened"),
+    [
+        ("An EC2 instance with an Elastic IP", True),
+        ("A server with a static public IP address", True),
+        ("A server without a public IP", False),
+        ("A server in a private subnet behind a NAT gateway with an Elastic IP", False),
+    ],
+)
+def test_a_server_with_a_public_address_is_outside(request_: str, opened: bool) -> None:
+    server = parts(request_, thing("server", "app"))["aws_instance.app"]
+    assert server.open_to_internet is opened
+
+
 def test_a_port_with_two_answers_is_left_to_the_person() -> None:
     server = parts("A server, from anywhere on port 7000 and port 7001", thing("server", "chat"))["aws_instance.chat"]
     assert server.open_to_internet and server.port is None

@@ -8,6 +8,7 @@ from pulli.ranges import network
 from pulli.stages.keeping import items
 
 FUNCTION, BUILD, CLUSTER = "aws_lambda_function", "aws_codebuild_project", "aws_msk_cluster"
+ADDRESS, HOLDS_ADDRESS = "aws_eip", {"aws_eip_association", "aws_lb", "aws_nat_gateway", "aws_networkfirewall_firewall"}
 SUBNET, GROUP = "aws_subnet", "aws_security_group"
 INGRESS, EGRESS = "aws_vpc_security_group_ingress_rule", "aws_vpc_security_group_egress_rule"
 NOT_OUTSIDE = r"\b(?:prevent|block|den|stop|no|not|never|without|isolat)\w*\b[^.;\n]{0,60}\binternet\b"
@@ -223,6 +224,21 @@ def _tied(blocks: list[hcl.Block], home: hcl.Block, tie: hcl.Block) -> str:
     return text
 
 
+def _is_outside(server: hcl.Block) -> bool:
+    return re.search(r"associate_public_ip_address\s*=\s*true", server.text) is not None
+
+
+def with_its_server(code: str, fresh: Collection[str]) -> str:
+    blocks = hcl.blocks(code)
+    servers = [block.address for block in blocks if block.labels[:1] == ("aws_instance",) and _is_outside(block)]
+    for block in reversed([it for it in blocks if it.labels[:1] == (ADDRESS,) and it.address in fresh]):
+        used = any(hcl.mentions(it, block.address) for it in blocks if it.labels and it.labels[0] in HOLDS_ADDRESS)
+        if len(servers) == 1 and not used and not {"instance", "network_interface"} & hcl.settings(block.text).keys():
+            text = hcl.with_setting(block.text, "instance", f"{servers[0]}.id")
+            code = code[: block.start] + text + code[block.end :]
+    return code
+
+
 def with_ties(library: Library, code: str, fresh: Collection[str]) -> str:
     for home in [block for block in hcl.blocks(code) if block.address in fresh and block.kind == "resource"]:
         kind, label = home.labels
@@ -235,7 +251,7 @@ def with_ties(library: Library, code: str, fresh: Collection[str]) -> str:
                 text = _tied(blocks, home, tie)
                 if text and (home.address in text or _leads_to(blocks, home, text)):
                     code = hcl.splice(code, text)
-    return code
+    return with_its_server(code, fresh)
 
 
 def _leads_to(blocks: list[hcl.Block], home: hcl.Block, text: str) -> bool:

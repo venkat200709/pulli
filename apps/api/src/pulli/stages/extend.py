@@ -355,14 +355,20 @@ def _brought(library: Library, fresh: Sequence[hcl.Block], code: str, kind: str,
     if kind == DATABASE:
         return library.patterns.database(label, next((it.split(".")[1] for it in have if it[:8] == "aws_vpc."), "main"))
     if kind in WITH_ITS_NEIGHBOUR:
-        there = kind != ATTACHED and any(block.labels[:1] == (kind,) for block in fresh)
-        return "" if there else _of_its_neighbour(library, fresh, kind, label, ())
+        return _of_its_neighbour(library, fresh, kind, label, ())
     if kind.startswith(WRITTEN_BY_THE_MODEL):
         return ""
     return _of_its_neighbour(library, fresh, kind, label, have) or library.examples.of(kind, label, have)
 
 
+def _tied_to_nothing(block: hcl.Block, have: Collection[str]) -> bool:
+    server = re.search(r"\baws_instance\.[\w-]+", block.text)
+    return block.address.startswith("aws_volume_attachment.") and server is not None and server[0] not in have
+
+
 def completed(library: Library, before: str, code: str) -> str:
+    written = {block.labels[0] for block in additions(before, code) if block.kind == "resource"}
+    left_alone = written & (WITH_ITS_NEIGHBOUR - {ATTACHED})
     for _ in range(MOST_LINKS):
         missing = [pair for pair in _missing(code, before) if pair[0] in library.provider.kinds]
         old = code
@@ -377,11 +383,14 @@ def completed(library: Library, before: str, code: str) -> str:
                 for at, label in enumerate(labels):
                     code = _pointed_elsewhere(code, before, kind, label, instead[at % len(instead)])
                 continue
+            if kind in left_alone:
+                continue
             fresh = additions(before, code)
             for label in labels:
                 have = {block.address for block in hcl.blocks(code)}
                 text = _brought(library, fresh, code, kind, label)
-                code = hcl.splice(code, hcl.without(text, [it for it in hcl.blocks(text) if it.address in have]))
+                known = [it for it in hcl.blocks(text) if it.address in have or _tied_to_nothing(it, have)]
+                code = hcl.splice(code, hcl.without(text, known))
         if code == old:
             break
     code = with_ties(library, code, {block.address for block in additions(before, code)})

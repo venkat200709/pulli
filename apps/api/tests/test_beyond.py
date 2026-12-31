@@ -210,13 +210,22 @@ async def test_the_tested_base_comes_first_and_the_rest_is_added(bench: Bench) -
 
 
 async def test_an_addition_that_never_works_is_left_out_with_its_reason(bench: Bench) -> None:
-    broken = fenced(ACCELERATE.replace("}", "  BROKEN\n}"))
-    state, _, _ = await bench.run(FOUND, fenced(CLOSED), *[broken] * 4, request=ASKED, reading=READ)
+    kind, asked = "aws_s3_bucket_metadata_configuration", "A bucket for app logs with a metadata configuration"
+    broken = fenced(ACCELERATE.replace("aws_s3_bucket_accelerate_configuration", kind).replace("}", "  BROKEN\n}"))
+    found = rest(missing(kind, "a metadata configuration", "logs"))
+    state, _, _ = await bench.run(found, fenced(CLOSED), *[broken] * 4, request=asked, reading=READ)
     assert (state.outcome, state.current) == ("closed", 0)
-    assert "accelerate" not in state.standing.code
+    assert kind not in state.standing.code
     assert without_a_check(state) == ()
     [left] = state.proof.left_out
-    assert left.what == "aws_s3_bucket_accelerate_configuration.logs" and "Unsupported argument" in left.why
+    assert left.what == f"{kind}.logs" and "Unsupported argument" in left.why
+
+
+async def test_an_addition_that_never_works_becomes_the_tested_example(bench: Bench) -> None:
+    broken = fenced(ACCELERATE.replace("}", "  BROKEN\n}"))
+    state, _, _ = await bench.run(FOUND, fenced(CLOSED), *[broken] * 4, request=ASKED, reading=READ)
+    assert state.outcome == "closed" and state.proof.left_out == ()
+    assert "accelerate" in state.standing.code and "BROKEN" not in state.standing.code
 
 
 async def test_an_addition_that_opens_a_line_is_not_taken(bench: Bench) -> None:

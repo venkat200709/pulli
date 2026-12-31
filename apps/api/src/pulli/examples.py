@@ -7,6 +7,15 @@ from pulli import hcl, ranges
 from pulli.provider import Provider
 
 NETWORK, SECOND, VPC = "main", "second", "aws_vpc"
+NO_HYPHENS = {
+    "aws_athena_database",
+    "aws_glue_catalog_database",
+    "aws_glue_catalog_table",
+    "aws_iot_topic_rule",
+    "aws_keyspaces_keyspace",
+    "aws_keyspaces_table",
+}
+PLAIN_NAME = r'(?m)^( +(?:name|table_name) +=|  (?:name|table_name) =) "([^"$]+)"'
 SHORT_NAMES = {"aws_lb", "aws_lb_target_group"}
 LONG_PREFIX = r'(name_prefix\s*= "[^"]{1,4}[^"-])[^"]+"'
 PATTERNS = ("aws_efs_file_system", "aws_kms_key", "aws_s3_bucket", "aws_vpc")
@@ -23,6 +32,9 @@ def _called(text: str, base: str, name: str) -> str:
     for block in reversed(hcl.blocks(text)):
         if block.labels[:1] and block.labels[0] in SHORT_NAMES:
             text = text[: block.start] + re.sub(LONG_PREFIX, r'\1-"', block.text) + text[block.end :]
+        if block.labels[:1] and block.labels[0] in NO_HYPHENS:
+            own = re.sub(PLAIN_NAME, lambda it: f'{it[1]} "{it[2].replace("-", "_")}"', block.text)
+            text = text[: block.start] + own + text[block.end :]
     return text
 
 

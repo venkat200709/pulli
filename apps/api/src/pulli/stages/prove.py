@@ -65,8 +65,9 @@ def is_there(name: str, code: str) -> bool:
     if words & RIGHTS and any(all(word in block.text for word in words - RIGHTS) for block in _rights(code)):
         return True
     inside = [set(re.findall(r"[a-z0-9]+", re.sub(TEXTS, "", block.text.lower()))) for block in blocks]
-    return len(words) > 1 and any(
-        words & kind and words <= kind | said for kind, said in zip(kinds, inside, strict=True)
+    return bool(words) and any(
+        words & kind and words <= (kind | said if len(words) > 1 else kind)
+        for kind, said in zip(kinds, inside, strict=True)
     )
 
 

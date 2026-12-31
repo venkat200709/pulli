@@ -20,12 +20,34 @@ What the 33 of 50 prompts lacked that 0.10.0 never passed. They were read after 
 | 8 | "us-east2" was not seen as a region | A public prompt with that slip | It is |
 | 9 | A second, empty network stood beside the tested one | A request that named a network and a service that needs one | Only one is built |
 
+Then we wrote 18 requests the way people talk, ran them and read every line of the answers. All of them planned and held every check, and still 13 had a fault that only AWS or the first use would have shown.
+
+| # | What was wrong | What changed |
+|---|---|---|
+| 10 | Two servers stood behind a load balancer that forwarded to nothing, and no firewall rule let anybody in | Servers are tied to it, with a way in and a way to them |
+| 11 | "Every night" was left out without a word | A schedule starts the job, function or build |
+| 12 | A Redis cache became Memcached | It runs the engine that was asked for |
+| 13 | "Copy every file to a second bucket" gave two buckets and no copies | Copies are set up, with versions on both sides and a key for encrypted files |
+| 14 | A Batch job used the role of the network's flow log, Airflow and a migration used the firewall group of something else | Each added part has its own, with the rights that belong to it |
+| 15 | An SFTP server became a virtual machine | It is AWS Transfer, with a user and a folder in the bucket |
+| 16 | "Email me when the CPU is above 80 percent" gave a server and nothing else | An alarm, a topic, the mail address to fill in, and a key that lets the message through |
+| 17 | A build could not read its source or write its results, a Glue job could not read its files | They get these rights, for that bucket only |
+| 18 | App Runner got a watch that needs a second resource | Settings that nobody asked for are dropped |
+| 19 | A server with a static public IP got none | It gets one, attached |
+| 20 | A public website behind a load balancer had one zone, plain HTTP and no way in from the internet. AWS refuses one zone, and nobody could have opened the page | Two zones, HTTPS with a certificate and a way in |
+| 21 | A queue that a function reads was forgotten beside a topic, and the page did not say so | It is built and calls the function |
+| 22 | The policy that lets the database migration use the network was attached to the role of another part | It brings its own role |
+| 23 | A budget with an email never passed, because Terraform names no line for a wrong value deep in a part | The value is found by its name |
+| 24 | The page named parts as left out that were there under another word | Only words of the request count |
+
 ### Still open
 
 | # | Weakness | Plan |
 |---|---|---|
 | 1 | A function inside the network reaches the internet and other AWS services only through a NAT gateway or endpoints. Pulli adds neither by itself, because AWS charges for them by the hour, and says so under "Left out" | The endpoints that the request needs, when somebody asks for them |
 | 2 | The images are those for Intel and AMD processors, also when somebody asks for another one | A size that fits the processor |
+| 3 | Some services come as a start and not as a whole: a GraphQL API has its table as a source but no queries for it, a migration has its server but no source and target, because only the person knows them | Ask for the missing part |
+| 4 | Nothing here was built in a real AWS account. The plan and the checks run without one | The Live test covers what the emulator knows |
 
 The open points of 0.10.0 below stay open, except number 3.
 

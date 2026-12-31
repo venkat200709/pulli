@@ -13,7 +13,15 @@ from pulli.stages.inside import GROUP, VERSIONS, with_a_zone_for_each, with_netw
 from pulli.stages.keeping import items, merged
 from pulli.stages.rights import with_artifacts, with_job_rights, with_rights
 from pulli.stages.roles import with_roles, with_trust
-from pulli.stages.wiring import with_a_schedule, with_a_way_out, with_alarms, with_doors, with_its_targets
+from pulli.stages.wiring import (
+    with_a_schedule,
+    with_a_way_out,
+    with_alarms,
+    with_doors,
+    with_https,
+    with_its_targets,
+    with_two_zones_outside,
+)
 from pulli.state import Round, RunState
 
 MOST_LINKS = 5
@@ -277,6 +285,7 @@ def finished(code: str, pending: Sequence[wishes.Wish], request: str = "", befor
     code = with_targets(with_job_rights(with_rights(with_trust(code), request, extras), fresh), fresh)
     code = with_alarms(code, fresh)
     code = with_artifacts(with_network(code, request, fresh), request, fresh)
+    code = with_two_zones_outside(code, request, fresh)
     code = with_doors(with_its_targets(with_a_way_out(code, request, fresh), request, fresh), fresh)
     return with_one_for_each_bucket(with_a_zone_for_each(code, fresh), fresh)
 
@@ -373,9 +382,13 @@ def _of_its_neighbour(library: Library, fresh: Sequence[hcl.Block], kind: str, l
         itself = home == block.labels[0]
         if home and (itself or not _has_no_home(block)) and hcl.mentions(block, f"{kind}.{label}"):
             name = block.labels[1] if itself else library.examples.label_in(home)
-            example = [it for it in hcl.blocks(library.examples.of(home, name, have)) if it.labels[:1] == (kind,)]
+            tested = hcl.blocks(library.examples.of(home, name, have))
+            example = [it for it in tested if it.labels[:1] == (kind,)]
             if same := next((it for it in example if it.labels[1] == label), example[0] if example else None):
-                text = hcl.renamed(same.text, kind, same.labels[1], label)
+                roles = [it for it in tested if kind == ATTACHED and it.labels[:1] == (ROLE,)]
+                own = [it.text for it in roles if hcl.mentions(same, it.address) and it.labels[1] == same.labels[1]]
+                text = hcl.renamed("\n\n".join((same.text, *own)), kind, same.labels[1], label)
+                text = text.replace(f'"{ROLE}" "{same.labels[1]}"', f'"{ROLE}" "{label}"') if not itself else text
                 return text if itself else re.sub(COMPANION.format(re.escape(same.labels[1])), rf"\1.{label}", text)
     return ""
 
@@ -439,7 +452,7 @@ def as_tested(library: Library, before: str, code: str, pending: Sequence[wishes
                 continue
             text = text[: item.start].rstrip() + "\n" + text[item.end :].lstrip("\n")
         code = code[: block.start] + text + code[block.end :]
-    return code
+    return with_https(library.examples.of, code, request, {block.address for block in additions(before, code)})
 
 
 def _with_its_own(library: Library, before: str, code: str) -> str:

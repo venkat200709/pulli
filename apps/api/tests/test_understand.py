@@ -4,7 +4,7 @@ import pytest
 
 from pulli.events import IntentAsked, IntentOutside, IntentRead
 from pulli.stages.notice import Beyond
-from pulli.stages.understand import Reading, answered, interpret, region_in, sure
+from pulli.stages.understand import Reading, _as_said, answered, interpret, region_in, sure
 from tests.fakes import BUCKET, READING
 
 
@@ -473,3 +473,17 @@ def test_the_bucket_to_create_is_built_beside_its_role() -> None:
 def test_a_service_that_the_request_names_is_never_overlooked(words: str, kinds: list[str]) -> None:
     reading = Reading.model_validate({**READING, "buckets": [], "others": []})
     assert [item.type for item in sure(words, reading, Beyond()).extras] == kinds
+
+
+@pytest.mark.parametrize(
+    ("request_text", "name", "said"),
+    [
+        ("A budget that emails me when we spend more than 50 dollars", "budget alert", "budget"),
+        ("A function that writes its results to a DynamoDB table", "lambda results", "lambda"),
+        ("Set up a basic Neptune cluster", "neptune db", "neptune"),
+        ("A function that reads from SQS", "lambda queue", "lambda queue"),
+        ("Every function reads the orders", "lambda read orders", "lambda read orders"),
+    ],
+)
+def test_what_is_left_out_is_named_in_words_of_the_request(request_text: str, name: str, said: str) -> None:
+    assert _as_said(request_text, name) == said

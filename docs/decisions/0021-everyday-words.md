@@ -23,7 +23,12 @@ After the third measurement we read the 33 prompts that Pulli never passed. Abou
 | It gets a security group without any way in. The database or cache lets that group in, on its own port | The same rule as for servers | Nothing planned |
 | An added part brings the attachment that ties it to its neighbour, when only one neighbour fits | An address that is attached to nothing costs money and does nothing | Nothing planned |
 | A server asked for with a public or an Elastic IP is open for HTTPS, and Pulli says so. The address goes to that server | A closed server with a public address is neither closed nor of use | Nothing planned |
-| Common kinds without a tested example got one, 197 in all. They are planned together, and no check may be open | Most parts that failed had no example | A kind that people ask for and that has none |
+| Common kinds without a tested example got one, 199 in all. They are planned together, and no check may be open | Most parts that failed had no example | A kind that people ask for and that has none |
+| Servers named together with a load balancer are tied to it. It gets its own firewall group, a way in and a way to them | Otherwise it answers nobody and forwards to nothing | Requests that mean only some of the servers |
+| A time in the request starts the one thing that can run, through EventBridge Scheduler | "Nightly" was silently left out | Requests with several jobs and times |
+| An added part never uses the role or firewall group of another part. If it does, it gets its own from the tested example, with the rights that belong to it | AWS refuses a role that trusts another service, and only at the deploy | Nothing planned |
+| A nested setting stays only if the tested example has it, the request says it, or it points at something in the stack | The model adds settings that need more, such as a watch without its target | A setting that people miss |
+| An alarm gets the server and the topic that are there, and the topic a key that CloudWatch may use | With the key that AWS manages, the message never arrives | Nothing planned |
 | A record points at the load balancer, distribution, site or address beside it | An example address leads nowhere | Nothing planned |
 | Three brokers get a third zone. A number that fits neither two nor three zones is rounded up | AWS wants the same number in each zone | Nothing planned |
 | A name that repeats the name of another part becomes a link to it | Terraform then builds them in the right order | Nothing planned |

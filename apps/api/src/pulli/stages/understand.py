@@ -74,7 +74,9 @@ BUILT = {
 }
 NOT_TESTED = {
     "a function": "lambda|functions?|serverless (?:functions?|code|apps?|applications?)",
-    "a queue": "sqs|sns|queues?|kafka|kinesis|rabbitmq",
+    "a queue": "sqs|queues?|rabbitmq",
+    "a topic": "sns|topics?",
+    "a stream": "kafka|kinesis",
     "a content delivery network": "cloudfront|cdn|static (?:web)?sites?",
     "a load balancer": "load balancers?|alb|nlb",
     "containers": "containers?|docker|ecs|eks|fargate|kubernetes|k8s",
@@ -84,6 +86,7 @@ NOT_TESTED = {
     "a VPN": "vpn",
     "a data warehouse": "redshift|data warehouse",
 }
+WHAT_IT_HOLDS = {"content", "data", "details", "entries", "items", "output", "records", "result", "results"}
 LIGHTSAIL = "lightsail"
 NOT_A_SERVER = {
     "a Lightsail instance": (LIGHTSAIL, "ec2"),
@@ -92,7 +95,9 @@ NOT_A_SERVER = {
 AURORA = r"aurora|(?:rds|(?:db|database)) clusters?|multi-az (?:db )?clusters?"
 EXTRAS = {
     "a function": "lambda",
-    "a queue": "sqs|sns|kinesis|msk|mq",
+    "a queue": "sqs|mq|batch|media_convert",
+    "a topic": "sns|msk|iot",
+    "a stream": "kinesis|msk",
     "a content delivery network": "cloudfront",
     "a load balancer": "lb|elb|alb",
     "containers": "ecs|eks|ecr|apprunner|batch|lightsail_container",
@@ -236,7 +241,14 @@ BELONG = {
     ("aws_appsync_graphql_api", "dynamodb|dynamodb tables?"): "aws_appsync_datasource",
     ("aws_transfer_server", "buckets?|s3"): "aws_transfer_user",
 }
+TAKES = r"(?:reads?|reading|process\w*|handl\w*|consum\w*|poll\w*|works? (?:off|through))\b"
+FEEDS = (
+    rf"\b{TAKES}(?:(?!\b(?:and|sends?|writes?|puts?|to)\b)[^.;,]){{0,40}}\b(?:queue|sqs)\b|"
+    rf"\b(?:queue|sqs)\b[^.;]{{0,40}}\b(?:lambda|function)\b[^.;]{{0,20}}\b{TAKES}|"
+    r"\b(?:queue|sqs)\b[^.;]{0,30}\b(?:triggers?|invokes?|starts?|feeds?)\b"
+)
 SENDS_FILES = r"\bs?ftps?\b"
+FUNCTION, QUEUE, FED = "aws_lambda_function", "aws_sqs_queue", "aws_lambda_event_source_mapping"
 ZONE, COMPANIONS = "aws_route53_zone", {"aws_iam_role", "aws_security_group"}
 NETWORK_ADDED = "Something in this stack needs a network, so Pulli adds its own tested one."
 STORES_FILES = "The request names a server and a bucket, so the server may read and write the files in it."
@@ -347,6 +359,20 @@ def _refused(request: str, built: tuple[Required, ...]) -> list[str]:
     ]
 
 
+def _as_said(request: str, name: str) -> str:
+    patterns = [words for words in (*BUILT.values(), *NOT_TESTED.values()) if _word(request, words)]
+    kept = [
+        word
+        for word in name.split()
+        if word not in FILLERS | WHAT_IT_HOLDS
+        and (
+            _word(request, rf"{re.escape(word.removesuffix('s'))}s?")
+            or any(re.fullmatch(words, word) for words in patterns)
+        )
+    ]
+    return " ".join(kept)
+
+
 def _left_out(
     request: str, things: list[Thing], built: tuple[Required, ...], needs: tuple[str, ...]
 ) -> tuple[str, ...]:
@@ -356,11 +382,13 @@ def _left_out(
     if any(isinstance(part, Bucket) and part.archives_after_days for part in built):
         known |= {"glacier", "archive"}
     said = [
-        name for name in others if any(word not in known and _word(request, re.escape(word)) for word in name.split())
+        _as_said(request, name)
+        for name in others
+        if any(word not in known and _word(request, re.escape(word)) for word in name.split())
     ]
     known_gaps = [*needs, *_refused(request, built), *details.not_covered(request, built)]
     covered = " ".join(known_gaps).lower()
-    said = [name for name in said if not any(word in covered for word in name.split())]
+    said = [name for name in said if name and not any(word in covered for word in name.split())]
     return tuple(dict.fromkeys(name[:40] for name in (*known_gaps, *said)))[:MOST]
 
 
@@ -673,6 +701,8 @@ def with_more(request: str, beyond: Beyond) -> Beyond:
     for (first, second), kind in BELONG.items():
         if first in kinds and kind not in kinds and _word(request, second):
             beyond = beyond._replace(extras=(*beyond.extras, Extra(type=kind, name="main", asked=second.split("|")[0])))
+    if kinds >= {FUNCTION, QUEUE} and FED not in kinds and (said := re.search(FEEDS, request, re.IGNORECASE)):
+        beyond = beyond._replace(extras=(*beyond.extras, Extra(type=FED, name="main", asked=said[0][:200])))
     if said := needs_a_schedule(request, {item.type for item in beyond.extras}):
         return beyond._replace(extras=(*beyond.extras, Extra(type=SCHEDULE, name="schedule", asked=said)))
     return beyond

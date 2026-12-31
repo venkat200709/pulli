@@ -177,3 +177,74 @@ async def test_what_is_wired_plans_and_opens_nothing(docker: DockerSandbox, libr
     assert not found.problems and found.plan
     judged = await check(docker, library, library.default_benchmark, BASE, (), found.code, found.plan, quiet)
     assert not [item for item in judged.newcomer_results if item.state == "open"] and not judged.judged.losses
+
+
+def test_the_role_of_a_policy_comes_from_the_same_example(library: Library) -> None:
+    code = built(
+        library, "Move our old database with DMS", "aws_dms_replication_instance", base=library.patterns.network()
+    )
+    policy = next(block for block in hcl.blocks(code) if block.labels[0] == "aws_iam_role_policy_attachment")
+    role = next(block for block in hcl.blocks(code) if block.labels[0] == "aws_iam_role" and "dms." in block.text)
+    assert hcl.mentions(policy, role.address) and '"dms-vpc-role"' in role.text
+
+
+OPEN = """resource "aws_security_group" "web" {
+  name_prefix = "web-"
+  vpc_id      = aws_vpc.main.id
+}
+
+resource "aws_lb" "web" {
+  internal        = false
+  security_groups = [aws_security_group.web.id]
+  subnets         = [aws_subnet.main_public.id]
+}
+
+resource "aws_lb_target_group" "web" {
+  port     = 80
+  protocol = "HTTP"
+  vpc_id   = aws_vpc.main.id
+}
+
+resource "aws_lb_listener" "web" {
+  load_balancer_arn = aws_lb.web.arn
+  port              = 80
+  protocol          = "HTTP"
+
+  default_action {
+    type             = "forward"
+    target_group_arn = aws_lb_target_group.web.arn
+  }
+}
+"""
+
+
+def test_a_public_website_gets_two_zones_https_and_a_door(library: Library) -> None:
+    before, request = library.patterns.network(), "A public website behind a load balancer"
+    wish = Extra(type="aws_lb", name="web", asked="load balancer")
+    written = as_tested(library, before, hcl.splice(before, OPEN), [wish], request)
+    code = finished(completed(library, before, written), [wish], request, before)
+    blocks = {block.address: block.text for block in hcl.blocks(code)}
+    assert "aws_subnet.main_public.id, aws_subnet.main_public_b.id" in blocks["aws_lb.web"]
+    assert ".names[1]" in blocks["aws_subnet.main_public_b"]
+    assert "aws_route_table.main_public.id" in blocks["aws_route_table_association.main_public_b"]
+    ranges = [line for text in blocks.values() for line in text.split("\n") if line[:13] == "  cidr_block "]
+    assert len(ranges) == len(set(ranges))
+    assert '"HTTPS"' in blocks["aws_lb_listener.web"] and "aws_acm_certificate.web" in blocks
+    assert '"0.0.0.0/0"' in blocks["aws_vpc_security_group_ingress_rule.web_from_443"]
+    plain = "A public website on port 80 behind a load balancer"
+    assert '"HTTP"' in as_tested(library, before, hcl.splice(before, OPEN), [wish], plain)
+
+
+@pytest.mark.parametrize(
+    ("request_text", "fed"),
+    [
+        ("A queue that a Lambda function reads", True),
+        ("A Lambda function that processes messages from an SQS queue", True),
+        ("A Lambda function that reads a bucket and sends to a queue", False),
+        ("A queue and a Lambda function", False),
+    ],
+)
+def test_a_function_that_reads_a_queue_is_called_by_it(request_text: str, fed: bool) -> None:
+    both = (Extra(type=kind, name="jobs", asked="x") for kind in ("aws_sqs_queue", "aws_lambda_function"))
+    kinds = {item.type for item in with_more(request_text, Beyond(tuple(both))).extras}
+    assert ("aws_lambda_event_source_mapping" in kinds) is fed

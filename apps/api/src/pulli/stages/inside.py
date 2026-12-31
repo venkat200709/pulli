@@ -174,8 +174,8 @@ def with_network(code: str, request: str, fresh: Collection[str]) -> str:
 
 def _third(code: str, second: hcl.Block) -> tuple[str, str] | None:
     label = second.labels[1].removesuffix("_b") + "_c"
-    places = {found for block in hcl.blocks(code) if (found := _range(block)) and block.labels[:1] == (SUBNET,)}
-    own = _range(second)
+    places = {found for block in hcl.blocks(code) if (found := range_of(block)) and block.labels[:1] == (SUBNET,)}
+    own = range_of(second)
     if own is None or not second.labels[1].endswith("_b") or ".names[1]" not in second.text:
         return None
     if f"{SUBNET}.{label}" in {block.address for block in hcl.blocks(code)}:
@@ -188,7 +188,7 @@ def _third(code: str, second: hcl.Block) -> tuple[str, str] | None:
     return label, text.replace(str(own), str(after))
 
 
-def _range(block: hcl.Block) -> IPv4Network | None:
+def range_of(block: hcl.Block) -> IPv4Network | None:
     found = hcl.settings(block.text).get("cidr_block")
     return network(block.text[found[0] : found[1]]) if found else None
 

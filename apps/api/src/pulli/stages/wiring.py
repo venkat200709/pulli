@@ -1,10 +1,12 @@
 import re
-from collections.abc import Collection, Iterator
+from collections.abc import Callable, Collection, Iterator
 
 from pulli import hcl
-from pulli.stages.inside import EGRESS, GROUP, INGRESS, way_out
+from pulli.stages.inside import EGRESS, GROUP, INGRESS, SUBNET, range_of, way_out
 
 BALANCERS, SERVER = {"aws_alb", "aws_lb"}, "aws_instance"
+TESTED, ROUTES = "aws_lb", "aws_route_table_association"
+OPEN_TEXT, OUTSIDE = r"\bhttp\b|\bport 80\b|\b80\b", r"\b(?:public|internet|visitors|web ?sites?|everyone)\b"
 TARGETS, LISTENER, TIE = "aws_lb_target_group", "aws_lb_listener", "aws_lb_target_group_attachment"
 SPEAKS_FIRST = {
     "aws_autoscaling_group",
@@ -131,6 +133,69 @@ def _behind(blocks: list[hcl.Block], balancer: hcl.Block) -> Iterator[tuple[str,
             inner = re.search(r"\bcontainer_port\s*=\s*(\d+)", user.text)
             for item in [*served, *([user] if user.labels[0] == "aws_ecs_service" else [])]:
                 yield from ((group, inner[1] if inner else port[1]) for group in _groups(item.text))
+
+
+def _balancers(code: str, fresh: Collection[str]) -> list[hcl.Block]:
+    return [it for it in hcl.blocks(code) if it.labels[:1] and it.labels[0] in BALANCERS and it.address in fresh]
+
+
+def with_https(example: Callable[[str, str], str], code: str, request: str, fresh: Collection[str]) -> str:
+    if re.search(OPEN_TEXT, request, re.IGNORECASE):
+        return code
+    for balancer in _balancers(code, fresh):
+        label = balancer.labels[1]
+        tested = next(it for it in hcl.blocks(example(TESTED, label)) if it.labels[0] == LISTENER)
+        for listener in reversed([it for it in _users(hcl.blocks(code), balancer.address) if it.address in fresh]):
+            plain = re.search(r'(?m)^\s*protocol\s*=\s*"HTTP"', listener.text) and "target_group" in listener.text
+            if listener.labels[0] != LISTENER or not plain:
+                continue
+            text = listener.text
+            for name in ("port", "protocol", "ssl_policy", "certificate_arn"):
+                start, end = hcl.settings(tested.text)[name]
+                text = hcl.with_setting(text, name, tested.text[start:end].strip())
+            code = code[: listener.start] + text + code[listener.end :]
+    return code
+
+
+def _beside(code: str, first: hcl.Block) -> str | None:
+    label, home = f"{first.labels[1]}_b", re.search(r"\baws_vpc\.([\w-]+)", first.text)
+    blocks = hcl.blocks(code)
+    around = next((it for it in blocks if home and it.address == f"aws_vpc.{home[1]}"), None)
+    own, whole = range_of(first), range_of(around) if around else None
+    ties = [it for it in _users(blocks, first.address) if it.labels[0] == ROUTES]
+    places = [place for it in blocks if it.labels[:1] == (SUBNET,) and (place := range_of(it))]
+    if own is None or whole is None or not ties or ".names[0]" not in first.text or not own.subnet_of(whole):
+        return None
+    free = (it for it in whole.subnets(new_prefix=own.prefixlen) if not any(it.overlaps(place) for place in places))
+    if (place := next(free, None)) is None:
+        return None
+    text = hcl.renamed(first.text, SUBNET, first.labels[1], label).replace(".names[0]", ".names[1]")
+    tie = hcl.renamed(ties[0].text, SUBNET, first.labels[1], label)
+    tie = hcl.renamed(tie, ROUTES, ties[0].labels[1], label)
+    return f"{text.replace(str(own), str(place))}\n\n{tie}"
+
+
+def with_two_zones_outside(code: str, request: str, fresh: Collection[str]) -> str:
+    for balancer in reversed(_balancers(code, fresh)):
+        inside = re.search(r"\binternal\s*=\s*(true|false)\b", balancer.text)
+        listed = re.search(r"\bsubnets\s*=\s*\[([^\]]*)\]", balancer.text)
+        shut = inside[1] == "true" if inside else not re.search(OUTSIDE, request, re.IGNORECASE)
+        named = re.findall(rf"\b{SUBNET}\.([\w-]+)\.id", listed[1]) if listed else []
+        if not inside and shut:
+            code = code[: balancer.start] + hcl.with_setting(balancer.text, "internal", "true") + code[balancer.end :]
+        if shut or listed is None or len({name for name in named if "public" in name}) > 1:
+            continue
+        subnets = [it for it in hcl.blocks(code) if it.labels[:1] == (SUBNET,)]
+        public = [it for it in subnets if "public" in it.labels[1]]
+        second = _beside(code, public[0]) if len(public) == 1 else None
+        names = [it.labels[1] for it in public[:2]] + ([f"{public[0].labels[1]}_b"] if second else [])
+        if len(names) < 2:
+            continue
+        places = ", ".join(f"{SUBNET}.{name}.id" for name in names)
+        text = balancer.text.replace(listed[0], f"subnets = [{places}]")
+        code = code[: balancer.start] + text + code[balancer.end :]
+        code = hcl.splice(code, second) if second else code
+    return code
 
 
 def with_doors(code: str, fresh: Collection[str]) -> str:

@@ -112,3 +112,23 @@ def test_a_name_that_stands_beside_it_becomes_a_link() -> None:
 )
 def test_a_service_is_known_by_its_own_name(request_: str, kinds: list[str]) -> None:
     assert [kind for kind, _ in kinds_said(request_)] == [f"aws_{kind}" for kind in kinds]
+
+
+@pytest.mark.parametrize(
+    ("request_", "kind", "engine"),
+    [
+        ("A function with a Redis cache", "aws_elasticache_replication_group", '"redis"'),
+        ("A Valkey cache for sessions", "aws_elasticache_replication_group", '"valkey"'),
+        ("An ElastiCache cluster that runs Redis", "aws_elasticache_cluster", '"redis"'),
+        ("A Memcached cache", "aws_elasticache_cluster", None),
+    ],
+)
+def test_a_cache_runs_the_engine_that_was_asked_for(
+    library: Library, request_: str, kind: str, engine: str | None
+) -> None:
+    asked = Beyond((Extra(type="aws_elasticache_cluster", name="cache", asked="cache"),), (), False)
+    found = with_exact_names(library.provider, request_, (), asked)
+    assert [item.type for item in found.extras] == [kind]
+    values = {item.setting: item.value for item in found.settings}
+    assert values.get("engine") == engine
+    assert ("num_cache_nodes" in values) == (engine is not None and kind == "aws_elasticache_cluster")

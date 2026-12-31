@@ -7,7 +7,7 @@ from pulli.provider import Provider, distinctive, said_in
 from pulli.screen import refused_kind
 from pulli.stages import naming
 from pulli.stages.notice import MOST_KINDS, MOST_SETTINGS, Beyond, written
-from pulli.stages.phrases import misheard, settings_said
+from pulli.stages.phrases import CACHE, CACHE_GROUP, is_a_redis_group, misheard, settings_said
 
 NETWORK, PEERING, ROLE = "aws_vpc", "aws_vpc_peering_connection", "aws_iam_role"
 GIVEN = (
@@ -151,9 +151,28 @@ def _share(kind: str, said: set[str]) -> tuple[float, int]:
     return len(words & said) / len(words), len(words & said)
 
 
+def _with_its_group(provider: Provider, request: str, beyond: Beyond) -> Beyond:
+    if not is_a_redis_group(request) or not any(item.type == CACHE for item in beyond.extras):
+        return beyond
+    groups = [item for item in beyond.extras if item.type == CACHE_GROUP]
+    others = [item for item in beyond.extras if item.type != CACHE]
+    caches = [item for item in beyond.extras if item.type == CACHE]
+    extras = others if groups else [*others, *(item.model_copy(update={"type": CACHE_GROUP}) for item in caches)]
+    known = provider.top(CACHE_GROUP)
+    moved = (
+        item.model_copy(update={"address": item.address.replace(CACHE, CACHE_GROUP)})
+        if item.address.startswith(f"{CACHE}.")
+        else item
+        for item in beyond.settings
+        if not item.address.startswith(f"{CACHE}.") or (item.setting in known and not groups)
+    )
+    return beyond._replace(extras=tuple(extras), settings=tuple(moved))
+
+
 def with_exact_names(
     provider: Provider, request: str, parts: Iterable[Required], beyond: Beyond, plan: Iterable[str] = ()
 ) -> Beyond:
+    beyond = _with_its_group(provider, request, beyond)
     said = naming.names_said(request)
     homes = [part.address for part in parts]
     kinds = {*(home.split(".")[0] for home in homes), *(item.type for item in beyond.extras)}

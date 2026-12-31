@@ -18,6 +18,7 @@ from pulli.state import RunState
 EPOCH = (2026, 1, 1, 0, 0, 0)
 NO_WAY = "Pulli knows no way to build it that keeps every check closed"
 RIGHTS = {"access", "permission", "permissions", "read", "reads", "rights", "write", "writes"}
+TEXTS = r'"[^"$]*"'
 SETTING = r"(?m)^ {2}(\w+)\s*[={]"
 ADDRESS_RANGE = "the address range "
 NOT_TAKEN = "Terraform does not take it there, or not with the value that was asked for"
@@ -51,17 +52,20 @@ def _rights(code: str) -> list[hcl.Block]:
     ]
 
 
-def _there(name: str, state: RunState) -> bool:
-    code = state.standing.code or ""
+def is_there(name: str, code: str) -> bool:
     if name.startswith(ADDRESS_RANGE):
         return name.removeprefix(ADDRESS_RANGE) in code
     if re.search(rf'"{re.escape(name)}"', code) or f'"{name.lower().replace(" ", "_")}" {{' in code:
         return True
-    kinds = [set(block.labels[0].split("_")) for block in hcl.blocks(code) if block.kind == "resource"]
+    blocks = [block for block in hcl.blocks(code) if block.kind == "resource"]
+    kinds = [set(block.labels[0].split("_")) for block in blocks]
     words = set(name.lower().replace("_", " ").split()) - wishes.FILLERS
     if words & RIGHTS and any(all(word in block.text for word in words - RIGHTS) for block in _rights(code)):
         return True
-    return len(words) > 1 and any(words <= kind for kind in kinds)
+    inside = [set(re.findall(r"[a-z0-9]+", re.sub(TEXTS, "", block.text.lower()))) for block in blocks]
+    return len(words) > 1 and any(
+        words & kind and words <= kind | said for kind, said in zip(kinds, inside, strict=True)
+    )
 
 
 def _settings(state: RunState) -> dict[str, set[str]]:
@@ -114,7 +118,11 @@ def left_out(state: RunState) -> tuple[NotAdded, ...]:
     if state.intent is None:
         return ()
     unmet = wishes.unmet(state.intent, state.standing.code or "")
-    named = [NotAdded(what=name, why=NO_WAY) for name in state.intent.left_out if not _there(name, state)]
+    named = [
+        NotAdded(what=name, why=NO_WAY)
+        for name in state.intent.left_out
+        if not is_there(name, state.standing.code or "")
+    ]
     missing = [NotAdded(what=wishes.said(wish), why=_why(state, wish)) for wish in unmet]
     settings = {item.what: item for item in (*_corrected(state), *_dropped(state))}
     return (*named, *missing, *settings.values(), *_shut_in(state))

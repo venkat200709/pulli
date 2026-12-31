@@ -37,6 +37,7 @@ WRITTEN_BY_THE_MODEL = "aws_iam_"
 WRITTEN_BY_PULLI = {"aws_vpc"}
 NEVER_OPENS = {"bucket", "description", "identifier", "name", "tags"}
 VERSIONS = "aws_s3_bucket_versioning"
+FUNCTION, EXAMPLE_PACKAGE = "aws_lambda_function", '"resize.zip"'
 RECORD, NO_ADDRESS = "aws_route53_record", '"192.0.2.10"'
 REACHED_BY = {
     "aws_cloudfront_distribution": ("domain_name", "hosted_zone_id"),
@@ -260,10 +261,18 @@ def finished(code: str, pending: Sequence[wishes.Wish], request: str = "", befor
     settings = [wish for wish in pending if isinstance(wish, AskedSetting) and wish.address in extras and wish.value]
     code = with_roles(with_settings(code, settings), request, {block.address for block in hcl.blocks(before)})
     fresh = {block.address for block in additions(before, code)}
-    code = with_references(code, fresh)
+    code = with_references(_with_its_package(code, fresh), fresh)
     code = with_targets(with_rights(with_trust(code), request, extras), fresh)
     code = with_artifacts(with_network(code, request, fresh), request, fresh)
     return with_one_for_each_bucket(with_a_zone_for_each(code, fresh), fresh)
+
+
+def _with_its_package(code: str, fresh: Collection[str]) -> str:
+    for block in reversed(hcl.blocks(code)):
+        if block.address in fresh and block.labels[0] == FUNCTION:
+            package = f'"{block.labels[1].replace("_", "-")}.zip"'
+            code = code[: block.start] + block.text.replace(EXAMPLE_PACKAGE, package) + code[block.end :]
+    return code
 
 
 def with_one_for_each_bucket(code: str, fresh: Collection[str]) -> str:

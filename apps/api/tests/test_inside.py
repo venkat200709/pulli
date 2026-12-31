@@ -9,6 +9,7 @@ from pulli.stages.check import check
 from pulli.stages.extend import completed, finished, with_one_for_each_bucket
 from pulli.stages.inside import goes_inside, with_a_zone_for_each
 from pulli.stages.notice import Beyond
+from pulli.stages.prove import is_there
 from pulli.stages.systems import image, with_system
 from pulli.stages.understand import with_a_record
 from pulli.stages.validate import validate
@@ -166,3 +167,15 @@ def test_a_bucket_keeps_its_versions_only_once(library: Library) -> None:
     found = with_one_for_each_bucket(code + rule, fresh)
     assert found.count("resource ") == 2 and '"copies"' not in found
     assert "[aws_s3_bucket_versioning.logs, aws_s3_bucket_versioning.copies_second]" in found
+
+
+def test_a_function_in_the_network_is_not_left_out() -> None:
+    code = 'resource "aws_lambda_function" "jobs" {\n  role = "s3"\n  vpc_config {\n  }\n}\n'
+    assert is_there("lambda vpc", code)
+    assert not is_there("lambda s3", code) and not is_there("lambda queue", code)
+
+
+def test_a_function_names_its_own_package() -> None:
+    code = 'resource "aws_lambda_function" "new_orders" {\n  filename = "resize.zip"\n}\n'
+    assert 'filename = "new-orders.zip"' in finished(code, [], "")
+    assert "resize.zip" in finished(code, [], "", code)

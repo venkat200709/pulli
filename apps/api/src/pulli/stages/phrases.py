@@ -9,6 +9,8 @@ SETTINGS: tuple[tuple[str, str, str, str], ...] = (
     (DATABASE, "apply_immediately", "true", r"appl(?:y|ied|ies) (?:\w+ )?immediately|immediately appl(?:y|ied)"),
     (DATABASE, "instance_class", '"db.r6g.large"', r"memory[- ]optimi[sz]ed"),
 )
+CACHE, CACHE_GROUP = "aws_elasticache_cluster", "aws_elasticache_replication_group"
+REDIS, NOT_REDIS = r"\b(redis|valkey)\b", r"\bmemcached\b|\belasticache_cluster\b|\b(?:elasti)?cache cluster\b"
 GROWS = (
     r"\bstorage auto[- ]?scal\w*|\bauto[- ]?scal\w* (?:of |the |its )*storage|\bstorage (?:that )?(?:grows|scales)\b"
 )
@@ -69,6 +71,19 @@ def kinds_said(request: str) -> list[tuple[str, str]]:
     return found
 
 
+def is_a_redis_group(request: str) -> bool:
+    return bool(re.search(REDIS, request, re.IGNORECASE)) and not re.search(NOT_REDIS, request, re.IGNORECASE)
+
+
+def _engine(request: str, home: str) -> list[AskedSetting]:
+    kind, said = home.split(".")[0], re.search(REDIS, request, re.IGNORECASE)
+    if said is None or kind not in {CACHE, CACHE_GROUP} or re.search(r"\bmemcached\b", request, re.IGNORECASE):
+        return []
+    alone = {"num_cache_nodes": "1", "port": "6379", "snapshot_retention_limit": "7"} if kind == CACHE else {}
+    values = {"engine": hcl.quoted(said[1].lower()), **alone}
+    return [AskedSetting(address=home, setting=name, value=value, asked=said[1]) for name, value in values.items()]
+
+
 def settings_said(request: str, homes: Iterable[str]) -> list[AskedSetting]:
     found: list[AskedSetting] = []
     for home in homes:
@@ -76,6 +91,7 @@ def settings_said(request: str, homes: Iterable[str]) -> list[AskedSetting]:
         for other, name, value, words in SETTINGS:
             if kind == other and (said := re.search(words, request, re.IGNORECASE)):
                 found.append(AskedSetting(address=home, setting=name, value=value, asked=said[0]))
+        found += _engine(request, home)
         if kind == DATABASE and (said := re.search(GROWS, request, re.IGNORECASE)):
             most = max([SMALLEST, *(2 * int(size) for size in re.findall(SIZE, request, re.IGNORECASE))])
             found.append(AskedSetting(address=home, setting="max_allocated_storage", value=str(most), asked=said[0]))

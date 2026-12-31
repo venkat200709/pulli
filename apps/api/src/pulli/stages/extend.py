@@ -11,9 +11,9 @@ from pulli.prompting import prompt, quoted
 from pulli.repair_rule import Reason
 from pulli.stages.inside import GROUP, VERSIONS, with_a_zone_for_each, with_network, with_the_rest, with_ties
 from pulli.stages.keeping import items, merged
-from pulli.stages.rights import with_artifacts, with_rights
+from pulli.stages.rights import with_artifacts, with_job_rights, with_rights
 from pulli.stages.roles import with_roles, with_trust
-from pulli.stages.wiring import with_a_schedule, with_a_way_out, with_doors, with_its_targets
+from pulli.stages.wiring import with_a_schedule, with_a_way_out, with_alarms, with_doors, with_its_targets
 from pulli.state import Round, RunState
 
 MOST_LINKS = 5
@@ -40,6 +40,7 @@ NEVER_OPENS = {"bucket", "description", "identifier", "name", "tags"}
 ROLE = "aws_iam_role"
 FUNCTION, EXAMPLE_PACKAGE = "aws_lambda_function", '"resize.zip"'
 COMPANION = r"\b(aws_iam_role|aws_security_group)\.{}(?![\w-])"
+FAMILY = r"(aws_\w+_(subnet_group|parameter_group|option_group))\.[\w-]+\.\w+"
 STEM = 5
 EVERYWHERE = {word[:5] for word in ("block", "config", "configuration", "options", "settings", "specification", "rule")}
 LEADS_TO = r'records\s*=\s*\[\s*(?:"\$\{{)?{}\.'
@@ -241,7 +242,7 @@ def _pointed_elsewhere(code: str, before: str, kind: str, label: str, instead: s
 
 def _is_taken(blocks: Sequence[hcl.Block], role: hcl.Block) -> bool:
     users = [block for block in blocks if block.address != role.address and hcl.mentions(block, role.address)]
-    return role.labels[0] == ROLE and any("_policy" not in block.labels[0] for block in users)
+    return role.labels[0] in {ROLE, GROUP} and any(not re.search("_policy|_rule", it.labels[0]) for it in users)
 
 
 def _in_its_place(code: str, before: str, kind: str, labels: Sequence[str]) -> list[str]:
@@ -273,7 +274,8 @@ def finished(code: str, pending: Sequence[wishes.Wish], request: str = "", befor
     code = with_roles(with_settings(code, settings), request, {block.address for block in hcl.blocks(before)})
     fresh = {block.address for block in additions(before, code)}
     code = with_references(_with_its_package(with_a_schedule(code, request, fresh), fresh), fresh)
-    code = with_targets(with_rights(with_trust(code), request, extras), fresh)
+    code = with_targets(with_job_rights(with_rights(with_trust(code), request, extras), fresh), fresh)
+    code = with_alarms(code, fresh)
     code = with_artifacts(with_network(code, request, fresh), request, fresh)
     code = with_doors(with_its_targets(with_a_way_out(code, request, fresh), request, fresh), fresh)
     return with_one_for_each_bucket(with_a_zone_for_each(code, fresh), fresh)
@@ -455,6 +457,12 @@ def _with_its_own(library: Library, before: str, code: str) -> str:
             own = re.search(rf"\b{needed}\.[\w-]+", tested.text)
             if own and own[0] not in {it.address for it in known}:
                 text = re.sub(rf"\b{re.escape(theirs.address)}(?![\w-])", own[0], text)
+        for name, (start, end) in reversed(hcl.settings(text).items()):
+            theirs = re.fullmatch(FAMILY, text[start:end].strip())
+            tested_one = hcl.settings(tested.text).get(name)
+            own = re.fullmatch(FAMILY, tested.text[slice(*tested_one)].strip()) if tested_one and theirs else None
+            if theirs and own and own[1] != theirs[1] and own[2] == theirs[2]:
+                text = text[:start] + own[0] + text[end:]
         code = code[: block.start] + text + code[block.end :]
     return code
 

@@ -105,6 +105,24 @@ def with_rights(code: str, request: str, added: Iterable[str]) -> str:
     return hcl.splice(code, "\n\n".join(found)) if found else code
 
 
+def with_job_rights(code: str, fresh: Collection[str]) -> str:
+    blocks = hcl.blocks(code)
+    buckets = [block.address for block in blocks if block.labels[:1] == (BUCKET,)]
+    for job in [it for it in blocks if it.labels[:1] in {("aws_glue_job",), ("aws_glue_crawler",)}]:
+        role = re.search(r"\baws_iam_role\.([\w-]+)\.", job.text)
+        used = [name for name in buckets if hcl.mentions(job, name)] or (buckets if len(buckets) == 1 else [])
+        used = [name for name in used if role and not _granted(blocks, f"aws_iam_role.{role[1]}", name)]
+        if role is None or job.address not in fresh or not used or f"aws_iam_role_policy.{role[1]}_files" in code:
+            continue
+        actions = ("s3:DeleteObject", "s3:GetObject", "s3:PutObject") if "job" in job.labels[0] else ("s3:GetObject",)
+        listed = [_statement(("s3:ListBucket",), f"{name}.arn") for name in used]
+        listed += [_statement(actions, f'"${{{name}.arn}}/*"') for name in used]
+        keys = dict.fromkeys(f"{key}.arn" for name in used for key in _keys_of(blocks, name))
+        listed += [_statement(("kms:Decrypt", "kms:GenerateDataKey"), key) for key in keys]
+        code = hcl.splice(code, _policy(role[1], "files", listed))
+    return code
+
+
 def _with_a_source(text: str, bucket: str) -> str:
     for item in reversed(items(text)):
         body = text[item.start : item.end]

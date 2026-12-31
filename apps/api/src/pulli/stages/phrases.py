@@ -58,6 +58,9 @@ ONLY_USED = r"\b(?:may|can|could|able to|allowed to|reads?|writes?|access(?! ana
 COPIES = (
     r"\breplicat(?:e[sd]?|ing|ion)\b(?! (?:group|instance|slot|task))|\bcop(?:y|ies) [^.;]{0,60}\bbucket (?:in)?to\b"
 )
+PASSES = r"above|over|exceeds?|more than|reach(?:es)?|higher|passes"
+TOO_HIGH = rf"\b(?:cpu|processor)\b[^.;]{{0,50}}\b(?:{PASSES})\s+(\d{{1,2}})\s?(?:%|percent)"
+TELLS = r"\b(?:e-?mails?|mails?|alert\w*|alarms?|notif\w+|tell|warn\w*|text me|message)\b"
 ALONE = r"\b(?:elastic|static(?: public)?|fixed(?: public)?) ipv?4?s?(?: address)?\b"
 NOT_ALONE = r"\b(?:nat|lightsail|accelerator|load[ -]?balancer|allocation|without|no)\b"
 OF_TYPE = r"\b(TXT|CNAME|MX|AAAA|CAA|SRV)\b(?: ?records?)?"
@@ -70,6 +73,8 @@ def kinds_said(request: str) -> list[tuple[str, str]]:
         said = re.search(words, request, re.IGNORECASE)
         if said and re.search(service, request, re.IGNORECASE):
             found.append((kind, said[0][:200]))
+    if (said := re.search(TOO_HIGH, request, re.IGNORECASE)) and re.search(TELLS, request, re.IGNORECASE):
+        found += [("aws_cloudwatch_metric_alarm", said[0][:200]), ("aws_sns_topic", said[0][:200])]
     if (said := re.search(ALONE, request, re.IGNORECASE)) and not re.search(NOT_ALONE, request, re.IGNORECASE):
         found.append(("aws_eip", said[0]))
     if (said := re.search(COPIES, request, re.IGNORECASE)) and re.search(r"\bbuckets?\b", request, re.IGNORECASE):
@@ -103,6 +108,8 @@ def settings_said(request: str, homes: Iterable[str]) -> list[AskedSetting]:
             if kind == other and (said := re.search(words, request, re.IGNORECASE)):
                 found.append(AskedSetting(address=home, setting=name, value=value, asked=said[0]))
         found += _engine(request, home)
+        if kind == "aws_cloudwatch_metric_alarm" and (said := re.search(TOO_HIGH, request, re.IGNORECASE)):
+            found.append(AskedSetting(address=home, setting="threshold", value=said[1], asked=said[0]))
         if kind == DATABASE and (said := re.search(GROWS, request, re.IGNORECASE)):
             most = max([SMALLEST, *(2 * int(size) for size in re.findall(SIZE, request, re.IGNORECASE))])
             found.append(AskedSetting(address=home, setting="max_allocated_storage", value=str(most), asked=said[0]))

@@ -7,6 +7,7 @@ from pulli.sandbox import DockerSandbox
 from pulli.stages.check import check
 from pulli.stages.extend import as_tested, completed, finished, with_lookups
 from pulli.stages.notice import Beyond
+from pulli.stages.phrases import kinds_said, settings_said
 from pulli.stages.understand import with_free_names, with_more
 from pulli.stages.validate import validate
 from pulli.stages.wiring import when
@@ -130,6 +131,26 @@ def test_a_bucket_keeps_versions_when_a_part_needs_them(library: Library) -> Non
     assert 'resource "aws_s3_bucket_versioning"' in completed(library, before, before + lock)
 
 
+def test_an_alarm_watches_the_server_and_sends_the_mail(library: Library) -> None:
+    request = "Send an email when the CPU of our server is above 90 percent"
+    kinds = [kind for kind, _ in kinds_said(request)]
+    assert kinds == ["aws_cloudwatch_metric_alarm", "aws_sns_topic"]
+    assert [item.value for item in settings_said(request, [f"{kinds[0]}.main"])] == ["90"]
+    only = BASE.model_copy(update={"resources": BASE.resources[:2]})
+    code = built(library, request, *kinds, base=library.patterns.stack(only))
+    here = {block.address: " ".join(block.text.split()) for block in hcl.blocks(code)}
+    alarm = here["aws_cloudwatch_metric_alarm.web"]
+    assert "InstanceId = aws_instance.web.id" in alarm and "alarm_actions = [aws_sns_topic.web.arn]" in alarm
+    assert "aws_kms_key.web_key.id" in here["aws_sns_topic.web"]
+    assert "cloudwatch.amazonaws.com" in here["aws_kms_key.web_key"]
+
+
+def test_a_glue_job_may_use_the_bucket(library: Library) -> None:
+    code = built(library, "A Glue job for the files", "aws_glue_job", base="")
+    rights = next(block.text for block in hcl.blocks(code) if block.address == "aws_iam_role_policy.web_files")
+    assert "s3:ListBucket" in rights and "s3:PutObject" in rights
+
+
 def test_settings_that_nobody_asked_for_are_dropped(library: Library) -> None:
     code = """resource "aws_apprunner_service" "site" {
   service_name = "site"
@@ -151,6 +172,7 @@ async def test_what_is_wired_plans_and_opens_nothing(docker: DockerSandbox, libr
     code = built(library, BEHIND, "aws_lb", "aws_route53_zone")
     kinds = ("aws_batch_job_definition", "aws_batch_job_queue")
     code = built(library, NIGHTLY, *kinds, base=code)
+    code = built(library, "A Glue job", "aws_glue_job", "aws_cloudwatch_metric_alarm", "aws_sns_topic", base=code)
     found = await validate(docker, "us-east-1", code, quiet)
     assert not found.problems and found.plan
     judged = await check(docker, library, library.default_benchmark, BASE, (), found.code, found.plan, quiet)

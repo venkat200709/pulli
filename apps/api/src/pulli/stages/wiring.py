@@ -27,6 +27,8 @@ TIMES = (
 OFTEN = r"\b(?:every|each) (?:(\d+) )?(minute|hour|day)s?\b"
 CLOCK = r"\bat (\d{1,2})(?::(\d{2}))?\s*(am|pm)?\b"
 PART_OF_DAY = {"morning": 6, "evening": 19}
+ALARM, TOPIC = "aws_cloudwatch_metric_alarm", "aws_sns_topic"
+AWS_KEY = r'kms_master_key_id\s*=\s*"alias/aws/sns"'
 SCHEDULE, QUEUE = "aws_scheduler_schedule", "aws_batch_job_queue"
 SCHEDULES = {
     SCHEDULE,
@@ -155,6 +157,59 @@ def with_doors(code: str, fresh: Collection[str]) -> str:
                 found[name] = _rule(inner, name, "From the load balancer", port, source)
     more = [text for name, text in found.items() if f"{INGRESS}.{name}" not in have]
     return hcl.splice(code, "\n\n".join(more)) if more else code
+
+
+def _with_its_topic(code: str, topic: hcl.Block) -> str:
+    label = f"{topic.labels[1]}_key"
+    if f'"aws_kms_key" "{label}"' in code or not re.search(AWS_KEY, topic.text):
+        return code
+    text = re.sub(AWS_KEY, f"kms_master_key_id = aws_kms_key.{label}.id", topic.text)
+    return hcl.splice(
+        code[: topic.start] + text + code[topic.end :],
+        f"""data "aws_caller_identity" "current" {{}}
+
+resource "aws_kms_key" "{label}" {{
+  description         = "Encrypts the messages of this topic"
+  enable_key_rotation = true
+
+  policy = jsonencode({{
+    Version = "2012-10-17"
+    Statement = [
+      {{
+        Effect    = "Allow"
+        Principal = {{ AWS = "arn:aws:iam::${{data.aws_caller_identity.current.account_id}}:root" }}
+        Action    = "kms:*"
+        Resource  = "*"
+      }},
+      {{
+        Effect    = "Allow"
+        Principal = {{ Service = "cloudwatch.amazonaws.com" }}
+        Action    = ["kms:Decrypt", "kms:GenerateDataKey*"]
+        Resource  = "*"
+      }},
+    ]
+  }})
+}}""",
+    )
+
+
+def with_alarms(code: str, fresh: Collection[str]) -> str:
+    blocks = hcl.blocks(code)
+    alarms = [it for it in blocks if it.labels[:1] == (ALARM,) and it.address in fresh]
+    topics = [it for it in blocks if it.labels[:1] == (TOPIC,)]
+    servers = [it.address for it in blocks if it.labels[:1] == (SERVER,)]
+    for alarm in reversed(alarms):
+        text, known = alarm.text, hcl.settings(alarm.text)
+        if "dimensions" not in known and len(servers) == 1 and '"AWS/EC2"' in text:
+            text = hcl.with_setting(text, "dimensions", f"{{ InstanceId = {servers[0]}.id }}")
+        if "alarm_actions" not in known and len(topics) == 1:
+            text = hcl.with_setting(text, "alarm_actions", f"[{topics[0].address}.arn]")
+        code = code[: alarm.start] + text + code[alarm.end :]
+    if alarms and len(topics) == 1 and topics[0].address in fresh:
+        now = next(it for it in hcl.blocks(code) if it.address == topics[0].address)
+        used = any(hcl.mentions(it, now.address) for it in hcl.blocks(code) if it.labels[:1] == (ALARM,))
+        code = _with_its_topic(code, now) if used else code
+    return code
 
 
 def when(request: str) -> str:

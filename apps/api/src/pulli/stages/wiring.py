@@ -7,6 +7,11 @@ from pulli.stages.inside import EGRESS, GROUP, INGRESS, SUBNET, range_of, way_ou
 BALANCERS, SERVER = {"aws_alb", "aws_lb"}, "aws_instance"
 TESTED, ROUTES = "aws_lb", "aws_route_table_association"
 OPEN_TEXT, OUTSIDE = r"\bhttp\b|\bport 80\b|\b80\b", r"\b(?:public|internet|visitors|web ?sites?|everyone)\b"
+FOR_ALL = (
+    r"\bpublic\b[^.;,]{0,20}\b(?:web ?sites?|web ?services?|web ?apps?|services?|sites?|apps?|load[ -]?balancers?)\b|"
+    r"\binternet[- ]facing\b|\b(?:from|on|to) the internet\b|\bvisitors\b|\bweb ?sites?\b"
+)
+INWARD = r"\b(?:internal|intranet|private load|inside (?:the|our) network)\b"
 TARGETS, LISTENER, TIE = "aws_lb_target_group", "aws_lb_listener", "aws_lb_target_group_attachment"
 SPEAKS_FIRST = {
     "aws_autoscaling_group",
@@ -179,7 +184,16 @@ def with_two_zones_outside(code: str, request: str, fresh: Collection[str]) -> s
     for balancer in reversed(_balancers(code, fresh)):
         inside = re.search(r"\binternal\s*=\s*(true|false)\b", balancer.text)
         listed = re.search(r"\bsubnets\s*=\s*\[([^\]]*)\]", balancer.text)
-        shut = inside[1] == "true" if inside else not re.search(OUTSIDE, request, re.IGNORECASE)
+        shut = not re.search(OUTSIDE, request, re.IGNORECASE) if not inside else inside[1] == "true"
+        if (
+            inside
+            and shut
+            and re.search(FOR_ALL, request, re.IGNORECASE)
+            and not re.search(INWARD, request, re.IGNORECASE)
+        ):
+            shut, text = False, balancer.text.replace(inside[0], "internal = false")
+            code = code[: balancer.start] + text + code[balancer.end :]
+            balancer = next(it for it in hcl.blocks(code) if it.address == balancer.address)
         named = re.findall(rf"\b{SUBNET}\.([\w-]+)\.id", listed[1]) if listed else []
         if not inside and shut:
             code = code[: balancer.start] + hcl.with_setting(balancer.text, "internal", "true") + code[balancer.end :]

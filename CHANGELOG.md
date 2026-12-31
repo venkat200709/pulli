@@ -10,6 +10,8 @@
 - A service that is named, such as Security Hub, App Runner or an SFTP server, is built also when the model missed it.
 - Everyday words for one setting, counts such as "4 shards", and the values of a TXT record are taken as said.
 - 86 more tested examples, from an SFTP server, a GraphQL API and App Runner to budgets, Security Hub, Batch jobs and Glue workflows. That makes 199.
+- Pulli knows what serves a purpose: a login, mail from an own domain, a Docker image as a web service, a data warehouse, a firewall for a website, an API with a function, a static website, builds on every push, logs in one place, a safe place for a password.
+- What belongs together is tied: an upload, a queue or an API calls its function, CloudFront reads its bucket, a load balancer reaches its containers, a web firewall guards what stands beside it, a pipeline starts its build, a data warehouse reads the files it loads.
 - A server that is asked for with a public or an Elastic IP is open for HTTPS from the internet, and gets the address. Before, the address was attached to nothing.
 
 ### Changed
@@ -33,6 +35,7 @@
 - A function inside the network was named as left out although it was there.
 - A function that was added kept the example's package name, `resize.zip`.
 - "us-east2" was not seen as a region.
+- A static website became a virtual machine, and "keep the password safe" a password policy.
 - A queue beside a topic was forgotten, and nothing said so.
 - A value that Terraform refuses deep inside a part, such as the threshold of a budget, was never corrected.
 - Parts were named as left out that nobody had asked for, or that were there under another word.

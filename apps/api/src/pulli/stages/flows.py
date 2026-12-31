@@ -17,6 +17,15 @@ NODES_NEED = {
     "network": "AmazonEKS_CNI_Policy",
     "images": "AmazonEC2ContainerRegistryPullOnly",
 }
+COMMON_STEPS = {"CodeBuild", "CodeCommit", "CodeDeploy", "CodeStarSourceConnection", "GitHub", "Manual", "S3"}
+BACKED_UP = (
+    "aws_db_instance",
+    "aws_dynamodb_table",
+    "aws_ebs_volume",
+    "aws_efs_file_system",
+    "aws_instance",
+    "aws_rds_cluster",
+)
 INCOMING = r"upload|incoming|original|source|input|raw"
 WRITES_BACK = r"\b(?:resiz|convert|thumbnail|compress|transcod|shrink|watermark|writ|stor|sav|put|keep)\w*"
 FOLDER = "uploads/"
@@ -143,6 +152,73 @@ def with_its_shield(code: str, request: str, fresh: Collection[str]) -> str:
         }
         for block in reversed(blocks):
             code = _changed(code, block, texts[block.address]) if block.address in texts else code
+    return code
+
+
+def with_asked_stages(code: str, request: str, fresh: Collection[str]) -> str:
+    for pipeline in reversed([it for it in _of(hcl.blocks(code), PIPELINE) if it.address in fresh]):
+        text = pipeline.text
+        for item in reversed(items(text)):
+            body = text[item.start : item.end]
+            provider = re.search(r'\bprovider\s*=\s*"(\w+)"', body)
+            named = provider and (provider[1] in COMMON_STEPS or provider[1].lower() in request.lower())
+            if item.name == "stage" and provider and not named:
+                text = text[: item.start].rstrip() + "\n" + text[item.end :].lstrip("\n")
+        code = _changed(code, pipeline, text)
+    return code
+
+
+def _with_a_rollout(text: str, app: str, group: str) -> str:
+    if "CodeDeploy" in text:
+        return text
+    built = re.sub(r"(\binput_artifacts\s*=\s*\[[^\]]*\])", r'\1\n      output_artifacts = ["built"]', text, count=1)
+    done = built if "output_artifacts" in text and built != text else text
+    step = (
+        '  stage {\n    name = "Deploy"\n\n    action {\n      name = "Deploy"\n      category = "Deploy"\n'
+        '      owner = "AWS"\n      provider = "CodeDeploy"\n      version = "1"\n      input_artifacts = ["built"]\n\n'
+        f"      configuration = {{\n        ApplicationName = {app}.name\n"
+        f"        DeploymentGroupName = {group}.deployment_group_name\n      }}\n    }}\n  }}"
+    )
+    return _with_block(done, step)
+
+
+def with_its_rollout(code: str, fresh: Collection[str]) -> str:
+    blocks = hcl.blocks(code)
+    pipelines = [it for it in _of(blocks, PIPELINE) if it.address in fresh]
+    groups = [it for it in _of(blocks, "aws_codedeploy_deployment_group") if it.address in fresh]
+    app = re.search(r"\baws_codedeploy_app\.[\w-]+", groups[0].text) if groups else None
+    if len(pipelines) != 1 or len(groups) != 1 or app is None or "CodeDeploy" in pipelines[0].text:
+        return code
+    pipeline, group, role = pipelines[0], groups[0], _role_of(pipelines[0])
+    servers = _of(blocks, "aws_instance")
+    name = re.search(r'\bvalue\s*=\s*"([^"$]+)"', group.text)
+    texts = {pipeline.address: _with_a_rollout(pipeline.text, app[0], group.address)}
+    if name and servers and not any("tags" in hcl.settings(it.text) for it in servers):
+        texts[group.address] = re.sub(r'\bkey(\s*)=\s*"Name"', r'key\1= "Rollout"', group.text)
+        texts |= {it.address: hcl.with_setting(it.text, "tags", f'{{ Rollout = "{name[1]}" }}') for it in servers}
+    for block in reversed(blocks):
+        code = _changed(code, block, texts[block.address]) if block.address in texts else code
+    actions = ["codedeploy:CreateDeployment", "codedeploy:GetDeployment", "codedeploy:RegisterApplicationRevision"]
+    actions += ["codedeploy:GetApplicationRevision", "codedeploy:GetDeploymentConfig"]
+    places = f'[{app[0]}.arn, {group.address}.arn, "arn:aws:codedeploy:*:*:deploymentconfig:*"]'
+    parts = [_policy(role, "rollout", [(sorted(actions), places)])] if role else []
+    buckets = [it for it in _of(blocks, BUCKET) if hcl.mentions(pipeline, it.address)]
+    profiles = {it.address: _role_of(it) for it in _of(blocks, "aws_iam_instance_profile")}
+    for server in servers:
+        own = next((held for profile, held in profiles.items() if held and hcl.mentions(server, profile)), None)
+        files = [(["s3:GetObject", "s3:GetObjectVersion"], f'"${{{it.address}.arn}}/*"') for it in buckets]
+        files += [(["kms:Decrypt"], f"{key}.arn") for it in buckets for key in keys_of(blocks, it.address)]
+        if own and files:
+            parts.append(_policy(own, "rollout", files))
+    return hcl.splice(code, "\n\n".join(dict.fromkeys(parts)))
+
+
+def with_its_copies(code: str, fresh: Collection[str]) -> str:
+    blocks = hcl.blocks(code)
+    for chosen in reversed([it for it in _of(blocks, "aws_backup_selection") if it.address in fresh]):
+        kept = [f"{it.address}.arn" for it in _of(blocks, *BACKED_UP)]
+        if kept and "resources" not in hcl.settings(chosen.text):
+            code = _changed(code, chosen, hcl.with_setting(chosen.text, "resources", f"[{', '.join(kept)}]"))
     return code
 
 
@@ -322,4 +398,5 @@ def with_node_rights(code: str, fresh: Collection[str]) -> str:
 def with_flows(code: str, request: str, fresh: Collection[str]) -> str:
     code = with_node_rights(with_its_files(with_its_calls(code, fresh), fresh), fresh)
     code = with_its_service(with_a_trigger(code, request, fresh), fresh)
+    code = with_its_copies(with_its_rollout(code, fresh), fresh)
     return with_its_loads(with_its_build(with_its_shield(code, request, fresh), fresh), request, fresh)

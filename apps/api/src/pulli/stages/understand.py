@@ -122,7 +122,6 @@ EXTRAS = {
     "a security group of its own": "security_group",
     "a trail in CloudTrail": "cloudtrail",
     "a secret that changes by itself": "secretsmanager_secret_rotation",
-    "a rollout to the servers": "codedeploy",
 }
 LIKELY = {
     "a read replica": ("aws_db_instance",),

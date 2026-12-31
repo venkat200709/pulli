@@ -13,6 +13,8 @@ After the third measurement we read the 33 prompts that Pulli never passed. Abou
 | The operating system that a request names is the one that is looked up, with the publisher's own account number | It was silently Amazon Linux | A system that people ask for often |
 | A Redis or Valkey cache is a replication group with that engine. A single node comes only for the words "cache cluster" | It was built as Memcached, which is another product | Nothing planned |
 | A service with a name of its own, such as Security Hub, is added also when the model missed it. A sentence about rights does not count | The words leave no doubt | A name that people use for something else |
+| A purpose names its service: "sign up and log in" is Cognito, "our Docker image as a web service" is ECS on Fargate behind a load balancer. The list is short, and each entry has words that switch it off | People say what something is for and not what AWS calls it. The model read three of 16 such requests as nothing at all | A purpose that people ask for often |
+| What a purpose needs and Pulli does not build, such as a password that changes by itself, is named as left out | It would be missed on the first day | Building it |
 | A name given after the full name of a kind adds that part, also when the model missed it | "The cloudwatch log group" with a name of its own was left out | Nothing planned |
 
 ## What belongs together
@@ -30,5 +32,10 @@ After the third measurement we read the 33 prompts that Pulli never passed. Abou
 | A nested setting stays only if the tested example has it, the request says it, or it points at something in the stack | The model adds settings that need more, such as a watch without its target | A setting that people miss |
 | An alarm gets the server and the topic that are there, and the topic a key that CloudWatch may use | With the key that AWS manages, the message never arrives | Nothing planned |
 | A record points at the load balancer, distribution, site or address beside it | An example address leads nowhere | Nothing planned |
+| An API, an upload or a queue calls the function beside it, with the right to do so from there only | Terraform is content without it, and nothing ever runs | Nothing planned |
+| An API answers only callers that sign with AWS credentials, and the page says so | The request does not say who may call it | A request that names the callers |
+| A function that writes back to the bucket it reads starts only for files in `uploads/`, and the page says so | Otherwise its own results start it again, without end and with a bill | Nothing planned |
+| CloudFront may read its bucket, and nobody else may. The bucket gets a key of its own, because CloudFront cannot use the one that AWS manages | The site would answer "access denied" | Nothing planned |
+| A load balancer that the public uses stands in two public zones, with HTTPS and a certificate | AWS refuses one zone, and plain text can be read on the way | A request that says HTTP |
 | Three brokers get a third zone. A number that fits neither two nor three zones is rounded up | AWS wants the same number in each zone | Nothing planned |
 | A name that repeats the name of another part becomes a link to it | Terraform then builds them in the right order | Nothing planned |

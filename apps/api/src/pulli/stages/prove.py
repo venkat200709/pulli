@@ -40,6 +40,16 @@ LIMITS = (
         "an API that everybody may call",
         "Only callers with AWS credentials get an answer, because the request does not say who may call it",
     ),
+    (
+        r'"aws_codedeploy_deployment_group"',
+        "the CodeDeploy agent on the servers",
+        "AWS puts nothing on a server without it. Install it once, for example with Systems Manager",
+    ),
+    (
+        r'selection_tag[^}]*"Backup"',
+        "copies of what stands outside this stack",
+        "AWS Backup finds a disk or a database there by its tag. Give it the tag Backup with the value true",
+    ),
 )
 NO_TRIES_LEFT = "Pulli ran out of tries"
 NOT_CLOSED = "The rest of the stack has to be closed first"

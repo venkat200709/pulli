@@ -40,6 +40,18 @@ Then we wrote 18 requests the way people talk, ran them and read every line of t
 | 23 | A budget with an email never passed, because Terraform names no line for a wrong value deep in a part | The value is found by its name |
 | 24 | The page named parts as left out that were there under another word | Only words of the request count |
 
+Then came 16 more, which name a purpose and hardly any service: "users should be able to sign up", "resize every picture that somebody uploads". Three were turned away with "this does not say what to build", and six built only a part of what was asked and did not say so.
+
+| # | What was wrong | What changed |
+|---|---|---|
+| 25 | A login, a Docker image as a web service and mail from an own domain were not understood at all | Pulli knows what serves such a purpose: Cognito, ECS on Fargate behind a load balancer, SES |
+| 26 | A web firewall, an API, a data warehouse and a build on every push were left out without a word | They are built |
+| 27 | "Keep the database password somewhere safe" became a policy for the passwords of people | It is a secret in Secrets Manager. The change by itself is named as left out |
+| 28 | A static website got a virtual machine | It gets a bucket and CloudFront |
+| 29 | CloudFront had no right to read its bucket, and could not have opened the encrypted files | The bucket lets in this distribution only, with a key of its own that it may use |
+| 30 | An API, an upload and a queue did not call the function | They do, each with the right to call it and nothing else |
+| 31 | A pipeline could not start its build, workers of a Kubernetes cluster could not join it, a web firewall guarded nothing | They get the missing rights and the tie |
+
 ### Still open
 
 | # | Weakness | Plan |

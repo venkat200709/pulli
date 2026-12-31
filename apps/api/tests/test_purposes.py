@@ -1,11 +1,12 @@
 import pytest
 
 from pulli import hcl
-from pulli.intent import Extra, IntentSpec, Network, Sensitivity
+from pulli.intent import Extra, IntentSpec, Network, Sensitivity, Server
 from pulli.library import Library
 from pulli.sandbox import DockerSandbox
 from pulli.stages.check import check
 from pulli.stages.extend import completed, finished, with_lookups
+from pulli.stages.flows import with_asked_stages
 from pulli.stages.notice import Beyond
 from pulli.stages.phrases import kinds_said
 from pulli.stages.purposes import comes_in, days_kept, gaps, keeps_a_secret, meant
@@ -18,10 +19,11 @@ PICTURES, SHIELD = (
     "Block bad traffic to our API with a firewall",
 )
 RELEASE, REPORTS = "Developers push code and it is built", "A data warehouse for our reports, loaded from a bucket"
+ROLLOUT = "Developers push code and it is built and put on the servers by itself"
 ORDERS, SITE = "A REST API with Lambda that saves orders", "A static website for our shop with a CDN in front of it"
 BASE = IntentSpec(
     title="base",
-    resources=(Network(name="main", purpose="network"),),
+    resources=(Network(name="main", purpose="network"), Server(name="web", purpose="web")),
     sensitivity=Sensitivity.INTERNAL,
     region="us-east-1",
 )
@@ -45,6 +47,7 @@ BASE = IntentSpec(
         ("Keep the password of the database somewhere safe", ["aws_secretsmanager_secret"]),
         ("A password policy with 14 characters", []),
         (RELEASE, ["aws_codepipeline"]),
+        (ROLLOUT, ["aws_codepipeline", "aws_codedeploy_deployment_group"]),
         (PICTURES, ["aws_lambda_function"]),
         (ORDERS, ["aws_apigatewayv2_api"]),
         ("A Lambda function that calls the API of our partner", []),
@@ -59,7 +62,6 @@ def test_a_purpose_names_what_serves_it(request_text: str, kinds: list[str]) -> 
 
 def test_what_a_purpose_needs_and_pulli_does_not_build_is_named() -> None:
     assert gaps("Keep the password somewhere safe and change it every month") == ["a secret that changes by itself"]
-    assert gaps("Developers push code and it is put on the servers") == ["a rollout to the servers"]
     assert gaps(PICTURES) == []
 
 
@@ -116,6 +118,12 @@ def test_a_container_stands_behind_its_load_balancer(library: Library) -> None:
     assert '"ip"' in target and '"HTTPS"' not in target
     assert "containerPort = 80" in blocks["aws_ecs_task_definition"]
     assert '"HTTPS"' in blocks["aws_lb_listener"]
+    assert "internal                   = false" in blocks["aws_lb"] or "internal = false" in blocks["aws_lb"]
+    assert "aws_subnet.main_public_b.id" in blocks["aws_lb"] and '"0.0.0.0/0"' in code
+    assert (
+        "= true"
+        in built(library, "Run our Docker image as an internal web service", "aws_lb").split('"aws_lb"')[1][:200]
+    )
 
 
 def test_a_firewall_is_tied_to_what_it_guards(library: Library) -> None:
@@ -177,15 +185,50 @@ def test_workers_may_use_the_network_and_load_images(library: Library) -> None:
     assert any("AmazonEKS_CNI_Policy" in text for text in held)
 
 
+def test_what_is_built_goes_to_the_servers(library: Library) -> None:
+    code = built(library, ROLLOUT, base=library.patterns.stack(BASE))
+    blocks = {block.labels[0]: block.text for block in hcl.blocks(code) if block.kind == "resource"}
+    assert 'provider        = "CodeDeploy"' in blocks["aws_codepipeline"].replace("provider = ", "provider        = ")
+    assert blocks["aws_codepipeline"].count('"built"') == 2
+    assert "Rollout" in blocks["aws_instance"] and "Rollout" in blocks["aws_codedeploy_deployment_group"]
+    assert "codedeploy:CreateDeployment" in code and "aws_iam_role_policy" in blocks
+
+
+def test_a_stage_that_nobody_asked_for_goes(library: Library) -> None:
+    code = library.examples.of("aws_codepipeline", "shop")
+    more = (
+        code.rstrip().removesuffix("}")
+        + '  stage {\n    name = "Deploy"\n    action {\n      provider = "Lambda"\n    }\n  }\n}'
+    )
+    fresh = {"aws_codepipeline.shop"}
+    assert '"Lambda"' not in with_asked_stages(more, "Build our code", fresh)
+    assert '"Lambda"' in with_asked_stages(more, "Build our Lambda function", fresh)
+
+
+def test_a_backup_copies_what_stands_beside_it(library: Library) -> None:
+    code = built(
+        library, "A backup plan for our database", "aws_backup_plan", base=library.patterns.database("orders", "main")
+    )
+    chosen = next(block for block in hcl.blocks(code) if block.labels[0] == "aws_backup_selection")
+    assert "[aws_db_instance.orders.arn]" in chosen.text
+
+
+def test_a_login_comes_with_the_client_of_the_app(library: Library) -> None:
+    pool = hcl.blocks(library.examples.of("aws_cognito_user_pool", "shop"))[0]
+    found = [block.address for block in hcl.blocks(completed(library, "", pool.text))]
+    assert found == ["aws_cognito_user_pool.shop", "aws_cognito_user_pool_client.shop"]
+
+
 @pytest.mark.sandbox
 async def test_what_serves_these_purposes_plans_and_opens_nothing(docker: DockerSandbox, library: Library) -> None:
-    code = built(library, SITE, bucket=True)
+    code = built(library, SITE, bucket=True, base=library.patterns.stack(BASE))
     for request, more in (
         (REPORTS, ()),
         (ORDERS, ("aws_lambda_function",)),
+        ("A backup plan for our servers", ("aws_backup_plan",)),
         (IMAGE, ()),
         (SHIELD, ("aws_api_gateway_rest_api",)),
-        (RELEASE, ()),
+        (ROLLOUT, ()),
         (PICTURES, ()),
         (LOGIN, ()),
     ):

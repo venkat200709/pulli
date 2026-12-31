@@ -18,7 +18,9 @@ PUSHES = (
     r"\b(?:push\w*|commit\w*|merg\w+)\b[^.;]{0,20}\bcode\b|\bcode\b[^.;]{0,20}\b(?:pushed|committed|merged)\b|"
     r"\bci ?/ ?cd\b"
 )
-ROLLS_OUT = r"\b(?:deploy\w*|roll\w* out|releas\w+|put on (?:the |our )?servers?|onto (?:the |our )?servers?)\b"
+ROLLS_OUT = (
+    r"\b(?:deploy\w*|roll\w*|releas\w+|put|goes|sent)\b[^.;]{0,20}\b(?:on|to|onto) (?:the |our |all )?servers?\b"
+)
 PURPOSES: tuple[tuple[tuple[str, ...], str, tuple[str, ...]], ...] = (
     (
         (
@@ -110,6 +112,8 @@ def meant(request: str) -> list[tuple[str, str]]:
             said = [re.search(item, sentence, re.IGNORECASE) for item in words]
             if all(said) and said[0] and not re.search(unless, request, re.IGNORECASE):
                 found |= {kind: said[0][0][:200] for kind in kinds if kind not in found}
+    if "aws_codepipeline" in found and re.search(ROLLS_OUT, request, re.IGNORECASE):
+        found["aws_codedeploy_deployment_group"] = found["aws_codepipeline"]
     home = next((kind for kind in found if kind in BALANCED), "")
     if home and re.search(OPEN_SERVICE, request, re.IGNORECASE) and not re.search(IN_FRONT, request, re.IGNORECASE):
         still = home == "aws_wafv2_web_acl" and re.search(STATIC, request, re.IGNORECASE)
@@ -145,6 +149,4 @@ def gaps(request: str) -> list[str]:
     found: list[str] = []
     if re.search(SAFE, request, re.IGNORECASE) and re.search(CHANGES, request, re.IGNORECASE):
         found.append("a secret that changes by itself")
-    if re.search(PUSHES, request, re.IGNORECASE) and re.search(ROLLS_OUT, request, re.IGNORECASE):
-        found.append("a rollout to the servers")
     return found

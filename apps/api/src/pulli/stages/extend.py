@@ -9,7 +9,7 @@ from pulli.models.base import Prompt
 from pulli.places import squeezed
 from pulli.prompting import prompt, quoted
 from pulli.repair_rule import Reason
-from pulli.stages.flows import with_flows
+from pulli.stages.flows import with_asked_stages, with_flows
 from pulli.stages.inside import GROUP, VERSIONS, with_a_zone_for_each, with_network, with_the_rest, with_ties
 from pulli.stages.keeping import items, merged
 from pulli.stages.rights import with_artifacts, with_job_rights, with_rights
@@ -454,7 +454,8 @@ def as_tested(library: Library, before: str, code: str, pending: Sequence[wishes
                 continue
             text = text[: item.start].rstrip() + "\n" + text[item.end :].lstrip("\n")
         code = code[: block.start] + text + code[block.end :]
-    return with_https(library.examples.of, code, request, {block.address for block in additions(before, code)})
+    fresh = {block.address for block in additions(before, code)}
+    return with_https(library.examples.of, with_asked_stages(code, request, fresh), request, fresh)
 
 
 def _with_its_own(library: Library, before: str, code: str) -> str:

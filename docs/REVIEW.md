@@ -21,6 +21,8 @@ What the 90 public prompts that were already read still lacked. The decisions ar
 | 9 | One wrong value deep inside a block cost the whole block | A build project "with secondary sources" that lost them | Only the smallest optional block around the value goes |
 | 10 | A tested example with the label "private" lost its value "private" when it got another name | The test that plans every example | The example has another label |
 | 11 | An added function got the right to every bucket, queue and table of the stack, also to the ones that the request kept apart from it | Reading the finished change once more | It reaches what the request names together with it. Only when the request names nothing, it reaches all of them |
+| 12 | A bucket that the model wrote beside another service came without its locks, and cost that service its tries | An application version for Elastic Beanstalk that was given up | Such a bucket gets the tested parts of any other bucket |
+| 13 | "The instance profile" became a server of that name | A public prompt about Elastic Beanstalk | It is built as an instance profile |
 
 ### Still open
 

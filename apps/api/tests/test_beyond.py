@@ -430,6 +430,25 @@ resource "aws_msk_cluster" "events" {{
     assert done.startswith(before.strip()[:200])
 
 
+def test_a_bucket_that_comes_along_is_closed_like_any_other(library: Library) -> None:
+    before = 'resource "aws_s3_bucket" "mine" {\n}\n'
+    code = f"""{before}
+resource "aws_s3_bucket" "app" {{
+}}
+
+resource "aws_s3_bucket_public_access_block" "shut" {{
+  bucket = aws_s3_bucket.app.id
+}}
+"""
+    done = completed(library, before, code)
+    added = {block.address: block.text for block in hcl.blocks(done)}
+    assert {"aws_s3_bucket_policy.app", "aws_s3_bucket_server_side_encryption_configuration.app"} <= added.keys()
+    assert "aws_s3_bucket_public_access_block.app" not in done
+    assert "[aws_s3_bucket_public_access_block.shut]" in added["aws_s3_bucket_policy.app"]
+    assert "aws_s3_bucket_policy.mine" not in added
+    assert completed(library, before, done) == done
+
+
 def test_a_database_name_of_an_example_has_no_dash(library: Library) -> None:
     assert '"sales_reports"' in library.examples.of("aws_redshift_cluster", "sales_reports")
 

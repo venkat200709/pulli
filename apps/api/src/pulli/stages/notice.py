@@ -26,7 +26,7 @@ ACTED_ON = r"\b(?:may|can|could|able to|allowed to|reads?|writes?)\b"
 ENGINES = r"\b(?:mysql|mariadb|postgres\w*|sql|rds|database)\b"
 ONCE = {"aws_iam_group_membership", "aws_iam_account_password_policy"}
 OF_A_BUCKET, OFTEN_MISTAKEN = "aws_s3_bucket_", {"aws_s3_bucket_logging"}
-ONLY_THERE = {"replica_mode", "replicate_source_db", "replicate_source_db_cluster"}
+ONLY_THERE = {"custom_iam_instance_profile", "replica_mode", "replicate_source_db", "replicate_source_db_cluster"}
 CODE = r"jsonencode|\$\{|^\s*\{\s*\"|\b(?:aws|data|var|local|module)[_.]\w+\.\w+"
 A_NUMBER = r"\b(?:one|two|three|four|five|six|seven|eight|nine|ten|twelve|a|an|half)\b"
 CLUSTERED = r"cluster|aurora|elasti|redis"
@@ -312,10 +312,12 @@ def _extras(seen: Noticing, found: Iterable[Missing]) -> tuple[Extra, ...]:
         name = _free(_slug(item.name) or "main", item.type, [*seen.plan, *extras])
         if not any(_already(item, other) for other in extras.values()):
             extras[f"{item.type}.{name}"] = Extra(type=item.type, name=name, asked=item.words[:200])
-    return tuple(_for_the_cluster(seen, item) for item in extras.values())[:MOST_KINDS]
+    return tuple(_as_it_is_called(seen, item) for item in extras.values())[:MOST_KINDS]
 
 
-def _for_the_cluster(seen: Noticing, extra: Extra) -> Extra:
+def _as_it_is_called(seen: Noticing, extra: Extra) -> Extra:
+    if extra.type == "aws_instance" and re.search(r"\binstance profiles?$", extra.asked, re.IGNORECASE):
+        return extra.model_copy(update={"type": "aws_iam_instance_profile"})
     found = re.fullmatch(r"aws_(\w+?)_parameter_group", extra.type)
     kind = f"aws_{found[1]}_cluster_parameter_group" if found else ""
     if kind not in seen.provider.kinds or re.search(r"\binstances?\b", seen.request, re.IGNORECASE):

@@ -21,7 +21,7 @@ REFERENCE = r"(?<![\w.\"])(aws_\w+)\.([a-z]\w*)"
 WRITTEN_BY_THE_MODEL = "aws_iam_"
 WRITTEN_BY_PULLI = {"aws_vpc"}
 NEVER_OPENS = {"bucket", "description", "identifier", "name", "tags"}
-PLACES = {"aws_subnet", "aws_vpc"}
+PLACES, BUCKET = {"aws_subnet", "aws_vpc"}, "aws_s3_bucket"
 PREFIXED = {"name": "name_prefix", "bucket": "bucket_prefix", "identifier": "identifier_prefix"}
 
 
@@ -258,6 +258,23 @@ def _of_its_neighbour(library: Library, fresh: Sequence[hcl.Block], kind: str, l
     return ""
 
 
+def _with_closed_buckets(library: Library, before: str, code: str) -> str:
+    for bucket in [block for block in additions(before, code) if block.labels[:1] == (BUCKET,)]:
+        blocks = hcl.blocks(code)
+        beside = {
+            block.labels[0]: block.labels[1]
+            for block in blocks
+            if block.kind == "resource" and hcl.mentions(block, bucket.address)
+        }
+        have = [block.address for block in blocks if block.address != bucket.address]
+        tested = hcl.blocks(library.examples.of(BUCKET, bucket.labels[1], have))
+        lacking = "\n\n".join(it.text for it in tested if it.labels[0] != BUCKET and it.labels[0] not in beside)
+        for kind, label in beside.items():
+            lacking = hcl.renamed(lacking, kind, bucket.labels[1], label)
+        code = hcl.splice(code, lacking) if lacking else code
+    return code
+
+
 def completed(library: Library, before: str, code: str) -> str:
     for _ in range(MOST_LINKS):
         missing = [pair for pair in _missing(code, before) if pair[0] in library.provider.kinds]
@@ -281,7 +298,7 @@ def completed(library: Library, before: str, code: str) -> str:
                     code = hcl.splice(code, hcl.without(example, known))
         if code == old:
             break
-    return code
+    return _with_closed_buckets(library, before, code)
 
 
 def tries(state: RunState) -> list[Round]:

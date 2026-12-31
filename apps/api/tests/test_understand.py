@@ -481,6 +481,7 @@ def test_a_service_that_the_request_names_is_never_overlooked(words: str, kinds:
         ("A budget that emails me when we spend more than 50 dollars", "budget alert", "budget"),
         ("A function that writes its results to a DynamoDB table", "lambda results", "lambda"),
         ("Set up a basic Neptune cluster", "neptune db", "neptune"),
+        ("Users log in to our app", "app", ""),
         ("A function that reads from SQS", "lambda queue", "lambda queue"),
         ("Every function reads the orders", "lambda read orders", "lambda read orders"),
     ],

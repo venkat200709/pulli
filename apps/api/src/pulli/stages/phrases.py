@@ -3,12 +3,14 @@ from collections.abc import Iterable
 
 from pulli import hcl
 from pulli.intent import AskedSetting, Extra
+from pulli.stages.purposes import LOGS, days_kept, meant
 
 DATABASE, RECORD = "aws_db_instance", "aws_route53_record"
 SETTINGS: tuple[tuple[str, str, str, str], ...] = (
     (DATABASE, "apply_immediately", "true", r"appl(?:y|ied|ies) (?:\w+ )?immediately|immediately appl(?:y|ied)"),
     (DATABASE, "instance_class", '"db.r6g.large"', r"memory[- ]optimi[sz]ed"),
 )
+ALARM = "aws_cloudwatch_metric_alarm"
 CACHE, CACHE_GROUP = "aws_elasticache_cluster", "aws_elasticache_replication_group"
 RUNS_CONTAINERS = r"\bapp ?runner\b|\b(?:aws|amazon) batch\b|\bkubernetes\b|\beks\b"
 REDIS, NOT_REDIS = r"\b(redis|valkey)\b", r"\bmemcached\b|\belasticache_cluster\b|\b(?:elasti)?cache cluster\b"
@@ -60,7 +62,16 @@ COPIES = (
 )
 PASSES = r"above|over|exceeds?|more than|reach(?:es)?|higher|passes"
 TOO_HIGH = rf"\b(?:cpu|processor)\b[^.;]{{0,50}}\b(?:{PASSES})\s+(\d{{1,2}})\s?(?:%|percent)"
-TELLS = r"\b(?:e-?mails?|mails?|alert\w*|alarms?|notif\w+|tell|warn\w*|text me|message)\b"
+TELLS = r"\b(?:e-?mails?|mails?|alert\w*|alarms?|notif\w+|tells?|warn\w*|text me|messages?)\b"
+FUNCTIONS, FAILS = r"\b(?:lambdas?|functions?)\b", r"\b(?:fail(?:s|ed|ures?)?|errors?|crash(?:es|ed)?)\b"
+FAILURES = {
+    "namespace": '"AWS/Lambda"',
+    "metric_name": '"Errors"',
+    "statistic": '"Sum"',
+    "threshold": "0",
+    "evaluation_periods": "1",
+    "treat_missing_data": '"notBreaching"',
+}
 ALONE = r"\b(?:elastic|static(?: public)?|fixed(?: public)?) ipv?4?s?(?: address)?\b"
 NOT_ALONE = r"\b(?:nat|lightsail|accelerator|load[ -]?balancer|allocation|without|no)\b"
 OF_TYPE = r"\b(TXT|CNAME|MX|AAAA|CAA|SRV)\b(?: ?records?)?"
@@ -74,7 +85,9 @@ def kinds_said(request: str) -> list[tuple[str, str]]:
         if said and re.search(service, request, re.IGNORECASE):
             found.append((kind, said[0][:200]))
     if (said := re.search(TOO_HIGH, request, re.IGNORECASE)) and re.search(TELLS, request, re.IGNORECASE):
-        found += [("aws_cloudwatch_metric_alarm", said[0][:200]), ("aws_sns_topic", said[0][:200])]
+        found += [(ALARM, said[0][:200]), ("aws_sns_topic", said[0][:200])]
+    if _fails(request):
+        found += [(ALARM, "tells about failures"), ("aws_sns_topic", "tells about failures")]
     if (said := re.search(ALONE, request, re.IGNORECASE)) and not re.search(NOT_ALONE, request, re.IGNORECASE):
         found.append(("aws_eip", said[0]))
     if (said := re.search(COPIES, request, re.IGNORECASE)) and re.search(r"\bbuckets?\b", request, re.IGNORECASE):
@@ -84,7 +97,15 @@ def kinds_said(request: str) -> list[tuple[str, str]]:
         before = re.split(r"[.;!?\n]", request[: said.start()])[-1] if said else ""
         if said and not re.search(ONLY_USED, before, re.IGNORECASE):
             found.append((kind, said[0]))
-    return found
+    known = {kind for kind, _ in found}
+    return [*found, *(item for item in meant(request) if item[0] not in known)]
+
+
+def _fails(request: str) -> bool:
+    return any(
+        all(re.search(words, part, re.IGNORECASE) for words in (FUNCTIONS, FAILS, TELLS))
+        for part in re.split(r"[.;\n]", request)
+    )
 
 
 def is_a_redis_group(request: str) -> bool:
@@ -108,8 +129,17 @@ def settings_said(request: str, homes: Iterable[str]) -> list[AskedSetting]:
             if kind == other and (said := re.search(words, request, re.IGNORECASE)):
                 found.append(AskedSetting(address=home, setting=name, value=value, asked=said[0]))
         found += _engine(request, home)
+        if kind == ALARM and _fails(request) and not re.search(TOO_HIGH, request, re.IGNORECASE):
+            found += [
+                AskedSetting(address=home, setting=name, value=value, asked="tells about failures")
+                for name, value in FAILURES.items()
+            ]
         if kind == "aws_cloudwatch_metric_alarm" and (said := re.search(TOO_HIGH, request, re.IGNORECASE)):
             found.append(AskedSetting(address=home, setting="threshold", value=said[1], asked=said[0]))
+        if kind == LOGS and LOGS in dict(meant(request)) and (days := days_kept(request)):
+            found.append(
+                AskedSetting(address=home, setting="retention_in_days", value=str(days), asked="kept for long")
+            )
         if kind == DATABASE and (said := re.search(GROWS, request, re.IGNORECASE)):
             most = max([SMALLEST, *(2 * int(size) for size in re.findall(SIZE, request, re.IGNORECASE))])
             found.append(AskedSetting(address=home, setting="max_allocated_storage", value=str(most), asked=said[0]))

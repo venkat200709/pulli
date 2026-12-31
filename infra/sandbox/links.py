@@ -70,6 +70,8 @@ def stand_in(item, region):
             values["id"] = values["arn"]
     if kind in HEX_ID and "id" in values:
         values["id"] = f"{HEX_ID[kind]}-{hashlib.sha256(item['address'].encode()).hexdigest()[:17]}"
+    if unknown.get("execution_arn") is True:
+        values["execution_arn"] = f"arn:aws:execute-api:{region}:{ACCOUNT}:{name}"
     values |= {
         key: f"{invented}-{key.replace('_', '-')}"
         for key in ALSO.get(kind, ())

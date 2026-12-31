@@ -20,7 +20,7 @@ What the 33 of 50 prompts lacked that 0.10.0 never passed. They were read after 
 | 8 | "us-east2" was not seen as a region | A public prompt with that slip | It is |
 | 9 | A second, empty network stood beside the tested one | A request that named a network and a service that needs one | Only one is built |
 
-Then we wrote 18 requests the way people talk, ran them and read every line of the answers. All of them planned and held every check, and still 13 had a fault that only AWS or the first use would have shown.
+Then we wrote 18 requests the way people talk, ran them and read every line of the answers. All but one planned and held every check, and still they had 15 faults that only AWS or the first use would have shown.
 
 | # | What was wrong | What changed |
 |---|---|---|

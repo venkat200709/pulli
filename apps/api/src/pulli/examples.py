@@ -23,7 +23,7 @@ PLACED_BY = {"vpc_id", "subnet_id", "subnet_ids", "subnets", "vpc_zone_identifie
 
 
 def _called(text: str, base: str, name: str) -> str:
-    for block in hcl.blocks(text):
+    for block in sorted(hcl.blocks(text), key=lambda it: -len(it.labels[-1]) if it.labels else 0):
         if len(block.labels) == 2 and re.fullmatch(rf"{base}(?:_\w+)?", block.labels[1]):
             text = hcl.renamed(text, block.labels[0], block.labels[1], name + block.labels[1].removeprefix(base))
     said, instead = base.replace("_", "-"), name.replace("_", "-")[:24].rstrip("-")

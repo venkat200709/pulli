@@ -248,3 +248,22 @@ def test_a_function_that_reads_a_queue_is_called_by_it(request_text: str, fed: b
     both = (Extra(type=kind, name="jobs", asked="x") for kind in ("aws_sqs_queue", "aws_lambda_function"))
     kinds = {item.type for item in with_more(request_text, Beyond(tuple(both))).extras}
     assert ("aws_lambda_event_source_mapping" in kinds) is fed
+
+
+def test_a_function_that_fails_is_reported_and_may_read_its_queue(library: Library) -> None:
+    request = "A queue that a Lambda function reads, and a topic that tells us about failures"
+    assert ("aws_cloudwatch_metric_alarm", "tells about failures") in kinds_said(request)
+    kinds = ("aws_sqs_queue", "aws_lambda_function", "aws_sns_topic", "aws_cloudwatch_metric_alarm")
+    extras = with_more(request, Beyond(tuple(Extra(type=kind, name="jobs", asked="x") for kind in kinds))).extras
+    settings = settings_said(request, [extra.address for extra in extras])
+    code = ""
+    for extra in extras:
+        code = hcl.splice(code, library.examples.of(extra.type, extra.name, []))
+    code = finished(completed(library, "", code), (*extras, *settings), request)
+    blocks = {block.address: block.text for block in hcl.blocks(code)}
+    alarm = blocks["aws_cloudwatch_metric_alarm.jobs"]
+    assert '"Errors"' in alarm and "FunctionName = aws_lambda_function.jobs.function_name" in alarm
+    assert "[aws_sns_topic.jobs.arn]" in alarm
+    rights = blocks["aws_iam_role_policy.jobs_may"]
+    assert "sqs:ReceiveMessage" in rights and "Resource = aws_sqs_queue.jobs.arn" in rights
+    assert "sqs:SendMessage" not in rights

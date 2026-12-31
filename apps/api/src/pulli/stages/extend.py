@@ -9,6 +9,7 @@ from pulli.models.base import Prompt
 from pulli.places import squeezed
 from pulli.prompting import prompt, quoted
 from pulli.repair_rule import Reason
+from pulli.stages.flows import with_flows
 from pulli.stages.inside import GROUP, VERSIONS, with_a_zone_for_each, with_network, with_the_rest, with_ties
 from pulli.stages.keeping import items, merged
 from pulli.stages.rights import with_artifacts, with_job_rights, with_rights
@@ -282,6 +283,7 @@ def finished(code: str, pending: Sequence[wishes.Wish], request: str = "", befor
     code = with_roles(with_settings(code, settings), request, {block.address for block in hcl.blocks(before)})
     fresh = {block.address for block in additions(before, code)}
     code = with_references(_with_its_package(with_a_schedule(code, request, fresh), fresh), fresh)
+    code = with_flows(code, request, fresh)
     code = with_targets(with_job_rights(with_rights(with_trust(code), request, extras), fresh), fresh)
     code = with_alarms(code, fresh)
     code = with_artifacts(with_network(code, request, fresh), request, fresh)
@@ -463,7 +465,8 @@ def _with_its_own(library: Library, before: str, code: str) -> str:
         kind = block.labels[0] if block.kind == "resource" else ""
         if kind not in library.examples.texts or kind.startswith(WRITTEN_BY_THE_MODEL):
             continue
-        tested = next(it for it in hcl.blocks(library.examples.of(*block.labels)) if it.address == block.address)
+        example = hcl.blocks(library.examples.of(*block.labels))
+        tested = next((it for it in example if it.address == block.address), block)
         text = block.text
         for theirs in [it for it in taken if hcl.mentions(block, it.address)]:
             needed = ROLE if theirs.labels[0] == ROLE else GROUP

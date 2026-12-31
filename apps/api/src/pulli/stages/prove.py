@@ -23,11 +23,23 @@ SETTING = r"(?m)^ {2}(\w+)\s*[={]"
 ADDRESS_RANGE = "the address range "
 NOT_TAKEN = "Terraform does not take it there, or not with the value that was asked for"
 RUN_CODE, PLACED = {"aws_codebuild_project", "aws_ecs_service", "aws_lambda_function"}, r"\b(?:vpc|network)_config"
-ALWAYS_INSIDE = {"aws_batch_compute_environment", "aws_mwaa_environment"}
+ALWAYS_INSIDE = {"aws_batch_compute_environment", "aws_eks_node_group", "aws_mwaa_environment"}
 WAYS_OUT = {"aws_nat_gateway", "aws_vpc_endpoint"}
 ONLY_INSIDE = (
     "It reaches only what is inside. For the internet and other services it needs a NAT gateway or endpoints, "
     "and AWS charges for those by the hour"
+)
+LIMITS = (
+    (
+        r'filter_prefix\s*=\s*"uploads/"',
+        "a start for files outside uploads/",
+        "The function starts for files in uploads/ only, so that what it writes back does not start it again",
+    ),
+    (
+        r'aws_apigatewayv2_route" "[^}]*"AWS_IAM"|aws_api_gateway_method" "[^}]*"AWS_IAM"',
+        "an API that everybody may call",
+        "Only callers with AWS credentials get an answer, because the request does not say who may call it",
+    ),
 )
 NO_TRIES_LEFT = "Pulli ran out of tries"
 NOT_CLOSED = "The rest of the stack has to be closed first"
@@ -122,6 +134,15 @@ def _shut_in(state: RunState) -> list[NotAdded]:
     return [NotAdded(what=f"a way out of the network for {block.address}", why=ONLY_INSIDE) for block in inside]
 
 
+def _limits(state: RunState) -> list[NotAdded]:
+    code, request = state.standing.code or "", state.request.lower()
+    return [
+        NotAdded(what=what, why=why)
+        for written, what, why in LIMITS
+        if re.search(written, code) and not re.search(r"uploads/|\biam\b|\bsign(?:s|ed)?\b", request)
+    ]
+
+
 def left_out(state: RunState) -> tuple[NotAdded, ...]:
     if state.intent is None:
         return ()
@@ -133,7 +154,7 @@ def left_out(state: RunState) -> tuple[NotAdded, ...]:
     ]
     missing = [NotAdded(what=wishes.said(wish), why=_why(state, wish)) for wish in unmet]
     settings = {item.what: item for item in (*_corrected(state), *_dropped(state))}
-    return (*named, *missing, *settings.values(), *_shut_in(state))
+    return (*named, *missing, *settings.values(), *_shut_in(state), *_limits(state))
 
 
 def made_up(state: RunState) -> tuple[str, ...]:

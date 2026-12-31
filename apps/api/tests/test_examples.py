@@ -108,3 +108,8 @@ async def test_every_example_plans_and_opens_nothing(docker: DockerSandbox, libr
     judged = await check(docker, library, library.default_benchmark, BASE, (), found.code, found.plan, quiet)
     assert len(judged.newcomer_results) > 20
     assert not [item for item in judged.newcomer_results if item.state == "open"] and not judged.judged.losses
+
+
+def test_a_part_may_be_called_like_its_own_neighbour(library: Library) -> None:
+    found = [block.address for block in hcl.blocks(library.examples.of("aws_sqs_queue", "jobs_failed"))]
+    assert found == ["aws_sqs_queue.jobs_failed", "aws_sqs_queue.jobs_failed_failed"]

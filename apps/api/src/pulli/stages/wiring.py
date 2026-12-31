@@ -263,10 +263,13 @@ def with_alarms(code: str, fresh: Collection[str]) -> str:
     alarms = [it for it in blocks if it.labels[:1] == (ALARM,) and it.address in fresh]
     topics = [it for it in blocks if it.labels[:1] == (TOPIC,)]
     servers = [it.address for it in blocks if it.labels[:1] == (SERVER,)]
+    functions = [it.address for it in blocks if it.labels[:1] == ("aws_lambda_function",)]
     for alarm in reversed(alarms):
         text, known = alarm.text, hcl.settings(alarm.text)
         if "dimensions" not in known and len(servers) == 1 and '"AWS/EC2"' in text:
             text = hcl.with_setting(text, "dimensions", f"{{ InstanceId = {servers[0]}.id }}")
+        if "dimensions" not in known and len(functions) == 1 and '"AWS/Lambda"' in text:
+            text = hcl.with_setting(text, "dimensions", f"{{ FunctionName = {functions[0]}.function_name }}")
         if "alarm_actions" not in known and len(topics) == 1:
             text = hcl.with_setting(text, "alarm_actions", f"[{topics[0].address}.arn]")
         code = code[: alarm.start] + text + code[alarm.end :]

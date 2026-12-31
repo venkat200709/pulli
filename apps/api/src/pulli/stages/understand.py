@@ -38,6 +38,7 @@ from pulli.stages.extend import REACHED_BY, RECORD
 from pulli.stages.inside import goes_inside
 from pulli.stages.notice import MOST_KINDS, Beyond, notice, planned
 from pulli.stages.phrases import ONLY_USED, kinds_said
+from pulli.stages.purposes import gaps, keeps_a_secret
 from pulli.stages.wiring import SCHEDULE, needs_a_schedule
 from pulli.wishes import FILLERS
 
@@ -61,7 +62,8 @@ PLACES = {
     "us-west-2": "oregon",
 }
 BUILT = {
-    "server": "ec2|servers?|web ?sites?|web ?apps?|virtual machines?|vms?|instances?|machines?|hosts?|bastion",
+    "server": r"ec2|servers?|(?<!static )web ?sites?|web ?apps?|virtual machines?|vms?|instances?|machines?|hosts?|"
+    "bastion",
     "database": r"relational|postgres\w*|(?:my)?sql|mariadb|rds|databases?|db",
     "network": "vpcs?|networks?|subnets?",
     "shared_folder": "efs|nfs|file ?systems?|folders?|drives?|shar(?:ed?|ing) (?:the )?(?:files?|storage)",
@@ -87,6 +89,7 @@ NOT_TESTED = {
     "a data warehouse": "redshift|data warehouse",
 }
 WHAT_IT_HOLDS = {"content", "data", "details", "entries", "items", "output", "records", "result", "results"}
+VAGUE = {"app", "application", "infrastructure", "project", "service", "site", "stack", "system", "web", "website"}
 LIGHTSAIL = "lightsail"
 NOT_A_SERVER = {
     "a Lightsail instance": (LIGHTSAIL, "ec2"),
@@ -118,6 +121,8 @@ EXTRAS = {
     "CloudWatch Logs": "cloudwatch_log_group",
     "a security group of its own": "security_group",
     "a trail in CloudTrail": "cloudtrail",
+    "a secret that changes by itself": "secretsmanager_secret_rotation",
+    "a rollout to the servers": "codedeploy",
 }
 LIKELY = {
     "a read replica": ("aws_db_instance",),
@@ -370,7 +375,7 @@ def _as_said(request: str, name: str) -> str:
             or any(re.fullmatch(words, word) for words in patterns)
         )
     ]
-    return " ".join(kept)
+    return " ".join(kept) if set(kept) - VAGUE else ""
 
 
 def _left_out(
@@ -386,7 +391,7 @@ def _left_out(
         for name in others
         if any(word not in known and _word(request, re.escape(word)) for word in name.split())
     ]
-    known_gaps = [*needs, *_refused(request, built), *details.not_covered(request, built)]
+    known_gaps = [*needs, *gaps(request), *_refused(request, built), *details.not_covered(request, built)]
     covered = " ".join(known_gaps).lower()
     said = [name for name in said if name and not any(word in covered for word in name.split())]
     return tuple(dict.fromkeys(name[:40] for name in (*known_gaps, *said)))[:MOST]
@@ -827,6 +832,9 @@ async def understand(
             for item in reading.others
             if item.kind != "server" or not _says(f"{item.name} {item.purpose}".replace("_", " "), "s?ftps?")
         ]
+        reading = reading.model_copy(update={"others": others})
+    if keeps_a_secret(request):
+        others = [item for item in reading.others if item.kind != "password_policy"]
         reading = reading.model_copy(update={"others": others})
     reading = with_their_names(request, reading)
     found = interpret(request, reading, default_region)

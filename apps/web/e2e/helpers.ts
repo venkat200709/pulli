@@ -35,9 +35,17 @@ export async function openChecks(page: Page) {
 }
 
 export async function accessible(page: Page) {
-  await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
   for (const colorScheme of ["dark", "light"] as const) {
     await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+    await page.evaluate(
+      () =>
+        new Promise((settled) => {
+          requestAnimationFrame(() => {
+            scrollTo({ top: 0, behavior: "instant" });
+            requestAnimationFrame(settled);
+          });
+        }),
+    );
     const { violations } = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
       .analyze();

@@ -26,14 +26,14 @@ One model writes everything, with the same settings. Every prompt runs three tim
 
 `retrieved` and `repaired` share one draft, so the difference between them is what Pulli does after it, and nothing else.
 
-## Two measurements
+## Three measurements
 
-The first one showed what Pulli did badly, and Pulli was changed because of it. From then on its prompts could no longer judge Pulli fairly. The second one therefore has other groups:
+The first one showed what Pulli did badly, and Pulli was changed because of it. From then on its prompts could no longer judge Pulli fairly. The second one, of 0.9.0, therefore had other groups. Its unread prompts were read afterwards to build 0.10.0, so the third one has 50 new ones again, and both versions answered those:
 
 | Group | Prompts | Fair |
 |---|---|---|
-| New public ones, kept aside | The 50 under `held_out` in `iac-eval-2.yaml` | Yes. They were drawn by chance before the work began, and nobody read them until the answers were judged |
-| Public ones, used to improve Pulli | The 20 of the first measurement and the 20 others in `iac-eval-2.yaml` | No |
+| New public ones, kept aside | The 50 in `iac-eval-3.yaml`. In the second measurement the 50 under `held_out` in `iac-eval-2.yaml` | Yes. They were drawn by chance before the work began, and nobody read them until the answers of both versions were judged |
+| Public ones, used to improve Pulli | The 20 of the first measurement and all 70 in `iac-eval-2.yaml`. In the second measurement 40 of these | No |
 | Our own, used to improve Pulli | All 50 in `prompts.yaml` | No |
 
 ## What counts
@@ -55,6 +55,15 @@ The intervals hold 95 % of 10,000 draws. Whole prompts are drawn, not single run
 The share of runs that pass, with its 95 % interval:
 
 <!-- numbers:start -->
+With Pulli 0.10.0 and `qwen2.5-coder:7b`, each prompt 3 times, finished on 2026-12-31, 2280 runs in [`results/qwen2.5-coder-7b-0.10`](results/qwen2.5-coder-7b-0.10/result.json):
+
+| | 50 prompts from the public IaC-Eval data set, that nobody read before Pulli was measured | 90 prompts from the public IaC-Eval data set, used to improve Pulli | 50 prompts of our own, used to improve Pulli |
+|---|---|---|---|
+| The model alone | **5 %** (1 to 11) | **7 %** (3 to 13) | **5 %** (1 to 9) |
+| The model, told to follow CIS | **4 %** (0 to 10) | **5 %** (1 to 9) | **7 %** (2 to 14) |
+| Pulli's first draft | **16 %** (6 to 26) | **24 %** (16 to 34) | **88 %** (78 to 96) |
+| What Pulli hands over | **34 %** (22 to 48) | **61 %** (51 to 71) | **99 %** (96 to 100) |
+
 With Pulli 0.9.0 and `qwen2.5-coder:7b`, each prompt 3 times, finished on 2026-12-30, 1680 runs in [`results/qwen2.5-coder-7b-0.9`](results/qwen2.5-coder-7b-0.9/result.json):
 
 | | 50 prompts from the public IaC-Eval data set, that nobody read before Pulli was measured | 40 prompts from the public IaC-Eval data set, used to improve Pulli | 50 prompts of our own, used to improve Pulli |
@@ -81,6 +90,15 @@ With an earlier Pulli and `mimo-v2.6:9b`, asked not to think first, each prompt 
 | The model, told to follow CIS | **0 %** (0 to 0) | **0 %** (0 to 0) | **0 %** (0 to 0) |
 | Pulli's first draft | **60 %** (40 to 80) | **67 %** (50 to 82) | **20 %** (5 to 40) |
 | What Pulli hands over | **60 %** (40 to 80) | **70 %** (53 to 84) | **22 %** (5 to 40) |
+
+With Pulli 0.9.0 and `qwen2.5-coder:7b`, each prompt 3 times, finished on 2026-12-31, 600 runs in [`results/qwen2.5-coder-7b-0.9-third`](results/qwen2.5-coder-7b-0.9-third/result.json):
+
+| | 50 prompts from the public IaC-Eval data set, that nobody read before Pulli was measured |
+|---|---|
+| The model alone | **5 %** (1 to 11) |
+| The model, told to follow CIS | **4 %** (0 to 10) |
+| Pulli's first draft | **14 %** (6 to 24) |
+| What Pulli hands over | **23 %** (12 to 35) |
 
 With an earlier Pulli and `openai/gpt-oss-120b`, asked to think only a little, each prompt once, finished on 2026-12-30, 80 runs in [`results/gpt-oss-120b`](results/gpt-oss-120b/result.json):
 

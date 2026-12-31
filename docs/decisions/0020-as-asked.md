@@ -30,3 +30,17 @@ The second measurement showed that most public prompts fail because a part or a 
 |---|---|---|
 | An added function gets the right to read or write the bucket, table, queue, topic or secret beside it, as far as the request says so, and to use its key. When the request names one of them together with the function, the function gets nothing for the others | Before, it got none, and the page only said so. A function that reads a queue has no business in a bucket of contracts | Nothing planned |
 | A role trusts the service that uses it. A role number that nobody gave becomes a real role | The model copied the trust of a server, or invented an account | Nothing planned |
+
+## What it brought
+
+50 public prompts were drawn before the work began. Nobody read them until the answers of both versions were judged. Each prompt ran three times, with the same model.
+
+| | 0.9.0 | 0.10.0 | Difference |
+|---|---|---|---|
+| Passes, on the 50 unread prompts | 23 % (12 to 35) | 34 % (22 to 48) | 11 points (3 to 21) |
+| Plans and holds every check, on the same | 74 % | 91 % | 17 points |
+| Passes, on the 50 prompts that 0.10.0 was built with | 35 % | 71 % | 36 points |
+
+The last row shows why the first one exists. On prompts we had read, the same work looks three times as good.
+
+7 of the 50 unread prompts pass more often than before, and 1 less often. 33 never pass. Their usual reasons are a service without a tested example and a detail that only everyday words name.

@@ -266,7 +266,7 @@ test("the benchmark leads from a number to each run behind it", async ({ page, c
   await expect(page).toHaveURL(/group=open_public/);
   await expect(page.getByText("used to improve Pulli, so they flatter it")).toBeVisible();
   const runs = page.getByRole("list", { name: "Every run" });
-  await expect(runs.getByRole("listitem")).toHaveCount(40);
+  await expect(runs.getByRole("listitem")).toHaveCount(90);
   await runs
     .getByRole("link", { name: /Pulli's finished code, run 1/ })
     .first()

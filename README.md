@@ -77,15 +77,17 @@ Without further settings Pulli is for one person, on one computer. With [sign-in
 The same requests go to the same model, with and without Pulli. A run passes when its Terraform plans, every check that applies holds, and everything the request names is there. The share of runs that pass, with its 95 % interval:
 
 <!-- numbers:start -->
-| | 50 public prompts nobody had read | 40 public prompts used to improve Pulli | 50 prompts of our own used to improve Pulli |
+| | 50 public prompts nobody had read | 90 public prompts used to improve Pulli | 50 prompts of our own used to improve Pulli |
 |---|---|---|---|
-| `qwen2.5-coder:7b` alone | **5 %** (0 to 12) | **10 %** (2 to 19) | **5 %** (1 to 9) |
-| `qwen2.5-coder:7b` with Pulli 0.9.0 | **35 %** (22 to 48) | **39 %** (25 to 53) | **99 %** (96 to 100) |
+| `qwen2.5-coder:7b` alone | **5 %** (1 to 11) | **7 %** (3 to 13) | **5 %** (1 to 9) |
+| `qwen2.5-coder:7b` with Pulli 0.9.0 | **23 %** (12 to 35) | not measured | **99 %** (96 to 100) |
+| `qwen2.5-coder:7b` with Pulli 0.10.0 | **34 %** (22 to 48) | **61 %** (51 to 71) | **99 %** (96 to 100) |
 <!-- numbers:end -->
 
 - The 50 public prompts that nobody had read are the fair test. Our own prompts and the known public ones were used to improve Pulli, so they flatter it.
-- Of what Pulli hands over for the unread prompts, 94 % plans and passes every check that applies. What is missing is parts: a second network, a service it does not know, or a detail. In at least four of the 50, the public check wants names or values that the request never gives.
-- What Pulli does after its first draft now adds 15 points on the unread prompts. Before version 0.9.0 it added next to nothing.
+- Both versions got the same 50 unread prompts. 0.10.0 passes 11 points more than 0.9.0 (3 to 21). An earlier set of 50 was easier: 0.9.0 passed 35 % of that one.
+- Two of three runs on unread prompts still fail. 91 % of the files plan and pass every check that applies, so what is missing is parts and details that the request names. In some prompts the public check also wants names or values that the request never gives.
+- What Pulli does after its first draft adds 18 points on the unread prompts. Before version 0.9.0 it added next to nothing.
 - In the first measurement, the small model with Pulli passed as many of the prompts kept aside as a hosted one with 120 billion parameters. Without Pulli, the large one is better.
 - `qwen2.5-coder:7b` is the default model. The newer `mimo-v2.6:9b` fits the same laptop, passes fewer prompts and takes longer.
 - The judge knows the controls that Pulli checks, and no others.

@@ -71,8 +71,8 @@ def _order(result: Result) -> tuple[int, ...]:
     return tuple(map(int, result.pulli.split("."))) if result.pulli else ()
 
 
-def _fairest(result: Result) -> frozenset[str]:
-    return frozenset(case.id for case in result.cases if case.group == result.groups[0].group)
+def _asked(result: Result, group: str) -> frozenset[str]:
+    return frozenset(case.id for case in result.cases if case.group == group)
 
 
 def summary(results: Sequence[Result]) -> str:
@@ -82,17 +82,17 @@ def summary(results: Sequence[Result]) -> str:
         "| | " + " | ".join(f"{group.cases} {SHORT[group.group]}" for group in newest.groups) + " |",
         "|---|" + "---|" * len(names),
     ]
-    beside = [item for item in results if _fairest(item) == _fairest(newest)]
     rows: dict[str, dict[str, str]] = {}
     for arm in ("plain", "repaired"):
-        for result in sorted(beside, key=_order):
+        for result in sorted(results, key=_order):
             way = "alone" if arm == "plain" else f"with {_version(result)}"
-            row = rows.setdefault(f"`{result.model}` {way}", {})
             for group in result.groups:
-                passed = next(item.passed for item in group.arms if item.arm == arm)
-                row.setdefault(group.group, _cell(passed))
+                if group.group in names and _asked(result, group.group) == _asked(newest, group.group):
+                    passed = next(item.passed for item in group.arms if item.arm == arm)
+                    rows.setdefault(f"`{result.model}` {way}", {}).setdefault(group.group, _cell(passed))
     for way, row in rows.items():
-        lines.append(f"| {way} | " + " | ".join(row.get(name, "not asked") for name in names) + " |")
+        if names[0] in row:
+            lines.append(f"| {way} | " + " | ".join(row.get(name, "not measured") for name in names) + " |")
     return "\n".join([*lines, ""])
 
 

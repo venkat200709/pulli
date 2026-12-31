@@ -95,7 +95,7 @@ EXTRAS = {
     "a queue": "sqs|sns|kinesis|msk|mq",
     "a content delivery network": "cloudfront",
     "a load balancer": "lb|elb|alb",
-    "containers": "ecs|eks|ecr",
+    "containers": "ecs|eks|ecr|apprunner|batch|lightsail_container",
     "a cache": "elasticache|memorydb|dax",
     "a search index": "opensearch|elasticsearch|cloudsearch",
     "an API gateway": "api_gateway|apigatewayv2",
@@ -232,6 +232,11 @@ NOTHING = Outside(
 )
 PLACED = (Server, Database, Folder)
 STORES = (Bucket, Database, Folder)
+BELONG = {
+    ("aws_appsync_graphql_api", "dynamodb|dynamodb tables?"): "aws_appsync_datasource",
+    ("aws_transfer_server", "buckets?|s3"): "aws_transfer_user",
+}
+SENDS_FILES = r"\bs?ftps?\b"
 ZONE, COMPANIONS = "aws_route53_zone", {"aws_iam_role", "aws_security_group"}
 NETWORK_ADDED = "Something in this stack needs a network, so Pulli adds its own tested one."
 STORES_FILES = "The request names a server and a bucket, so the server may read and write the files in it."
@@ -664,6 +669,10 @@ def sure(request: str, reading: Reading, beyond: Beyond) -> Beyond:
 
 def with_more(request: str, beyond: Beyond) -> Beyond:
     beyond = with_a_record(beyond)
+    kinds = {item.type for item in beyond.extras}
+    for (first, second), kind in BELONG.items():
+        if first in kinds and kind not in kinds and _word(request, second):
+            beyond = beyond._replace(extras=(*beyond.extras, Extra(type=kind, name="main", asked=second.split("|")[0])))
     if said := needs_a_schedule(request, {item.type for item in beyond.extras}):
         return beyond._replace(extras=(*beyond.extras, Extra(type=SCHEDULE, name="schedule", asked=said)))
     return beyond
@@ -782,6 +791,13 @@ async def understand(
         reading = Reading.model_validate_json(finished.text)
     except ValidationError as error:
         raise ModelUnavailable("The model did not return a readable answer") from error
+    if re.search(SENDS_FILES, request, re.IGNORECASE):
+        others = [
+            item
+            for item in reading.others
+            if item.kind != "server" or not _says(f"{item.name} {item.purpose}".replace("_", " "), "s?ftps?")
+        ]
+        reading = reading.model_copy(update={"others": others})
     reading = with_their_names(request, reading)
     found = interpret(request, reading, default_region)
     if isinstance(found, IntentOutside) and found.outside == TOO_MANY:

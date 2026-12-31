@@ -33,6 +33,8 @@ LIVES_THERE = {
 }
 PORTS = {"postgres": 5432, "mysql": 3306, "mariadb": 3306, "redis": 6379, "valkey": 6379, "memcached": 11211}
 VPC_RIGHTS = "arn:aws:iam::aws:policy/service-role/AWSLambdaVPCAccessExecutionRole"
+OWN_RIGHTS = {"aws_iam_role_policy", "aws_iam_role_policy_attachment"}
+VERSIONS = "aws_s3_bucket_versioning"
 TIES = ("_attachment", "_association")
 STRUCTURE = r"[^.;\n]{0,80}?"
 
@@ -236,6 +238,36 @@ def with_its_server(code: str, fresh: Collection[str]) -> str:
         if len(servers) == 1 and not used and not {"instance", "network_interface"} & hcl.settings(block.text).keys():
             text = hcl.with_setting(block.text, "instance", f"{servers[0]}.id")
             code = code[: block.start] + text + code[block.end :]
+    return code
+
+
+def _subject(tie: hcl.Block) -> str:
+    owner = rf"(?:aws_iam_role|{GROUP}|aws_s3_bucket)\.[\w-]+"
+    found = re.search(rf"\b(?:role|security_group_id|bucket)\s*=\s*({owner})\.", tie.text)
+    return found[1] if found else ""
+
+
+def _still_needs(blocks: list[hcl.Block], home: hcl.Block, tie: hcl.Block) -> bool:
+    have, subject = {block.address for block in blocks}, _subject(tie)
+    refs = {f"{kind}.{name}" for kind, name in re.findall(r"(?<![\w.])(aws_\w+)\.([a-z][\w-]*)", tie.text)}
+    alike = "_policy" if tie.labels[0] in OWN_RIGHTS else tie.labels[0]
+    done = any(alike in it.labels[0] and hcl.mentions(it, subject) for it in blocks if it.kind == "resource")
+    return bool(subject) and hcl.mentions(home, subject) and not done and refs <= have and tie.address not in have
+
+
+def with_the_rest(library: Library, code: str, before: str) -> str:
+    known = {block.address for block in hcl.blocks(before)}
+    fresh = {block.address for block in hcl.blocks(code)} - known
+    for home in [block for block in hcl.blocks(code) if block.address in fresh and block.kind == "resource"]:
+        if home.labels[0] not in library.examples.texts:
+            continue
+        blocks = hcl.blocks(code)
+        stack = [block.address for block in blocks]
+        for tie in hcl.blocks(library.examples.of(home.labels[0], home.labels[1], stack)):
+            kind = tie.labels[0] if tie.kind == "resource" else ""
+            wanted = kind == VERSIONS or (kind in {*OWN_RIGHTS, INGRESS, EGRESS} and _subject(tie) in fresh)
+            if wanted and _still_needs(blocks, home, tie):
+                code = hcl.splice(code, tie.text)
     return code
 
 

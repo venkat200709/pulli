@@ -1,18 +1,18 @@
-resource "aws_security_group" "airflow" {
-  name_prefix = "airflow-"
+resource "aws_security_group" "pipelines" {
+  name_prefix = "pipelines-"
   description = "Traffic of this environment"
   vpc_id      = aws_vpc.main.id
 }
 
-resource "aws_vpc_security_group_ingress_rule" "airflow" {
-  security_group_id            = aws_security_group.airflow.id
+resource "aws_vpc_security_group_ingress_rule" "pipelines" {
+  security_group_id            = aws_security_group.pipelines.id
   description                  = "The parts of this environment"
   ip_protocol                  = "-1"
-  referenced_security_group_id = aws_security_group.airflow.id
+  referenced_security_group_id = aws_security_group.pipelines.id
 }
 
-resource "aws_iam_role" "airflow" {
-  name_prefix = "airflow-"
+resource "aws_iam_role" "pipelines" {
+  name_prefix = "pipelines-"
   assume_role_policy = jsonencode({
     Version = "2012-10-17"
     Statement = [{
@@ -23,9 +23,9 @@ resource "aws_iam_role" "airflow" {
   })
 }
 
-resource "aws_iam_role_policy" "airflow" {
-  name_prefix = "airflow-"
-  role        = aws_iam_role.airflow.id
+resource "aws_iam_role_policy" "pipelines" {
+  name_prefix = "pipelines-"
+  role        = aws_iam_role.pipelines.id
   policy = jsonencode({
     Version = "2012-10-17"
     Statement = [
@@ -64,30 +64,30 @@ resource "aws_iam_role_policy" "airflow" {
   })
 }
 
-resource "aws_mwaa_environment" "airflow" {
-  name                  = "airflow"
+resource "aws_mwaa_environment" "pipelines" {
+  name                  = "pipelines"
   dag_s3_path           = "dags/"
-  execution_role_arn    = aws_iam_role.airflow.arn
+  execution_role_arn    = aws_iam_role.pipelines.arn
   source_bucket_arn     = aws_s3_bucket.files.arn
   webserver_access_mode = "PRIVATE_ONLY"
 
   network_configuration {
-    security_group_ids = [aws_security_group.airflow.id]
+    security_group_ids = [aws_security_group.pipelines.id]
     subnet_ids         = [aws_subnet.main_private_a.id, aws_subnet.main_private_b.id]
   }
 
-  depends_on = [aws_iam_role_policy.airflow, aws_s3_bucket_versioning.airflow]
+  depends_on = [aws_iam_role_policy.pipelines, aws_s3_bucket_versioning.pipelines]
 }
 
-resource "aws_vpc_security_group_egress_rule" "airflow" {
-  security_group_id            = aws_security_group.airflow.id
+resource "aws_vpc_security_group_egress_rule" "pipelines" {
+  security_group_id            = aws_security_group.pipelines.id
   description                  = "The parts of this environment"
   ip_protocol                  = "-1"
-  referenced_security_group_id = aws_security_group.airflow.id
+  referenced_security_group_id = aws_security_group.pipelines.id
 }
 
-resource "aws_vpc_security_group_egress_rule" "airflow_web" {
-  security_group_id = aws_security_group.airflow.id
+resource "aws_vpc_security_group_egress_rule" "pipelines_web" {
+  security_group_id = aws_security_group.pipelines.id
   description       = "AWS and package servers"
   ip_protocol       = "tcp"
   from_port         = 443
@@ -95,7 +95,7 @@ resource "aws_vpc_security_group_egress_rule" "airflow_web" {
   cidr_ipv4         = "0.0.0.0/0"
 }
 
-resource "aws_s3_bucket_versioning" "airflow" {
+resource "aws_s3_bucket_versioning" "pipelines" {
   bucket = aws_s3_bucket.files.id
 
   versioning_configuration {

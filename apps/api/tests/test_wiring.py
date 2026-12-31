@@ -5,7 +5,7 @@ from pulli.intent import Extra, IntentSpec, Network, Sensitivity, Server
 from pulli.library import Library
 from pulli.sandbox import DockerSandbox
 from pulli.stages.check import check
-from pulli.stages.extend import completed, finished, with_lookups
+from pulli.stages.extend import as_tested, completed, finished, with_lookups
 from pulli.stages.notice import Beyond
 from pulli.stages.understand import with_free_names, with_more
 from pulli.stages.validate import validate
@@ -95,6 +95,55 @@ def test_a_function_that_runs_every_hour_is_called_by_its_schedule(library: Libr
     assert '"rate(1 hour)"' in here["aws_scheduler_schedule.schedule"]
     assert "lambda:InvokeFunction" in here["aws_iam_role_policy.schedule"]
     assert "schedule" not in built(library, "A function", "aws_lambda_function", base="")
+
+
+def test_a_part_gets_a_role_of_its_own_and_the_rights_with_it(library: Library) -> None:
+    before = library.patterns.stack(BASE)
+    server = """resource "aws_transfer_server" "files" {
+  logging_role = aws_iam_role.web.arn
+}
+"""
+    code = completed(library, before, hcl.splice(before, server))
+    here = {block.address: block.text for block in hcl.blocks(code)}
+    assert "aws_iam_role.files.arn" in here["aws_transfer_server.files"]
+    assert "transfer.amazonaws.com" in here["aws_iam_role.files"]
+    assert "AWSTransferLoggingAccess" in here["aws_iam_role_policy_attachment.files"]
+
+
+def test_what_a_part_waits_for_belongs_to_it(library: Library) -> None:
+    place = """resource "aws_batch_compute_environment" "jobs" {
+  name = "jobs"
+  type = "MANAGED"
+  service_role = aws_iam_role.queue.arn
+  depends_on = [aws_iam_role_policy_attachment.queue]
+}
+"""
+    here = {block.address: block.text for block in hcl.blocks(completed(library, "", place))}
+    assert "aws_iam_role.queue.name" in here["aws_iam_role_policy_attachment.queue"]
+    assert [name for name in here if "aws_iam_role." in name] == ["aws_iam_role.queue"]
+    assert "batch.amazonaws.com" in here["aws_iam_role.queue"]
+
+
+def test_a_bucket_keeps_versions_when_a_part_needs_them(library: Library) -> None:
+    before = 'resource "aws_s3_bucket" "dags" {\n}\n'
+    lock = 'resource "aws_s3_bucket_object_lock_configuration" "dags" {\n  bucket = aws_s3_bucket.dags.id\n}\n'
+    assert 'resource "aws_s3_bucket_versioning"' in completed(library, before, before + lock)
+
+
+def test_settings_that_nobody_asked_for_are_dropped(library: Library) -> None:
+    code = """resource "aws_apprunner_service" "site" {
+  service_name = "site"
+  observability_configuration {
+    observability_enabled = true
+  }
+  source_configuration {
+    auto_deployments_enabled = false
+  }
+}
+"""
+    found = as_tested(library, "", code, (), "Run my container on App Runner")
+    assert "observability" not in found and "source_configuration" in found
+    assert "observability" in as_tested(library, "", code, (), "App Runner with observability")
 
 
 @pytest.mark.sandbox

@@ -9,7 +9,7 @@ from pulli.models.base import Prompt
 from pulli.places import squeezed
 from pulli.prompting import prompt, quoted
 from pulli.repair_rule import Reason
-from pulli.stages.inside import with_a_zone_for_each, with_network, with_ties
+from pulli.stages.inside import GROUP, VERSIONS, with_a_zone_for_each, with_network, with_the_rest, with_ties
 from pulli.stages.keeping import items, merged
 from pulli.stages.rights import with_artifacts, with_rights
 from pulli.stages.roles import with_roles, with_trust
@@ -37,8 +37,11 @@ WITH_ITS_NEIGHBOUR = {
 WRITTEN_BY_THE_MODEL = "aws_iam_"
 WRITTEN_BY_PULLI = {"aws_vpc"}
 NEVER_OPENS = {"bucket", "description", "identifier", "name", "tags"}
-ROLE, VERSIONS = "aws_iam_role", "aws_s3_bucket_versioning"
+ROLE = "aws_iam_role"
 FUNCTION, EXAMPLE_PACKAGE = "aws_lambda_function", '"resize.zip"'
+COMPANION = r"\b(aws_iam_role|aws_security_group)\.{}(?![\w-])"
+STEM = 5
+EVERYWHERE = {word[:5] for word in ("block", "config", "configuration", "options", "settings", "specification", "rule")}
 LEADS_TO = r'records\s*=\s*\[\s*(?:"\$\{{)?{}\.'
 RECORD, NO_ADDRESS = "aws_route53_record", '"192.0.2.10"'
 REACHED_BY = {
@@ -358,15 +361,20 @@ def with_room(code: str) -> str:
     return code
 
 
+def _has_no_home(block: hcl.Block) -> bool:
+    return block.labels[0] in {"aws_iam_role_policy", ATTACHED}
+
+
 def _of_its_neighbour(library: Library, fresh: Sequence[hcl.Block], kind: str, label: str, have: Sequence[str]) -> str:
     for block in fresh:
         home = library.examples.home_of(block.labels[0]) if block.kind == "resource" else None
-        if home and hcl.mentions(block, f"{kind}.{label}"):
-            itself = home == block.labels[0]
+        itself = home == block.labels[0]
+        if home and (itself or not _has_no_home(block)) and hcl.mentions(block, f"{kind}.{label}"):
             name = block.labels[1] if itself else library.examples.label_in(home)
             example = [it for it in hcl.blocks(library.examples.of(home, name, have)) if it.labels[:1] == (kind,)]
             if same := next((it for it in example if it.labels[1] == label), example[0] if example else None):
-                return hcl.renamed(same.text, kind, same.labels[1], label)
+                text = hcl.renamed(same.text, kind, same.labels[1], label)
+                return text if itself else re.sub(COMPANION.format(re.escape(same.labels[1])), rf"\1.{label}", text)
     return ""
 
 
@@ -403,7 +411,56 @@ def _tied_to_nothing(block: hcl.Block, have: Collection[str]) -> bool:
     return block.address.startswith("aws_volume_attachment.") and server is not None and server[0] not in have
 
 
+def as_tested(library: Library, before: str, code: str, pending: Sequence[wishes.Wish], request: str) -> str:
+    asked = {(wish.address, wish.setting) for wish in pending if isinstance(wish, AskedSetting)}
+    said = {word[:STEM] for word in re.findall(r"[a-z0-9]+", request.lower())}
+    have = {block.address for block in hcl.blocks(code)}
+    for block in reversed(additions(before, code)):
+        kind = block.labels[0] if block.kind == "resource" else ""
+        if kind not in library.examples.texts:
+            continue
+        tested = next(it for it in hcl.blocks(library.examples.texts[kind]) if it.labels[:1] == (kind,))
+        known, text = {item.name for item in items(tested.text)}, block.text
+        shape = library.provider.kinds[kind]
+        needed = {name for name, item in shape.items() if isinstance(item, list) and item[0]}
+        for item in reversed(items(text)):
+            words = {word[:STEM] for word in item.name.split("_")} - EVERYWHERE
+            body = text[item.start : item.end]
+            used = any(name in have for name in re.findall(r"\baws_\w+\.[\w-]+", body))
+            if (
+                not item.nested
+                or item.name in known | needed
+                or words & said
+                or used
+                or (block.address, item.name) in asked
+            ):
+                continue
+            text = text[: item.start].rstrip() + "\n" + text[item.end :].lstrip("\n")
+        code = code[: block.start] + text + code[block.end :]
+    return code
+
+
+def _with_its_own(library: Library, before: str, code: str) -> str:
+    known = hcl.blocks(before)
+    taken = [block for block in known if block.labels[:1] == (ROLE,) and _is_taken(known, block)]
+    taken += [block for block in known if block.labels[:1] in {(GROUP,), (f"aws_default_{GROUP[4:]}",)}]
+    for block in reversed(additions(before, code)):
+        kind = block.labels[0] if block.kind == "resource" else ""
+        if kind not in library.examples.texts or kind.startswith(WRITTEN_BY_THE_MODEL):
+            continue
+        tested = next(it for it in hcl.blocks(library.examples.of(*block.labels)) if it.address == block.address)
+        text = block.text
+        for theirs in [it for it in taken if hcl.mentions(block, it.address)]:
+            needed = ROLE if theirs.labels[0] == ROLE else GROUP
+            own = re.search(rf"\b{needed}\.[\w-]+", tested.text)
+            if own and own[0] not in {it.address for it in known}:
+                text = re.sub(rf"\b{re.escape(theirs.address)}(?![\w-])", own[0], text)
+        code = code[: block.start] + text + code[block.end :]
+    return code
+
+
 def completed(library: Library, before: str, code: str) -> str:
+    code = _with_its_own(library, before, code)
     written = {block.labels[0] for block in additions(before, code) if block.kind == "resource"}
     left_alone = written & (WITH_ITS_NEIGHBOUR - {ATTACHED})
     for _ in range(MOST_LINKS):
@@ -430,6 +487,7 @@ def completed(library: Library, before: str, code: str) -> str:
                 code = hcl.splice(code, hcl.without(text, known))
         if code == old:
             break
+    code = with_the_rest(library, code, before)
     code = with_ties(library, code, {block.address for block in additions(before, code)})
     return _with_closed_buckets(library, before, code)
 

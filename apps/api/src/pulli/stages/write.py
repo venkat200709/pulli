@@ -312,7 +312,8 @@ async def _extension(
     lacking = [wish for wish in extend.to_write(state) if not wishes.met(wish, code)]
     if lacking:
         answer, use = await _asked(model, extend.extension_prompt(library, state, code, lacking), show)
-        code = extend.completed(library, state.standing.code or "", extend.extended(code, answer, lacking))
+        written = extend.as_tested(library, code, extend.extended(code, answer, lacking), pending, state.request)
+        code = extend.completed(library, state.standing.code or "", written)
         return (
             extend.finished(code, pending, state.request, state.standing.code or ""),
             use,
@@ -337,7 +338,8 @@ async def _extension(
 async def _whole(model: Model, library: Library, state: RunState, show: Show) -> tuple[str, ModelUse]:
     pending, wanted = wishes.of(state.intent), extend.to_write(state)
     answer, use = await _asked(model, extend.extension_prompt(library, state, "", wanted), show)
-    code = extend.completed(library, "", extend.extended("", answer, wanted) or answer)
+    written = extend.extended("", answer, wanted) or answer
+    code = extend.completed(library, "", extend.as_tested(library, "", written, pending, state.request))
     return extend.finished(code, pending, state.request), use
 
 

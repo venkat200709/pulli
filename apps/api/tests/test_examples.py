@@ -75,7 +75,8 @@ def test_every_setting_of_an_example_is_one_of_the_provider(library: Library) ->
 
 def test_a_part_alone_brings_what_it_points_to_and_keeps_every_setting(library: Library) -> None:
     every = [block for text in library.examples.texts.values() for block in hcl.blocks(text)]
-    for kind in {block.labels[0] for block in every if block.kind == "resource"} - {"aws_volume_attachment"}:
+    rights = {"aws_iam_role_policy", "aws_iam_role_policy_attachment"}
+    for kind in {block.labels[0] for block in every if block.kind == "resource"} - {"aws_volume_attachment", *rights}:
         base = library.patterns.network() if library.examples.need_a_network([kind]) else ""
         text = library.examples.of(kind, "my_part")
         assert shaped(library.provider, text) == text
@@ -84,6 +85,11 @@ def test_a_part_alone_brings_what_it_points_to_and_keeps_every_setting(library: 
         have = {block.address for block in hcl.blocks(code)}
         plain = re.sub(r'(?<!\$\{)"(?:[^"\\$]|\\.)*"', '""', code)
         assert {found[0] for found in re.finditer(r"(?<![\w.])(?:data\.)?aws_\w+\.[a-z][\w-]*", plain)} <= have, kind
+
+
+def test_nobody_guesses_the_role_that_rights_alone_belong_to(library: Library) -> None:
+    rights = 'resource "aws_iam_role_policy" "reads" {\n  role = aws_iam_role.jobs.id\n}\n'
+    assert completed(library, "", rights).strip() == rights.strip()
 
 
 def test_the_known_settings_are_those_of_the_provider_in_the_sandbox(library: Library) -> None:

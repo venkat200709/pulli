@@ -25,10 +25,18 @@ ZONE_OF, A_ZONE = (
     "data.aws_availability_zones.available.names[0]",
 )
 ATTACHED, DATABASE = "aws_iam_role_policy_attachment", "aws_db_instance"
-WITH_ITS_NEIGHBOUR = {"aws_iam_group", "aws_iam_instance_profile", "aws_iam_role", "aws_iam_user", ATTACHED}
+WITH_ITS_NEIGHBOUR = {
+    "aws_iam_group",
+    "aws_iam_instance_profile",
+    "aws_iam_role",
+    "aws_iam_role_policy",
+    "aws_iam_user",
+    ATTACHED,
+}
 WRITTEN_BY_THE_MODEL = "aws_iam_"
 WRITTEN_BY_PULLI = {"aws_vpc"}
 NEVER_OPENS = {"bucket", "description", "identifier", "name", "tags"}
+VERSIONS = "aws_s3_bucket_versioning"
 RECORD, NO_ADDRESS = "aws_route53_record", '"192.0.2.10"'
 REACHED_BY = {
     "aws_cloudfront_distribution": ("domain_name", "hosted_zone_id"),
@@ -255,7 +263,18 @@ def finished(code: str, pending: Sequence[wishes.Wish], request: str = "", befor
     code = with_references(code, fresh)
     code = with_targets(with_rights(with_trust(code), request, extras), fresh)
     code = with_artifacts(with_network(code, request, fresh), request, fresh)
-    return with_a_zone_for_each(code, fresh)
+    return with_one_for_each_bucket(with_a_zone_for_each(code, fresh), fresh)
+
+
+def with_one_for_each_bucket(code: str, fresh: Collection[str]) -> str:
+    first: dict[str, hcl.Block] = {}
+    for block in [it for it in hcl.blocks(code) if it.labels[:1] == (VERSIONS,)]:
+        bucket = re.search(r"\baws_s3_bucket\.[\w-]+", block.text)
+        kept = first.setdefault(bucket[0] if bucket else block.address, block)
+        if kept is not block and block.address in fresh:
+            again = next(it for it in hcl.blocks(code) if it.address == block.address)
+            code = re.sub(rf"\b{re.escape(block.address)}(?![\w-])", kept.address, hcl.without(code, [again]))
+    return code
 
 
 def with_references(code: str, fresh: Collection[str]) -> str:

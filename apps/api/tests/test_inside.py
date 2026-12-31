@@ -6,7 +6,7 @@ from pulli.library import Library
 from pulli.sandbox import DockerSandbox
 from pulli.screen import screen
 from pulli.stages.check import check
-from pulli.stages.extend import completed, finished
+from pulli.stages.extend import completed, finished, with_one_for_each_bucket
 from pulli.stages.inside import goes_inside, with_a_zone_for_each
 from pulli.stages.notice import Beyond
 from pulli.stages.systems import image, with_system
@@ -156,3 +156,13 @@ def test_a_fixed_address_belongs_to_the_only_server(library: Library) -> None:
     assert "instance = aws_instance.web.id" not in completed(library, before, before + address + way)
     inside = before.replace("true", "false")
     assert "instance =" not in completed(library, inside, inside + address)
+
+
+def test_a_bucket_keeps_its_versions_only_once(library: Library) -> None:
+    line = 'resource "aws_s3_bucket_versioning" "{}" {{\n  bucket = aws_s3_bucket.{}.id\n}}\n'
+    rule = "depends_on = [aws_s3_bucket_versioning.copies, aws_s3_bucket_versioning.copies_second]\n"
+    code = line.format("logs", "logs") + line.format("copies", "logs") + line.format("copies_second", "other")
+    fresh = {"aws_s3_bucket_versioning.copies", "aws_s3_bucket_versioning.copies_second"}
+    found = with_one_for_each_bucket(code + rule, fresh)
+    assert found.count("resource ") == 2 and '"copies"' not in found
+    assert "[aws_s3_bucket_versioning.logs, aws_s3_bucket_versioning.copies_second]" in found

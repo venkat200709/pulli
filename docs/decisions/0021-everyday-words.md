@@ -20,6 +20,8 @@ After the third measurement we read the 33 prompts that Pulli never passed. Abou
 | A function or a build goes inside the network when the request says so, or when it uses a database or a cache that is there | Outside, it cannot reach them | Nothing planned |
 | It gets a security group without any way in. The database or cache lets that group in, on its own port | The same rule as for servers | Nothing planned |
 | An added part brings the attachment that ties it to its neighbour, when only one neighbour fits | An address that is attached to nothing costs money and does nothing | Nothing planned |
+| A server asked for with a public or an Elastic IP is open for HTTPS, and Pulli says so. The address goes to that server | A closed server with a public address is neither closed nor of use | Nothing planned |
+| Common kinds without a tested example got one, 197 in all. They are planned together, and no check may be open | Most parts that failed had no example | A kind that people ask for and that has none |
 | A record points at the load balancer, distribution, site or address beside it | An example address leads nowhere | Nothing planned |
 | Three brokers get a third zone. A number that fits neither two nor three zones is rounded up | AWS wants the same number in each zone | Nothing planned |
 | A name that repeats the name of another part becomes a link to it | Terraform then builds them in the right order | Nothing planned |

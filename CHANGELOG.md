@@ -8,7 +8,8 @@
 - Functions and builds go inside the network when the request says so or when the database or cache they use is there, with a security group, the rights and a way in.
 - A build project writes its logs, and keeps its results in the bucket when the request says so.
 - Everyday words for one setting, counts such as "4 shards", and the values of a TXT record are taken as said.
-- Seven more tested examples: a fixed address and a disk for Lightsail, a SageMaker app, contributor insights, query logs, a vault lock and a policy for log groups. That makes 120.
+- 84 more tested examples, from an SFTP server, a GraphQL API and App Runner to budgets, Security Hub, Batch jobs and Glue workflows. That makes 197.
+- A server that is asked for with a public or an Elastic IP is open for HTTPS from the internet, and gets the address. Before, the address was attached to nothing.
 
 ### Changed
 

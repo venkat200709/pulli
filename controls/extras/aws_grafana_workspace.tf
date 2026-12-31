@@ -10,6 +10,11 @@ resource "aws_iam_role" "charts" {
   })
 }
 
+resource "aws_iam_role_policy_attachment" "charts" {
+  role       = aws_iam_role.charts.name
+  policy_arn = "arn:aws:iam::aws:policy/service-role/AmazonGrafanaCloudWatchAccess"
+}
+
 resource "aws_grafana_workspace" "charts" {
   name                     = "charts"
   account_access_type      = "CURRENT_ACCOUNT"

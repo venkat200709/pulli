@@ -29,4 +29,6 @@ resource "aws_cloudwatch_log_subscription_filter" "errors" {
   filter_pattern  = "ERROR"
   destination_arn = aws_kinesis_stream.clicks.arn
   role_arn        = aws_iam_role.errors.arn
+
+  depends_on = [aws_iam_role_policy.errors]
 }

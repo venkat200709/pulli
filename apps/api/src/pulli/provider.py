@@ -158,6 +158,9 @@ class Provider:
         shape = self.kinds.get(kind, {})
         return {name: item.removeprefix("!") if isinstance(item, str) else "block" for name, item in shape.items()}
 
+    def old(self, kind: str) -> dict[str, str]:
+        return self._kept["old"].get(kind, {})
+
     @cached_property
     def services(self) -> set[str]:
         return {kind.split("_")[1] for kind in self.kinds} - EVERYDAY

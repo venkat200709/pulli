@@ -1,7 +1,7 @@
 import re
 from collections.abc import Awaitable, Callable, Iterable
 
-from pulli import hcl, wishes
+from pulli import hcl, ranges, wishes
 from pulli.events import ModelUse
 from pulli.intent import IntentSpec, Required
 from pulli.jobs import Loss
@@ -289,7 +289,7 @@ async def _first_draft(model: Model, library: Library, state: RunState, show: Sh
             if block.address in present or owners.get(block.address, part.address) != part.address
         ]
         code = "\n\n".join(filter(None, [code.strip(), hcl.without(answer, theirs).strip()]))
-    return code + "\n", total(used) if used else await unused(model)
+    return ranges.settled(extend.with_room(code)) + "\n", total(used) if used else await unused(model)
 
 
 def _as_if_accepted(state: RunState, item: Round) -> RunState:
@@ -303,31 +303,51 @@ def _as_if_accepted(state: RunState, item: Round) -> RunState:
 async def _extension(
     model: Model, library: Library, state: RunState, show: Show
 ) -> tuple[str, ModelUse, tuple[Problem, ...]]:
-    code, failed = extend.carried(state), extend.tries(state)
+    pending = wishes.unmet(state.intent, state.standing.code or "", state.given_up)
+    carried, failed = extend.carried(state), extend.tries(state)
+    code = extend.ready(library, carried, pending)
+    if code != carried:
+        await show(code.removeprefix(carried.rstrip()))
     lacking = [wish for wish in extend.to_write(state) if not wishes.met(wish, code)]
     if lacking:
         answer, use = await _asked(model, extend.extension_prompt(library, state, code, lacking), show)
         code = extend.completed(library, state.standing.code or "", extend.extended(code, answer, lacking))
-        return code, use, () if hcl.blocks(answer) else (NO_CODE,)
+        return (
+            extend.finished(code, pending, state.request, state.standing.code or ""),
+            use,
+            () if hcl.blocks(answer) else (NO_CODE,),
+        )
     if not failed or failed[-1].given_up:
         return code, await unused(model), ()
     if tested := extend.from_examples(library, state):
         await show(tested.removeprefix((state.standing.code or "").rstrip()))
-        return tested, await unused(model), ()
+        return extend.finished(tested, pending, state.request, state.standing.code or ""), await unused(model), ()
     seen = _as_if_accepted(state, failed[-1])
     answer, use = await _repair(model, library, seen, show)
     broken = {block.address for block in broken_blocks(failed[-1])} if failed[-1].judged is None else set[str]()
     code = extend.completed(library, state.standing.code or "", extend.mended(state, answer, broken))
-    return code, use, () if hcl.blocks(answer) else (NO_CODE,)
+    return (
+        extend.finished(code, pending, state.request, state.standing.code or ""),
+        use,
+        () if hcl.blocks(answer) else (NO_CODE,),
+    )
 
 
 async def _whole(model: Model, library: Library, state: RunState, show: Show) -> tuple[str, ModelUse]:
-    wanted = extend.to_write(state)
+    pending, wanted = wishes.of(state.intent), extend.to_write(state)
     answer, use = await _asked(model, extend.extension_prompt(library, state, "", wanted), show)
-    return extend.completed(library, "", extend.extended("", answer, wanted) or answer), use
+    code = extend.completed(library, "", extend.extended("", answer, wanted) or answer)
+    return extend.finished(code, pending, state.request), use
 
 
 async def write(
+    model: Model, library: Library, state: RunState, show: Show
+) -> tuple[str, ModelUse, tuple[Problem, ...]]:
+    code, use, problems = await _written(model, library, state, show)
+    return code if state.given is not None else extend.with_lookups(library, code), use, problems
+
+
+async def _written(
     model: Model, library: Library, state: RunState, show: Show
 ) -> tuple[str, ModelUse, tuple[Problem, ...]]:
     assert state.intent is not None

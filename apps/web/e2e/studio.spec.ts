@@ -76,10 +76,11 @@ test("what a request asks for beyond the tested kinds is added, and what no chec
   page,
 }) => {
   await ask(page, "A private bucket for app logs, and a Lambda function that reads them");
-  await expect(page.getByRole("tab", { name: "Round 2, additions, all hold" })).toBeVisible();
+  await expect(page.getByRole("tab", { name: "Round 1, additions, all hold" })).toBeVisible();
   await page.getByRole("button", { name: /^To replace/ }).click();
-  await expect(page.getByText("resize.zip in aws_lambda_function")).toBeVisible();
+  await expect(page.getByText(/\.zip in aws_lambda_function/)).toBeVisible();
   await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: /^Left out/ })).toHaveCount(0);
   await page.getByRole("button", { name: /^function/ }).click();
   await expect(page.getByText("No check looks at this part, so read it before you use it.")).toBeVisible();
 });
@@ -114,7 +115,7 @@ test("a finished run plays again from its log, and says that it is recorded", as
   const place = page.getByRole("slider", { name: "Place in the run" });
   await expect(place).toHaveAttribute("aria-valuetext", /into the run\. No checks yet/);
   await expect(page.getByText(/^A recorded run/)).toBeVisible();
-  await expect(page.getByRole("button", { name: /^Files deleted after 90 days/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Files deleted after \d+ days/ })).toBeVisible();
   await page.getByRole("button", { name: "Pause" }).click();
   await place.press("End");
   await expect(place).toHaveAttribute("aria-valuetext", /All 4 checks hold/);
@@ -265,7 +266,7 @@ test("the benchmark leads from a number to each run behind it", async ({ page, c
   await expect(page).toHaveURL(/group=open_public/);
   await expect(page.getByText("used to improve Pulli, so they flatter it")).toBeVisible();
   const runs = page.getByRole("list", { name: "Every run" });
-  await expect(runs.getByRole("listitem")).toHaveCount(40);
+  await expect(runs.getByRole("listitem")).toHaveCount(90);
   await runs
     .getByRole("link", { name: /Pulli's finished code, run 1/ })
     .first()

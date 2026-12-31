@@ -11,6 +11,7 @@ import {
   percent,
   points,
   sayRun,
+  shortOf,
   standingOf,
 } from "./words";
 
@@ -59,4 +60,23 @@ test("numbers read the same everywhere", () => {
 test("a name inside a sentence keeps its own capitals", () => {
   expect(inside(armName.told)).toBe("told to follow CIS");
   expect(inside(armName.retrieved)).toBe("Pulli's first draft");
+});
+
+test("two measurements of one model never carry the same name", () => {
+  const result = (pulli: string | null, count: number, model = "qwen") =>
+    ({ model, pulli, cases: Array(count).fill({}) }) as unknown as Result;
+  const [first, second, again, other] = [
+    result(null, 70),
+    result("0.9.0", 140),
+    result("0.9.0", 50),
+    result(null, 70, "openai/gpt-oss"),
+  ];
+  const all = [first, second, again, other];
+  expect(all.map((item) => shortOf(item, all))).toEqual([
+    "qwen, first measurement",
+    "qwen, Pulli 0.9.0, 140 prompts",
+    "qwen, Pulli 0.9.0, 50 prompts",
+    "gpt-oss",
+  ]);
+  expect(shortOf(first, [first, second])).toBe("qwen, first measurement");
 });

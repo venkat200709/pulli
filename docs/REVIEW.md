@@ -2,6 +2,41 @@
 
 Weaknesses found by using Pulli as its three users: an engineer, a review panel and a recruiter. Worst first. Each entry says what was seen, not what was expected.
 
+## Version 0.10.0, 31 December 2026
+
+What the 90 public prompts that were already read still lacked. The decisions are in [0020](decisions/0020-as-asked.md), the numbers in the [benchmark](../benchmark/README.md).
+
+### Found and fixed
+
+| # | What was wrong | How it was seen | What changed |
+|---|---|---|---|
+| 1 | The model wrote a value that AWS does not know, and three more tries by the model did not help | 28 refused files, read one by one | Code corrects them from Terraform's own answer. 23 of the 28 plan after it |
+| 2 | Terraform's list of allowed values was cut off after 300 characters, so the model was asked to choose from a list it could not see | The same files | The whole answer is passed on |
+| 3 | A name or tag in quotes came out changed | Public checks that failed on nothing else | What stands in the request is written by code |
+| 4 | "Two users" became one, and a connection between two networks had only one network | The list of parts next to the request | Code counts, and writes a second network with a range of its own |
+| 5 | An added function could not read the bucket beside it | Number 7 of the open list below | It gets the rights that the request speaks of, and no others |
+| 6 | A Fargate profile got a role that trusts servers. It planned, and would have failed in AWS | Reading the code of a run that had passed every check | A role trusts the service that uses it |
+| 7 | An Elastic Beanstalk environment came with a server that nobody had asked for | A public prompt about a domain | Pulli knows that this service brings its own servers |
+| 8 | A setting that would open a check cost the good addition beside it one of its tries | A NAT gateway that was right the first time and was rejected | The setting is given up at once, the addition stays |
+| 9 | One wrong value deep inside a block cost the whole block | A build project "with secondary sources" that lost them | Only the smallest optional block around the value goes |
+| 10 | A tested example with the label "private" lost its value "private" when it got another name | The test that plans every example | The example has another label |
+| 11 | An added function got the right to every bucket, queue and table of the stack, also to the ones that the request kept apart from it | Reading the finished change once more | It reaches what the request names together with it. Only when the request names nothing, it reaches all of them |
+| 12 | A bucket that the model wrote beside another service came without its locks, and cost that service its tries | An application version for Elastic Beanstalk that was given up | Such a bucket gets the tested parts of any other bucket |
+| 13 | "The instance profile" became a server of that name | A public prompt about Elastic Beanstalk | It is built as an instance profile |
+| 14 | A tested Lightsail instance looked up its zone, and nothing brought the lookup along. Four rounds later Pulli handed over a file that Terraform refuses | The last of the 90 known prompts | Every part now brings what it points to: lookups, roles, instance profiles, a database, a network. A test takes each of the 175 parts alone |
+| 15 | Blocks with a digit in their name, such as `ec2_attributes`, were not seen, so a correction could cut out good settings | The same test | They are read like any other. The gate reads them too |
+| 16 | A queue that somebody named was built as the queue for failed messages | The same test | The example begins with the queue itself |
+
+### Still open
+
+| # | Weakness | Plan |
+|---|---|---|
+| 1 | A service without a tested example is as good as the model. Rare ones often come out thin or are left out by name | A larger model, which can be set today, or more examples |
+| 2 | Few of the added kinds have a CIS check | The benchmark itself has none for them |
+| 3 | A build project or a function that shall run inside the network is built outside it | An example for each that lives in a network |
+| 4 | Bot names, account numbers of partners and the like have to come from the person. Pulli lists them as "to replace" | Nothing planned |
+| 5 | A stack with modules or files with values is checked but not repaired, and modules from a registry block the gate | Repairs that check every stack that uses the module, and a way to pin such modules |
+
 ## Version 0.9.0, 30 December 2026
 
 The three weak points of the first benchmark, on 74 prompts that were already known and 20 new public ones that were set aside for this. The numbers are in the [benchmark](../benchmark/README.md), the decisions in [0019](decisions/0019-beyond.md). On 50 more public prompts, which nobody read before the end, 35 % of the runs pass, against 5 % for the model alone. Numbers 5 to 7 of the open list come from reading what failed there.

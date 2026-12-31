@@ -1,10 +1,12 @@
 import re
 from collections.abc import Iterable
+from functools import partial
 from itertools import chain, count
 from typing import Any, Literal
 
 from pydantic import BaseModel, ValidationError
 
+from pulli import trust
 from pulli.events import IntentAsked, IntentOutside, IntentRead
 from pulli.intent import (
     Assumption,
@@ -30,8 +32,9 @@ from pulli.intent import (
 from pulli.library import Library
 from pulli.models.base import Model, ModelUnavailable
 from pulli.prompting import ask, prompt, quoted, total
-from pulli.stages import details
-from pulli.stages.notice import MOST_KINDS, Beyond, notice
+from pulli.stages import details, naming
+from pulli.stages.exact import with_exact_names
+from pulli.stages.notice import MOST_KINDS, Beyond, notice, planned
 from pulli.wishes import FILLERS
 
 PLACES = {
@@ -55,7 +58,7 @@ PLACES = {
 }
 BUILT = {
     "server": "ec2|servers?|web ?sites?|web ?apps?|virtual machines?|vms?|instances?|machines?|hosts?|bastion",
-    "database": "postgres(?:ql)?|mysql|mariadb|rds|databases?|db",
+    "database": "relational|postgres(?:ql)?|mysql|mariadb|rds|databases?|db",
     "network": "vpcs?|networks?|subnets?",
     "shared_folder": "efs|nfs|file ?systems?|folders?|drives?|shar(?:ed?|ing) (?:the )?(?:files?|storage)",
     "audit_trail": "cloudtrail|audit(?:ing|ed)?|trails?|api (?:calls?|activity)|who did what",
@@ -77,6 +80,12 @@ NOT_TESTED = {
     "a VPN": "vpn",
     "a data warehouse": "redshift|data warehouse",
 }
+LIGHTSAIL = "lightsail"
+NOT_A_SERVER = {
+    "a Lightsail instance": (LIGHTSAIL, "ec2"),
+    "an Elastic Beanstalk environment": ("beanstalk", "ec2|servers?"),
+}
+AURORA = r"aurora|(?:rds|(?:db|database)) clusters?|multi-az (?:db )?clusters?"
 EXTRAS = {
     "a function": "lambda",
     "a queue": "sqs|sns|kinesis|msk|mq",
@@ -94,6 +103,8 @@ EXTRAS = {
     "a read replica": "db_instance",
     "its users": "iam_user",
     "a NAT gateway": "nat_gateway",
+    "a Lightsail instance": "lightsail_instance",
+    "an Elastic Beanstalk environment": "elastic_beanstalk",
     "a lock on the files": "s3_bucket_object_lock_configuration",
     "CloudWatch Logs": "cloudwatch_log_group",
     "a security group of its own": "security_group",
@@ -115,27 +126,34 @@ SURE = {
     "aws_dynamodb_table": "dynamodb",
     "aws_ecs_cluster": "ecs|fargate",
     "aws_eks_cluster": "eks|kubernetes|k8s",
+    "aws_elastic_beanstalk_environment": "elastic beanstalk environments?",
     "aws_elasticache_replication_group": "redis|elasticache",
     "aws_kinesis_firehose_delivery_stream": "firehose",
     "aws_kinesis_stream": "kinesis(?! (?:data )?firehose)",
     "aws_lambda_function": "lambda",
     "aws_lb": "load balancers?|alb|nlb",
+    "aws_lightsail_instance": LIGHTSAIL,
+    "aws_nat_gateway": "nat (?:gateways?|gw)",
     "aws_opensearch_domain": "opensearch|elasticsearch",
-    "aws_rds_cluster": "aurora",
+    "aws_rds_cluster": AURORA,
     "aws_redshift_cluster": "redshift",
     "aws_sns_topic": "sns",
     "aws_sqs_queue": "sqs|queues?",
 }
 OTHER_ENGINES = {
     "a DynamoDB table": "dynamodb",
-    "an Aurora cluster": "aurora",
+    "an Aurora cluster": AURORA,
     "an Oracle database": "oracle",
     "a SQL Server database": "sql server|mssql",
     "a MongoDB database": "mongo(?:db)?|documentdb",
 }
 ENGINES: dict[Engine, str] = {"postgres": "postgres(?:ql)?", "mysql": "mysql", "mariadb": "mariadb"}
 ENCRYPTED = r"own[^.,;]{0,20} key|encrypt[^.;]*\bkeys?\b|customer[- ]managed"
-ACCESS_LOGS = r"(?:s3|bucket|server) (?:server )?access logs?\b"
+ACCESS_LOGS = (
+    r"(?:s3|bucket|server) (?:server )?access logs?\b|(?:s3|bucket) logging\b|"
+    r"logging (?:resource |configuration )?(?:for|of|on) [^.;]{0,30}\bbucket"
+)
+ANOTHER_BUCKET = r"\b(?:another|second|separate|different)\s+(?:[\w-]+\s+){0,2}bucket\b"
 RECORDS = r"trails?\b|audit|cloudtrail|api (?:calls?|activity)"
 WEB = r"web|sites?\b|https?\b|public|internet|visitors|online|browser"
 REMOTE = r"ssh|rdp|remote (?:desktop|work|access|login)"
@@ -152,6 +170,13 @@ NAMED_SERVICES = {
     "aws_secretsmanager_secret": "secrets manager",
     "aws_sfn_state_machine": "step functions",
     "aws_wafv2_web_acl": "waf",
+}
+ROUTE_53, NO_ZONE = r"\broute ?53\b", r"resolver|existing (?:hosted )?zone"
+IN_ROUTE_53 = {
+    "aws_route53_zone": r"\b(?:domains?|zones?|dns|records?)\b",
+    "aws_route53_record": (
+        r"\brecords?\b|\balias|\b(?:direct|point|rout)(?:s|ing|e|es)? (?:\w+ ){0,3}(?:traffic|domain|to)\b"
+    ),
 }
 USING = r"(?:using|with|via|through|on)\s+(?:(?:aws|amazon)\s+)?|\b(?:aws|amazon)\s+"
 ONLY_USED = r"\b(?:may|can|could|able to|allowed to|reads?|writes?|access|policy|permissions?)\b"
@@ -280,8 +305,12 @@ def _word(request: str, words: str) -> bool:
 
 def _beyond(request: str, thing: Thing) -> list[str]:
     said, needs = f"{thing.name} {thing.purpose}".replace("_", " "), list[str]()
-    if thing.kind == "database" and not any(_word(request, words) for words in ENGINES.values()):
+    if thing.kind == "database" and (_word(request, AURORA) or not any(map(partial(_word, request), ENGINES.values()))):
         needs += [name for name, words in OTHER_ENGINES.items() if _word(request, words)]
+    if thing.kind == "server":
+        for name, (words, unless) in NOT_A_SERVER.items():
+            if _word(request, words) and not _word(request, unless):
+                return [name]
     if thing.kind == "something_else" or not _word(request, BUILT[thing.kind]):
         named = {**NOT_TESTED, **OTHER_ENGINES}
         needs += [name for name, words in named.items() if _word(request, words) and _word(said, words)]
@@ -421,7 +450,9 @@ class _Stack:
                 first = not any(isinstance(part, Key) for part in self.parts)
                 self.parts.append(Key(name=name, purpose=purpose, alias=self._alias() if first else None))
             case "role":
-                self.parts.append(Role(name=name, purpose=purpose, reads_everything=self._reads_everything()))
+                service = trust.in_request(self.request)
+                everything = self._reads_everything()
+                self.parts.append(Role(name=name, purpose=purpose, reads_everything=everything, service=service))
             case "group":
                 self.parts.append(Group(name=name, purpose=purpose, reads_everything=self._reads_everything()))
             case "password_policy":
@@ -613,6 +644,10 @@ def sure(request: str, reading: Reading, beyond: Beyond) -> Beyond:
         beside = any(other.split("_")[1] == kind.split("_")[1] for other in known)
         if said and not beside and not re.search(ONLY_USED, sentence, re.IGNORECASE):
             found.append(Extra(type=kind, name="main", asked=said[0]))
+    known |= {item.type for item in found}
+    if (named := re.search(ROUTE_53, request, re.IGNORECASE)) and not re.search(NO_ZONE, request, re.IGNORECASE):
+        meant = [kind for kind, words in IN_ROUTE_53.items() if re.search(words, request, re.IGNORECASE)]
+        found += [Extra(type=kind, name="main", asked=named[0]) for kind in meant if kind not in known]
     return beyond._replace(extras=(*beyond.extras, *found)[:MOST_KINDS])
 
 
@@ -657,6 +692,45 @@ def answered(draft: IntentSpec, choice: str) -> IntentRead | IntentOutside:
     return IntentRead(intent=draft) if choice == "private" else IntentOutside(outside=PUBLIC)
 
 
+OF_THINGS = {
+    "server": "aws_instance",
+    "database": "aws_db_instance",
+    "network": "aws_vpc",
+    "shared_folder": "aws_efs_file_system",
+    "audit_trail": "aws_cloudtrail",
+    "encryption_key": "aws_kms_key",
+    "role": "aws_iam_role",
+    "group": "aws_iam_group",
+}
+BUCKET, NETWORK = "aws_s3_bucket", "aws_vpc"
+
+
+def _another(said: naming.Said) -> dict[str, str]:
+    return {"name": said.name, "purpose": said.name}
+
+
+def with_their_names(request: str, reading: Reading) -> Reading:
+    said = naming.names_said(request)
+    kinds = [OF_THINGS[item.kind] for item in reading.others if item.kind in OF_THINGS]
+    every = {*kinds, *([BUCKET] if reading.buckets else [])}
+    named = {kind: naming.names_of(said, kind, every) for kind in every}
+    stores = naming.in_their_place([item.name for item in reading.buckets], named.get(BUCKET, []))
+    places = {kind: [at for at, it in enumerate(reading.others) if OF_THINGS.get(it.kind) == kind] for kind in kinds}
+    others = list(reading.others)
+    for kind, found in places.items():
+        names = naming.in_their_place([others[at].name for at in found], named[kind])
+        for at, name in zip(found, names, strict=True):
+            others[at] = others[at].model_copy(update={"name": name})
+        if kind != NETWORK:
+            others += [others[found[0]].model_copy(update=_another(it)) for it in naming.not_there(names, named[kind])]
+    buckets = [item.model_copy(update={"name": name}) for item, name in zip(reading.buckets, stores, strict=True)]
+    buckets += [buckets[0].model_copy(update=_another(it)) for it in naming.not_there(stores, named.get(BUCKET, []))]
+    if len(buckets) == 1 and re.search(ANOTHER_BUCKET, request, re.IGNORECASE):
+        sent = "the logs of the first one" if _says(request, ACCESS_LOGS) else "what the first one sends"
+        buckets.append(buckets[0].model_copy(update={"name": "second", "purpose": f"keeps {sent}"}))
+    return reading.model_copy(update={"buckets": buckets, "others": others})
+
+
 async def understand(
     model: Model, library: Library, request: str, default_region: str
 ) -> IntentRead | IntentAsked | IntentOutside:
@@ -666,13 +740,15 @@ async def understand(
         reading = Reading.model_validate_json(finished.text)
     except ValidationError as error:
         raise ModelUnavailable("The model did not return a readable answer") from error
+    reading = with_their_names(request, reading)
     found = interpret(request, reading, default_region)
     if isinstance(found, IntentOutside) and found.outside == TOO_MANY:
         return found.model_copy(update={"use": use})
     draft = found.intent if isinstance(found, IntentRead) else found.draft if isinstance(found, IntentAsked) else None
     likely = [kind for name in (draft.left_out if draft else ()) for kind in LIKELY.get(name, ())]
     beyond, more = await notice(model, library, request, draft, likely)
-    beyond = sure(request, reading, beyond)
+    parts, plan = draft.resources if draft else (), planned(library, draft)
+    beyond = with_exact_names(library.provider, request, parts, sure(request, reading, beyond), plan)
     if beyond.extras or beyond.settings:
         beyond = beyond._replace(placed=library.examples.need_a_network(item.type for item in beyond.extras))
         found = interpret(request, reading, default_region, beyond)

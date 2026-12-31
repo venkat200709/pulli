@@ -2,7 +2,7 @@ import re
 from collections.abc import Collection, Iterable, Sequence
 from ipaddress import IPv4Network
 
-from pulli import hcl, ranges, wishes
+from pulli import hcl, managed, ranges, wishes
 from pulli.intent import AskedSetting, Extra
 from pulli.library import Library
 from pulli.models.base import Prompt
@@ -10,13 +10,25 @@ from pulli.places import squeezed
 from pulli.prompting import prompt, quoted
 from pulli.repair_rule import Reason
 from pulli.stages.keeping import items, merged
+from pulli.stages.rights import with_rights
+from pulli.stages.roles import with_roles, with_trust
 from pulli.state import Round, RunState
 
-MOST_LINKS = 3
+MOST_LINKS = 5
 FAST_DISK = {'"io1"', '"io2"'}
 FAST_DISK_NEEDS = {"allocated_storage": 100, "iops": 1000}
 REFERENCE = r"(?<![\w.\"])(aws_\w+)\.([a-z]\w*)"
+LOOKUP = r"(?<![\w.])data\.(aws_\w+)\.([a-z][\w-]*)"
+ZONE_OF, A_ZONE = (
+    r"(?<![\w.])aws_instance\.([\w-]+)\.availability_zone\b",
+    "data.aws_availability_zones.available.names[0]",
+)
+ATTACHED, DATABASE = "aws_iam_role_policy_attachment", "aws_db_instance"
+WITH_ITS_NEIGHBOUR = {"aws_iam_group", "aws_iam_instance_profile", "aws_iam_role", "aws_iam_user", ATTACHED}
 WRITTEN_BY_THE_MODEL = "aws_iam_"
+WRITTEN_BY_PULLI = {"aws_vpc"}
+NEVER_OPENS = {"bucket", "description", "identifier", "name", "tags"}
+PLACES, BUCKET = {"aws_subnet", "aws_vpc"}, "aws_s3_bucket"
 PREFIXED = {"name": "name_prefix", "bucket": "bucket_prefix", "identifier": "identifier_prefix"}
 
 
@@ -209,23 +221,111 @@ def _in_its_place(code: str, before: str, kind: str, labels: Sequence[str]) -> l
     return same if kind == "aws_vpc" or (len(same) == len(labels) == 1 and not used) else []
 
 
+def ready(library: Library, code: str, pending: Sequence[wishes.Wish]) -> str:
+    for wish in pending:
+        if isinstance(wish, Extra) and not wishes.met(wish, code):
+            have = [block.address for block in hcl.blocks(code)]
+            text = library.examples.of(wish.type, wish.name, have) if wish.type in WRITTEN_BY_PULLI else None
+            role = next((name.split(".")[1] for name in have if name.startswith("aws_iam_role.")), None)
+            if role and wish.type == managed.ATTACHMENT:
+                text = managed.attachment(
+                    wish.name, wish.asked, wish.name if f"aws_iam_role.{wish.name}" in have else role
+                )
+            code = hcl.splice(code, text) if text else code
+    return finished(code, pending)
+
+
+def finished(code: str, pending: Sequence[wishes.Wish], request: str = "", before: str = "") -> str:
+    extras = {wish.address for wish in pending if isinstance(wish, Extra)}
+    settings = [wish for wish in pending if isinstance(wish, AskedSetting) and wish.address in extras and wish.value]
+    code = with_roles(with_settings(code, settings), request, {block.address for block in hcl.blocks(before)})
+    return with_rights(with_trust(code), request, extras)
+
+
+def with_room(code: str) -> str:
+    for block in reversed(hcl.blocks(code)):
+        place = hcl.settings(block.text).get("storage_type") if block.labels[:1] == ("aws_db_instance",) else None
+        if place:
+            text = _with_room(block.text, block.text[place[0] : place[1]].strip())
+            code = code[: block.start] + text + code[block.end :]
+    return code
+
+
+def _of_its_neighbour(library: Library, fresh: Sequence[hcl.Block], kind: str, label: str, have: Sequence[str]) -> str:
+    for block in fresh:
+        home = library.examples.home_of(block.labels[0]) if block.kind == "resource" else None
+        if home and hcl.mentions(block, f"{kind}.{label}"):
+            itself = home == block.labels[0]
+            name = block.labels[1] if itself else library.examples.label_in(home)
+            example = [it for it in hcl.blocks(library.examples.of(home, name, have)) if it.labels[:1] == (kind,)]
+            if same := next((it for it in example if it.labels[1] == label), example[0] if example else None):
+                return hcl.renamed(same.text, kind, same.labels[1], label)
+    return ""
+
+
+def _with_closed_buckets(library: Library, before: str, code: str) -> str:
+    for bucket in [block for block in additions(before, code) if block.labels[:1] == (BUCKET,)]:
+        blocks = hcl.blocks(code)
+        beside = {
+            block.labels[0]: block.labels[1]
+            for block in blocks
+            if block.kind == "resource" and hcl.mentions(block, bucket.address)
+        }
+        have = [block.address for block in blocks if block.address != bucket.address]
+        tested = hcl.blocks(library.examples.of(BUCKET, bucket.labels[1], have))
+        lacking = "\n\n".join(it.text for it in tested if it.labels[0] != BUCKET and it.labels[0] not in beside)
+        for kind, label in beside.items():
+            lacking = hcl.renamed(lacking, kind, bucket.labels[1], label)
+        code = hcl.splice(code, lacking) if lacking else code
+    return code
+
+
+def _brought(library: Library, fresh: Sequence[hcl.Block], code: str, kind: str, label: str) -> str:
+    have = [block.address for block in hcl.blocks(code)]
+    if kind == DATABASE:
+        return library.patterns.database(label, next((it.split(".")[1] for it in have if it[:8] == "aws_vpc."), "main"))
+    if kind in WITH_ITS_NEIGHBOUR:
+        there = kind != ATTACHED and any(block.labels[:1] == (kind,) for block in fresh)
+        return "" if there else _of_its_neighbour(library, fresh, kind, label, ())
+    if kind.startswith(WRITTEN_BY_THE_MODEL):
+        return ""
+    return _of_its_neighbour(library, fresh, kind, label, have) or library.examples.of(kind, label, have)
+
+
 def completed(library: Library, before: str, code: str) -> str:
     for _ in range(MOST_LINKS):
         missing = [pair for pair in _missing(code, before) if pair[0] in library.provider.kinds]
         old = code
+        if {kind for kind, _ in missing} & PLACES and not any(
+            block.labels[:1] == ("aws_vpc",) for block in hcl.blocks(code)
+        ):
+            code = hcl.splice(code, library.patterns.network())
+            missing = [pair for pair in _missing(code, before) if pair[0] in library.provider.kinds]
         for kind in dict.fromkeys(kind for kind, _ in missing):
             labels = [label for other, label in missing if other == kind]
             if instead := _in_its_place(code, before, kind, labels):
                 for at, label in enumerate(labels):
                     code = _pointed_elsewhere(code, before, kind, label, instead[at % len(instead)])
-            elif not kind.startswith(WRITTEN_BY_THE_MODEL):
-                for label in labels:
-                    have = [block.address for block in hcl.blocks(code)]
-                    example = library.examples.of(kind, label, have)
-                    known = [block for block in hcl.blocks(example) if block.address in have]
-                    code = hcl.splice(code, hcl.without(example, known))
+                continue
+            fresh = additions(before, code)
+            for label in labels:
+                have = {block.address for block in hcl.blocks(code)}
+                text = _brought(library, fresh, code, kind, label)
+                code = hcl.splice(code, hcl.without(text, [it for it in hcl.blocks(text) if it.address in have]))
         if code == old:
             break
+    return _with_closed_buckets(library, before, code)
+
+
+def with_lookups(library: Library, code: str) -> str:
+    have = {block.address for block in hcl.blocks(code)}
+    for server in set(re.findall(ZONE_OF, code)):
+        if f"aws_instance.{server}" not in have:
+            code = code.replace(f"aws_instance.{server}.availability_zone", A_ZONE)
+    for kind, label in dict.fromkeys(re.findall(LOOKUP, code)):
+        block = library.examples.lookups.get(kind)
+        if block is not None and f"data.{kind}.{label}" not in have:
+            code = hcl.splice(code, hcl.renamed(block.text, kind, block.labels[1], label))
     return code
 
 
@@ -335,9 +435,19 @@ def to_give_up(library: Library, state: RunState, item: Round, reasons: Sequence
     named = [wish for wish in near if any(wishes.names(text, wish.setting) for text in blamed[wish.address])]
     if named or not writes:
         return tuple(wish.id for wish in named or near or sets)
+    blocks = additions(state.standing.code or "", item.code or "")
+    if blamed and blamed.keys().isdisjoint(block.address for block in blocks):
+        places = {block.address: block for block in hcl.blocks(item.code or "")}
+        about = [places[name] for name in blamed if name in places]
+        risky = [wish for wish in sets if wish.setting not in NEVER_OPENS and wish.address in places]
+        if risky := [
+            wish
+            for wish in risky
+            if wish.address in blamed or any(_touch(places[wish.address], other) for other in about)
+        ]:
+            return tuple(wish.id for wish in risky)
     if not tries(state):
         return ()
-    blocks = additions(state.standing.code or "", item.code or "")
     faulty = [block for block in blocks if block.address in blamed]
     beside = {
         wish.address

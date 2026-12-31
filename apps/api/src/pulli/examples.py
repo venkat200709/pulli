@@ -3,10 +3,10 @@ from collections.abc import Iterable
 from functools import cached_property
 from pathlib import Path
 
-from pulli import hcl
+from pulli import hcl, ranges
 from pulli.provider import Provider
 
-NETWORK = "main"
+NETWORK, SECOND, VPC = "main", "second", "aws_vpc"
 SHORT_NAMES = {"aws_lb", "aws_lb_target_group"}
 LONG_PREFIX = r'(name_prefix\s*= "[^"]{1,4}[^"-])[^"]+"'
 PATTERNS = ("aws_efs_file_system", "aws_kms_key", "aws_s3_bucket", "aws_vpc")
@@ -26,6 +26,11 @@ def _called(text: str, base: str, name: str) -> str:
     return text
 
 
+def _in_its_own_range(text: str, others: int) -> str:
+    before, after = ranges.network("10.20.0.0/16"), ranges.network(f"10.{20 + 10 * others}.0.0/16")
+    return ranges.moved(text, before, after) if before and after and others else text
+
+
 def _in_stack(text: str, stack: list[list[str]]) -> str:
     own = {block.address for block in hcl.blocks(text)}
     labels: dict[str, str] = {}
@@ -33,8 +38,11 @@ def _in_stack(text: str, stack: list[list[str]]) -> str:
         labels.setdefault(kind, "".join(label))
     network = labels.get("aws_vpc", NETWORK)
     text = re.sub(rf"\b(aws_vpc|aws_subnet)\.{NETWORK}(?=\b|_)", rf"\g<1>.{network}", text)
+    for kind in {kind for kind in re.findall(rf"\b(aws_\w+)\.{SECOND}\b", text) if f"{kind}.{SECOND}" not in own}:
+        beside = list(dict.fromkeys("".join(label) for other, *label in stack if other == kind))
+        text = hcl.renamed(text, kind, SECOND, beside[1]) if len(beside) > 1 else text
     for kind, label in set(re.findall(r"\b(aws_\w+)\.([a-z]\w*)", text)):
-        if f"{kind}.{label}" not in own and kind in labels and kind not in {"aws_vpc", "aws_subnet"}:
+        if f"{kind}.{label}" not in own and kind in labels and kind not in {VPC, "aws_subnet"} and label != SECOND:
             text = hcl.renamed(text, kind, label, labels[kind])
     return text
 
@@ -48,6 +56,11 @@ class Examples:
         return {path.stem: path.read_text() for path in sorted(self.home.glob("*.tf"))}
 
     @cached_property
+    def lookups(self) -> dict[str, hcl.Block]:
+        found = (block for text in self.texts.values() for block in hcl.blocks(text) if block.kind == "data")
+        return {block.labels[0]: block for block in found}
+
+    @cached_property
     def _beside(self) -> dict[str, str]:
         found: dict[str, str] = {}
         for kind, text in self.texts.items():
@@ -55,6 +68,12 @@ class Examples:
                 if block.kind == "resource":
                     found.setdefault(block.labels[0], kind)
         return found
+
+    def home_of(self, kind: str) -> str | None:
+        return kind if kind in self.texts else self._beside.get(kind)
+
+    def label_in(self, home: str) -> str:
+        return next(block.labels[1] for block in hcl.blocks(self.texts[home]) if block.labels[:1] == (home,))
 
     def _partner(self, kind: str, stack: Iterable[str]) -> str:
         return next((name for name in stack if (self.home / "beside" / name / f"{kind}.tf").exists()), "")
@@ -76,6 +95,8 @@ class Examples:
         if base is None:
             return ""
         text = _called(text, base, name)
+        if kind == VPC:
+            text = _in_its_own_range(text, sum(item[0] == VPC for item in have))
         if partner:
             theirs = next(block.labels[1] for block in hcl.blocks(text) if block.labels[:1] == (partner,))
             text = hcl.renamed(text, partner, theirs, labels[partner])

@@ -26,6 +26,11 @@ def test_braces_in_strings_comments_and_heredocs_do_not_split_blocks() -> None:
     assert all(block.closed for block in hcl.blocks(TRICKY))
 
 
+def test_a_block_may_have_a_digit_in_its_name() -> None:
+    [block] = hcl.blocks('resource "aws_emr_cluster" "a" {\n  ec2_attributes {\n    x = 1\n  }\n}\n')
+    assert [inner.kind for inner in hcl.blocks(block.text[block.text.index("\n") : -1])] == ["ec2_attributes"]
+
+
 def test_an_unclosed_block_is_reported() -> None:
     assert [block.closed for block in hcl.blocks('resource "a" "b" {\n  x = 1\n')] == [False]
 

@@ -99,6 +99,9 @@ def test_what_pulli_cannot_write_beside_a_bucket_is_named_and_does_not_stop_the_
         ("A DynamoDB table for carts", thing("database", "carts"), ("a DynamoDB table",)),
         ("An Aurora database for carts", thing("database", "carts"), ("an Aurora cluster",)),
         ("A Kubernetes cluster for the shop", thing("server", "shop", "kubernetes cluster"), ("containers",)),
+        ("An Aurora cluster with MySQL", thing("database", "carts"), ("an Aurora cluster",)),
+        ("A small Lightsail server", thing("server", "blog"), ("a Lightsail instance",)),
+        ("An Elastic Beanstalk environment", thing("server", "web"), ("an Elastic Beanstalk environment",)),
     ],
 )
 def test_a_thing_under_the_wrong_name_is_still_outside(
@@ -448,6 +451,9 @@ def test_the_bucket_to_create_is_built_beside_its_role() -> None:
         ("Deliver the clicks through Amazon Kinesis Firehose", ["aws_kinesis_firehose_delivery_stream"]),
         ("A server that may read passwords from AWS Secrets Manager", []),
         ("A bucket for our backup files", []),
+        ("Manage our domain with Route 53", ["aws_route53_zone"]),
+        ("Use Route 53 to direct traffic to the shop", ["aws_route53_record"]),
+        ("A Route 53 resolver endpoint for our domain", []),
     ],
 )
 def test_a_service_that_the_request_names_is_never_overlooked(words: str, kinds: list[str]) -> None:

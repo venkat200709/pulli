@@ -7,14 +7,14 @@ import pytest
 
 from pulli import hcl, wishes
 from pulli.events import IntentRead
-from pulli.intent import AskedSetting, Bucket, Extra, Group, IntentSpec, Network, Sensitivity, Trail
+from pulli.intent import AskedSetting, Bucket, Database, Extra, Group, IntentSpec, Network, Sensitivity, Trail
 from pulli.invented import invented
 from pulli.library import Library
 from pulli.provider import distinctive, unsaid
-from pulli.ranges import impossible
+from pulli.ranges import impossible, settled
 from pulli.repair_rule import Reason
 from pulli.seal import Kolam
-from pulli.stages.extend import completed, extended, with_settings
+from pulli.stages.extend import completed, extended, with_lookups, with_settings
 from pulli.stages.notice import Beyond, Noticing, notice, stated
 from pulli.stages.prove import left_out, without_a_check
 from pulli.stages.retrieve import Index
@@ -53,7 +53,9 @@ def spec() -> IntentSpec:
     )
 
 
-async def noticed(library: Library, intent: IntentSpec, request: str, answer: str, *likely: str) -> tuple[Any, Any]:
+async def noticed(
+    library: Library, intent: IntentSpec | None, request: str, answer: str, *likely: str
+) -> tuple[Any, Any]:
     found, _ = await notice(FakeModel(answer), library, request, intent, likely)
     return [extra.type for extra in found.extras], [item.said for item in found.settings]
 
@@ -208,7 +210,7 @@ async def test_the_tested_base_comes_first_and_the_rest_is_added(bench: Bench) -
 
 
 async def test_an_addition_that_never_works_is_left_out_with_its_reason(bench: Bench) -> None:
-    broken = fenced(ACCELERATE.replace("bucket =", "BROKEN ="))
+    broken = fenced(ACCELERATE.replace("}", "  BROKEN\n}"))
     state, _, _ = await bench.run(FOUND, fenced(CLOSED), *[broken] * 4, request=ASKED, reading=READ)
     assert (state.outcome, state.current) == ("closed", 0)
     assert "accelerate" not in state.standing.code
@@ -224,7 +226,29 @@ async def test_an_addition_that_opens_a_line_is_not_taken(bench: Bench) -> None:
     assert all(dot.state == "holds" for dot in state.standing.judged.dots)
 
 
-QUEUE = 'resource "aws_sqs_queue" "jobs" {\n  BROKEN = "jobs"\n}\n'
+async def test_a_setting_that_opens_a_line_costs_the_addition_no_try(bench: Bench) -> None:
+    wanted = value("aws_s3_bucket_policy.logs.policy", "PUBLIC", "a policy PUBLIC")
+    kinds = missing("aws_s3_bucket_accelerate_configuration", "an accelerate configuration", "logs")
+    asked = f"{ASKED} and a policy PUBLIC"
+    closed = CLOSED.replace("TLS", "TLS\n  bucket = aws_s3_bucket.logs.id")
+    answers = [rest(kinds, settings=(wanted,)), fenced(closed), *[fenced(ACCELERATE)] * 2]
+    state, _, _ = await bench.run(*answers, request=asked, reading=READ)
+    assert [item.given_up for item in state.rounds] == [(), ("aws_s3_bucket_policy.logs.policy",), ()]
+    assert [item.accepted for item in state.rounds] == [True, False, True]
+    assert "accelerate" in state.standing.code and "PUBLIC" not in state.standing.code
+
+
+async def test_a_setting_that_the_provider_does_not_know_goes_without_another_round(bench: Bench) -> None:
+    extra = fenced(ACCELERATE.replace("}", '  transfer_speed = "BROKEN"\n}'))
+    asked = f"{ASKED} and a high transfer speed"
+    state, _, _ = await bench.run(FOUND, fenced(CLOSED), extra, request=asked, reading=READ)
+    assert (state.outcome, state.current, len(state.rounds)) == ("closed", 1, 2)
+    assert "BROKEN" not in state.standing.code
+    [left] = state.proof.left_out
+    assert left.what.startswith("transfer_speed on ") and "does not take it" in left.why
+
+
+QUEUE = 'resource "aws_sqs_queue" "jobs" {\n  BROKEN\n}\n'
 
 
 async def test_an_addition_that_fails_gets_its_tested_example_before_the_model_is_asked(bench: Bench) -> None:
@@ -265,6 +289,13 @@ def test_what_the_finished_stack_holds_is_not_called_left_out(spec: IntentSpec) 
     assert [item.what for item in left_out(state)] == ["the address range 1.1.1.1", "a queue"]
 
 
+def test_a_right_that_was_given_is_not_called_left_out(spec: IntentSpec) -> None:
+    names = ("lambda read logs", "lambda read orders")
+    code = 'resource "aws_iam_role_policy" "lambda_may" {\n  policy = [aws_s3_bucket.app_logs.arn]\n}\n'
+    state = RunState(id="r", intent=spec.model_copy(update={"left_out": names}), rounds=[Round(number=0, code=code)])
+    assert [item.what for item in left_out(state)] == ["lambda read orders"]
+
+
 async def quiet(text: str) -> None:
     return
 
@@ -277,6 +308,30 @@ async def test_an_added_network_alone_needs_no_model(library: Library) -> None:
     state = RunState(id="x", request="Create a load balancer", intent=read.intent, rounds=(Round(number=0),))
     code, use, problems = await write(FakeModel(), library, state, quiet)
     assert 'resource "aws_vpc"' in code and use.output_tokens == 0 and problems == ()
+
+
+@pytest.mark.parametrize(
+    ("request_text", "kind"),
+    [
+        ("A Neptune cluster with a custom parameter group", "aws_neptune_cluster_parameter_group"),
+        ("A Neptune instance in a cluster with a parameter group", "aws_neptune_parameter_group"),
+    ],
+)
+async def test_the_group_of_a_cluster_is_the_one_for_clusters(library: Library, request_text: str, kind: str) -> None:
+    answer = rest(missing("aws_neptune_parameter_group", "parameter group"))
+    found, _ = await noticed(library, None, request_text, answer)
+    assert kind in found
+
+
+async def test_a_database_is_no_part_of_a_cluster_unless_the_request_says_so(library: Library) -> None:
+    intent = IntentSpec(
+        title="shop",
+        resources=(Network(name="main", purpose="network"), Database(name="shop", purpose="orders")),
+        sensitivity=Sensitivity.INTERNAL,
+        region="us-east-1",
+    )
+    answer = rest(missing("aws_rds_cluster_instance", "an RDS database instance"))
+    assert await noticed(library, intent, "An RDS database instance for orders", answer) == ([], [])
 
 
 async def test_words_with_a_typing_mistake_still_count(library: Library, spec: IntentSpec) -> None:
@@ -375,6 +430,35 @@ resource "aws_msk_cluster" "events" {{
     assert done.startswith(before.strip()[:200])
 
 
+def test_a_bucket_that_comes_along_is_closed_like_any_other(library: Library) -> None:
+    before = 'resource "aws_s3_bucket" "mine" {\n}\n'
+    code = f"""{before}
+resource "aws_s3_bucket" "app" {{
+}}
+
+resource "aws_s3_bucket_public_access_block" "shut" {{
+  bucket = aws_s3_bucket.app.id
+}}
+"""
+    done = completed(library, before, code)
+    added = {block.address: block.text for block in hcl.blocks(done)}
+    assert {"aws_s3_bucket_policy.app", "aws_s3_bucket_server_side_encryption_configuration.app"} <= added.keys()
+    assert "aws_s3_bucket_public_access_block.app" not in done
+    assert "[aws_s3_bucket_public_access_block.shut]" in added["aws_s3_bucket_policy.app"]
+    assert "aws_s3_bucket_policy.mine" not in added
+    assert completed(library, before, done) == done
+
+
+def test_what_an_example_looks_up_comes_along(library: Library) -> None:
+    text = library.examples.of("aws_lightsail_instance", "shop")
+    alone = "\n\n".join(block.text for block in hcl.blocks(text) if block.kind == "resource")
+    other = alone.replace("zones.available", "zones.near")
+    for code, label in ((alone, "available"), (other, "near")):
+        done = with_lookups(library, code)
+        assert f'data "aws_availability_zones" "{label}"' in done and with_lookups(library, done) == done
+    assert with_lookups(library, 'x = "data.aws_vpc.main.id"') == 'x = "data.aws_vpc.main.id"'
+
+
 def test_a_database_name_of_an_example_has_no_dash(library: Library) -> None:
     assert '"sales_reports"' in library.examples.of("aws_redshift_cluster", "sales_reports")
 
@@ -397,3 +481,12 @@ def test_what_a_tested_example_dropped_is_named(spec: IntentSpec) -> None:
         current=2,
     )
     assert [item.what for item in left_out(state)] == ["secondary_sources on aws_codebuild_project.builds"]
+
+
+@pytest.mark.parametrize("wanted", ["10.0.0.0/24", "192.168.0.0/16", "172.16.0.0/20"])
+def test_subnets_follow_a_network_that_the_model_moved_alone(library: Library, wanted: str) -> None:
+    code = library.patterns.network()
+    assert settled(code) == code
+    alone = code.replace('"10.20.0.0/16"', f'"{wanted}"')
+    assert impossible(alone) and impossible(settled(alone)) == []
+    assert settled(alone).replace(wanted, "10.20.0.0/16").count("\n") == code.count("\n")

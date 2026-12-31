@@ -1,4 +1,3 @@
-import json
 import re
 from collections.abc import Iterable, Mapping
 from typing import Any, NamedTuple
@@ -27,16 +26,26 @@ ACTED_ON = r"\b(?:may|can|could|able to|allowed to|reads?|writes?)\b"
 ENGINES = r"\b(?:mysql|mariadb|postgres\w*|sql|rds|database)\b"
 ONCE = {"aws_iam_group_membership", "aws_iam_account_password_policy"}
 OF_A_BUCKET, OFTEN_MISTAKEN = "aws_s3_bucket_", {"aws_s3_bucket_logging"}
-ONLY_THERE = {"replica_mode", "replicate_source_db", "replicate_source_db_cluster"}
+ONLY_THERE = {"custom_iam_instance_profile", "replica_mode", "replicate_source_db", "replicate_source_db_cluster"}
 CODE = r"jsonencode|\$\{|^\s*\{\s*\"|\b(?:aws|data|var|local|module)[_.]\w+\.\w+"
 A_NUMBER = r"\b(?:one|two|three|four|five|six|seven|eight|nine|ten|twelve|a|an|half)\b"
+CLUSTERED = r"cluster|aurora|elasti|redis"
 ENOUGH_WORDS = 0.7
-MAKING = "create|set up|provision|deploy|build|configure|generate|make|launch|add|define|want|need"
-STATED = rf"\b(?:(?:{MAKING})\s+(?:me\s+|us\s+)?(?:an?\s+|the\s+|new\s+)?|(?:and|with|plus)\s+(?:an?|another)\s+)"
+MAKING = "create|set up|provision|deploy|build|configure|generate|make|launch|add|define|establish|want|need"
+MADE = r"creates|creating|establishes|provisions|deploys|configures|defines|sets up|adds"
+STATED = (
+    rf"\b(?:(?:{MAKING}|{MADE})\s+(?:me\s+|us\s+)?(?:an?\s+|the\s+|new\s+)*|(?:and|with|plus)\s+(?:an?|another)\s+)"
+)
 JOINING = {
     *("and", "or", "so", "than", "that", "then", "the", "to", "using", "where", "which", "with", "without"),
     *("as", "at", "behind", "by", "for", "from", "in", "inside", "into", "of", "on", "over", "running"),
     *("called", "logging", "named"),
+}
+SERVICE_WORDS = {
+    "db": ("db", "database", "rds"),
+    "iam": ("iam",),
+    "lb": ("load balancer", "alb", "nlb"),
+    "s3": ("s3", "bucket"),
 }
 ALLOWED = r"\b(?:may|can|could|able to|allowed to|lets?|permission to|rights? to)\b"
 CALLED = r"\s+(?:named|called)\s+[\"“'`]?([\w-]+)"
@@ -204,10 +213,6 @@ def _asked(request: str, words: str) -> bool:
     return bool(wanted) and sum(heard(word, said) > 0 for word in wanted) >= ENOUGH_WORDS * len(wanted)
 
 
-def _quoted(value: str) -> str:
-    return json.dumps(value, ensure_ascii=False).replace("${", "$${").replace("%{", "%%{")
-
-
 def _listed(value: str) -> list[str]:
     return [item.strip(" \"'") for item in re.split(r"[,;]|\band\b", value.strip("[] ")) if item.strip(" \"'")]
 
@@ -218,19 +223,23 @@ def written(kind: str, value: str) -> str | None:
         return None
     match kind.split(" ")[0]:
         case "string":
-            return _quoted(value)
+            return hcl.quoted(value)
         case "bool":
             return "true" if value.lower() in YES else "false" if value.lower() in NO else None
         case "number":
             found = re.fullmatch(r"(\d{1,9})(?:\s?[a-z]+)?", value, re.IGNORECASE)
             return found[1] if found else None
         case "list" | "set" if kind.endswith("of string"):
-            return f"[{', '.join(map(_quoted, _listed(value)))}]"
+            return f"[{', '.join(map(hcl.quoted, _listed(value)))}]"
         case "map":
             pairs = [re.split(r"\s*[=:]\s*", item, maxsplit=1) for item in _listed(value.strip("{} "))]
             whole = [pair if len(pair) == 2 else ["Name", *pair] for pair in pairs]
             named = [[text.strip(" \"'") for text in pair] for pair in whole]
-            return f"{{ {', '.join(f'{_quoted(key)} = {_quoted(text)}' for key, text in named)} }}" if named else None
+            return (
+                f"{{ {', '.join(f'{hcl.quoted(key)} = {hcl.quoted(text)}' for key, text in named)} }}"
+                if named
+                else None
+            )
         case _:
             return None
 
@@ -267,6 +276,8 @@ def _meant(seen: Noticing, kind: str, words: str) -> bool:
         return True
     if unsaid(kind, seen.request) - OFTEN_LEFT_OUT or _acted_on(seen, words):
         return False
+    if "_cluster" in kind and "aws_db_instance" in seen.kinds and not re.search(CLUSTERED, seen.request, re.IGNORECASE):
+        return False
     return unsaid(kind, words) != set(distinctive(kind)) and not seen.has_longer(kind, words)
 
 
@@ -297,11 +308,21 @@ def _extras(seen: Noticing, found: Iterable[Missing]) -> tuple[Extra, ...]:
         if not any(item.type in ONCE or other.asked == item.words[:200] for other in twice):
             extra = Extra(type=item.type, name=name, asked=item.words[:200])
             extras[extra.address] = extra
-    for item in stated(seen):
+    for item in (*stated(seen), *by_their_last_words(seen)):
         name = _free(_slug(item.name) or "main", item.type, [*seen.plan, *extras])
         if not any(_already(item, other) for other in extras.values()):
             extras[f"{item.type}.{name}"] = Extra(type=item.type, name=name, asked=item.words[:200])
-    return tuple(extras.values())[:MOST_KINDS]
+    return tuple(_as_it_is_called(seen, item) for item in extras.values())[:MOST_KINDS]
+
+
+def _as_it_is_called(seen: Noticing, extra: Extra) -> Extra:
+    if extra.type == "aws_instance" and re.search(r"\binstance profiles?$", extra.asked, re.IGNORECASE):
+        return extra.model_copy(update={"type": "aws_iam_instance_profile"})
+    found = re.fullmatch(r"aws_(\w+?)_parameter_group", extra.type)
+    kind = f"aws_{found[1]}_cluster_parameter_group" if found else ""
+    if kind not in seen.provider.kinds or re.search(r"\binstances?\b", seen.request, re.IGNORECASE):
+        return extra
+    return extra.model_copy(update={"type": kind}) if re.search(r"\bcluster\b", seen.request, re.IGNORECASE) else extra
 
 
 def _phrase(text: str) -> list[str]:
@@ -317,8 +338,9 @@ def stated(seen: Noticing) -> Iterable[Missing]:
     for intro in re.finditer(STATED, seen.request, re.IGNORECASE):
         before = re.split(r"[.;!?\n]", seen.request[: intro.start()])[-1]
         words = _phrase(seen.request[intro.end() :])
-        for start in range(max(0, len(words) - 1)):
-            said = " ".join(words[start:])
+        spans = [(start, end) for end in range(len(words), 0, -1) for start in range(end - 1)]
+        for start, end in spans:
+            said = " ".join(words[start:end])
             kind = f"aws_{re.sub(r'[^a-z0-9]+', '_', said.lower())}"
             kind = kind if kind in seen.provider.kinds else kind.removesuffix("s")
             if kind in seen.provider.kinds and kind not in seen.kinds and seen.may(kind):
@@ -329,6 +351,30 @@ def stated(seen: Noticing) -> Iterable[Missing]:
                 break
 
 
+def by_their_last_words(seen: Noticing) -> Iterable[Missing]:
+    said = f" {' '.join(re.findall(r'[a-z0-9]+', seen.request.lower()))} "
+    taken: list[str] = []
+    for kind in sorted(seen.provider.kinds, key=len, reverse=True):
+        service, *rest = kind.removeprefix("aws_").removeprefix("vpc_").split("_")
+        words = " ".join(rest)
+        if len(rest) < 2 or service == "default" or re.search(r"^aws_iam_.*policy", kind):
+            continue
+        if kind in seen.kinds or not seen.may(kind) or f" {words} " not in said:
+            continue
+        if any(f" {words} " in f" {other} " for other in taken) or not _says_service(service, said):
+            continue
+        sentence = next((it for it in re.split(r"[.;!?\n]", said) if words in it), said)
+        before = sentence.partition(words)[0]
+        if re.search(ALLOWED, before) or re.search(r"\bfor (?:\w+ ){0,3}$", before):
+            continue
+        taken.append(words)
+        yield Missing(type=kind, name=words, words=words)
+
+
+def _says_service(service: str, said: str) -> bool:
+    return any(f" {word} " in said for word in SERVICE_WORDS.get(service, (service,)))
+
+
 def _settings(seen: Noticing, found: Iterable[Value]) -> tuple[AskedSetting, ...]:
     settings: dict[str, AskedSetting] = {}
     for item in found:
@@ -337,6 +383,8 @@ def _settings(seen: Noticing, found: Iterable[Value]) -> tuple[AskedSetting, ...
             continue
         address, name = item.setting.rsplit(".", 1)
         if not _about(item.words, name, item.value) or not _worth_setting(seen, name, kind, item.value):
+            continue
+        if name not in NAMES and name.endswith(("_name", "_id")) and _slug(item.value) == address.split(".")[-1]:
             continue
         value = None if kind == "block" else written(kind, item.value)
         if (value is None) == (kind == "block") and value != seen.now(item.setting):

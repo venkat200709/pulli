@@ -241,11 +241,12 @@ def test_the_pages_name_each_way_with_its_interval(tmp_path: Path) -> None:
 
 def test_the_first_page_sets_two_versions_beside_each_other(tmp_path: Path) -> None:
     [new] = Results(published(tmp_path, [made("a", arm, 1, arm == "repaired") for arm in ARMS])).found.values()
-    [group] = new.groups
+    [group], [case] = new.groups, new.cases
+    new = new.model_copy(update={"cases": (case.model_copy(update={"group": group.group}),)})
     more = new.model_copy(update={"pulli": "0.10.0", "groups": (group, group.model_copy(update={"group": "iac_eval"}))})
     before = new.model_copy(update={"name": "before", "pulli": "0.9.0"})
     [case] = new.cases
-    other = new.model_copy(update={"name": "other", "cases": (case.model_copy(update={"id": "b"}),)})
+    other = new.model_copy(update={"name": "other", "pulli": "0.11.0", "cases": (case.model_copy(update={"id": "b"}),)})
     [_, _, alone, first, second] = summary([more, other, before]).splitlines()
     assert alone.startswith("| `fake` alone |") and "not measured" not in alone
     assert first.startswith("| `fake` with Pulli 0.9.0 |") and first.endswith("| not measured |")
@@ -277,8 +278,8 @@ async def test_the_site_shows_every_run_and_says_when_there_is_none(tmp_path: Pa
 def test_the_frozen_prompts_are_the_ones_the_spec_asks_for() -> None:
     found = cases(ROOT / "benchmark")
     counts = {group: sum(item.group == group for item in found) for group in NOW}
-    assert counts == {"new_public": 50, "open_public": 90, "open_own": 50}
-    assert len({item.id for item in found}) == 190
+    assert counts == {"new_public": 50, "open_public": 140, "open_own": 50}
+    assert len({item.id for item in found}) == 240
     assert {item.service for item in found if item.group == "open_own"} == {
         "S3",
         "IAM",

@@ -2,6 +2,73 @@
 
 Weaknesses found by using Pulli as its three users: an engineer, a review panel and a recruiter. Worst first. Each entry says what was seen, not what was expected.
 
+## Version 0.11.0, 31 December 2026
+
+What the 33 of 50 prompts lacked that 0.10.0 never passed. They were read after the third measurement. The decisions are in [0021](decisions/0021-everyday-words.md), the numbers in the [benchmark](../benchmark/README.md).
+
+### Found and fixed
+
+| # | What was wrong | How it was seen | What changed |
+|---|---|---|---|
+| 1 | Somebody asked for an Ubuntu server and got Amazon Linux. Nothing on the page said so | Reading the code of a run that failed the public check | Ubuntu, Debian, Red Hat, Windows Server and Amazon Linux 2 are looked up as asked |
+| 2 | A function that reads the database stood outside the network and could not reach it | Number 3 of the open list of 0.10.0 | Functions and builds go inside when the request says so, or when what they read is there. They get a security group, the rights for it, and a way into the database |
+| 3 | A build project could not write its logs, so its first build would have failed | Reading the tested example once more | The example has a log group and the right to it. Results go to the bucket when the request says so |
+| 4 | Three brokers became two, because the network has two private subnets | A public prompt about Kafka | A third zone is added |
+| 5 | A fixed address for a Lightsail server was made and never attached. The role of an Elastic Beanstalk server came without its rights | Two public prompts | What ties an added part to its neighbour comes along |
+| 6 | "Storage autoscaling" became a group of servers | A public prompt about a database | Pulli knows this and other everyday words for one setting |
+| 7 | A Route 53 record pointed at an example address while the load balancer stood beside it | Reading the code | It points at the load balancer, the CloudFront distribution, the site or the address in the same stack. A new zone beside one of these gets such a record |
+| 8 | "us-east2" was not seen as a region | A public prompt with that slip | It is |
+| 9 | A second, empty network stood beside the tested one | A request that named a network and a service that needs one | Only one is built |
+
+Then we wrote 18 requests the way people talk, ran them and read every line of the answers. All but one planned and held every check, and still they had 15 faults that only AWS or the first use would have shown.
+
+| # | What was wrong | What changed |
+|---|---|---|
+| 10 | Two servers stood behind a load balancer that forwarded to nothing, and no firewall rule let anybody in | Servers are tied to it, with a way in and a way to them |
+| 11 | "Every night" was left out without a word | A schedule starts the job, function or build |
+| 12 | A Redis cache became Memcached | It runs the engine that was asked for |
+| 13 | "Copy every file to a second bucket" gave two buckets and no copies | Copies are set up, with versions on both sides and a key for encrypted files |
+| 14 | A Batch job used the role of the network's flow log, Airflow and a migration used the firewall group of something else | Each added part has its own, with the rights that belong to it |
+| 15 | An SFTP server became a virtual machine | It is AWS Transfer, with a user and a folder in the bucket |
+| 16 | "Email me when the CPU is above 80 percent" gave a server and nothing else | An alarm, a topic, the mail address to fill in, and a key that lets the message through |
+| 17 | A build could not read its source or write its results, a Glue job could not read its files | They get these rights, for that bucket only |
+| 18 | App Runner got a watch that needs a second resource | Settings that nobody asked for are dropped |
+| 19 | A server with a static public IP got none | It gets one, attached |
+| 20 | A public website behind a load balancer had one zone, plain HTTP and no way in from the internet. AWS refuses one zone, and nobody could have opened the page | Two zones, HTTPS with a certificate and a way in |
+| 21 | A queue that a function reads was forgotten beside a topic, and the page did not say so | It is built and calls the function |
+| 22 | The policy that lets the database migration use the network was attached to the role of another part | It brings its own role |
+| 23 | A budget with an email never passed, because Terraform names no line for a wrong value deep in a part | The value is found by its name |
+| 24 | The page named parts as left out that were there under another word | Only words of the request count |
+
+Then came 16 more, which name a purpose and hardly any service: "users should be able to sign up", "resize every picture that somebody uploads". Three were turned away with "this does not say what to build", and six built only a part of what was asked and did not say so.
+
+| # | What was wrong | What changed |
+|---|---|---|
+| 25 | A login, a Docker image as a web service and mail from an own domain were not understood at all | Pulli knows what serves such a purpose: Cognito, ECS on Fargate behind a load balancer, SES |
+| 26 | A web firewall, an API, a data warehouse and a build on every push were left out without a word | They are built |
+| 27 | "Keep the database password somewhere safe" became a policy for the passwords of people | It is a secret in Secrets Manager. The change by itself is named as left out |
+| 28 | A static website got a virtual machine | It gets a bucket and CloudFront |
+| 29 | CloudFront had no right to read its bucket, and could not have opened the encrypted files | The bucket lets in this distribution only, with a key of its own that it may use |
+| 30 | An API, an upload and a queue did not call the function | They do, each with the right to call it and nothing else |
+| 31 | A pipeline could not start its build, workers of a Kubernetes cluster could not join it, a web firewall guarded nothing | They get the missing rights and the tie |
+| 32 | A public web service and a website stood behind a load balancer that only the inside could reach | "Public", "website" and "from the internet" open it to everybody, for HTTPS only |
+| 33 | A backup plan copied only what carries a certain tag, and the database beside it did not | It names what stands beside it, and the page says how to add the rest |
+| 34 | The model took an old size for a data warehouse, and nobody could reach it | A size that nobody asked for is the tested one. The network can reach it, as with a database |
+| 35 | A user pool came without a client, so no app could log anybody in | The client comes along |
+| 36 | A name that the model gave to a value (`locals`), or a database called like its network, stopped a run. 4,400 random stacks found it | Both work. The random stacks run without an error, and 100 of them planned without one |
+
+### Still open
+
+| # | Weakness | Plan |
+|---|---|---|
+| 1 | A function inside the network reaches the internet and other AWS services only through a NAT gateway or endpoints. Pulli adds neither by itself, because AWS charges for them by the hour, and says so under "Left out" | The endpoints that the request needs, when somebody asks for them |
+| 2 | The images are those for Intel and AMD processors, also when somebody asks for another one | A size that fits the processor |
+| 3 | The words for a purpose are a short list. A purpose outside it depends on the model, which often reads nothing in it | More of them, from what people type |
+| 4 | Some services come as a start and not as a whole: a GraphQL API has its table as a source but no queries for it, a migration has its server but no source and target, because only the person knows them | Ask for the missing part |
+| 5 | Nothing here was built in a real AWS account. The plan and the checks run without one | The Live test covers what the emulator knows |
+
+The open points of 0.10.0 below stay open, except number 3.
+
 ## Version 0.10.0, 31 December 2026
 
 What the 90 public prompts that were already read still lacked. The decisions are in [0020](decisions/0020-as-asked.md), the numbers in the [benchmark](../benchmark/README.md).

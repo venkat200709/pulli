@@ -15,6 +15,7 @@ from pulli.stages import extend
 from pulli.stages.fitting import corrected, fitted, own_settings, settings_beside
 from pulli.stages.keeping import kept
 from pulli.stages.restore import broken_blocks, put_back, restored
+from pulli.stages.systems import with_system
 from pulli.state import Round, RunState
 
 NO_CODE = Problem(stage="model", summary="The answer held no complete Terraform block")
@@ -311,7 +312,8 @@ async def _extension(
     lacking = [wish for wish in extend.to_write(state) if not wishes.met(wish, code)]
     if lacking:
         answer, use = await _asked(model, extend.extension_prompt(library, state, code, lacking), show)
-        code = extend.completed(library, state.standing.code or "", extend.extended(code, answer, lacking))
+        written = extend.as_tested(library, code, extend.extended(code, answer, lacking), pending, state.request)
+        code = extend.completed(library, state.standing.code or "", written)
         return (
             extend.finished(code, pending, state.request, state.standing.code or ""),
             use,
@@ -336,7 +338,8 @@ async def _extension(
 async def _whole(model: Model, library: Library, state: RunState, show: Show) -> tuple[str, ModelUse]:
     pending, wanted = wishes.of(state.intent), extend.to_write(state)
     answer, use = await _asked(model, extend.extension_prompt(library, state, "", wanted), show)
-    code = extend.completed(library, "", extend.extended("", answer, wanted) or answer)
+    written = extend.extended("", answer, wanted) or answer
+    code = extend.completed(library, "", extend.as_tested(library, "", written, pending, state.request))
     return extend.finished(code, pending, state.request), use
 
 
@@ -344,7 +347,9 @@ async def write(
     model: Model, library: Library, state: RunState, show: Show
 ) -> tuple[str, ModelUse, tuple[Problem, ...]]:
     code, use, problems = await _written(model, library, state, show)
-    return code if state.given is not None else extend.with_lookups(library, code), use, problems
+    if state.given is None:
+        code = with_system(extend.with_lookups(library, code), state.request)
+    return code, use, problems
 
 
 async def _written(

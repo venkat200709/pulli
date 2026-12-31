@@ -22,11 +22,12 @@ ALWAYS = {
     "provisioner",
     "timeouts",
 }
-ONE_OF = r"expected \S+ to be one of \[(.*?)\], got (\S+)"
+ONE_OF = r"expected (?P<name>\S+) to be one of \[(.*?)\], got (\S+)"
 RANGE = r"expected \S+ to be in the range \((-?\d+) - (-?\d+)\), got -?\d+"
 LEAST, MOST = r"expected \S+ to be at least \((-?\d+)\)", r"expected \S+ to be at most \((-?\d+)\)"
 HYPHENS = r"only lowercase alphanumeric characters and hyphens allowed"
 NOT_A_REGION = r"doesn't look like AWS Region"
+CONFLICT = r'"([\w.]+)": conflicts with '
 NOT_WHOLE = ("Insufficient ", "Invalid combination", "Incorrect attribute value", "Missing required argument")
 UNKNOWN = ("Unsupported argument", "Unsupported block type", "Attribute redefined", "Unconfigurable attribute")
 WRONG_VALUE = r"^(?:expected |invalid value|only |\"[\w.]+\" |.*\bis an invalid\b)"
@@ -110,7 +111,7 @@ def _gone(code: str, trail: list[Place]) -> Edit | None:
 
 
 def _chosen(code: str, trail: list[Place], found: re.Match[str]) -> Edit | None:
-    place, choices, got = trail[-1], re.findall(r'"([^"]*)"', found[1]), found[2].strip('",;.')
+    place, choices, got = trail[-1], re.findall(r'"([^"]*)"', found[2]), found[3].strip('",;.')
     start, end = _value(code, place)
     text = code[start:end]
     instead = nearest(got, choices)
@@ -118,7 +119,7 @@ def _chosen(code: str, trail: list[Place], found: re.Match[str]) -> Edit | None:
         return start, end, re.sub(rf',\s*"{re.escape(got)}"|"{re.escape(got)}"\s*,?\s*', "", text)
     if instead is None and "encrypt" in place.name:
         instead = next((item for item in choices if item.upper() not in SWITCHED_OFF), None)
-    if instead is None and _gone(code, trail) is None:
+    if instead is None and (place.needed or _gone(code, trail) is None):
         instead = next(iter(choices), None)
     if instead is None:
         return _gone(code, trail)
@@ -205,6 +206,16 @@ def _spoken_of(code: str, block: hcl.Block, shape: dict[str, Any], said: str) ->
     return _gone(code, trail)
 
 
+def _with_the_value(code: str, start: int, end: int, shape: dict[str, Any], said: re.Match[str]) -> list[Place]:
+    name, got = said["name"].rsplit(".", 1)[-1], said[3].strip('",;.')
+    for place in _inside(code, start, end, shape):
+        if place.nested and (trail := _with_the_value(code, place.start, place.end, _below(place), said)):
+            return [place, *trail]
+        if not place.nested and place.name == name and f'"{got}"' in code[slice(*_value(code, place))]:
+            return [place]
+    return []
+
+
 def _edit(provider: Provider, code: str, problem: Problem, region: str, request: str) -> Edit | None:
     lines = code.split("\n")
     if problem.line is None or not 1 <= problem.line <= len(lines):
@@ -216,12 +227,17 @@ def _edit(provider: Provider, code: str, problem: Problem, region: str, request:
         return _known_kind(provider, code, block) if problem.summary == "Invalid resource type" else None
     before = sum(len(line) + 1 for line in lines[: problem.line - 1])
     at = before + len(lines[problem.line - 1]) - len(lines[problem.line - 1].lstrip())
-    trail = _trail(code, block, provider.kinds[block.labels[0]], at)
+    shape = provider.kinds[block.labels[0]]
+    trail = _trail(code, block, shape, at)
     said = f"{problem.summary} {problem.detail}"
+    if (against := re.search(CONFLICT, said)) and (path := _along(code, block, shape, against[1])):
+        return _gone(code, path[-1:])
     if missing := re.search(r'The argument "(\w+)" is required', said):
         return _filled(code, block, trail, missing[1])
+    found = re.search(ONE_OF, said)
+    trail = trail or (_with_the_value(code, block.start, block.end, shape, found) if found else [])
     if not trail:
-        return _spoken_of(code, block, provider.kinds[block.labels[0]], problem.summary)
+        return _spoken_of(code, block, shape, problem.summary)
     place = trail[-1]
     if problem.summary.startswith(NOT_WHOLE):
         return _gone(code, trail)
@@ -231,7 +247,7 @@ def _edit(provider: Provider, code: str, problem: Problem, region: str, request:
         return _swapped(code, place, problem) or _removed(code, place)
     if place.nested:
         return None
-    if found := re.search(ONE_OF, said):
+    if found:
         return _chosen(code, trail, found)
     start, end = _value(code, place)
     if found := re.search(RANGE, said):

@@ -95,7 +95,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.sandbox == 'true'
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -111,7 +111,7 @@ jobs:
       - name: Fetch the embedding model once, before the tests run side by side
         run: uv run --locked python -c "from chromadb.utils.embedding_functions import ONNXMiniLM_L6_V2 as M; M()(['ready'])"
         working-directory: apps/api
-      - run: uv run --locked pytest -m sandbox -n 2
+      - run: uv run --locked pytest -m sandbox -n 3
         working-directory: apps/api
 
   gate:

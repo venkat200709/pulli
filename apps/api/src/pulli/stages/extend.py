@@ -9,9 +9,21 @@ from pulli.models.base import Prompt
 from pulli.places import squeezed
 from pulli.prompting import prompt, quoted
 from pulli.repair_rule import Reason
+from pulli.stages.flows import with_asked_stages, with_flows
+from pulli.stages.inside import GROUP, VERSIONS, with_a_zone_for_each, with_network, with_the_rest, with_ties
 from pulli.stages.keeping import items, merged
-from pulli.stages.rights import with_rights
+from pulli.stages.rights import with_artifacts, with_job_rights, with_rights
 from pulli.stages.roles import with_roles, with_trust
+from pulli.stages.wiring import (
+    with_a_schedule,
+    with_a_way_in,
+    with_a_way_out,
+    with_alarms,
+    with_doors,
+    with_https,
+    with_its_targets,
+    with_two_zones_outside,
+)
 from pulli.state import Round, RunState
 
 MOST_LINKS = 5
@@ -24,10 +36,36 @@ ZONE_OF, A_ZONE = (
     "data.aws_availability_zones.available.names[0]",
 )
 ATTACHED, DATABASE = "aws_iam_role_policy_attachment", "aws_db_instance"
-WITH_ITS_NEIGHBOUR = {"aws_iam_group", "aws_iam_instance_profile", "aws_iam_role", "aws_iam_user", ATTACHED}
+WITH_ITS_NEIGHBOUR = {
+    "aws_iam_group",
+    "aws_iam_instance_profile",
+    "aws_iam_role",
+    "aws_iam_role_policy",
+    "aws_iam_user",
+    ATTACHED,
+}
 WRITTEN_BY_THE_MODEL = "aws_iam_"
 WRITTEN_BY_PULLI = {"aws_vpc"}
 NEVER_OPENS = {"bucket", "description", "identifier", "name", "tags"}
+ROLE = "aws_iam_role"
+FUNCTION, EXAMPLE_PACKAGE = "aws_lambda_function", '"resize.zip"'
+COMPANION = r"\b(aws_iam_role|aws_security_group)\.{}(?![\w-])"
+FAMILY = r"(aws_\w+_(subnet_group|parameter_group|option_group))\.[\w-]+\.\w+"
+STEM = 5
+SIZES = ("node_type", "instance_type", "instance_class", "engine_version")
+EVERYWHERE = {word[:5] for word in ("block", "config", "configuration", "options", "settings", "specification", "rule")}
+LEADS_TO = r'records\s*=\s*\[\s*(?:"\$\{{)?{}\.'
+RECORD, NO_ADDRESS = "aws_route53_record", '"192.0.2.10"'
+REACHED_BY = {
+    "aws_cloudfront_distribution": ("domain_name", "hosted_zone_id"),
+    "aws_lb": ("dns_name", "zone_id"),
+    "aws_alb": ("dns_name", "zone_id"),
+    "aws_elb": ("dns_name", "zone_id"),
+    "aws_elastic_beanstalk_environment": ("cname", ""),
+    "aws_eip": ("public_ip", ""),
+    "aws_lightsail_static_ip": ("ip_address", ""),
+}
+OWN_NAME = r"name|identifier|bucket|(?:alarm|cluster|function|table|vault|topic|stream|domain)_(?:name|identifier)"
 PLACES, BUCKET = {"aws_subnet", "aws_vpc"}, "aws_s3_bucket"
 PREFIXED = {"name": "name_prefix", "bucket": "bucket_prefix", "identifier": "identifier_prefix"}
 
@@ -118,7 +156,7 @@ def _without_setting(text: str, name: str) -> str:
 
 def _at_their_address(answer: str, extras: Sequence[Extra], known: Collection[str]) -> str:
     for extra in extras:
-        found = [block for block in hcl.blocks(answer) if block.kind == "resource" and block.labels[0] == extra.type]
+        found = [block for block in hcl.blocks(answer) if block.kind == "resource" and block.type == extra.type]
         fresh = [block for block in found if block.address not in known]
         if fresh and extra.address not in {block.address for block in fresh}:
             wanted = {item.address for item in extras}
@@ -213,8 +251,14 @@ def _pointed_elsewhere(code: str, before: str, kind: str, label: str, instead: s
     return code
 
 
+def _is_taken(blocks: Sequence[hcl.Block], role: hcl.Block) -> bool:
+    users = [block for block in blocks if block.address != role.address and hcl.mentions(block, role.address)]
+    return role.type in {ROLE, GROUP} and any(not re.search("_policy|_rule", it.type) for it in users)
+
+
 def _in_its_place(code: str, before: str, kind: str, labels: Sequence[str]) -> list[str]:
-    same = [block.labels[1] for block in hcl.blocks(before) if block.labels[:1] == (kind,)]
+    known = hcl.blocks(before)
+    same = [block.labels[1] for block in known if block.labels[:1] == (kind,) and not _is_taken(known, block)]
     if kind == "aws_subnet":
         return [name for name in same if "private" in name] or same
     used = any(hcl.mentions(block, f"{kind}.{name}") for block in additions(before, code) for name in same)
@@ -239,7 +283,89 @@ def finished(code: str, pending: Sequence[wishes.Wish], request: str = "", befor
     extras = {wish.address for wish in pending if isinstance(wish, Extra)}
     settings = [wish for wish in pending if isinstance(wish, AskedSetting) and wish.address in extras and wish.value]
     code = with_roles(with_settings(code, settings), request, {block.address for block in hcl.blocks(before)})
-    return with_rights(with_trust(code), request, extras)
+    fresh = {block.address for block in additions(before, code)}
+    code = with_references(_with_its_package(with_a_schedule(code, request, fresh), fresh), fresh)
+    code = with_flows(code, request, fresh)
+    code = with_targets(with_job_rights(with_rights(with_trust(code), request, extras), fresh), fresh)
+    code = with_alarms(code, fresh)
+    code = with_artifacts(with_network(code, request, fresh), request, fresh)
+    code = with_two_zones_outside(code, request, fresh)
+    code = with_doors(with_its_targets(with_a_way_out(code, request, fresh), request, fresh), fresh)
+    code = with_a_way_in(code, fresh)
+    return with_one_for_each_bucket(with_a_zone_for_each(code, fresh), fresh)
+
+
+def _with_its_package(code: str, fresh: Collection[str]) -> str:
+    for block in reversed(hcl.blocks(code)):
+        if block.address in fresh and block.type == FUNCTION:
+            package = f'"{block.labels[1].replace("_", "-")}.zip"'
+            code = code[: block.start] + block.text.replace(EXAMPLE_PACKAGE, package) + code[block.end :]
+    return code
+
+
+def with_one_for_each_bucket(code: str, fresh: Collection[str]) -> str:
+    first: dict[str, hcl.Block] = {}
+    for block in [it for it in hcl.blocks(code) if it.labels[:1] == (VERSIONS,)]:
+        bucket = re.search(r"\baws_s3_bucket\.[\w-]+", block.text)
+        kept = first.setdefault(bucket[0] if bucket else block.address, block)
+        if kept is not block and block.address in fresh:
+            again = next(it for it in hcl.blocks(code) if it.address == block.address)
+            code = re.sub(rf"\b{re.escape(block.address)}(?![\w-])", kept.address, hcl.without(code, [again]))
+    return code
+
+
+def with_references(code: str, fresh: Collection[str]) -> str:
+    named: dict[str, list[tuple[hcl.Block, str]]] = {}
+    for block in hcl.blocks(code):
+        for name, (start, end) in hcl.settings(block.text).items() if block.kind == "resource" else ():
+            if re.fullmatch(OWN_NAME, name) and re.fullmatch(r'"[^"$]+"', value := block.text[start:end].strip()):
+                named.setdefault(value, []).append((block, name))
+    for block in reversed(hcl.blocks(code)):
+        text = block.text
+        for name, (start, end) in reversed(hcl.settings(text).items()) if block.address in fresh else ():
+            about = set(name.split("_")) - {"id", "identifier", "name"}
+            found = [
+                (other, setting)
+                for other, setting in named.get(text[start:end].strip(), ())
+                if other.address != block.address and about and about & set(other.type.split("_")[1:])
+            ]
+            if (
+                len(found) == 1
+                and name.endswith(("_name", "_identifier"))
+                and not hcl.mentions(found[0][0], block.address)
+            ):
+                text = f"{text[:start]}{found[0][0].address}.{found[0][1]}{text[end:]}"
+        code = code[: block.start] + text + code[block.end :]
+    return code
+
+
+def with_targets(code: str, fresh: Collection[str]) -> str:
+    blocks = hcl.blocks(code)
+    places = [block for block in blocks if block.kind == "resource" and block.type in REACHED_BY]
+    for block in reversed(blocks):
+        if block.address not in fresh or block.type != RECORD or '"A"' not in block.text:
+            continue
+        named = [item for item in places if re.search(LEADS_TO.format(re.escape(item.address)), block.text)]
+        near = named or (places if NO_ADDRESS in block.text else [])
+        if not near:
+            continue
+        place = min(near, key=lambda item: list(REACHED_BY).index(item.type))
+        name, zone = REACHED_BY[place.type]
+        text = _without_setting(_without_setting(block.text, "records"), "ttl")
+        if zone:
+            text = f"""{text.rstrip().removesuffix("}").rstrip()}
+
+  alias {{
+    name                   = {place.address}.{name}
+    zone_id                = {place.address}.{zone}
+    evaluate_target_health = {"false" if "cloudfront" in name or "hosted" in zone else "true"}
+  }}
+}}"""
+        else:
+            text = hcl.with_setting(hcl.with_setting(text, "ttl", "300"), "records", f"[{place.address}.{name}]")
+            text = hcl.with_setting(text, "type", '"CNAME"') if name == "cname" else text
+        code = code[: block.start] + text + code[block.end :]
+    return code
 
 
 def with_room(code: str) -> str:
@@ -251,15 +377,24 @@ def with_room(code: str) -> str:
     return code
 
 
+def _has_no_home(block: hcl.Block) -> bool:
+    return block.type in {"aws_iam_role_policy", ATTACHED}
+
+
 def _of_its_neighbour(library: Library, fresh: Sequence[hcl.Block], kind: str, label: str, have: Sequence[str]) -> str:
     for block in fresh:
-        home = library.examples.home_of(block.labels[0]) if block.kind == "resource" else None
-        if home and hcl.mentions(block, f"{kind}.{label}"):
-            itself = home == block.labels[0]
+        home = library.examples.home_of(block.type) if block.kind == "resource" else None
+        itself = home == block.type
+        if home and (itself or not _has_no_home(block)) and hcl.mentions(block, f"{kind}.{label}"):
             name = block.labels[1] if itself else library.examples.label_in(home)
-            example = [it for it in hcl.blocks(library.examples.of(home, name, have)) if it.labels[:1] == (kind,)]
+            tested = hcl.blocks(library.examples.of(home, name, have))
+            example = [it for it in tested if it.labels[:1] == (kind,)]
             if same := next((it for it in example if it.labels[1] == label), example[0] if example else None):
-                return hcl.renamed(same.text, kind, same.labels[1], label)
+                roles = [it for it in tested if kind == ATTACHED and it.labels[:1] == (ROLE,)]
+                own = [it.text for it in roles if hcl.mentions(same, it.address) and it.labels[1] == same.labels[1]]
+                text = hcl.renamed("\n\n".join((same.text, *own)), kind, same.labels[1], label)
+                text = text.replace(f'"{ROLE}" "{same.labels[1]}"', f'"{ROLE}" "{label}"') if not itself else text
+                return text if itself else re.sub(COMPANION.format(re.escape(same.labels[1])), rf"\1.{label}", text)
     return ""
 
 
@@ -267,13 +402,13 @@ def _with_closed_buckets(library: Library, before: str, code: str) -> str:
     for bucket in [block for block in additions(before, code) if block.labels[:1] == (BUCKET,)]:
         blocks = hcl.blocks(code)
         beside = {
-            block.labels[0]: block.labels[1]
+            block.type: block.labels[1]
             for block in blocks
             if block.kind == "resource" and hcl.mentions(block, bucket.address)
         }
         have = [block.address for block in blocks if block.address != bucket.address]
         tested = hcl.blocks(library.examples.of(BUCKET, bucket.labels[1], have))
-        lacking = "\n\n".join(it.text for it in tested if it.labels[0] != BUCKET and it.labels[0] not in beside)
+        lacking = "\n\n".join(it.text for it in tested if it.type != BUCKET and it.type not in beside)
         for kind, label in beside.items():
             lacking = hcl.renamed(lacking, kind, bucket.labels[1], label)
         code = hcl.splice(code, lacking) if lacking else code
@@ -285,14 +420,124 @@ def _brought(library: Library, fresh: Sequence[hcl.Block], code: str, kind: str,
     if kind == DATABASE:
         return library.patterns.database(label, next((it.split(".")[1] for it in have if it[:8] == "aws_vpc."), "main"))
     if kind in WITH_ITS_NEIGHBOUR:
-        there = kind != ATTACHED and any(block.labels[:1] == (kind,) for block in fresh)
-        return "" if there else _of_its_neighbour(library, fresh, kind, label, ())
+        return _of_its_neighbour(library, fresh, kind, label, ())
     if kind.startswith(WRITTEN_BY_THE_MODEL):
         return ""
     return _of_its_neighbour(library, fresh, kind, label, have) or library.examples.of(kind, label, have)
 
 
+def _tied_to_nothing(block: hcl.Block, have: Collection[str]) -> bool:
+    server = re.search(r"\baws_instance\.[\w-]+", block.text)
+    return block.address.startswith("aws_volume_attachment.") and server is not None and server[0] not in have
+
+
+def _value_of(text: str, name: str) -> str | None:
+    found = hcl.settings(text).get(name)
+    return text[slice(*found)].strip() if found else None
+
+
+def _with_tested_sizes(block: hcl.Block, tested: hcl.Block, asked: Collection[tuple[str, str]], request: str) -> str:
+    text, said = block.text, set(re.findall(r"[a-z0-9]+", request.lower()))
+    if _value_of(text, "engine") != _value_of(tested.text, "engine"):
+        return text
+    if _value_of(text, "cluster_type") == '"multi-node"' and _value_of(text, "number_of_nodes") is None:
+        text = hcl.with_setting(text, "cluster_type", '"single-node"')
+    for name in SIZES:
+        now, before = _value_of(text, name), _value_of(tested.text, name)
+        words = {word for word in re.findall(r"[a-z0-9]+", (now or "").lower()) if len(word) > 1}
+        if now and before and now != before and (block.address, name) not in asked and not words & said:
+            text = hcl.with_setting(text, name, before)
+    return text
+
+
+def as_tested(library: Library, before: str, code: str, pending: Sequence[wishes.Wish], request: str) -> str:
+    asked = {(wish.address, wish.setting) for wish in pending if isinstance(wish, AskedSetting)}
+    said = {word[:STEM] for word in re.findall(r"[a-z0-9]+", request.lower())}
+    have = {block.address for block in hcl.blocks(code)}
+    for block in reversed(additions(before, code)):
+        kind = block.type if block.kind == "resource" else ""
+        if kind not in library.examples.texts:
+            continue
+        tested = next(it for it in hcl.blocks(library.examples.texts[kind]) if it.labels[:1] == (kind,))
+        known, text = {item.name for item in items(tested.text)}, _with_tested_sizes(block, tested, asked, request)
+        shape = library.provider.kinds[kind]
+        needed = {name for name, item in shape.items() if isinstance(item, list) and item[0]}
+        for item in reversed(items(text)):
+            words = {word[:STEM] for word in item.name.split("_")} - EVERYWHERE
+            body = text[item.start : item.end]
+            used = any(name in have for name in re.findall(r"\baws_\w+\.[\w-]+", body))
+            if (
+                not item.nested
+                or item.name in known | needed
+                or words & said
+                or used
+                or (block.address, item.name) in asked
+            ):
+                continue
+            text = text[: item.start].rstrip() + "\n" + text[item.end :].lstrip("\n")
+        code = code[: block.start] + text + code[block.end :]
+    fresh = {block.address for block in additions(before, code)}
+    return with_https(library.examples.of, with_asked_stages(code, request, fresh), request, fresh)
+
+
+def _services(role: hcl.Block) -> set[str]:
+    return set(re.findall(r'"([\w.-]+\.amazonaws\.com)"', role.text))
+
+
+def _called_apart(block: hcl.Block, label: str, instead: str) -> str:
+    return hcl.renamed(hcl.renamed(block.text, ROLE, label, instead), block.type, label, instead)
+
+
+def _with_its_own(library: Library, before: str, code: str) -> str:
+    known = hcl.blocks(before)
+    taken = [block for block in known if block.labels[:1] == (ROLE,) and _is_taken(known, block)]
+    taken += [block for block in known if block.labels[:1] in {(GROUP,), (f"aws_default_{GROUP[4:]}",)}]
+    roles: list[hcl.Block] = []
+    for block in reversed(additions(before, code)):
+        kind = block.type if block.kind == "resource" else ""
+        if kind not in library.examples.texts or kind.startswith(WRITTEN_BY_THE_MODEL):
+            continue
+        example = hcl.blocks(library.examples.of(*block.labels))
+        tested = next((it for it in example if it.address == block.address), block)
+        text = block.text
+        trusted = {it.address: _services(it) for it in example if it.labels[:1] == (ROLE,)}
+        strange = [
+            it
+            for it in hcl.blocks(code)
+            if it.labels[:1] == (ROLE,)
+            and it not in taken
+            and _services(it)
+            and any(own and not own & _services(it) for own in trusted.values() if hcl.mentions(block, it.address))
+        ]
+        for theirs in [it for it in (*taken, *strange) if hcl.mentions(block, it.address)]:
+            needed = ROLE if theirs.type == ROLE else GROUP
+            own = re.search(rf"\b{needed}\.[\w-]+", tested.text)
+            if own and own[0] == theirs.address and theirs in strange:
+                label = f"{block.labels[1]}_{kind.split('_')[-1]}"
+                apart = [
+                    it for it in example if (it is not tested and hcl.mentions(it, own[0])) or it.address == own[0]
+                ]
+                roles += hcl.blocks("\n\n".join(_called_apart(it, own[0].split(".")[1], label) for it in apart))
+                text = re.sub(rf"\b{re.escape(own[0])}(?![\w-])", f"{ROLE}.{label}", text)
+            elif own and own[0] not in {it.address for it in known}:
+                text = re.sub(rf"\b{re.escape(theirs.address)}(?![\w-])", own[0], text)
+                roles += [it for it in example if it.address == own[0] and needed == ROLE]
+        for name, (start, end) in reversed(hcl.settings(text).items()):
+            theirs = re.fullmatch(FAMILY, text[start:end].strip())
+            tested_one = hcl.settings(tested.text).get(name)
+            own = re.fullmatch(FAMILY, tested.text[slice(*tested_one)].strip()) if tested_one and theirs else None
+            if theirs and own and own[1] != theirs[1] and own[2] == theirs[2]:
+                text = text[:start] + own[0] + text[end:]
+        code = code[: block.start] + text + code[block.end :]
+    have = {block.address for block in hcl.blocks(code)}
+    own_roles = {role.address: role.text for role in roles if role.address not in have}
+    return hcl.splice(code, "\n\n".join(own_roles.values())) if own_roles else code
+
+
 def completed(library: Library, before: str, code: str) -> str:
+    code = _with_its_own(library, before, code)
+    written = {block.type for block in additions(before, code) if block.kind == "resource"}
+    left_alone = written & (WITH_ITS_NEIGHBOUR - {ATTACHED})
     for _ in range(MOST_LINKS):
         missing = [pair for pair in _missing(code, before) if pair[0] in library.provider.kinds]
         old = code
@@ -307,13 +552,18 @@ def completed(library: Library, before: str, code: str) -> str:
                 for at, label in enumerate(labels):
                     code = _pointed_elsewhere(code, before, kind, label, instead[at % len(instead)])
                 continue
+            if kind in left_alone:
+                continue
             fresh = additions(before, code)
             for label in labels:
                 have = {block.address for block in hcl.blocks(code)}
                 text = _brought(library, fresh, code, kind, label)
-                code = hcl.splice(code, hcl.without(text, [it for it in hcl.blocks(text) if it.address in have]))
+                known = [it for it in hcl.blocks(text) if it.address in have or _tied_to_nothing(it, have)]
+                code = hcl.splice(code, hcl.without(text, known))
         if code == old:
             break
+    code = with_the_rest(library, code, before)
+    code = with_ties(library, code, {block.address for block in additions(before, code)})
     return _with_closed_buckets(library, before, code)
 
 

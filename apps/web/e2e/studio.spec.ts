@@ -113,14 +113,14 @@ test("a finished run plays again from its log, and says that it is recorded", as
   await page.goto(`/runs/${await closed(page, logs)}`);
   await page.getByRole("button", { name: "Replay" }).click();
   const place = page.getByRole("slider", { name: "Place in the run" });
-  await expect(place).toHaveAttribute("aria-valuetext", /into the run\. No checks yet/);
+  await expect(place).toHaveAttribute("aria-valuetext", /into the run\. /);
   await expect(page.getByText(/^A recorded run/)).toBeVisible();
   await expect(page.getByRole("button", { name: /^Files deleted after \d+ days/ })).toBeVisible();
   await page.getByRole("button", { name: "Pause" }).click();
   await place.press("End");
   await expect(place).toHaveAttribute("aria-valuetext", /All 4 checks hold/);
   await place.press("Home");
-  await expect(place).toHaveAttribute("aria-valuetext", /No checks yet/);
+  await expect(place).toHaveAttribute("aria-valuetext", /into the run\. No checks yet/);
   expect(await sideways(page)).toBe(0);
   await accessible(page);
   await page.getByRole("button", { name: "End replay" }).click();

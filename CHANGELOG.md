@@ -1,5 +1,48 @@
 # Changelog
 
+## 0.11.0, 2026-12-31
+
+### Added
+
+- A server runs the system that the request names: Ubuntu, Debian, Red Hat, Windows Server or Amazon Linux 2.
+- Functions and builds go inside the network when the request says so or when the database or cache they use is there, with a security group, the rights and a way in.
+- A build project writes its logs, and keeps its results in the bucket when the request says so.
+- A service that is named, such as Security Hub, App Runner or an SFTP server, is built also when the model missed it.
+- Everyday words for one setting, counts such as "4 shards", and the values of a TXT record are taken as said.
+- 86 more tested examples, from an SFTP server, a GraphQL API and App Runner to budgets, Security Hub, Batch jobs and Glue workflows. That makes 199.
+- Pulli knows what serves a purpose: a login, mail from an own domain, a Docker image as a web service, a data warehouse, a firewall for a website, an API with a function, a static website, builds on every push, logs in one place, a safe place for a password.
+- What belongs together is tied: an upload, a queue or an API calls its function, CloudFront reads its bucket, a load balancer reaches its containers, a web firewall guards what stands beside it, a pipeline starts its build, a data warehouse reads the files it loads.
+- A server that is asked for with a public or an Elastic IP is open for HTTPS from the internet, and gets the address. Before, the address was attached to nothing.
+
+### Changed
+
+- Servers are tied to the load balancer in front of them, and the firewall lets it in. Each added part has a firewall group and a role of its own.
+- A public load balancer stands in two zones, speaks HTTPS with a certificate, and has a way in from the internet. Plain HTTP stays when the request says HTTP or port 80.
+- A queue that a function reads calls it.
+- "Every night", "every 5 minutes" or "every day at 6 pm" starts the function, job or build that was asked for.
+- An alarm watches the server that is there and reaches its topic. Glue jobs may use their files. Copies between buckets switch on versions and carry encrypted files.
+- Settings that neither the tested example has nor the request asks for are dropped.
+- An added part brings what ties it to its neighbour, such as the attachment of an address or the rights of a server's role.
+- A Route 53 record points at the load balancer, distribution, site or address beside it, and a name that repeats another part becomes a link to it.
+- Three Kafka brokers get a third zone.
+- A size that nobody asked for is the tested one, and a data warehouse can be reached from inside the network.
+- A backup plan names what stands beside it, and a rollout to the servers gets its stage and its rights.
+
+### Fixed
+
+- "Storage autoscaling" became a group of servers.
+- A Redis cache was built as Memcached. It is a Redis group with encryption and a second node now, and a single Redis node when the request says "cache cluster".
+- An added part sometimes borrowed the role or the firewall group of another part, which AWS would refuse.
+- An SFTP server became a virtual machine.
+- A function inside the network was named as left out although it was there.
+- A function that was added kept the example's package name, `resize.zip`.
+- "us-east2" was not seen as a region.
+- A static website became a virtual machine, and "keep the password safe" a password policy.
+- A queue beside a topic was forgotten, and nothing said so.
+- A value that Terraform refuses deep inside a part, such as the threshold of a budget, was never corrected.
+- Parts were named as left out that nobody had asked for, or that were there under another word.
+- A second, empty network stood beside the tested one.
+
 ## 0.10.0, 2026-12-31
 
 ### Added

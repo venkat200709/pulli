@@ -4,7 +4,7 @@ import pytest
 
 from pulli.events import IntentAsked, IntentOutside, IntentRead
 from pulli.stages.notice import Beyond
-from pulli.stages.understand import Reading, answered, interpret, region_in, sure
+from pulli.stages.understand import Reading, _as_said, answered, interpret, region_in, sure
 from tests.fakes import BUCKET, READING
 
 
@@ -424,6 +424,20 @@ def test_the_port_that_everybody_may_use_is_read_from_the_words(words: str, open
     assert (server.open_to_internet, str(server.port) if server.port else None) == (opened, port)
 
 
+@pytest.mark.parametrize(
+    ("request_", "opened"),
+    [
+        ("An EC2 instance with an Elastic IP", True),
+        ("A server with a static public IP address", True),
+        ("A server without a public IP", False),
+        ("A server in a private subnet behind a NAT gateway with an Elastic IP", False),
+    ],
+)
+def test_a_server_with_a_public_address_is_outside(request_: str, opened: bool) -> None:
+    server = parts(request_, thing("server", "app"))["aws_instance.app"]
+    assert server.open_to_internet is opened
+
+
 def test_a_port_with_two_answers_is_left_to_the_person() -> None:
     server = parts("A server, from anywhere on port 7000 and port 7001", thing("server", "chat"))["aws_instance.chat"]
     assert server.open_to_internet and server.port is None
@@ -459,3 +473,18 @@ def test_the_bucket_to_create_is_built_beside_its_role() -> None:
 def test_a_service_that_the_request_names_is_never_overlooked(words: str, kinds: list[str]) -> None:
     reading = Reading.model_validate({**READING, "buckets": [], "others": []})
     assert [item.type for item in sure(words, reading, Beyond()).extras] == kinds
+
+
+@pytest.mark.parametrize(
+    ("request_text", "name", "said"),
+    [
+        ("A budget that emails me when we spend more than 50 dollars", "budget alert", "budget"),
+        ("A function that writes its results to a DynamoDB table", "lambda results", "lambda"),
+        ("Set up a basic Neptune cluster", "neptune db", "neptune"),
+        ("Users log in to our app", "app", ""),
+        ("A function that reads from SQS", "lambda queue", "lambda queue"),
+        ("Every function reads the orders", "lambda read orders", "lambda read orders"),
+    ],
+)
+def test_what_is_left_out_is_named_in_words_of_the_request(request_text: str, name: str, said: str) -> None:
+    assert _as_said(request_text, name) == said

@@ -48,7 +48,7 @@ READS_EVERYTHING = (
     r"(?:read|see|view|look at) (?:everything|(?:all|every) resources?\b)|"
     r"read[- ]only (?:access|rights?) to (?:everything|(?:the|our) (?:whole |entire )?account\b)"
 )
-REPLICA = r"(?:read[- ])?replicas?\b|read[- ]only cop(?:y|ies)\b"
+REPLICA = r"(?:read[- ])?replicas?\b|read(?:[- ]only)? cop(?:y|ies)\b"
 RANGE = r"(?<![\d.])\d{1,3}(?:\.\d{1,3}){3}(?:/\d{1,2})?(?![\d.])"
 NEGATED = r"\b(?:no|not|without|never)\b[^.,;]*$|n't\b[^.,;]*$"
 NOT_PEOPLE = (

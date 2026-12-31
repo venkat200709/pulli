@@ -210,13 +210,22 @@ async def test_the_tested_base_comes_first_and_the_rest_is_added(bench: Bench) -
 
 
 async def test_an_addition_that_never_works_is_left_out_with_its_reason(bench: Bench) -> None:
-    broken = fenced(ACCELERATE.replace("}", "  BROKEN\n}"))
-    state, _, _ = await bench.run(FOUND, fenced(CLOSED), *[broken] * 4, request=ASKED, reading=READ)
+    kind, asked = "aws_s3_bucket_metadata_configuration", "A bucket for app logs with a metadata configuration"
+    broken = fenced(ACCELERATE.replace("aws_s3_bucket_accelerate_configuration", kind).replace("}", "  BROKEN\n}"))
+    found = rest(missing(kind, "a metadata configuration", "logs"))
+    state, _, _ = await bench.run(found, fenced(CLOSED), *[broken] * 4, request=asked, reading=READ)
     assert (state.outcome, state.current) == ("closed", 0)
-    assert "accelerate" not in state.standing.code
+    assert kind not in state.standing.code
     assert without_a_check(state) == ()
     [left] = state.proof.left_out
-    assert left.what == "aws_s3_bucket_accelerate_configuration.logs" and "Unsupported argument" in left.why
+    assert left.what == f"{kind}.logs" and "Unsupported argument" in left.why
+
+
+async def test_an_addition_that_never_works_becomes_the_tested_example(bench: Bench) -> None:
+    broken = fenced(ACCELERATE.replace("}", "  BROKEN\n}"))
+    state, _, _ = await bench.run(FOUND, fenced(CLOSED), *[broken] * 4, request=ASKED, reading=READ)
+    assert state.outcome == "closed" and state.proof.left_out == ()
+    assert "accelerate" in state.standing.code and "BROKEN" not in state.standing.code
 
 
 async def test_an_addition_that_opens_a_line_is_not_taken(bench: Bench) -> None:
@@ -287,6 +296,14 @@ def test_what_the_finished_stack_holds_is_not_called_left_out(spec: IntentSpec) 
     code += 'resource "aws_vpc_dhcp_options" "x" {\n  domain_name_servers = ["9.9.9.9"]\n}\n'
     state = RunState(id="r", intent=spec.model_copy(update={"left_out": names}), rounds=[Round(number=0, code=code)])
     assert [item.what for item in left_out(state)] == ["the address range 1.1.1.1", "a queue"]
+
+
+def test_a_function_without_a_way_out_is_named(spec: IntentSpec) -> None:
+    inside = 'resource "aws_lambda_function" "report" {\n  vpc_config {\n    subnet_ids = []\n  }\n}\n'
+    state = RunState(id="r", intent=spec, rounds=[Round(number=0, code=inside)])
+    assert [item.what for item in left_out(state)] == ["a way out of the network for aws_lambda_function.report"]
+    code = f'{inside}\nresource "aws_nat_gateway" "way" {{\n}}\n'
+    assert left_out(RunState(id="r", intent=spec, rounds=[Round(number=0, code=code)])) == ()
 
 
 def test_a_right_that_was_given_is_not_called_left_out(spec: IntentSpec) -> None:

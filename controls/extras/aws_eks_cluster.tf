@@ -26,6 +26,10 @@ resource "aws_eks_cluster" "platform" {
     endpoint_public_access  = false
   }
 
+  access_config {
+    authentication_mode = "API_AND_CONFIG_MAP"
+  }
+
   depends_on = [aws_iam_role_policy_attachment.platform]
 }
 

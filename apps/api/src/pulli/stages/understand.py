@@ -1,12 +1,12 @@
 import re
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from functools import partial
 from itertools import chain, count
 from typing import Any, Literal
 
 from pydantic import BaseModel, ValidationError
 
-from pulli import trust
+from pulli import hcl, trust
 from pulli.events import IntentAsked, IntentOutside, IntentRead
 from pulli.intent import (
     Assumption,
@@ -34,7 +34,12 @@ from pulli.models.base import Model, ModelUnavailable
 from pulli.prompting import ask, prompt, quoted, total
 from pulli.stages import details, naming
 from pulli.stages.exact import with_exact_names
+from pulli.stages.extend import REACHED_BY, RECORD
+from pulli.stages.inside import goes_inside
 from pulli.stages.notice import MOST_KINDS, Beyond, notice, planned
+from pulli.stages.phrases import ONLY_USED, kinds_said
+from pulli.stages.purposes import gaps, keeps_a_secret
+from pulli.stages.wiring import SCHEDULE, needs_a_schedule
 from pulli.wishes import FILLERS
 
 PLACES = {
@@ -57,8 +62,9 @@ PLACES = {
     "us-west-2": "oregon",
 }
 BUILT = {
-    "server": "ec2|servers?|web ?sites?|web ?apps?|virtual machines?|vms?|instances?|machines?|hosts?|bastion",
-    "database": "relational|postgres(?:ql)?|mysql|mariadb|rds|databases?|db",
+    "server": r"ec2|servers?|(?<!static )web ?sites?|web ?apps?|virtual machines?|vms?|instances?|machines?|hosts?|"
+    "bastion",
+    "database": r"relational|postgres\w*|(?:my)?sql|mariadb|rds|databases?|db",
     "network": "vpcs?|networks?|subnets?",
     "shared_folder": "efs|nfs|file ?systems?|folders?|drives?|shar(?:ed?|ing) (?:the )?(?:files?|storage)",
     "audit_trail": "cloudtrail|audit(?:ing|ed)?|trails?|api (?:calls?|activity)|who did what",
@@ -70,7 +76,9 @@ BUILT = {
 }
 NOT_TESTED = {
     "a function": "lambda|functions?|serverless (?:functions?|code|apps?|applications?)",
-    "a queue": "sqs|sns|queues?|kafka|kinesis|rabbitmq",
+    "a queue": "sqs|queues?|rabbitmq",
+    "a topic": "sns|topics?",
+    "a stream": "kafka|kinesis",
     "a content delivery network": "cloudfront|cdn|static (?:web)?sites?",
     "a load balancer": "load balancers?|alb|nlb",
     "containers": "containers?|docker|ecs|eks|fargate|kubernetes|k8s",
@@ -80,6 +88,8 @@ NOT_TESTED = {
     "a VPN": "vpn",
     "a data warehouse": "redshift|data warehouse",
 }
+WHAT_IT_HOLDS = {"content", "data", "details", "entries", "items", "output", "records", "result", "results"}
+VAGUE = {"app", "application", "infrastructure", "project", "service", "site", "stack", "system", "web", "website"}
 LIGHTSAIL = "lightsail"
 NOT_A_SERVER = {
     "a Lightsail instance": (LIGHTSAIL, "ec2"),
@@ -88,10 +98,12 @@ NOT_A_SERVER = {
 AURORA = r"aurora|(?:rds|(?:db|database)) clusters?|multi-az (?:db )?clusters?"
 EXTRAS = {
     "a function": "lambda",
-    "a queue": "sqs|sns|kinesis|msk|mq",
+    "a queue": "sqs|mq|batch|media_convert",
+    "a topic": "sns|msk|iot",
+    "a stream": "kinesis|msk",
     "a content delivery network": "cloudfront",
     "a load balancer": "lb|elb|alb",
-    "containers": "ecs|eks|ecr",
+    "containers": "ecs|eks|ecr|apprunner|batch|lightsail_container",
     "a cache": "elasticache|memorydb|dax",
     "a search index": "opensearch|elasticsearch|cloudsearch",
     "an API gateway": "api_gateway|apigatewayv2",
@@ -109,6 +121,7 @@ EXTRAS = {
     "CloudWatch Logs": "cloudwatch_log_group",
     "a security group of its own": "security_group",
     "a trail in CloudTrail": "cloudtrail",
+    "a secret that changes by itself": "secretsmanager_secret_rotation",
 }
 LIKELY = {
     "a read replica": ("aws_db_instance",),
@@ -147,7 +160,7 @@ OTHER_ENGINES = {
     "a SQL Server database": "sql server|mssql",
     "a MongoDB database": "mongo(?:db)?|documentdb",
 }
-ENGINES: dict[Engine, str] = {"postgres": "postgres(?:ql)?", "mysql": "mysql", "mariadb": "mariadb"}
+ENGINES: dict[Engine, str] = {"postgres": r"postgres\w*", "mysql": "mysql", "mariadb": "mariadb"}
 ENCRYPTED = r"own[^.,;]{0,20} key|encrypt[^.;]*\bkeys?\b|customer[- ]managed"
 ACCESS_LOGS = (
     r"(?:s3|bucket|server) (?:server )?access logs?\b|(?:s3|bucket) logging\b|"
@@ -156,6 +169,8 @@ ACCESS_LOGS = (
 ANOTHER_BUCKET = r"\b(?:another|second|separate|different)\s+(?:[\w-]+\s+){0,2}bucket\b"
 RECORDS = r"trails?\b|audit|cloudtrail|api (?:calls?|activity)"
 WEB = r"web|sites?\b|https?\b|public|internet|visitors|online|browser"
+FIXED_ADDRESS = r"(?:elastic|public|(?:static|fixed)(?: public)?) ipv?4?s?"
+NO_ADDRESS = rf"(?:no|not|without|never)\b(?:\W+\w+){{0,4}}?\W+{FIXED_ADDRESS}|private|internal|nat"
 REMOTE = r"ssh|rdp|remote (?:desktop|work|access|login)"
 NAMED_SERVICES = {
     "aws_backup_plan": "backup",
@@ -175,11 +190,11 @@ ROUTE_53, NO_ZONE = r"\broute ?53\b", r"resolver|existing (?:hosted )?zone"
 IN_ROUTE_53 = {
     "aws_route53_zone": r"\b(?:domains?|zones?|dns|records?)\b",
     "aws_route53_record": (
-        r"\brecords?\b|\balias|\b(?:direct|point|rout)(?:s|ing|e|es)? (?:\w+ ){0,3}(?:traffic|domain|to)\b"
+        r"\brecords?|\balias|\b(?:txt|cname|aaaa)\b|"
+        r"\b(?:direct|point|rout)(?:s|ing|e|es)? (?:\w+ ){0,3}(?:traffic|domain|to)\b"
     ),
 }
 USING = r"(?:using|with|via|through|on)\s+(?:(?:aws|amazon)\s+)?|\b(?:aws|amazon)\s+"
-ONLY_USED = r"\b(?:may|can|could|able to|allowed to|reads?|writes?|access|policy|permissions?)\b"
 REMOTE_PORTS, WEB_PORTS = {22, 3389}, {80, 443}
 REMOTE_CLOSED = "CIS lets nobody on the internet reach SSH or remote desktop, so the server stays closed."
 VERSIONS = r"version|history|undo|previous|restor|recover|roll ?back|overwrit"
@@ -226,6 +241,19 @@ NOTHING = Outside(
 )
 PLACED = (Server, Database, Folder)
 STORES = (Bucket, Database, Folder)
+BELONG = {
+    ("aws_appsync_graphql_api", "dynamodb|dynamodb tables?"): "aws_appsync_datasource",
+    ("aws_transfer_server", "buckets?|s3"): "aws_transfer_user",
+}
+TAKES = r"(?:reads?|reading|process\w*|handl\w*|consum\w*|poll\w*|works? (?:off|through))\b"
+FEEDS = (
+    rf"\b{TAKES}(?:(?!\b(?:and|sends?|writes?|puts?|to)\b)[^.;,]){{0,40}}\b(?:queue|sqs)\b|"
+    rf"\b(?:queue|sqs)\b[^.;]{{0,40}}\b(?:lambda|function)\b[^.;]{{0,20}}\b{TAKES}|"
+    r"\b(?:queue|sqs)\b[^.;]{0,30}\b(?:triggers?|invokes?|starts?|feeds?)\b"
+)
+SENDS_FILES = r"\bs?ftps?\b"
+FUNCTION, QUEUE, FED = "aws_lambda_function", "aws_sqs_queue", "aws_lambda_event_source_mapping"
+ZONE, COMPANIONS = "aws_route53_zone", {"aws_iam_role", "aws_security_group"}
 NETWORK_ADDED = "Something in this stack needs a network, so Pulli adds its own tested one."
 STORES_FILES = "The request names a server and a bucket, so the server may read and write the files in it."
 EVERY_SERVER = "You did not say which servers use it."
@@ -294,8 +322,8 @@ def _says(request: str, pattern: str) -> bool:
 
 
 def region_in(request: str) -> str | None:
-    if code := re.search(r"\b(?:us|eu|ap|sa|ca|me|af|il|mx)-[a-z]+(?:-[a-z]+)?-\d\b", request.lower()):
-        return code[0]
+    if code := re.search(r"\b((?:us|eu|ap|sa|ca|me|af|il|mx)-[a-z]+(?:-[a-z]+)?)-?(\d)\b", request.lower()):
+        return f"{code[1]}-{code[2]}"
     return next((code for code, names in PLACES.items() if _says(request, rf"(?:{names})\b")), None)
 
 
@@ -335,6 +363,20 @@ def _refused(request: str, built: tuple[Required, ...]) -> list[str]:
     ]
 
 
+def _as_said(request: str, name: str) -> str:
+    patterns = [words for words in (*BUILT.values(), *NOT_TESTED.values()) if _word(request, words)]
+    kept = [
+        word
+        for word in name.split()
+        if word not in FILLERS | WHAT_IT_HOLDS
+        and (
+            _word(request, rf"{re.escape(word.removesuffix('s'))}s?")
+            or any(re.fullmatch(words, word) for words in patterns)
+        )
+    ]
+    return " ".join(kept) if set(kept) - VAGUE else ""
+
+
 def _left_out(
     request: str, things: list[Thing], built: tuple[Required, ...], needs: tuple[str, ...]
 ) -> tuple[str, ...]:
@@ -344,11 +386,13 @@ def _left_out(
     if any(isinstance(part, Bucket) and part.archives_after_days for part in built):
         known |= {"glacier", "archive"}
     said = [
-        name for name in others if any(word not in known and _word(request, re.escape(word)) for word in name.split())
+        _as_said(request, name)
+        for name in others
+        if any(word not in known and _word(request, re.escape(word)) for word in name.split())
     ]
-    known_gaps = [*needs, *_refused(request, built), *details.not_covered(request, built)]
+    known_gaps = [*needs, *gaps(request), *_refused(request, built), *details.not_covered(request, built)]
     covered = " ".join(known_gaps).lower()
-    said = [name for name in said if not any(word in covered for word in name.split())]
+    said = [name for name in said if name and not any(word in covered for word in name.split())]
     return tuple(dict.fromkeys(name[:40] for name in (*known_gaps, *said)))[:MOST]
 
 
@@ -410,7 +454,10 @@ class _Stack:
         return Database(name=name, purpose=purpose, engine=engine, own_key=own_key)
 
     def _server(self, name: str, purpose: str, claimed: bool) -> Server:
-        opened = claimed and _says(self.request, WEB)
+        address = _word(self.request, FIXED_ADDRESS) and not _word(self.request, NO_ADDRESS)
+        opened = address or (claimed and _says(self.request, WEB))
+        if address and not claimed:
+            self.assume(f"{name}.open_to_internet", "A server with a public address answers HTTPS from the internet.")
         if not opened and _word(self.request, REMOTE):
             self.assume(f"{name}.open_to_internet", REMOTE_CLOSED)
         elif not opened and not _word(self.request, "private|internal"):
@@ -645,10 +692,48 @@ def sure(request: str, reading: Reading, beyond: Beyond) -> Beyond:
         if said and not beside and not re.search(ONLY_USED, sentence, re.IGNORECASE):
             found.append(Extra(type=kind, name="main", asked=said[0]))
     known |= {item.type for item in found}
+    found += [Extra(type=kind, name="main", asked=said) for kind, said in kinds_said(request) if kind not in known]
     if (named := re.search(ROUTE_53, request, re.IGNORECASE)) and not re.search(NO_ZONE, request, re.IGNORECASE):
         meant = [kind for kind, words in IN_ROUTE_53.items() if re.search(words, request, re.IGNORECASE)]
         found += [Extra(type=kind, name="main", asked=named[0]) for kind in meant if kind not in known]
     return beyond._replace(extras=(*beyond.extras, *found)[:MOST_KINDS])
+
+
+def with_more(request: str, beyond: Beyond) -> Beyond:
+    beyond = with_a_record(beyond)
+    kinds = {item.type for item in beyond.extras}
+    for (first, second), kind in BELONG.items():
+        if first in kinds and kind not in kinds and _word(request, second):
+            beyond = beyond._replace(extras=(*beyond.extras, Extra(type=kind, name="main", asked=second.split("|")[0])))
+    if kinds >= {FUNCTION, QUEUE} and FED not in kinds and (said := re.search(FEEDS, request, re.IGNORECASE)):
+        beyond = beyond._replace(extras=(*beyond.extras, Extra(type=FED, name="main", asked=said[0][:200])))
+    if said := needs_a_schedule(request, {item.type for item in beyond.extras}):
+        return beyond._replace(extras=(*beyond.extras, Extra(type=SCHEDULE, name="schedule", asked=said)))
+    return beyond
+
+
+def with_free_names(library: Library, homes: Sequence[str], plan: Iterable[str], beyond: Beyond) -> Beyond:
+    taken = {address for address in plan if address.split(".")[0] in COMPANIONS and address not in homes}
+    names: dict[str, str] = {}
+    extras: list[Extra] = []
+    for extra in beyond.extras:
+        blocks = hcl.blocks(library.examples.of(extra.type, extra.name))
+        mine = {block.labels[0] for block in blocks if block.labels[1:] == (extra.name,)} & COMPANIONS
+        name = extra.name
+        if extra.type not in COMPANIONS and any(f"{kind}.{name}" in taken for kind in mine):
+            name = f"{name[:28]}_{extra.type.split('_')[-1][:11]}"
+            names[extra.address] = f"{extra.type}.{name}"
+        taken |= {f"{kind}.{name}" for kind in mine}
+        extras.append(extra.model_copy(update={"name": name}))
+    settings = [item.model_copy(update={"address": names.get(item.address, item.address)}) for item in beyond.settings]
+    return beyond._replace(extras=tuple(extras), settings=tuple(settings))
+
+
+def with_a_record(beyond: Beyond) -> Beyond:
+    kinds = {item.type for item in beyond.extras}
+    if ZONE not in kinds or RECORD in kinds or not kinds & REACHED_BY.keys():
+        return beyond
+    return beyond._replace(extras=(*beyond.extras, Extra(type=RECORD, name="main", asked="Route 53")))
 
 
 def interpret(
@@ -740,6 +825,16 @@ async def understand(
         reading = Reading.model_validate_json(finished.text)
     except ValidationError as error:
         raise ModelUnavailable("The model did not return a readable answer") from error
+    if re.search(SENDS_FILES, request, re.IGNORECASE):
+        others = [
+            item
+            for item in reading.others
+            if item.kind != "server" or not _says(f"{item.name} {item.purpose}".replace("_", " "), "s?ftps?")
+        ]
+        reading = reading.model_copy(update={"others": others})
+    if keeps_a_secret(request):
+        others = [item for item in reading.others if item.kind != "password_policy"]
+        reading = reading.model_copy(update={"others": others})
     reading = with_their_names(request, reading)
     found = interpret(request, reading, default_region)
     if isinstance(found, IntentOutside) and found.outside == TOO_MANY:
@@ -750,6 +845,12 @@ async def understand(
     parts, plan = draft.resources if draft else (), planned(library, draft)
     beyond = with_exact_names(library.provider, request, parts, sure(request, reading, beyond), plan)
     if beyond.extras or beyond.settings:
-        beyond = beyond._replace(placed=library.examples.need_a_network(item.type for item in beyond.extras))
+        beyond = with_free_names(library, [part.address for part in parts], plan, with_more(request, beyond))
+        kinds = [*(part.address.split(".")[0] for part in parts), *(item.type for item in beyond.extras)]
+        needed = library.examples.need_a_network(item.type for item in beyond.extras)
+        beyond = beyond._replace(placed=needed or bool(goes_inside(request, kinds)))
+        own = [item for item in beyond.extras if item.type == NETWORK]
+        if beyond.placed and own and not any(isinstance(part, Network) for part in parts):
+            beyond = beyond._replace(extras=tuple(item for item in beyond.extras if item is not own[0]))
         found = interpret(request, reading, default_region, beyond)
     return found.model_copy(update={"use": total([use, *more])})

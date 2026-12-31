@@ -110,3 +110,10 @@ def test_a_wrong_value_deep_inside_costs_only_the_smallest_block_around_it() -> 
     code = f'resource "aws_codebuild_project" "b" {{\n  secondary_sources {{\n    type = "GITHUB"\n{auth}  }}\n}}\n'
     said = '"secondary_sources.0.auth.0.resource" (GITHUB) is an invalid ARN: arn: invalid prefix'
     assert fixed(code, said, 1) == code.replace(auth, "")
+
+
+def test_a_value_deep_in_a_part_is_found_without_its_line() -> None:
+    code = 'resource "aws_budgets_budget" "own" {\n  budget_type = "COST"\n  notification {\n'
+    code += '    threshold_type    = "ACTUAL"\n    notification_type = "ACTUAL"\n  }\n}\n'
+    said = 'expected threshold_type to be one of ["PERCENTAGE" "ABSOLUTE_VALUE"], got ACTUAL'
+    assert fixed(code, said, 1) == code.replace('threshold_type    = "ACTUAL"', 'threshold_type    = "PERCENTAGE"')

@@ -51,6 +51,10 @@ Then came 16 more, which name a purpose and hardly any service: "users should be
 | 29 | CloudFront had no right to read its bucket, and could not have opened the encrypted files | The bucket lets in this distribution only, with a key of its own that it may use |
 | 30 | An API, an upload and a queue did not call the function | They do, each with the right to call it and nothing else |
 | 31 | A pipeline could not start its build, workers of a Kubernetes cluster could not join it, a web firewall guarded nothing | They get the missing rights and the tie |
+| 32 | A public web service and a website stood behind a load balancer that only the inside could reach | "Public", "website" and "from the internet" open it to everybody, for HTTPS only |
+| 33 | A backup plan copied only what carries a certain tag, and the database beside it did not | It names what stands beside it, and the page says how to add the rest |
+| 34 | The model took an old size for a data warehouse, and nobody could reach it | A size that nobody asked for is the tested one. The network can reach it, as with a database |
+| 35 | A user pool came without a client, so no app could log anybody in | The client comes along |
 
 ### Still open
 
@@ -58,8 +62,9 @@ Then came 16 more, which name a purpose and hardly any service: "users should be
 |---|---|---|
 | 1 | A function inside the network reaches the internet and other AWS services only through a NAT gateway or endpoints. Pulli adds neither by itself, because AWS charges for them by the hour, and says so under "Left out" | The endpoints that the request needs, when somebody asks for them |
 | 2 | The images are those for Intel and AMD processors, also when somebody asks for another one | A size that fits the processor |
-| 3 | Some services come as a start and not as a whole: a GraphQL API has its table as a source but no queries for it, a migration has its server but no source and target, because only the person knows them | Ask for the missing part |
-| 4 | Nothing here was built in a real AWS account. The plan and the checks run without one | The Live test covers what the emulator knows |
+| 3 | The words for a purpose are a short list. A purpose outside it depends on the model, which often reads nothing in it | More of them, from what people type |
+| 4 | Some services come as a start and not as a whole: a GraphQL API has its table as a source but no queries for it, a migration has its server but no source and target, because only the person knows them | Ask for the missing part |
+| 5 | Nothing here was built in a real AWS account. The plan and the checks run without one | The Live test covers what the emulator knows |
 
 The open points of 0.10.0 below stay open, except number 3.
 

@@ -267,3 +267,28 @@ def test_a_function_that_fails_is_reported_and_may_read_its_queue(library: Libra
     rights = blocks["aws_iam_role_policy.jobs_may"]
     assert "sqs:ReceiveMessage" in rights and "Resource = aws_sqs_queue.jobs.arn" in rights
     assert "sqs:SendMessage" not in rights
+
+
+def test_a_size_that_nobody_asked_for_is_the_tested_one(library: Library) -> None:
+    code = library.examples.of("aws_redshift_cluster", "reports")
+    other = code.replace('"ra3.large"', '"dc2.large"').replace('"single-node"', '"multi-node"')
+    assert as_tested(library, "", other, [], "A data warehouse") == code
+    assert '"dc2.large"' in as_tested(library, "", other, [], "A data warehouse with dc2.large nodes")
+
+
+def test_a_data_warehouse_can_be_reached_from_the_network(library: Library) -> None:
+    code = built(library, "A data warehouse", "aws_redshift_cluster", base=library.patterns.network())
+    rule = next(block for block in hcl.blocks(code) if block.address.endswith("_from_network"))
+    assert "5439" in rule.text and "aws_vpc.main.cidr_block" in rule.text
+
+
+def test_a_part_does_not_take_a_role_that_serves_something_else(library: Library) -> None:
+    pods = library.examples.of("aws_iam_role", "shop").replace("appsync.amazonaws.com", "pods.eks.amazonaws.com")
+    cluster = library.examples.of("aws_eks_cluster", "shop")
+    alone = next(block.text for block in hcl.blocks(cluster) if block.labels[0] == "aws_eks_cluster")
+    before = library.patterns.network()
+    code = completed(library, before, hcl.splice(before, f"{pods}\n\n{alone}"))
+    blocks = {block.address: block.text for block in hcl.blocks(code)}
+    assert "aws_iam_role.shop_cluster.arn" in blocks["aws_eks_cluster.shop"]
+    assert '"eks.amazonaws.com"' in blocks["aws_iam_role.shop_cluster"]
+    assert "AmazonEKSClusterPolicy" in blocks["aws_iam_role_policy_attachment.shop_cluster"]

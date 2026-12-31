@@ -7,6 +7,14 @@ from pulli.stages.inside import EGRESS, GROUP, INGRESS, SUBNET, range_of, way_ou
 BALANCERS, SERVER = {"aws_alb", "aws_lb"}, "aws_instance"
 TESTED, ROUTES = "aws_lb", "aws_route_table_association"
 OPEN_TEXT, OUTSIDE = r"\bhttp\b|\bport 80\b|\b80\b", r"\b(?:public|internet|visitors|web ?sites?|everyone)\b"
+ANSWERS_ON = {
+    "aws_dax_cluster": "8111",
+    "aws_docdb_cluster": "27017",
+    "aws_elasticache_replication_group": "6379",
+    "aws_neptune_cluster": "8182",
+    "aws_opensearch_domain": "443",
+    "aws_redshift_cluster": "5439",
+}
 FOR_ALL = (
     r"\bpublic\b[^.;,]{0,20}\b(?:web ?sites?|web ?services?|web ?apps?|services?|sites?|apps?|load[ -]?balancers?)\b|"
     r"\binternet[- ]facing\b|\b(?:from|on|to) the internet\b|\bvisitors\b|\bweb ?sites?\b"
@@ -236,6 +244,18 @@ def with_doors(code: str, fresh: Collection[str]) -> str:
                 found[name] = _rule(inner, name, "From the load balancer", port, source)
     more = [text for name, text in found.items() if f"{INGRESS}.{name}" not in have]
     return hcl.splice(code, "\n\n".join(more)) if more else code
+
+
+def with_a_way_in(code: str, fresh: Collection[str]) -> str:
+    blocks, parts = hcl.blocks(code), dict[str, str]()
+    for store in [it for it in blocks if it.labels[:1] and it.labels[0] in ANSWERS_ON and it.address in fresh]:
+        group = next((it for it in _groups(store.text) if it in fresh), None)
+        home = _network(blocks, group) if group else None
+        if group and home and not _goes(blocks, group, "ingress"):
+            name = f"{group.split('.')[1]}_from_network"
+            source = f"cidr_ipv4 = aws_vpc.{home}.cidr_block"
+            parts[name] = _rule(group, name, "Everything inside the network", ANSWERS_ON[store.labels[0]], source)
+    return hcl.splice(code, "\n\n".join(parts.values())) if parts else code
 
 
 def _with_its_topic(code: str, topic: hcl.Block) -> str:

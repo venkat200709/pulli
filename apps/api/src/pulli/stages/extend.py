@@ -16,6 +16,7 @@ from pulli.stages.rights import with_artifacts, with_job_rights, with_rights
 from pulli.stages.roles import with_roles, with_trust
 from pulli.stages.wiring import (
     with_a_schedule,
+    with_a_way_in,
     with_a_way_out,
     with_alarms,
     with_doors,
@@ -51,6 +52,7 @@ FUNCTION, EXAMPLE_PACKAGE = "aws_lambda_function", '"resize.zip"'
 COMPANION = r"\b(aws_iam_role|aws_security_group)\.{}(?![\w-])"
 FAMILY = r"(aws_\w+_(subnet_group|parameter_group|option_group))\.[\w-]+\.\w+"
 STEM = 5
+SIZES = ("node_type", "instance_type", "instance_class", "engine_version")
 EVERYWHERE = {word[:5] for word in ("block", "config", "configuration", "options", "settings", "specification", "rule")}
 LEADS_TO = r'records\s*=\s*\[\s*(?:"\$\{{)?{}\.'
 RECORD, NO_ADDRESS = "aws_route53_record", '"192.0.2.10"'
@@ -289,6 +291,7 @@ def finished(code: str, pending: Sequence[wishes.Wish], request: str = "", befor
     code = with_artifacts(with_network(code, request, fresh), request, fresh)
     code = with_two_zones_outside(code, request, fresh)
     code = with_doors(with_its_targets(with_a_way_out(code, request, fresh), request, fresh), fresh)
+    code = with_a_way_in(code, fresh)
     return with_one_for_each_bucket(with_a_zone_for_each(code, fresh), fresh)
 
 
@@ -428,6 +431,25 @@ def _tied_to_nothing(block: hcl.Block, have: Collection[str]) -> bool:
     return block.address.startswith("aws_volume_attachment.") and server is not None and server[0] not in have
 
 
+def _value_of(text: str, name: str) -> str | None:
+    found = hcl.settings(text).get(name)
+    return text[slice(*found)].strip() if found else None
+
+
+def _with_tested_sizes(block: hcl.Block, tested: hcl.Block, asked: Collection[tuple[str, str]], request: str) -> str:
+    text, said = block.text, set(re.findall(r"[a-z0-9]+", request.lower()))
+    if _value_of(text, "engine") != _value_of(tested.text, "engine"):
+        return text
+    if _value_of(text, "cluster_type") == '"multi-node"' and _value_of(text, "number_of_nodes") is None:
+        text = hcl.with_setting(text, "cluster_type", '"single-node"')
+    for name in SIZES:
+        now, before = _value_of(text, name), _value_of(tested.text, name)
+        words = {word for word in re.findall(r"[a-z0-9]+", (now or "").lower()) if len(word) > 1}
+        if now and before and now != before and (block.address, name) not in asked and not words & said:
+            text = hcl.with_setting(text, name, before)
+    return text
+
+
 def as_tested(library: Library, before: str, code: str, pending: Sequence[wishes.Wish], request: str) -> str:
     asked = {(wish.address, wish.setting) for wish in pending if isinstance(wish, AskedSetting)}
     said = {word[:STEM] for word in re.findall(r"[a-z0-9]+", request.lower())}
@@ -437,7 +459,7 @@ def as_tested(library: Library, before: str, code: str, pending: Sequence[wishes
         if kind not in library.examples.texts:
             continue
         tested = next(it for it in hcl.blocks(library.examples.texts[kind]) if it.labels[:1] == (kind,))
-        known, text = {item.name for item in items(tested.text)}, block.text
+        known, text = {item.name for item in items(tested.text)}, _with_tested_sizes(block, tested, asked, request)
         shape = library.provider.kinds[kind]
         needed = {name for name, item in shape.items() if isinstance(item, list) and item[0]}
         for item in reversed(items(text)):
@@ -458,10 +480,19 @@ def as_tested(library: Library, before: str, code: str, pending: Sequence[wishes
     return with_https(library.examples.of, with_asked_stages(code, request, fresh), request, fresh)
 
 
+def _services(role: hcl.Block) -> set[str]:
+    return set(re.findall(r'"([\w.-]+\.amazonaws\.com)"', role.text))
+
+
+def _called_apart(block: hcl.Block, label: str, instead: str) -> str:
+    return hcl.renamed(hcl.renamed(block.text, ROLE, label, instead), block.labels[0], label, instead)
+
+
 def _with_its_own(library: Library, before: str, code: str) -> str:
     known = hcl.blocks(before)
     taken = [block for block in known if block.labels[:1] == (ROLE,) and _is_taken(known, block)]
     taken += [block for block in known if block.labels[:1] in {(GROUP,), (f"aws_default_{GROUP[4:]}",)}]
+    roles: list[hcl.Block] = []
     for block in reversed(additions(before, code)):
         kind = block.labels[0] if block.kind == "resource" else ""
         if kind not in library.examples.texts or kind.startswith(WRITTEN_BY_THE_MODEL):
@@ -469,11 +500,28 @@ def _with_its_own(library: Library, before: str, code: str) -> str:
         example = hcl.blocks(library.examples.of(*block.labels))
         tested = next((it for it in example if it.address == block.address), block)
         text = block.text
-        for theirs in [it for it in taken if hcl.mentions(block, it.address)]:
+        trusted = {it.address: _services(it) for it in example if it.labels[:1] == (ROLE,)}
+        strange = [
+            it
+            for it in hcl.blocks(code)
+            if it.labels[:1] == (ROLE,)
+            and it not in taken
+            and _services(it)
+            and any(own and not own & _services(it) for own in trusted.values() if hcl.mentions(block, it.address))
+        ]
+        for theirs in [it for it in (*taken, *strange) if hcl.mentions(block, it.address)]:
             needed = ROLE if theirs.labels[0] == ROLE else GROUP
             own = re.search(rf"\b{needed}\.[\w-]+", tested.text)
-            if own and own[0] not in {it.address for it in known}:
+            if own and own[0] == theirs.address and theirs in strange:
+                label = f"{block.labels[1]}_{kind.split('_')[-1]}"
+                apart = [
+                    it for it in example if (it is not tested and hcl.mentions(it, own[0])) or it.address == own[0]
+                ]
+                roles += hcl.blocks("\n\n".join(_called_apart(it, own[0].split(".")[1], label) for it in apart))
+                text = re.sub(rf"\b{re.escape(own[0])}(?![\w-])", f"{ROLE}.{label}", text)
+            elif own and own[0] not in {it.address for it in known}:
                 text = re.sub(rf"\b{re.escape(theirs.address)}(?![\w-])", own[0], text)
+                roles += [it for it in example if it.address == own[0] and needed == ROLE]
         for name, (start, end) in reversed(hcl.settings(text).items()):
             theirs = re.fullmatch(FAMILY, text[start:end].strip())
             tested_one = hcl.settings(tested.text).get(name)
@@ -481,7 +529,9 @@ def _with_its_own(library: Library, before: str, code: str) -> str:
             if theirs and own and own[1] != theirs[1] and own[2] == theirs[2]:
                 text = text[:start] + own[0] + text[end:]
         code = code[: block.start] + text + code[block.end :]
-    return code
+    have = {block.address for block in hcl.blocks(code)}
+    own_roles = {role.address: role.text for role in roles if role.address not in have}
+    return hcl.splice(code, "\n\n".join(own_roles.values())) if own_roles else code
 
 
 def completed(library: Library, before: str, code: str) -> str:

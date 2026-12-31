@@ -194,6 +194,29 @@ def test_what_is_built_goes_to_the_servers(library: Library) -> None:
     assert "codedeploy:CreateDeployment" in code and "aws_iam_role_policy" in blocks
 
 
+def test_a_rollout_that_the_model_wrote_gets_what_it_lacks(library: Library) -> None:
+    before = library.patterns.stack(BASE)
+    release = library.examples.of("aws_codepipeline", "shop")
+    stage = """  stage {
+    name = "Deploy"
+    action {
+      provider        = "CodeDeploy"
+      input_artifacts = ["build"]
+    }
+  }
+}"""
+    release = release.rsplit("}", 1)[0] + stage
+    group = library.examples.of("aws_codedeploy_deployment_group", "servers").split("\n\n", 2)[2]
+    group = group.replace("aws_iam_role.servers.arn", "aws_iam_role.shop.arn")
+    code = hcl.splice(before, f"{release}\n\n{group}")
+    code = finished(completed(library, before, code), (), ROLLOUT, before)
+    blocks = {block.address: block.text for block in hcl.blocks(code)}
+    assert blocks["aws_codepipeline.shop"].count('["build"]') == 2
+    assert "aws_iam_role.servers.arn" in blocks["aws_codedeploy_deployment_group.servers"]
+    assert "AWSCodeDeployRole" in blocks["aws_iam_role_policy_attachment.servers"]
+    assert "Rollout" in blocks["aws_instance.web"]
+
+
 def test_a_stage_that_nobody_asked_for_goes(library: Library) -> None:
     code = library.examples.of("aws_codepipeline", "shop")
     more = (

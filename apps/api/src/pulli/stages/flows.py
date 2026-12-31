@@ -170,7 +170,17 @@ def with_asked_stages(code: str, request: str, fresh: Collection[str]) -> str:
 
 def _with_a_rollout(text: str, app: str, group: str) -> str:
     if "CodeDeploy" in text:
-        return text
+        steps = [item for item in items(text) if item.name == "stage"]
+        build = next((it for it in steps if "CodeBuild" in text[it.start : it.end]), None)
+        last = next(it for it in steps if '"CodeDeploy"' in text[it.start : it.end])
+        given = re.search(r'\binput_artifacts\s*=\s*\["([^"]+)"\]', text[last.start : last.end])
+        body = text[build.start : build.end] if build else ""
+        if not given or not build or f'output_artifacts = ["{given[1]}"]' in re.sub(r" +", " ", body):
+            return text
+        made = f'\n      output_artifacts = ["{given[1]}"]'
+        body = re.sub(r"\s*\boutput_artifacts\s*=\s*\[[^\]]*\]", "", body)
+        body = re.sub(r"(\binput_artifacts\s*=\s*\[[^\]]*\])", lambda it: it[1] + made, body, count=1)
+        return text[: build.start] + body + text[build.end :]
     built = re.sub(r"(\binput_artifacts\s*=\s*\[[^\]]*\])", r'\1\n      output_artifacts = ["built"]', text, count=1)
     done = built if "output_artifacts" in text and built != text else text
     step = (
@@ -187,7 +197,7 @@ def with_its_rollout(code: str, fresh: Collection[str]) -> str:
     pipelines = [it for it in _of(blocks, PIPELINE) if it.address in fresh]
     groups = [it for it in _of(blocks, "aws_codedeploy_deployment_group") if it.address in fresh]
     app = re.search(r"\baws_codedeploy_app\.[\w-]+", groups[0].text) if groups else None
-    if len(pipelines) != 1 or len(groups) != 1 or app is None or "CodeDeploy" in pipelines[0].text:
+    if len(pipelines) != 1 or len(groups) != 1 or app is None or "codedeploy:CreateDeployment" in code:
         return code
     pipeline, group, role = pipelines[0], groups[0], _role_of(pipelines[0])
     servers = _of(blocks, "aws_instance")

@@ -5,9 +5,12 @@ from ipaddress import IPv4Network
 from pulli import hcl
 from pulli.library import Library
 from pulli.ranges import network
+from pulli.stages.keeping import items
 
 FUNCTION, BUILD, CLUSTER = "aws_lambda_function", "aws_codebuild_project", "aws_msk_cluster"
-SUBNET, GROUP, INGRESS = "aws_subnet", "aws_security_group", "aws_vpc_security_group_ingress_rule"
+SUBNET, GROUP = "aws_subnet", "aws_security_group"
+INGRESS, EGRESS = "aws_vpc_security_group_ingress_rule", "aws_vpc_security_group_egress_rule"
+NOT_OUTSIDE = r"\b(?:prevent|block|den|stop|no|not|never|without|isolat)\w*\b[^.;\n]{0,60}\binternet\b"
 CALLED = {FUNCTION: r"(?:lambdas?|functions?)", BUILD: r"(?:code ?builds?|build projects?|builds?)"}
 IN_IT = r"\b(?:in|inside|within|into|through|joined to|connected to|attached to|access to)\b"
 A_NETWORK = r"\b(?:vpcs?|networks?|(?:private )?subnets?)\b"
@@ -55,18 +58,34 @@ def _network_of(blocks: list[hcl.Block]) -> tuple[str, list[str]] | None:
     return (home, private or [block.address for block in subnets]) if home and subnets else None
 
 
-def _group_for(blocks: list[hcl.Block], fresh: Collection[str], label: str, home: str) -> tuple[str, str]:
+def _way_out(label: str, home: str, request: str) -> str:
+    shut = re.search(NOT_OUTSIDE, request, re.IGNORECASE)
+    where = f"aws_vpc.{home}.cidr_block" if shut else '"0.0.0.0/0"'
+    return (
+        f'resource "{EGRESS}" "{label}" {{\n  security_group_id = {GROUP}.{label}.id\n'
+        f'  description       = "{"Everything inside the network" if shut else "Every outgoing connection"}"\n'
+        f'  ip_protocol       = "-1"\n  cidr_ipv4         = {where}\n}}'
+    )
+
+
+def _group_for(blocks: list[hcl.Block], fresh: Collection[str], label: str, home: str, request: str) -> tuple[str, str]:
     for block in blocks:
-        users = [it for it in blocks if hcl.mentions(it, block.address) and "_rule" not in it.labels[0]]
-        if block.labels[:1] == (GROUP,) and block.address in fresh and not users:
-            return block.address, ""
+        users = [it for it in blocks if hcl.mentions(it, block.address)]
+        if block.labels[:1] == (GROUP,) and block.address in fresh and all("_rule" in it.labels[0] for it in users):
+            out = "egress" in block.text or any("egress" in f"{it.labels[0]} {it.text}" for it in users)
+            return block.address, "" if out else _way_out(block.labels[1], home, request)
     return f"{GROUP}.{label}", (
         f'resource "{GROUP}" "{label}" {{\n  name_prefix = "{label.replace("_", "-")[:30]}-"\n'
         f'  description = "Traffic of {label.replace("_", " ")}"\n  vpc_id      = aws_vpc.{home}.id\n}}\n\n'
-        f'resource "aws_vpc_security_group_egress_rule" "{label}" {{\n'
-        f'  security_group_id = {GROUP}.{label}.id\n  description       = "Every outgoing connection"\n'
-        '  ip_protocol       = "-1"\n  cidr_ipv4         = "0.0.0.0/0"\n}'
+        f"{_way_out(label, home, request)}"
     )
+
+
+def _outside(text: str) -> str:
+    for item in reversed(items(text)):
+        if item.name == "vpc_config":
+            text = text[: item.start].rstrip() + "\n" + text[item.end :].lstrip("\n")
+    return text
 
 
 def _rights(kind: str, role: str, subnets: list[str]) -> str:
@@ -123,15 +142,18 @@ def _way_in(blocks: list[hcl.Block], label: str, group: str) -> list[str]:
 
 
 def with_network(code: str, request: str, fresh: Collection[str]) -> str:
-    blocks = hcl.blocks(code)
-    inside = goes_inside(request, {block.labels[0] for block in blocks if block.kind == "resource"})
-    place = _network_of(blocks)
-    for block in blocks if place else ():
-        if block.address not in fresh or block.labels[0] not in inside or "vpc_config" in block.text or not place:
+    asked = goes_inside(request, {block.labels[0] for block in hcl.blocks(code) if block.kind == "resource"})
+    place = _network_of(hcl.blocks(code))
+    for block in hcl.blocks(code) if place else ():
+        inside = block.kind == "resource" and block.labels[0] in CALLED and "vpc_config" in block.text
+        if block.address not in fresh or not (inside or block.labels[0] in asked) or not place:
             continue
+        now = next(it for it in hcl.blocks(code) if it.address == block.address)
+        code = code[: now.start] + _outside(now.text) + code[now.end :]
+        blocks = hcl.blocks(code)
         kind, label = block.labels
         role = re.search(r"\baws_iam_role\.([\w-]+)\.arn", block.text)
-        group, text = _group_for(blocks, fresh, label, place[0])
+        group, text = _group_for(blocks, fresh, label, place[0], request)
         listed = ", ".join(f"{name}.id" for name in place[1])
         names = "subnet_ids" if kind == FUNCTION else "subnets"
         around = f"    vpc_id = aws_vpc.{place[0]}.id\n" if kind == BUILD else ""

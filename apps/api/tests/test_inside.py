@@ -58,6 +58,24 @@ def test_a_function_inside_the_network_reaches_the_database(library: Library) ->
     assert finished(code, [wish], "A function that reads the orders database", before) == code
 
 
+def test_what_the_model_wrote_about_the_network_is_replaced(library: Library) -> None:
+    before = hcl.splice(library.patterns.network(), library.patterns.database("orders", "main"))
+    function = library.examples.of(FUNCTION, "report", ["aws_vpc.main"]).rstrip("}\n")
+    theirs = "vpc_config {\n    subnet_ids = []\n    security_group_ids = [aws_security_group.orders.id]\n  }\n}"
+    wish = Extra(type=FUNCTION, name="report", asked="a function")
+    code = finished(hcl.splice(before, f"{function}\n\n  {theirs}"), [wish], "A function", before)
+    [block] = [block for block in hcl.blocks(code) if block.address == "aws_lambda_function.report"]
+    assert block.text.count("vpc_config") == 1 and "aws_security_group.orders" not in block.text
+    assert "aws_iam_role_policy_attachment.report_network" in {block.address for block in hcl.blocks(code)}
+    own = 'resource "aws_security_group" "builds" {\n  vpc_id = aws_vpc.main.id\n}'
+    wish = Extra(type=BUILD, name="tests", asked="a build")
+    build = hcl.splice(library.examples.of(BUILD, "tests", ["aws_vpc.main"]), own)
+    said = "A build project inside the VPC that never reaches the internet"
+    code = finished(hcl.splice(library.patterns.network(), build), [wish], said, library.patterns.network())
+    rule = next(block.text for block in hcl.blocks(code) if "egress_rule" in block.labels[0])
+    assert "aws_security_group.builds.id" in rule and "aws_vpc.main.cidr_block" in rule
+
+
 def test_three_brokers_get_a_third_zone(library: Library) -> None:
     network = library.patterns.network()
     cluster = library.examples.of("aws_msk_cluster", "events", ["aws_vpc.main"])

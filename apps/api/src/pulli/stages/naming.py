@@ -39,16 +39,6 @@ EXACT = {
 }
 HYPHENS_ONLY = {"aws_db_instance", "aws_s3_bucket"}
 BY_TAG = {"aws_efs_file_system", "aws_instance", "aws_vpc"}
-OF_THINGS = {
-    "server": "aws_instance",
-    "database": "aws_db_instance",
-    "network": "aws_vpc",
-    "shared_folder": "aws_efs_file_system",
-    "audit_trail": "aws_cloudtrail",
-    "encryption_key": "aws_kms_key",
-    "role": "aws_iam_role",
-    "group": "aws_iam_group",
-}
 NOT_THIS = {"hash", "partition", "primary", "range", "sort", "assume", "inline", "managed", "trust"}
 LABEL = r"[a-z][a-z0-9_]{0,39}"
 

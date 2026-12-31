@@ -3,7 +3,7 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from pulli.benchmark.numbers import Span
-from pulli.benchmark.results import FIRST, GROUPS, NOW, Result
+from pulli.benchmark.results import GROUPS, Result
 from pulli.benchmark.runs import ARMS, Arm
 
 PLACE = re.compile(r"(<!-- numbers:start -->\n).*?(<!-- numbers:end -->)", re.DOTALL)
@@ -45,7 +45,8 @@ THINKING = {None: "", "off": ", asked not to think first", "low": ", asked to th
 def _table(result: Result) -> list[str]:
     groups = [group for name in GROUPS for group in result.groups if group.group == name]
     lines = [
-        f"With `{result.model}`{THINKING[result.thinking]}, each prompt {_often(result.repeats)}, "
+        f"With {_version(result)} and `{result.model}`{THINKING[result.thinking]}, "
+        f"each prompt {_often(result.repeats)}, "
         f"finished on {result.finished}, "
         f"{len(result.runs)} runs in [`results/{result.name}`](results/{result.name}/result.json):",
         "",
@@ -62,29 +63,37 @@ def tables(results: Sequence[Result]) -> str:
     return "\n".join(line for result in results for line in _table(result))
 
 
-def _short(results: Sequence[Result], names: Sequence[str]) -> list[str]:
-    cases = {group.group: group.cases for result in reversed(results) for group in result.groups}
-    lines = [
-        "| | " + " | ".join(f"{cases.get(name, 0)} {SHORT[name]}" for name in names) + " |",
-        "|---|" + "---|" * len(names),
-    ]
-    for result in results:
-        groups = {group.group: {arm.arm: arm.passed for arm in group.arms} for group in result.groups}
-        for arm, name in (("plain", "`{}` alone"), ("repaired", "`{}` with Pulli")):
-            cells = [_cell(groups[group][arm]) if group in groups else "not asked" for group in names]
-            lines.append(f"| {name.format(result.model)} | " + " | ".join(cells) + " |")
-    return [*lines, ""]
+def _version(result: Result) -> str:
+    return f"Pulli {result.pulli}" if result.pulli else "an earlier Pulli"
+
+
+def _order(result: Result) -> tuple[int, ...]:
+    return tuple(map(int, result.pulli.split("."))) if result.pulli else ()
+
+
+def _fairest(result: Result) -> frozenset[str]:
+    return frozenset(case.id for case in result.cases if case.group == result.groups[0].group)
 
 
 def summary(results: Sequence[Result]) -> str:
-    lines: list[str] = []
-    for names in (NOW, FIRST):
-        some = [result for result in results if any(group.group in names for group in result.groups)]
-        if some and lines:
-            lines += ["The first measurement, with an earlier Pulli and other prompts:", ""]
-        if some:
-            lines += _short(some, names)
-    return "\n".join(lines)
+    newest = results[0]
+    names = [group.group for group in newest.groups]
+    lines = [
+        "| | " + " | ".join(f"{group.cases} {SHORT[group.group]}" for group in newest.groups) + " |",
+        "|---|" + "---|" * len(names),
+    ]
+    beside = [item for item in results if _fairest(item) == _fairest(newest)]
+    rows: dict[str, dict[str, str]] = {}
+    for arm in ("plain", "repaired"):
+        for result in sorted(beside, key=_order):
+            way = "alone" if arm == "plain" else f"with {_version(result)}"
+            row = rows.setdefault(f"`{result.model}` {way}", {})
+            for group in result.groups:
+                passed = next(item.passed for item in group.arms if item.arm == arm)
+                row.setdefault(group.group, _cell(passed))
+    for way, row in rows.items():
+        lines.append(f"| {way} | " + " | ".join(row.get(name, "not asked") for name in names) + " |")
+    return "\n".join([*lines, ""])
 
 
 def filled(text: str, numbers: str) -> str:

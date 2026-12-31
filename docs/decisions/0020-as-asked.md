@@ -28,5 +28,5 @@ The second measurement showed that most public prompts fail because a part or a 
 
 | Decision | Reason | What would change it |
 |---|---|---|
-| An added function gets the right to read or write the bucket, table, queue, topic or secret beside it, as far as the request says so, and to use its key | Before, it got none, and the page only said so | Nothing planned |
+| An added function gets the right to read or write the bucket, table, queue, topic or secret beside it, as far as the request says so, and to use its key. When the request names one of them together with the function, the function gets nothing for the others | Before, it got none, and the page only said so. A function that reads a queue has no business in a bucket of contracts | Nothing planned |
 | A role trusts the service that uses it. A role number that nobody gave becomes a real role | The model copied the trust of a server, or invented an account | Nothing planned |

@@ -234,9 +234,22 @@ def test_the_pages_name_each_way_with_its_interval(tmp_path: Path) -> None:
     found = list(Results(published(tmp_path, [made("a", arm, 1, arm == "repaired") for arm in ARMS])).found.values())
     assert "| What Pulli hands over | **100 %** (100 to 100) |" in tables(found)
     assert "| The model alone | **0 %** (0 to 0) |" in tables(found)
-    assert "| `fake` alone | not asked | **0 %** (0 to 0) | not asked |" in summary(found)
+    assert "| `fake` alone | **0 %** (0 to 0) |" in summary(found)
     with pytest.raises(ValueError, match="no place"):
         filled("Nothing here", summary(found))
+
+
+def test_the_first_page_sets_two_versions_beside_each_other(tmp_path: Path) -> None:
+    [new] = Results(published(tmp_path, [made("a", arm, 1, arm == "repaired") for arm in ARMS])).found.values()
+    [group] = new.groups
+    more = new.model_copy(update={"pulli": "0.10.0", "groups": (group, group.model_copy(update={"group": "iac_eval"}))})
+    before = new.model_copy(update={"name": "before", "pulli": "0.9.0"})
+    [case] = new.cases
+    other = new.model_copy(update={"name": "other", "cases": (case.model_copy(update={"id": "b"}),)})
+    [_, _, alone, first, second] = summary([more, other, before]).splitlines()
+    assert alone.startswith("| `fake` alone |") and "not asked" not in alone
+    assert first.startswith("| `fake` with Pulli 0.9.0 |") and first.endswith("| not asked |")
+    assert second == "| `fake` with Pulli 0.10.0 | **100 %** (100 to 100) | **100 %** (100 to 100) |"
 
 
 async def test_the_site_shows_every_run_and_says_when_there_is_none(tmp_path: Path) -> None:

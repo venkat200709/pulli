@@ -2,6 +2,7 @@ import re
 from collections.abc import Iterable
 
 from pulli import hcl
+from pulli.stages.naming import SENTENCE
 
 FUNCTION, KEY = "aws_lambda_function", "aws_kms_key"
 KEEP_RECORDS = {"aws_cloudtrail", "aws_s3_bucket_logging"}
@@ -23,6 +24,25 @@ MAY: dict[str, tuple[tuple[str, ...], tuple[str, ...], str]] = {
     "aws_sns_topic": ((), ("sns:Publish",), ""),
     "aws_secretsmanager_secret": (("secretsmanager:GetSecretValue",), (), ""),
 }
+CALLED = {
+    "aws_s3_bucket": r"\b(?:buckets?|s3|files?|objects?)\b",
+    "aws_dynamodb_table": r"\b(?:tables?|dynamodb)\b",
+    "aws_sqs_queue": r"\b(?:queues?|sqs)\b",
+    "aws_sns_topic": r"\b(?:topics?|sns)\b",
+    "aws_secretsmanager_secret": r"\b(?:secrets?|passwords?)\b",
+}
+A_FUNCTION, GOES_ON = r"\b(?:lambdas?|functions?)\b", r"\s*(?:and |then )?(?:it|this|they)\b"
+SETS_IT_OFF = r"\b(?:trigger|invok|notif|event|when|start|call|between)\w*"
+
+
+def _meant(request: str) -> set[str]:
+    found, about = set[str](), False
+    for sentence in re.split(SENTENCE, request):
+        named = re.search(A_FUNCTION, sentence, re.IGNORECASE)
+        about = bool(named or (about and re.match(GOES_ON, sentence, re.IGNORECASE)))
+        after = sentence[named.end() :] if named and not re.search(SETS_IT_OFF, sentence, re.IGNORECASE) else sentence
+        found |= {kind for kind, words in CALLED.items() if about and re.search(words, after, re.IGNORECASE)}
+    return found or set(CALLED)
 
 
 def _statement(actions: Iterable[str], place: str) -> str:
@@ -52,7 +72,7 @@ def with_rights(code: str, request: str, added: Iterable[str]) -> str:
     have = {block.address for block in blocks}
     reads = re.search(READS, request, re.IGNORECASE) is not None
     writes = re.search(WRITES, request, re.IGNORECASE) is not None
-    found: list[str] = []
+    meant, found = _meant(request), list[str]()
     not_for_it = " ".join(block.text for block in blocks if block.labels[:1] and block.labels[0] in KEEP_RECORDS)
     for function in blocks:
         role = re.search(r"\baws_iam_role\.([\w-]+)\.arn", function.text)
@@ -60,7 +80,7 @@ def with_rights(code: str, request: str, added: Iterable[str]) -> str:
             continue
         home, statements = f"aws_iam_role.{role[1]}", list[str]()
         for block in blocks:
-            if block.kind != "resource" or block.labels[0] not in MAY or _granted(blocks, home, block.address):
+            if block.kind != "resource" or block.labels[0] not in meant or _granted(blocks, home, block.address):
                 continue
             if re.search(rf"\b(?:target_bucket|s3_bucket_name)\s*=\s*{re.escape(block.address)}\.", not_for_it):
                 continue

@@ -55,7 +55,7 @@ The intervals hold 95 % of 10,000 draws. Whole prompts are drawn, not single run
 The share of runs that pass, with its 95 % interval:
 
 <!-- numbers:start -->
-With `qwen2.5-coder:7b`, each prompt 3 times, finished on 2026-12-30, 1680 runs in [`results/qwen2.5-coder-7b-0.9`](results/qwen2.5-coder-7b-0.9/result.json):
+With Pulli 0.9.0 and `qwen2.5-coder:7b`, each prompt 3 times, finished on 2026-12-30, 1680 runs in [`results/qwen2.5-coder-7b-0.9`](results/qwen2.5-coder-7b-0.9/result.json):
 
 | | 50 prompts from the public IaC-Eval data set, that nobody read before Pulli was measured | 40 prompts from the public IaC-Eval data set, used to improve Pulli | 50 prompts of our own, used to improve Pulli |
 |---|---|---|---|
@@ -64,7 +64,7 @@ With `qwen2.5-coder:7b`, each prompt 3 times, finished on 2026-12-30, 1680 runs 
 | Pulli's first draft | **19 %** (9 to 31) | **26 %** (13 to 40) | **87 %** (78 to 96) |
 | What Pulli hands over | **35 %** (22 to 48) | **39 %** (25 to 53) | **99 %** (96 to 100) |
 
-With `qwen2.5-coder:7b`, each prompt 3 times, finished on 2026-12-29, 840 runs in [`results/qwen2.5-coder-7b`](results/qwen2.5-coder-7b/result.json):
+With an earlier Pulli and `qwen2.5-coder:7b`, each prompt 3 times, finished on 2026-12-29, 840 runs in [`results/qwen2.5-coder-7b`](results/qwen2.5-coder-7b/result.json):
 
 | | 20 prompts of our own, kept aside while Pulli was improved | 30 prompts of our own, used to improve Pulli | 20 prompts from the public IaC-Eval data set |
 |---|---|---|---|
@@ -73,7 +73,7 @@ With `qwen2.5-coder:7b`, each prompt 3 times, finished on 2026-12-29, 840 runs i
 | Pulli's first draft | **75 %** (55 to 95) | **86 %** (72 to 97) | **20 %** (5 to 40) |
 | What Pulli hands over | **75 %** (55 to 95) | **87 %** (73 to 97) | **20 %** (5 to 40) |
 
-With `mimo-v2.6:9b`, asked not to think first, each prompt 3 times, finished on 2026-12-30, 840 runs in [`results/mimo-v2.6-9b`](results/mimo-v2.6-9b/result.json):
+With an earlier Pulli and `mimo-v2.6:9b`, asked not to think first, each prompt 3 times, finished on 2026-12-30, 840 runs in [`results/mimo-v2.6-9b`](results/mimo-v2.6-9b/result.json):
 
 | | 20 prompts of our own, kept aside while Pulli was improved | 30 prompts of our own, used to improve Pulli | 20 prompts from the public IaC-Eval data set |
 |---|---|---|---|
@@ -82,7 +82,7 @@ With `mimo-v2.6:9b`, asked not to think first, each prompt 3 times, finished on 
 | Pulli's first draft | **60 %** (40 to 80) | **67 %** (50 to 82) | **20 %** (5 to 40) |
 | What Pulli hands over | **60 %** (40 to 80) | **70 %** (53 to 84) | **22 %** (5 to 40) |
 
-With `openai/gpt-oss-120b`, asked to think only a little, each prompt once, finished on 2026-12-30, 80 runs in [`results/gpt-oss-120b`](results/gpt-oss-120b/result.json):
+With an earlier Pulli and `openai/gpt-oss-120b`, asked to think only a little, each prompt once, finished on 2026-12-30, 80 runs in [`results/gpt-oss-120b`](results/gpt-oss-120b/result.json):
 
 | | 20 prompts of our own, kept aside while Pulli was improved |
 |---|---|

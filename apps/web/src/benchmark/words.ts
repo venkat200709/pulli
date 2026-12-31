@@ -98,8 +98,12 @@ export function modelOf({ model, digest, thinking: asked }: Result): string {
 
 export function shortOf(result: Result, results: Result[]): string {
   const name = result.model.replace(/^.*\//, "");
-  const twice = results.some((item) => item !== result && item.model === result.model);
-  return twice ? `${name}, ${result.pulli ? `Pulli ${result.pulli}` : "first measurement"}` : name;
+  const others = results.filter((item) => item !== result && item.model === result.model);
+  if (!others.length) return name;
+  const version = `${name}, ${result.pulli ? `Pulli ${result.pulli}` : "first measurement"}`;
+  return others.some((item) => item.pulli === result.pulli)
+    ? `${version}, ${result.cases.length} prompts`
+    : version;
 }
 
 export const lasting = (seconds: number) =>

@@ -94,3 +94,21 @@ def test_a_name_that_stands_beside_it_becomes_a_link() -> None:
     done = with_references(f"{alarm}\n{check}", {"aws_route53_health_check.web"})
     assert "cloudwatch_alarm_name = aws_cloudwatch_metric_alarm.cpu.alarm_name" in done
     assert 'reference_name = "cpu"' in done
+
+
+@pytest.mark.parametrize(
+    ("request_", "kinds"),
+    [
+        (
+            "Turn on Security Hub, GuardDuty and Inspector",
+            ["guardduty_detector", "inspector2_enabler", "securityhub_account"],
+        ),
+        ("An SFTP server for our partners", ["transfer_server"]),
+        ("A monthly budget of 50 dollars that mails me", ["budgets_budget"]),
+        ("A small site on a tight budget", []),
+        ("A role that may read from Kendra", []),
+        ("IAM Access Analyzer for the account", ["accessanalyzer_analyzer"]),
+    ],
+)
+def test_a_service_is_known_by_its_own_name(request_: str, kinds: list[str]) -> None:
+    assert [kind for kind, _ in kinds_said(request_)] == [f"aws_{kind}" for kind in kinds]

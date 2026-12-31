@@ -37,7 +37,7 @@ from pulli.stages.exact import with_exact_names
 from pulli.stages.extend import REACHED_BY, RECORD
 from pulli.stages.inside import goes_inside
 from pulli.stages.notice import MOST_KINDS, Beyond, notice, planned
-from pulli.stages.phrases import kinds_said
+from pulli.stages.phrases import ONLY_USED, kinds_said
 from pulli.wishes import FILLERS
 
 PLACES = {
@@ -160,9 +160,7 @@ ANOTHER_BUCKET = r"\b(?:another|second|separate|different)\s+(?:[\w-]+\s+){0,2}b
 RECORDS = r"trails?\b|audit|cloudtrail|api (?:calls?|activity)"
 WEB = r"web|sites?\b|https?\b|public|internet|visitors|online|browser"
 FIXED_ADDRESS = r"(?:elastic|public|(?:static|fixed)(?: public)?) ipv?4?s?"
-NO_ADDRESS = (
-    rf"(?:no|not|without|never|private|internal|nat)\b(?:\W+\w+){{0,4}}?\W+{FIXED_ADDRESS}|private|internal|nat"
-)
+NO_ADDRESS = rf"(?:no|not|without|never)\b(?:\W+\w+){{0,4}}?\W+{FIXED_ADDRESS}|private|internal|nat"
 REMOTE = r"ssh|rdp|remote (?:desktop|work|access|login)"
 NAMED_SERVICES = {
     "aws_backup_plan": "backup",
@@ -187,7 +185,6 @@ IN_ROUTE_53 = {
     ),
 }
 USING = r"(?:using|with|via|through|on)\s+(?:(?:aws|amazon)\s+)?|\b(?:aws|amazon)\s+"
-ONLY_USED = r"\b(?:may|can|could|able to|allowed to|reads?|writes?|access|policy|permissions?)\b"
 REMOTE_PORTS, WEB_PORTS = {22, 3389}, {80, 443}
 REMOTE_CLOSED = "CIS lets nobody on the internet reach SSH or remote desktop, so the server stays closed."
 VERSIONS = r"version|history|undo|previous|restor|recover|roll ?back|overwrit"

@@ -26,6 +26,31 @@ KINDS: tuple[tuple[str, str, str], ...] = (
     ("aws_glacier_vault", r"\bglacier\b", r"\bvaults?\b"),
     ("aws_glacier_vault_lock", r"\bglacier\b", r"\bvault[ _]lock|\block\w* (?:the |a )?(?:vault|policy)"),
 )
+BY_NAME = {
+    "aws_accessanalyzer_analyzer": r"access analy[sz]er",
+    "aws_amplify_app": r"aws amplify|amplify (?:app|hosting|project|site)",
+    "aws_apprunner_service": r"app ?runner",
+    "aws_appsync_graphql_api": r"app ?sync|graphql api",
+    "aws_batch_job_definition": r"(?:aws|amazon) batch",
+    "aws_budgets_budget": r"(?:monthly|yearly|cost|spending|aws) budgets?|budgets? (?:that|which|alerts?|alarms?)",
+    "aws_codeartifact_repository": r"code ?artifact",
+    "aws_dms_replication_instance": r"dms|database migration service",
+    "aws_emrserverless_application": r"emr serverless",
+    "aws_fsx_lustre_file_system": r"lustre",
+    "aws_globalaccelerator_accelerator": r"global accelerator",
+    "aws_glue_workflow": r"glue workflow",
+    "aws_grafana_workspace": r"(?:aws|amazon|managed) grafana|grafana workspace",
+    "aws_guardduty_detector": r"guard ?duty",
+    "aws_inspector2_enabler": r"(?:aws|amazon) inspector|(?<=and )inspector|inspector (?:scans?|for)",
+    "aws_kendra_index": r"kendra",
+    "aws_macie2_account": r"macie",
+    "aws_mwaa_environment": r"mwaa|airflow",
+    "aws_networkfirewall_firewall": r"network firewall",
+    "aws_prometheus_workspace": r"(?:aws|amazon|managed) prometheus|prometheus workspace",
+    "aws_securityhub_account": r"security ?hub",
+    "aws_transfer_server": r"s?ftps? server|transfer family",
+}
+ONLY_USED = r"\b(?:may|can|could|able to|allowed to|reads?|writes?|access(?! analy)|policy|permissions?)\b"
 OF_TYPE = r"\b(TXT|CNAME|MX|AAAA|CAA|SRV)\b(?: ?records?)?"
 TEXT_OF_IT = r"\b(?:value|string|text|content|verification)\b[^\"“.;]{0,40}[\"“]([^\"”]{1,200})[\"”]"
 
@@ -36,6 +61,11 @@ def kinds_said(request: str) -> list[tuple[str, str]]:
         said = re.search(words, request, re.IGNORECASE)
         if said and re.search(service, request, re.IGNORECASE):
             found.append((kind, said[0][:200]))
+    for kind, words in BY_NAME.items():
+        said = re.search(rf"\b(?:{words})\b", request, re.IGNORECASE)
+        before = re.split(r"[.;!?\n]", request[: said.start()])[-1] if said else ""
+        if said and not re.search(ONLY_USED, before, re.IGNORECASE):
+            found.append((kind, said[0]))
     return found
 
 

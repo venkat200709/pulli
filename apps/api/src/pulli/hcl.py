@@ -3,7 +3,7 @@ import re
 from dataclasses import dataclass
 
 HEREDOC = re.compile(r"<<-?\s*\"?([A-Za-z_][A-Za-z0-9_]*)\"?[^\n]*\n")
-OPENING = re.compile(r"[ \t]*([a-z_]+)((?:[ \t]+(?:\"[^\"\n]*\"|[A-Za-z_][\w-]*))*)[ \t]*\{")
+OPENING = re.compile(r"[ \t]*([a-z_][a-z0-9_]*)((?:[ \t]+(?:\"[^\"\n]*\"|[A-Za-z_][\w-]*))*)[ \t]*\{")
 SETTING = re.compile(r"[ \t]*([A-Za-z_][\w-]*)[ \t]*=(?!=)[ \t]*")
 MOST_NESTED = 40
 

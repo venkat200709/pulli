@@ -238,6 +238,12 @@ class Patterns:
         intent = IntentSpec(title="network", resources=(part,), sensitivity=Sensitivity.INTERNAL, region=REGION)
         return self.example(intent, part)
 
+    def database(self, name: str, network: str) -> str:
+        part = Database(name=name, purpose="keeps the data of this stack")
+        around = Network(name=network, purpose="connects the rest of this stack")
+        intent = IntentSpec(title="database", resources=(around, part), sensitivity=Sensitivity.INTERNAL, region=REGION)
+        return self.example(intent, part)
+
     def stack(self, intent: IntentSpec) -> str:
         code = ""
         for part in intent.resources:

@@ -14,10 +14,17 @@ from pulli.stages.rights import with_rights
 from pulli.stages.roles import with_roles, with_trust
 from pulli.state import Round, RunState
 
-MOST_LINKS = 3
+MOST_LINKS = 5
 FAST_DISK = {'"io1"', '"io2"'}
 FAST_DISK_NEEDS = {"allocated_storage": 100, "iops": 1000}
 REFERENCE = r"(?<![\w.\"])(aws_\w+)\.([a-z]\w*)"
+LOOKUP = r"(?<![\w.])data\.(aws_\w+)\.([a-z][\w-]*)"
+ZONE_OF, A_ZONE = (
+    r"(?<![\w.])aws_instance\.([\w-]+)\.availability_zone\b",
+    "data.aws_availability_zones.available.names[0]",
+)
+ATTACHED, DATABASE = "aws_iam_role_policy_attachment", "aws_db_instance"
+WITH_ITS_NEIGHBOUR = {"aws_iam_group", "aws_iam_instance_profile", "aws_iam_role", "aws_iam_user", ATTACHED}
 WRITTEN_BY_THE_MODEL = "aws_iam_"
 WRITTEN_BY_PULLI = {"aws_vpc"}
 NEVER_OPENS = {"bucket", "description", "identifier", "name", "tags"}
@@ -246,14 +253,12 @@ def with_room(code: str) -> str:
 
 def _of_its_neighbour(library: Library, fresh: Sequence[hcl.Block], kind: str, label: str, have: Sequence[str]) -> str:
     for block in fresh:
-        if (
-            block.kind == "resource"
-            and hcl.mentions(block, f"{kind}.{label}")
-            and block.labels[0] in library.examples.texts
-        ):
-            example = hcl.blocks(library.examples.of(block.labels[0], block.labels[1], have))
-            same = next((item for item in example if item.labels[:1] == (kind,)), None)
-            if same is not None:
+        home = library.examples.home_of(block.labels[0]) if block.kind == "resource" else None
+        if home and hcl.mentions(block, f"{kind}.{label}"):
+            itself = home == block.labels[0]
+            name = block.labels[1] if itself else library.examples.label_in(home)
+            example = [it for it in hcl.blocks(library.examples.of(home, name, have)) if it.labels[:1] == (kind,)]
+            if same := next((it for it in example if it.labels[1] == label), example[0] if example else None):
                 return hcl.renamed(same.text, kind, same.labels[1], label)
     return ""
 
@@ -275,6 +280,18 @@ def _with_closed_buckets(library: Library, before: str, code: str) -> str:
     return code
 
 
+def _brought(library: Library, fresh: Sequence[hcl.Block], code: str, kind: str, label: str) -> str:
+    have = [block.address for block in hcl.blocks(code)]
+    if kind == DATABASE:
+        return library.patterns.database(label, next((it.split(".")[1] for it in have if it[:8] == "aws_vpc."), "main"))
+    if kind in WITH_ITS_NEIGHBOUR:
+        there = kind != ATTACHED and any(block.labels[:1] == (kind,) for block in fresh)
+        return "" if there else _of_its_neighbour(library, fresh, kind, label, ())
+    if kind.startswith(WRITTEN_BY_THE_MODEL):
+        return ""
+    return _of_its_neighbour(library, fresh, kind, label, have) or library.examples.of(kind, label, have)
+
+
 def completed(library: Library, before: str, code: str) -> str:
     for _ in range(MOST_LINKS):
         missing = [pair for pair in _missing(code, before) if pair[0] in library.provider.kinds]
@@ -289,16 +306,27 @@ def completed(library: Library, before: str, code: str) -> str:
             if instead := _in_its_place(code, before, kind, labels):
                 for at, label in enumerate(labels):
                     code = _pointed_elsewhere(code, before, kind, label, instead[at % len(instead)])
-            elif not kind.startswith(WRITTEN_BY_THE_MODEL):
-                for label in labels:
-                    have = [block.address for block in hcl.blocks(code)]
-                    example = _of_its_neighbour(library, additions(before, code), kind, label, have)
-                    example = example or library.examples.of(kind, label, have)
-                    known = [block for block in hcl.blocks(example) if block.address in have]
-                    code = hcl.splice(code, hcl.without(example, known))
+                continue
+            fresh = additions(before, code)
+            for label in labels:
+                have = {block.address for block in hcl.blocks(code)}
+                text = _brought(library, fresh, code, kind, label)
+                code = hcl.splice(code, hcl.without(text, [it for it in hcl.blocks(text) if it.address in have]))
         if code == old:
             break
     return _with_closed_buckets(library, before, code)
+
+
+def with_lookups(library: Library, code: str) -> str:
+    have = {block.address for block in hcl.blocks(code)}
+    for server in set(re.findall(ZONE_OF, code)):
+        if f"aws_instance.{server}" not in have:
+            code = code.replace(f"aws_instance.{server}.availability_zone", A_ZONE)
+    for kind, label in dict.fromkeys(re.findall(LOOKUP, code)):
+        block = library.examples.lookups.get(kind)
+        if block is not None and f"data.{kind}.{label}" not in have:
+            code = hcl.splice(code, hcl.renamed(block.text, kind, block.labels[1], label))
+    return code
 
 
 def tries(state: RunState) -> list[Round]:

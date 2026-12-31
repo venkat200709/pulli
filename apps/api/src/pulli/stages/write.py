@@ -343,6 +343,13 @@ async def _whole(model: Model, library: Library, state: RunState, show: Show) ->
 async def write(
     model: Model, library: Library, state: RunState, show: Show
 ) -> tuple[str, ModelUse, tuple[Problem, ...]]:
+    code, use, problems = await _written(model, library, state, show)
+    return code if state.given is not None else extend.with_lookups(library, code), use, problems
+
+
+async def _written(
+    model: Model, library: Library, state: RunState, show: Show
+) -> tuple[str, ModelUse, tuple[Problem, ...]]:
     assert state.intent is not None
     if state.last.adds:
         return await _extension(model, library, state, show)

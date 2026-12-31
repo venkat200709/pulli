@@ -1,4 +1,5 @@
 import json
+import re
 
 import pytest
 
@@ -9,8 +10,9 @@ from pulli.plan import managed
 from pulli.sandbox import DockerSandbox
 from pulli.screen import screen
 from pulli.settings import ROOT
+from pulli.stages.allowed import shaped
 from pulli.stages.check import check
-from pulli.stages.extend import completed, extended
+from pulli.stages.extend import completed, extended, with_lookups
 from pulli.stages.validate import validate
 
 
@@ -69,6 +71,19 @@ def test_every_setting_of_an_example_is_one_of_the_provider(library: Library) ->
         for block in hcl.blocks(text):
             if block.kind == "resource":
                 assert set(hcl.settings(block.text)) <= library.provider.kinds[block.labels[0]].keys() | {"depends_on"}
+
+
+def test_a_part_alone_brings_what_it_points_to_and_keeps_every_setting(library: Library) -> None:
+    every = [block for text in library.examples.texts.values() for block in hcl.blocks(text)]
+    for kind in {block.labels[0] for block in every if block.kind == "resource"} - {"aws_volume_attachment"}:
+        base = library.patterns.network() if library.examples.need_a_network([kind]) else ""
+        text = library.examples.of(kind, "my_part")
+        assert shaped(library.provider, text) == text
+        part = next(block.text for block in hcl.blocks(text) if block.labels[:1] == (kind,))
+        code = with_lookups(library, completed(library, base, hcl.splice(base, part)))
+        have = {block.address for block in hcl.blocks(code)}
+        plain = re.sub(r'(?<!\$\{)"(?:[^"\\$]|\\.)*"', '""', code)
+        assert {found[0] for found in re.finditer(r"(?<![\w.])(?:data\.)?aws_\w+\.[a-z][\w-]*", plain)} <= have, kind
 
 
 def test_the_known_settings_are_those_of_the_provider_in_the_sandbox(library: Library) -> None:

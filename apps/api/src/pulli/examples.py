@@ -56,6 +56,11 @@ class Examples:
         return {path.stem: path.read_text() for path in sorted(self.home.glob("*.tf"))}
 
     @cached_property
+    def lookups(self) -> dict[str, hcl.Block]:
+        found = (block for text in self.texts.values() for block in hcl.blocks(text) if block.kind == "data")
+        return {block.labels[0]: block for block in found}
+
+    @cached_property
     def _beside(self) -> dict[str, str]:
         found: dict[str, str] = {}
         for kind, text in self.texts.items():
@@ -63,6 +68,12 @@ class Examples:
                 if block.kind == "resource":
                     found.setdefault(block.labels[0], kind)
         return found
+
+    def home_of(self, kind: str) -> str | None:
+        return kind if kind in self.texts else self._beside.get(kind)
+
+    def label_in(self, home: str) -> str:
+        return next(block.labels[1] for block in hcl.blocks(self.texts[home]) if block.labels[:1] == (home,))
 
     def _partner(self, kind: str, stack: Iterable[str]) -> str:
         return next((name for name in stack if (self.home / "beside" / name / f"{kind}.tf").exists()), "")

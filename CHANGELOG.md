@@ -19,6 +19,8 @@
 
 - An Aurora cluster became a plain database, and a Lightsail or Elastic Beanstalk environment a server.
 - A long list of allowed values was cut out of Terraform's answer, so the model never saw it.
+- A part that is added alone brings the lookups, roles and other parts it points to. Before, a Lightsail instance without a network ended in a file that Terraform refuses.
+- Blocks with a digit in their name, such as `ec2_attributes`, are read, also by the gate and `pulli check`.
 
 ## 0.9.0, 2026-12-30
 

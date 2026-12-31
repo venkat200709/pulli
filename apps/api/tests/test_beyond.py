@@ -14,7 +14,7 @@ from pulli.provider import distinctive, unsaid
 from pulli.ranges import impossible, settled
 from pulli.repair_rule import Reason
 from pulli.seal import Kolam
-from pulli.stages.extend import completed, extended, with_settings
+from pulli.stages.extend import completed, extended, with_lookups, with_settings
 from pulli.stages.notice import Beyond, Noticing, notice, stated
 from pulli.stages.prove import left_out, without_a_check
 from pulli.stages.retrieve import Index
@@ -447,6 +447,16 @@ resource "aws_s3_bucket_public_access_block" "shut" {{
     assert "[aws_s3_bucket_public_access_block.shut]" in added["aws_s3_bucket_policy.app"]
     assert "aws_s3_bucket_policy.mine" not in added
     assert completed(library, before, done) == done
+
+
+def test_what_an_example_looks_up_comes_along(library: Library) -> None:
+    text = library.examples.of("aws_lightsail_instance", "shop")
+    alone = "\n\n".join(block.text for block in hcl.blocks(text) if block.kind == "resource")
+    other = alone.replace("zones.available", "zones.near")
+    for code, label in ((alone, "available"), (other, "near")):
+        done = with_lookups(library, code)
+        assert f'data "aws_availability_zones" "{label}"' in done and with_lookups(library, done) == done
+    assert with_lookups(library, 'x = "data.aws_vpc.main.id"') == 'x = "data.aws_vpc.main.id"'
 
 
 def test_a_database_name_of_an_example_has_no_dash(library: Library) -> None:

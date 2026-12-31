@@ -23,6 +23,9 @@ What the 90 public prompts that were already read still lacked. The decisions ar
 | 11 | An added function got the right to every bucket, queue and table of the stack, also to the ones that the request kept apart from it | Reading the finished change once more | It reaches what the request names together with it. Only when the request names nothing, it reaches all of them |
 | 12 | A bucket that the model wrote beside another service came without its locks, and cost that service its tries | An application version for Elastic Beanstalk that was given up | Such a bucket gets the tested parts of any other bucket |
 | 13 | "The instance profile" became a server of that name | A public prompt about Elastic Beanstalk | It is built as an instance profile |
+| 14 | A tested Lightsail instance looked up its zone, and nothing brought the lookup along. Four rounds later Pulli handed over a file that Terraform refuses | The last of the 90 known prompts | Every part now brings what it points to: lookups, roles, instance profiles, a database, a network. A test takes each of the 175 parts alone |
+| 15 | Blocks with a digit in their name, such as `ec2_attributes`, were not seen, so a correction could cut out good settings | The same test | They are read like any other. The gate reads them too |
+| 16 | A queue that somebody named was built as the queue for failed messages | The same test | The example begins with the queue itself |
 
 ### Still open
 

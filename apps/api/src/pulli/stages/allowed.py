@@ -33,7 +33,7 @@ WRONG_VALUE = r"^(?:expected |invalid value|only |\"[\w.]+\" |.*\bis an invalid\
 SWITCHED_OFF = {"NONE", "DISABLED", "OFF", "PLAINTEXT"}
 CLOSE = 0.6
 MOST_CORRECTIONS = 6
-ONLY_POINTS = {"aws_iam_role_policy", "aws_iam_role_policy_attachment", "aws_iam_policy"}
+ONLY_POINTS = {"aws_iam_policy", "aws_iam_role_policy", "aws_iam_role_policy_attachment", "aws_volume_attachment"}
 NAMED_BY = r"^(?:name|label|identifier|\w+_(?:name|identifier))$"
 ROLES = r"(?:^|_)role(?:_arn)?$"
 

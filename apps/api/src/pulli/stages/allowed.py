@@ -27,6 +27,7 @@ RANGE = r"expected \S+ to be in the range \((-?\d+) - (-?\d+)\), got -?\d+"
 LEAST, MOST = r"expected \S+ to be at least \((-?\d+)\)", r"expected \S+ to be at most \((-?\d+)\)"
 HYPHENS = r"only lowercase alphanumeric characters and hyphens allowed"
 NOT_A_REGION = r"doesn't look like AWS Region"
+CONFLICT = r'"([\w.]+)": conflicts with '
 NOT_WHOLE = ("Insufficient ", "Invalid combination", "Incorrect attribute value", "Missing required argument")
 UNKNOWN = ("Unsupported argument", "Unsupported block type", "Attribute redefined", "Unconfigurable attribute")
 WRONG_VALUE = r"^(?:expected |invalid value|only |\"[\w.]+\" |.*\bis an invalid\b)"
@@ -216,12 +217,15 @@ def _edit(provider: Provider, code: str, problem: Problem, region: str, request:
         return _known_kind(provider, code, block) if problem.summary == "Invalid resource type" else None
     before = sum(len(line) + 1 for line in lines[: problem.line - 1])
     at = before + len(lines[problem.line - 1]) - len(lines[problem.line - 1].lstrip())
-    trail = _trail(code, block, provider.kinds[block.labels[0]], at)
+    shape = provider.kinds[block.labels[0]]
+    trail = _trail(code, block, shape, at)
     said = f"{problem.summary} {problem.detail}"
+    if (against := re.search(CONFLICT, said)) and (path := _along(code, block, shape, against[1])):
+        return _gone(code, path[-1:])
     if missing := re.search(r'The argument "(\w+)" is required', said):
         return _filled(code, block, trail, missing[1])
     if not trail:
-        return _spoken_of(code, block, provider.kinds[block.labels[0]], problem.summary)
+        return _spoken_of(code, block, shape, problem.summary)
     place = trail[-1]
     if problem.summary.startswith(NOT_WHOLE):
         return _gone(code, trail)

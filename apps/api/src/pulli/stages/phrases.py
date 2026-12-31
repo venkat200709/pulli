@@ -1,0 +1,65 @@
+import re
+from collections.abc import Iterable
+
+from pulli import hcl
+from pulli.intent import AskedSetting, Extra
+
+DATABASE, RECORD = "aws_db_instance", "aws_route53_record"
+SETTINGS: tuple[tuple[str, str, str, str], ...] = (
+    (DATABASE, "apply_immediately", "true", r"appl(?:y|ied|ies) (?:\w+ )?immediately|immediately appl(?:y|ied)"),
+    (DATABASE, "instance_class", '"db.r6g.large"', r"memory[- ]optimi[sz]ed"),
+)
+GROWS = (
+    r"\bstorage auto[- ]?scal\w*|\bauto[- ]?scal\w* (?:of |the |its )*storage|\bstorage (?:that )?(?:grows|scales)\b"
+)
+SIZE = r"\b(\d{1,5})\s?(?:gb|gib|gigabytes?)\b"
+SMALLEST, GROUP = 100, r"\bauto[- ]?scaling groups?\b|\bautoscaled? (?:servers?|instances?)\b"
+KINDS: tuple[tuple[str, str, str], ...] = (
+    (
+        "aws_redshift_event_subscription",
+        r"\bredshift\b",
+        r"\bnotif\w*[^.;]{0,40}\bevents?\b|\bevents?\b[^.;]{0,20}\bnotif",
+    ),
+    ("aws_db_event_subscription", r"\brds\b", r"\bnotif\w*[^.;]{0,40}\bevents?\b|\bevents?\b[^.;]{0,20}\bnotif"),
+    ("aws_lightsail_disk", r"\blightsail\b", r"\b(?:disks?|storage|volumes?)\b"),
+    ("aws_lightsail_static_ip", r"\blightsail\b", r"\bstatic (?:\w+ )?ip\b"),
+    ("aws_glacier_vault", r"\bglacier\b", r"\bvaults?\b"),
+    ("aws_glacier_vault_lock", r"\bglacier\b", r"\bvault[ _]lock|\block\w* (?:the |a )?(?:vault|policy)"),
+)
+OF_TYPE = r"\b(TXT|CNAME|MX|AAAA|CAA|SRV)\b(?: ?records?)?"
+TEXT_OF_IT = r"\b(?:value|string|text|content|verification)\b[^\"“.;]{0,40}[\"“]([^\"”]{1,200})[\"”]"
+
+
+def kinds_said(request: str) -> list[tuple[str, str]]:
+    found: list[tuple[str, str]] = []
+    for kind, service, words in KINDS:
+        said = re.search(words, request, re.IGNORECASE)
+        if said and re.search(service, request, re.IGNORECASE):
+            found.append((kind, said[0][:200]))
+    return found
+
+
+def settings_said(request: str, homes: Iterable[str]) -> list[AskedSetting]:
+    found: list[AskedSetting] = []
+    for home in homes:
+        kind = home.split(".")[0]
+        for other, name, value, words in SETTINGS:
+            if kind == other and (said := re.search(words, request, re.IGNORECASE)):
+                found.append(AskedSetting(address=home, setting=name, value=value, asked=said[0]))
+        if kind == DATABASE and (said := re.search(GROWS, request, re.IGNORECASE)):
+            most = max([SMALLEST, *(2 * int(size) for size in re.findall(SIZE, request, re.IGNORECASE))])
+            found.append(AskedSetting(address=home, setting="max_allocated_storage", value=str(most), asked=said[0]))
+        if kind == RECORD and (said := re.search(OF_TYPE, request)):
+            found.append(AskedSetting(address=home, setting="type", value=hcl.quoted(said[1]), asked=said[0]))
+            if said[1] == "TXT" and (text := re.search(TEXT_OF_IT, request, re.IGNORECASE)):
+                value = f"[{hcl.quoted(text[1])}]"
+                found.append(AskedSetting(address=home, setting="records", value=value, asked=text[0][:200]))
+    return found
+
+
+def misheard(request: str, extra: Extra) -> bool:
+    return (
+        extra.type.startswith("aws_autoscaling")
+        and re.search(GROWS, request, re.IGNORECASE) is not None
+        and not re.search(GROUP, request, re.IGNORECASE)
+    )

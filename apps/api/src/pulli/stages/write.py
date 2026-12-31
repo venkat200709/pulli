@@ -15,6 +15,7 @@ from pulli.stages import extend
 from pulli.stages.fitting import corrected, fitted, own_settings, settings_beside
 from pulli.stages.keeping import kept
 from pulli.stages.restore import broken_blocks, put_back, restored
+from pulli.stages.systems import with_system
 from pulli.state import Round, RunState
 
 NO_CODE = Problem(stage="model", summary="The answer held no complete Terraform block")
@@ -344,7 +345,9 @@ async def write(
     model: Model, library: Library, state: RunState, show: Show
 ) -> tuple[str, ModelUse, tuple[Problem, ...]]:
     code, use, problems = await _written(model, library, state, show)
-    return code if state.given is not None else extend.with_lookups(library, code), use, problems
+    if state.given is None:
+        code = with_system(extend.with_lookups(library, code), state.request)
+    return code, use, problems
 
 
 async def _written(

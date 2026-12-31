@@ -2,6 +2,33 @@
 
 Weaknesses found by using Pulli as its three users: an engineer, a review panel and a recruiter. Worst first. Each entry says what was seen, not what was expected.
 
+## Version 0.11.0, 31 December 2026
+
+What the 33 of 50 prompts lacked that 0.10.0 never passed. They were read after the third measurement. The decisions are in [0021](decisions/0021-everyday-words.md), the numbers in the [benchmark](../benchmark/README.md).
+
+### Found and fixed
+
+| # | What was wrong | How it was seen | What changed |
+|---|---|---|---|
+| 1 | Somebody asked for an Ubuntu server and got Amazon Linux. Nothing on the page said so | Reading the code of a run that failed the public check | Ubuntu, Debian, Red Hat, Windows Server and Amazon Linux 2 are looked up as asked |
+| 2 | A function that reads the database stood outside the network and could not reach it | Number 3 of the open list of 0.10.0 | Functions and builds go inside when the request says so, or when what they read is there. They get a security group, the rights for it, and a way into the database |
+| 3 | A build project could not write its logs, so its first build would have failed | Reading the tested example once more | The example has a log group and the right to it. Results go to the bucket when the request says so |
+| 4 | Three brokers became two, because the network has two private subnets | A public prompt about Kafka | A third zone is added |
+| 5 | A fixed address for a Lightsail server was made and never attached. The role of an Elastic Beanstalk server came without its rights | Two public prompts | What ties an added part to its neighbour comes along |
+| 6 | "Storage autoscaling" became a group of servers | A public prompt about a database | Pulli knows this and other everyday words for one setting |
+| 7 | A Route 53 record pointed at an example address while the load balancer stood beside it | Reading the code | It points at the load balancer, the CloudFront distribution, the site or the address in the same stack. A new zone beside one of these gets such a record |
+| 8 | "us-east2" was not seen as a region | A public prompt with that slip | It is |
+| 9 | A second, empty network stood beside the tested one | A request that named a network and a service that needs one | Only one is built |
+
+### Still open
+
+| # | Weakness | Plan |
+|---|---|---|
+| 1 | A function inside the network reaches the internet and other AWS services only through a NAT gateway or endpoints. Pulli adds neither by itself | Say it on the page, or add the endpoints that the request needs |
+| 2 | The images are those for Intel and AMD processors, also when somebody asks for another one | A size that fits the processor |
+
+The open points of 0.10.0 below stay open, except number 3.
+
 ## Version 0.10.0, 31 December 2026
 
 What the 90 public prompts that were already read still lacked. The decisions are in [0020](decisions/0020-as-asked.md), the numbers in the [benchmark](../benchmark/README.md).

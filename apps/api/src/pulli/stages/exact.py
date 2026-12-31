@@ -4,14 +4,18 @@ from collections.abc import Iterable
 from pulli import hcl, managed
 from pulli.intent import AskedSetting, Extra, Required
 from pulli.provider import Provider, distinctive, said_in
+from pulli.screen import refused_kind
 from pulli.stages import naming
 from pulli.stages.notice import MOST_KINDS, MOST_SETTINGS, Beyond, written
+from pulli.stages.phrases import misheard, settings_said
 
 NETWORK, PEERING, ROLE = "aws_vpc", "aws_vpc_peering_connection", "aws_iam_role"
 GIVEN = (
     r"\s*(?:\b(?:is|be|set|to|as|of|value|should|with|a|an|the)\b\s*)*[=:]?\s*"
     r"(?:\((?P<aside>[^()]{1,80})\)|[\"'“`](?P<quoted>[^\"'”`]{1,80})[\"'”`]|(?P<plain>[A-Za-z0-9][\w./:-]*))"
 )
+ONE_WORD = {"description", "id", "name", "policy", "tags"}
+QUOTED_VALUE = r"[\"'“`]([^\"'”`]{1,80})[\"'”`]"
 A_VALUE = r"[\w./:-]*[\d./_-][\w./:-]*|true|false|enabled|disabled"
 NOT_LITERAL = ("_id", "_ids", "_arn", "_arns", "password", "_prefix")
 ADDRESSES = r"(?<![\d.])\d{1,3}(?:\.\d{1,3}){3}/\d{1,2}(?!\d|\.\d)"
@@ -38,6 +42,16 @@ def _named_extras(request: str, homes: list[str], extras: list[Extra], kinds: se
         labels = [home.split(".")[1] for home in homes if home.startswith(f"{NETWORK}.")]
         extras = [*_more(NETWORK, naming.not_there(labels, naming.names_of(said, NETWORK, kinds))), *extras]
     return extras
+
+
+def _by_their_kind(provider: Provider, said: Iterable[naming.Said], kinds: set[str]) -> list[Extra]:
+    found: dict[str, Extra] = {}
+    for item in said:
+        spoken = [f"aws_{'_'.join(item.words[at:])}" for at in range(len(item.words) - 1)]
+        kind = next((name for name in spoken if name in provider.kinds and name.count("_") > 1), None)
+        if kind and kind not in kinds and not kind.startswith("aws_iam_") and refused_kind(kind) is None:
+            found.setdefault(kind, Extra(type=kind, name=naming.label_of(item.name), asked=item.name[:200]))
+    return list(found.values())
 
 
 def _begins(name: str, other: str) -> bool:
@@ -83,6 +97,10 @@ def _attached(policies: list[str], homes: list[str]) -> list[Extra]:
 
 
 def _given(sentence: str, name: str, kind: str) -> tuple[str, str] | None:
+    if "_" not in name:
+        found = re.search(rf"\b{name}\s+(?:to|is|=|:)\s+{QUOTED_VALUE}", sentence)
+        text = written(kind, found[1]) if found else None
+        return (text, found[0][:200]) if found and text else None
     said = "[ _-]".join(name.removesuffix("s").split("_"))
     found = re.search(rf"\b(?P<name>{said})s?\b{GIVEN}", sentence, re.IGNORECASE)
     if found is None:
@@ -105,13 +123,27 @@ def _literal(provider: Provider, request: str, homes: Iterable[str]) -> list[Ask
             of_kind = home.split(".")[0]
             old = {name: kind for name, kind in provider.old(of_kind).items() if name in sentence}
             for name, kind in {**old, **provider.top(of_kind)}.items():
-                if "_" in name and not name.endswith(NOT_LITERAL):
+                if ("_" in name or name not in ONE_WORD) and not name.endswith(NOT_LITERAL):
                     near.setdefault(name, (home, kind))
         for name, (home, kind) in near.items():
             if given := _given(sentence, name, kind):
                 asked = AskedSetting(address=home, setting=name, value=given[0], asked=given[1])
                 found.setdefault(asked.id, asked)
     return list(found.values())
+
+
+def _counted(provider: Provider, request: str, homes: Iterable[str]) -> list[AskedSetting]:
+    found: list[AskedSetting] = []
+    for home in homes:
+        for name, kind in provider.top(home.split(".")[0]).items():
+            thing = re.fullmatch(r"(?:number_of|num)_(\w+?)s?|(\w+?)_count", name)
+            if kind != "number" or thing is None:
+                continue
+            words = (thing[1] or thing[2]).replace("_", "[ -]").replace("broker[ -]node", "brokers?(?: node)?")
+            if said := re.search(rf"\b(\d{{1,3}}|{'|'.join(naming.COUNTS)})\s+(?:{words})s?\b", request, re.IGNORECASE):
+                value = str(naming.COUNTS.get(said[1].lower()) or said[1])
+                found.append(AskedSetting(address=home, setting=name, value=value, asked=said[0]))
+    return found
 
 
 def _share(kind: str, said: set[str]) -> tuple[float, int]:
@@ -131,12 +163,18 @@ def with_exact_names(
         for item in naming.names_of(said, kind, kinds):
             if naming.label_of(item.name) == label and (exact := naming.exact_name(kind, home, item)):
                 settings[exact.id] = exact
-    extras = _as_many(request, homes, _named_extras(request, homes, list(beyond.extras), kinds))
+    heard = [item for item in beyond.extras if not misheard(request, item)]
+    heard += _by_their_kind(provider, said, kinds)
+    extras = _as_many(request, homes, _named_extras(request, homes, heard, kinds | {item.type for item in heard}))
     if policies := managed.policies_in(request) if any(home.startswith(f"{ROLE}.") for home in homes) else []:
         extras = [*_attached(policies, homes), *(item for item in extras if item.type != managed.ATTACHMENT)]
         settings = {name: item for name, item in settings.items() if not name.startswith(f"{ROLE}_policy.")}
     every = dict.fromkeys([*homes, *plan, *(item.address for item in extras)])
-    for item in _literal(provider, request, every):
+    for item in [
+        *settings_said(request, every),
+        *_counted(provider, request, every),
+        *_literal(provider, request, every),
+    ]:
         settings.setdefault(item.id, item)
     networks = [item.address for item in extras if item.type == NETWORK]
     ranges_said = re.findall(ADDRESSES, request)

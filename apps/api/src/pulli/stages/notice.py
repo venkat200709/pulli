@@ -26,16 +26,22 @@ ACTED_ON = r"\b(?:may|can|could|able to|allowed to|reads?|writes?)\b"
 ENGINES = r"\b(?:mysql|mariadb|postgres\w*|sql|rds|database)\b"
 ONCE = {"aws_iam_group_membership", "aws_iam_account_password_policy"}
 OF_A_BUCKET, OFTEN_MISTAKEN = "aws_s3_bucket_", {"aws_s3_bucket_logging"}
-ONLY_THERE = {"custom_iam_instance_profile", "replica_mode", "replicate_source_db", "replicate_source_db_cluster"}
+ONLY_THERE = {
+    "bucket_namespace",
+    "custom_iam_instance_profile",
+    "replica_mode",
+    "replicate_source_db",
+    "replicate_source_db_cluster",
+}
 CODE = r"jsonencode|\$\{|^\s*\{\s*\"|\b(?:aws|data|var|local|module)[_.]\w+\.\w+"
 A_NUMBER = r"\b(?:one|two|three|four|five|six|seven|eight|nine|ten|twelve|a|an|half)\b"
 CLUSTERED = r"cluster|aurora|elasti|redis"
 ENOUGH_WORDS = 0.7
 MAKING = "create|set up|provision|deploy|build|configure|generate|make|launch|add|define|establish|want|need"
 MADE = r"creates|creating|establishes|provisions|deploys|configures|defines|sets up|adds"
-STATED = (
-    rf"\b(?:(?:{MAKING}|{MADE})\s+(?:me\s+|us\s+)?(?:an?\s+|the\s+|new\s+)*|(?:and|with|plus)\s+(?:an?|another)\s+)"
-)
+FIRST_WORDS = r"^\s*\w+\s+(?:an?|the)\s+"
+AND_ALSO = r"(?:and|with|plus)\s+(?:an?|another)\s+"
+STATED = rf"{FIRST_WORDS}|\b(?:(?:{MAKING}|{MADE})\s+(?:me\s+|us\s+)?(?:an?\s+|the\s+|new\s+)*|{AND_ALSO})"
 JOINING = {
     *("and", "or", "so", "than", "that", "then", "the", "to", "using", "where", "which", "with", "without"),
     *("as", "at", "behind", "by", "for", "from", "in", "inside", "into", "of", "on", "over", "running"),
@@ -43,6 +49,7 @@ JOINING = {
 }
 SERVICE_WORDS = {
     "db": ("db", "database", "rds"),
+    "dynamodb": ("dynamodb", "table"),
     "iam": ("iam",),
     "lb": ("load balancer", "alb", "nlb"),
     "s3": ("s3", "bucket"),
@@ -235,6 +242,8 @@ def written(kind: str, value: str) -> str | None:
             pairs = [re.split(r"\s*[=:]\s*", item, maxsplit=1) for item in _listed(value.strip("{} "))]
             whole = [pair if len(pair) == 2 else ["Name", *pair] for pair in pairs]
             named = [[text.strip(" \"'") for text in pair] for pair in whole]
+            if any("=" in text for _, text in named):
+                return None
             return (
                 f"{{ {', '.join(f'{hcl.quoted(key)} = {hcl.quoted(text)}' for key, text in named)} }}"
                 if named

@@ -9,8 +9,9 @@ from pulli.models.base import Prompt
 from pulli.places import squeezed
 from pulli.prompting import prompt, quoted
 from pulli.repair_rule import Reason
+from pulli.stages.inside import with_a_zone_for_each, with_network, with_ties
 from pulli.stages.keeping import items, merged
-from pulli.stages.rights import with_rights
+from pulli.stages.rights import with_artifacts, with_rights
 from pulli.stages.roles import with_roles, with_trust
 from pulli.state import Round, RunState
 
@@ -28,6 +29,17 @@ WITH_ITS_NEIGHBOUR = {"aws_iam_group", "aws_iam_instance_profile", "aws_iam_role
 WRITTEN_BY_THE_MODEL = "aws_iam_"
 WRITTEN_BY_PULLI = {"aws_vpc"}
 NEVER_OPENS = {"bucket", "description", "identifier", "name", "tags"}
+RECORD, NO_ADDRESS = "aws_route53_record", '"192.0.2.10"'
+REACHED_BY = {
+    "aws_cloudfront_distribution": ("domain_name", "hosted_zone_id"),
+    "aws_lb": ("dns_name", "zone_id"),
+    "aws_alb": ("dns_name", "zone_id"),
+    "aws_elb": ("dns_name", "zone_id"),
+    "aws_elastic_beanstalk_environment": ("cname", ""),
+    "aws_eip": ("public_ip", ""),
+    "aws_lightsail_static_ip": ("ip_address", ""),
+}
+OWN_NAME = r"name|identifier|bucket|(?:alarm|cluster|function|table|vault|topic|stream|domain)_(?:name|identifier)"
 PLACES, BUCKET = {"aws_subnet", "aws_vpc"}, "aws_s3_bucket"
 PREFIXED = {"name": "name_prefix", "bucket": "bucket_prefix", "identifier": "identifier_prefix"}
 
@@ -239,7 +251,65 @@ def finished(code: str, pending: Sequence[wishes.Wish], request: str = "", befor
     extras = {wish.address for wish in pending if isinstance(wish, Extra)}
     settings = [wish for wish in pending if isinstance(wish, AskedSetting) and wish.address in extras and wish.value]
     code = with_roles(with_settings(code, settings), request, {block.address for block in hcl.blocks(before)})
-    return with_rights(with_trust(code), request, extras)
+    fresh = {block.address for block in additions(before, code)}
+    code = with_references(code, fresh)
+    code = with_targets(with_rights(with_trust(code), request, extras), fresh)
+    code = with_artifacts(with_network(code, request, fresh), request, fresh)
+    return with_a_zone_for_each(code, fresh)
+
+
+def with_references(code: str, fresh: Collection[str]) -> str:
+    named: dict[str, list[tuple[hcl.Block, str]]] = {}
+    for block in hcl.blocks(code):
+        for name, (start, end) in hcl.settings(block.text).items() if block.kind == "resource" else ():
+            if re.fullmatch(OWN_NAME, name) and re.fullmatch(r'"[^"$]+"', value := block.text[start:end].strip()):
+                named.setdefault(value, []).append((block, name))
+    for block in reversed(hcl.blocks(code)):
+        text = block.text
+        for name, (start, end) in reversed(hcl.settings(text).items()) if block.address in fresh else ():
+            about = set(name.split("_")) - {"id", "identifier", "name"}
+            found = [
+                (other, setting)
+                for other, setting in named.get(text[start:end].strip(), ())
+                if other.address != block.address and about and about & set(other.labels[0].split("_")[1:])
+            ]
+            if (
+                len(found) == 1
+                and name.endswith(("_name", "_identifier"))
+                and not hcl.mentions(found[0][0], block.address)
+            ):
+                text = f"{text[:start]}{found[0][0].address}.{found[0][1]}{text[end:]}"
+        code = code[: block.start] + text + code[block.end :]
+    return code
+
+
+def with_targets(code: str, fresh: Collection[str]) -> str:
+    blocks = hcl.blocks(code)
+    places = [block for block in blocks if block.kind == "resource" and block.labels[0] in REACHED_BY]
+    for block in reversed(blocks):
+        if block.address not in fresh or block.labels[0] != RECORD or '"A"' not in block.text:
+            continue
+        named = [item for item in places if re.search(rf"records\s*=\s*\[\s*{re.escape(item.address)}\.", block.text)]
+        near = named or (places if NO_ADDRESS in block.text else [])
+        if not near:
+            continue
+        place = min(near, key=lambda item: list(REACHED_BY).index(item.labels[0]))
+        name, zone = REACHED_BY[place.labels[0]]
+        text = _without_setting(_without_setting(block.text, "records"), "ttl")
+        if zone:
+            text = f"""{text.rstrip().removesuffix("}").rstrip()}
+
+  alias {{
+    name                   = {place.address}.{name}
+    zone_id                = {place.address}.{zone}
+    evaluate_target_health = {"false" if "cloudfront" in name or "hosted" in zone else "true"}
+  }}
+}}"""
+        else:
+            text = hcl.with_setting(hcl.with_setting(text, "ttl", "300"), "records", f"[{place.address}.{name}]")
+            text = hcl.with_setting(text, "type", '"CNAME"') if name == "cname" else text
+        code = code[: block.start] + text + code[block.end :]
+    return code
 
 
 def with_room(code: str) -> str:
@@ -314,6 +384,7 @@ def completed(library: Library, before: str, code: str) -> str:
                 code = hcl.splice(code, hcl.without(text, [it for it in hcl.blocks(text) if it.address in have]))
         if code == old:
             break
+    code = with_ties(library, code, {block.address for block in additions(before, code)})
     return _with_closed_buckets(library, before, code)
 
 

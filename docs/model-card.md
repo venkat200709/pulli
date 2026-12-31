@@ -33,9 +33,9 @@ Only the first row is a fair test. The model alone passes 5 % of those prompts, 
 ## What it does badly
 
 - **It leaves things out.** Nearly every failure is something the request named and the stack lacks. The page says so for what Pulli noticed. It does not notice all of it.
-- **It has tested files for ten kinds of resources.** Around them it adds others, with a tested example for 113 kinds and only the provider's description for the rest. Those without an example are as good as the model, and rare services often come out thin or are left out by name.
+- **It has tested files for ten kinds of resources.** Around them it adds others, with a tested example for 120 kinds and only the provider's description for the rest. Those without an example are as good as the model, and rare services often come out thin or are left out by name.
 - **It can mistake a rare service for its better-known relative.** The ones we saw, such as Aurora, Lightsail and Elastic Beanstalk, are told apart by code since 0.10.0.
-- **Builds and functions stay outside your network.** A build project or a function that shall run inside it is built, but not placed there.
+- **Functions and builds inside your network reach only what is there.** For the internet or other services of AWS they need a NAT gateway or endpoints, which Pulli builds only when asked.
 - **It does not follow every wish.** A bucket gets exactly the name you ask for only when you put it in quotes or call it a name. Otherwise the name ends in random characters, because names of buckets are taken worldwide. It does not open a database to everybody.
 - **It reads English only.** Another language was never measured.
 - **It is slow without a graphics card.** One bucket takes one to three minutes on a laptop, a stack of five parts about nine.

@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.11.0, 2026-12-31
+
+### Added
+
+- A server runs the system that the request names: Ubuntu, Debian, Red Hat, Windows Server or Amazon Linux 2.
+- Functions and builds go inside the network when the request says so or when the database or cache they use is there, with a security group, the rights and a way in.
+- A build project writes its logs, and keeps its results in the bucket when the request says so.
+- Everyday words for one setting, counts such as "4 shards", and the values of a TXT record are taken as said.
+- Seven more tested examples: a fixed address and a disk for Lightsail, a SageMaker app, contributor insights, query logs, a vault lock and a policy for log groups. That makes 120.
+
+### Changed
+
+- An added part brings what ties it to its neighbour, such as the attachment of an address or the rights of a server's role.
+- A Route 53 record points at the load balancer, distribution, site or address beside it, and a name that repeats another part becomes a link to it.
+- Three Kafka brokers get a third zone.
+
+### Fixed
+
+- "Storage autoscaling" became a group of servers.
+- "us-east2" was not seen as a region.
+- A second, empty network stood beside the tested one.
+
 ## 0.10.0, 2026-12-31
 
 ### Added

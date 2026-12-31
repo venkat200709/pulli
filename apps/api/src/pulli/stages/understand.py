@@ -34,7 +34,10 @@ from pulli.models.base import Model, ModelUnavailable
 from pulli.prompting import ask, prompt, quoted, total
 from pulli.stages import details, naming
 from pulli.stages.exact import with_exact_names
+from pulli.stages.extend import REACHED_BY, RECORD
+from pulli.stages.inside import goes_inside
 from pulli.stages.notice import MOST_KINDS, Beyond, notice, planned
+from pulli.stages.phrases import kinds_said
 from pulli.wishes import FILLERS
 
 PLACES = {
@@ -58,7 +61,7 @@ PLACES = {
 }
 BUILT = {
     "server": "ec2|servers?|web ?sites?|web ?apps?|virtual machines?|vms?|instances?|machines?|hosts?|bastion",
-    "database": "relational|postgres(?:ql)?|mysql|mariadb|rds|databases?|db",
+    "database": r"relational|postgres\w*|(?:my)?sql|mariadb|rds|databases?|db",
     "network": "vpcs?|networks?|subnets?",
     "shared_folder": "efs|nfs|file ?systems?|folders?|drives?|shar(?:ed?|ing) (?:the )?(?:files?|storage)",
     "audit_trail": "cloudtrail|audit(?:ing|ed)?|trails?|api (?:calls?|activity)|who did what",
@@ -147,7 +150,7 @@ OTHER_ENGINES = {
     "a SQL Server database": "sql server|mssql",
     "a MongoDB database": "mongo(?:db)?|documentdb",
 }
-ENGINES: dict[Engine, str] = {"postgres": "postgres(?:ql)?", "mysql": "mysql", "mariadb": "mariadb"}
+ENGINES: dict[Engine, str] = {"postgres": r"postgres\w*", "mysql": "mysql", "mariadb": "mariadb"}
 ENCRYPTED = r"own[^.,;]{0,20} key|encrypt[^.;]*\bkeys?\b|customer[- ]managed"
 ACCESS_LOGS = (
     r"(?:s3|bucket|server) (?:server )?access logs?\b|(?:s3|bucket) logging\b|"
@@ -175,7 +178,8 @@ ROUTE_53, NO_ZONE = r"\broute ?53\b", r"resolver|existing (?:hosted )?zone"
 IN_ROUTE_53 = {
     "aws_route53_zone": r"\b(?:domains?|zones?|dns|records?)\b",
     "aws_route53_record": (
-        r"\brecords?\b|\balias|\b(?:direct|point|rout)(?:s|ing|e|es)? (?:\w+ ){0,3}(?:traffic|domain|to)\b"
+        r"\brecords?|\balias|\b(?:txt|cname|aaaa)\b|"
+        r"\b(?:direct|point|rout)(?:s|ing|e|es)? (?:\w+ ){0,3}(?:traffic|domain|to)\b"
     ),
 }
 USING = r"(?:using|with|via|through|on)\s+(?:(?:aws|amazon)\s+)?|\b(?:aws|amazon)\s+"
@@ -226,6 +230,7 @@ NOTHING = Outside(
 )
 PLACED = (Server, Database, Folder)
 STORES = (Bucket, Database, Folder)
+ZONE = "aws_route53_zone"
 NETWORK_ADDED = "Something in this stack needs a network, so Pulli adds its own tested one."
 STORES_FILES = "The request names a server and a bucket, so the server may read and write the files in it."
 EVERY_SERVER = "You did not say which servers use it."
@@ -294,8 +299,8 @@ def _says(request: str, pattern: str) -> bool:
 
 
 def region_in(request: str) -> str | None:
-    if code := re.search(r"\b(?:us|eu|ap|sa|ca|me|af|il|mx)-[a-z]+(?:-[a-z]+)?-\d\b", request.lower()):
-        return code[0]
+    if code := re.search(r"\b((?:us|eu|ap|sa|ca|me|af|il|mx)-[a-z]+(?:-[a-z]+)?)-?(\d)\b", request.lower()):
+        return f"{code[1]}-{code[2]}"
     return next((code for code, names in PLACES.items() if _says(request, rf"(?:{names})\b")), None)
 
 
@@ -645,10 +650,18 @@ def sure(request: str, reading: Reading, beyond: Beyond) -> Beyond:
         if said and not beside and not re.search(ONLY_USED, sentence, re.IGNORECASE):
             found.append(Extra(type=kind, name="main", asked=said[0]))
     known |= {item.type for item in found}
+    found += [Extra(type=kind, name="main", asked=said) for kind, said in kinds_said(request) if kind not in known]
     if (named := re.search(ROUTE_53, request, re.IGNORECASE)) and not re.search(NO_ZONE, request, re.IGNORECASE):
         meant = [kind for kind, words in IN_ROUTE_53.items() if re.search(words, request, re.IGNORECASE)]
         found += [Extra(type=kind, name="main", asked=named[0]) for kind in meant if kind not in known]
     return beyond._replace(extras=(*beyond.extras, *found)[:MOST_KINDS])
+
+
+def with_a_record(beyond: Beyond) -> Beyond:
+    kinds = {item.type for item in beyond.extras}
+    if ZONE not in kinds or RECORD in kinds or not kinds & REACHED_BY.keys():
+        return beyond
+    return beyond._replace(extras=(*beyond.extras, Extra(type=RECORD, name="main", asked="Route 53")))
 
 
 def interpret(
@@ -750,6 +763,12 @@ async def understand(
     parts, plan = draft.resources if draft else (), planned(library, draft)
     beyond = with_exact_names(library.provider, request, parts, sure(request, reading, beyond), plan)
     if beyond.extras or beyond.settings:
-        beyond = beyond._replace(placed=library.examples.need_a_network(item.type for item in beyond.extras))
+        beyond = with_a_record(beyond)
+        kinds = [*(part.address.split(".")[0] for part in parts), *(item.type for item in beyond.extras)]
+        needed = library.examples.need_a_network(item.type for item in beyond.extras)
+        beyond = beyond._replace(placed=needed or bool(goes_inside(request, kinds)))
+        own = [item for item in beyond.extras if item.type == NETWORK]
+        if beyond.placed and own and not any(isinstance(part, Network) for part in parts):
+            beyond = beyond._replace(extras=tuple(item for item in beyond.extras if item is not own[0]))
         found = interpret(request, reading, default_region, beyond)
     return found.model_copy(update={"use": total([use, *more])})

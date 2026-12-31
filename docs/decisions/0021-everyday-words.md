@@ -1,0 +1,25 @@
+# 0021: Everyday words, and what belongs together
+
+Date: 31 December 2026. Status: accepted.
+
+After the third measurement we read the 33 prompts that Pulli never passed. About half cannot be passed by anybody who only reads the request: their check wants a label, a number or an unsafe setting that is not in it. The others showed that Pulli knows the words of AWS and not those of people, and that it builds parts without what makes them work together.
+
+## What people say
+
+| Decision | Reason | What would change it |
+|---|---|---|
+| Everyday words for one setting are known to code: "storage autoscaling", "applied immediately", "memory optimized" | The model took them for services, or not at all | A phrase that people use often |
+| A count before a thing sets its number: "4 shards", "3 brokers" | The tested number stayed | Nothing planned |
+| The operating system that a request names is the one that is looked up, with the publisher's own account number | It was silently Amazon Linux | A system that people ask for often |
+| A name given after the full name of a kind adds that part, also when the model missed it | "The cloudwatch log group" with a name of its own was left out | Nothing planned |
+
+## What belongs together
+
+| Decision | Reason | What would change it |
+|---|---|---|
+| A function or a build goes inside the network when the request says so, or when it uses a database or a cache that is there | Outside, it cannot reach them | Nothing planned |
+| It gets a security group without any way in. The database or cache lets that group in, on its own port | The same rule as for servers | Nothing planned |
+| An added part brings the attachment that ties it to its neighbour, when only one neighbour fits | An address that is attached to nothing costs money and does nothing | Nothing planned |
+| A record points at the load balancer, distribution, site or address beside it | An example address leads nowhere | Nothing planned |
+| Three brokers get a third zone. A number that fits neither two nor three zones is rounded up | AWS wants the same number in each zone | Nothing planned |
+| A name that repeats the name of another part becomes a link to it | Terraform then builds them in the right order | Nothing planned |

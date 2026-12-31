@@ -1,0 +1,221 @@
+import re
+from collections.abc import Collection, Iterable
+from ipaddress import IPv4Network
+
+from pulli import hcl
+from pulli.library import Library
+from pulli.ranges import network
+
+FUNCTION, BUILD, CLUSTER = "aws_lambda_function", "aws_codebuild_project", "aws_msk_cluster"
+SUBNET, GROUP, INGRESS = "aws_subnet", "aws_security_group", "aws_vpc_security_group_ingress_rule"
+CALLED = {FUNCTION: r"(?:lambdas?|functions?)", BUILD: r"(?:code ?builds?|build projects?|builds?)"}
+IN_IT = r"\b(?:in|inside|within|into|through|joined to|connected to|attached to|access to)\b"
+A_NETWORK = r"\b(?:vpcs?|networks?|(?:private )?subnets?)\b"
+A_STORE = r"\b(?:databases?|postgres\w*|mysql|mariadb|rds|aurora|redis|valkey|memcached|elasticache|cache)\b"
+USES = r"\b(?:read|writ|connect|quer|access|reach|talk|us(?:e|es|ing)\b|load|sav|stor)\w*"
+IN_PRIVATE = {
+    "aws_db_instance",
+    "aws_elasticache_cluster",
+    "aws_elasticache_replication_group",
+    "aws_rds_cluster",
+}
+LIVES_THERE = {
+    "aws_autoscaling_group",
+    "aws_ecs_service",
+    "aws_eks_cluster",
+    "aws_instance",
+    "aws_lb",
+    "aws_msk_cluster",
+}
+PORTS = {"postgres": 5432, "mysql": 3306, "mariadb": 3306, "redis": 6379, "valkey": 6379, "memcached": 11211}
+VPC_RIGHTS = "arn:aws:iam::aws:policy/service-role/AWSLambdaVPCAccessExecutionRole"
+TIES = ("_attachment", "_association")
+STRUCTURE = r"[^.;\n]{0,80}?"
+
+
+def _said(kind: str, request: str, alone: bool) -> bool:
+    here, listed = CALLED[kind], alone and re.search(r"\bsecurity groups?\b", request, re.IGNORECASE)
+    inside = re.search(rf"\b{here}\b{STRUCTURE}{IN_IT}[^.;\n]{{0,40}}{A_NETWORK}", request, re.IGNORECASE)
+    around = re.search(rf"{A_NETWORK}{STRUCTURE}\bfor (?:the |a |an )?\w*\s?{here}\b", request, re.IGNORECASE)
+    return bool(inside or around or (listed and re.search(A_NETWORK, request, re.IGNORECASE)))
+
+
+def goes_inside(request: str, kinds: Iterable[str]) -> set[str]:
+    have = set(kinds)
+    uses = re.search(rf"\b{CALLED[FUNCTION]}\b{STRUCTURE}{USES}[^.;\n]{{0,60}}?{A_STORE}", request, re.IGNORECASE)
+    alone = not have & (IN_PRIVATE | LIVES_THERE)
+    found = {kind for kind in CALLED if kind in have and _said(kind, request, alone)}
+    return found | ({FUNCTION} if FUNCTION in have and uses and have & IN_PRIVATE else set())
+
+
+def _network_of(blocks: list[hcl.Block]) -> tuple[str, list[str]] | None:
+    home = next((block.labels[1] for block in blocks if block.labels[:1] == ("aws_vpc",)), None)
+    subnets = [block for block in blocks if block.labels[:1] == (SUBNET,) and hcl.mentions(block, f"aws_vpc.{home}")]
+    private = [block.address for block in subnets if "private" in block.labels[1]]
+    return (home, private or [block.address for block in subnets]) if home and subnets else None
+
+
+def _group_for(blocks: list[hcl.Block], fresh: Collection[str], label: str, home: str) -> tuple[str, str]:
+    for block in blocks:
+        users = [it for it in blocks if hcl.mentions(it, block.address) and "_rule" not in it.labels[0]]
+        if block.labels[:1] == (GROUP,) and block.address in fresh and not users:
+            return block.address, ""
+    return f"{GROUP}.{label}", (
+        f'resource "{GROUP}" "{label}" {{\n  name_prefix = "{label.replace("_", "-")[:30]}-"\n'
+        f'  description = "Traffic of {label.replace("_", " ")}"\n  vpc_id      = aws_vpc.{home}.id\n}}\n\n'
+        f'resource "aws_vpc_security_group_egress_rule" "{label}" {{\n'
+        f'  security_group_id = {GROUP}.{label}.id\n  description       = "Every outgoing connection"\n'
+        '  ip_protocol       = "-1"\n  cidr_ipv4         = "0.0.0.0/0"\n}'
+    )
+
+
+def _rights(kind: str, role: str, subnets: list[str]) -> str:
+    if kind == FUNCTION:
+        return (
+            f'resource "aws_iam_role_policy_attachment" "{role}_network" {{\n'
+            f'  role       = aws_iam_role.{role}.name\n  policy_arn = "{VPC_RIGHTS}"\n}}'
+        )
+    places = ", ".join(f"{name}.arn" for name in subnets)
+    return f"""resource "aws_iam_role_policy" "{role}_network" {{
+  role = aws_iam_role.{role}.id
+  policy = jsonencode({{
+    Version = "2012-10-17"
+    Statement = [
+      {{
+        Effect = "Allow"
+        Action = [
+          "ec2:CreateNetworkInterface",
+          "ec2:DeleteNetworkInterface",
+          "ec2:DescribeDhcpOptions",
+          "ec2:DescribeNetworkInterfaces",
+          "ec2:DescribeSecurityGroups",
+          "ec2:DescribeSubnets",
+          "ec2:DescribeVpcs",
+        ]
+        Resource = "*"
+      }},
+      {{
+        Effect    = "Allow"
+        Action    = "ec2:CreateNetworkInterfacePermission"
+        Resource  = "arn:aws:ec2:*:*:network-interface/*"
+        Condition = {{ StringEquals = {{ "ec2:Subnet" = [{places}] }} }}
+      }},
+    ]
+  }})
+}}"""
+
+
+def _way_in(blocks: list[hcl.Block], label: str, group: str) -> list[str]:
+    found: list[str] = []
+    for block in blocks:
+        engine = re.search(r'\bengine\s*=\s*"([^"]+)"', block.text)
+        port = next((number for name, number in PORTS.items() if engine and name in engine[1]), None)
+        theirs = re.search(rf"\b{GROUP}\.([\w-]+)\.id", block.text)
+        if block.kind == "resource" and block.labels[0] in IN_PRIVATE and port and theirs:
+            found.append(
+                f'resource "{INGRESS}" "{theirs[1]}_from_{label}" {{\n'
+                f"  security_group_id            = {GROUP}.{theirs[1]}.id\n"
+                f'  description                  = "From {label.replace("_", " ")}"\n'
+                f'  ip_protocol                  = "tcp"\n  from_port                    = {port}\n'
+                f"  to_port                      = {port}\n  referenced_security_group_id = {group}.id\n}}"
+            )
+    return found
+
+
+def with_network(code: str, request: str, fresh: Collection[str]) -> str:
+    blocks = hcl.blocks(code)
+    inside = goes_inside(request, {block.labels[0] for block in blocks if block.kind == "resource"})
+    place = _network_of(blocks)
+    for block in blocks if place else ():
+        if block.address not in fresh or block.labels[0] not in inside or "vpc_config" in block.text or not place:
+            continue
+        kind, label = block.labels
+        role = re.search(r"\baws_iam_role\.([\w-]+)\.arn", block.text)
+        group, text = _group_for(blocks, fresh, label, place[0])
+        listed = ", ".join(f"{name}.id" for name in place[1])
+        names = "subnet_ids" if kind == FUNCTION else "subnets"
+        around = f"    vpc_id = aws_vpc.{place[0]}.id\n" if kind == BUILD else ""
+        now = next(it for it in hcl.blocks(code) if it.address == block.address)
+        body = now.text.rstrip().removesuffix("}").rstrip()
+        config = (
+            f"\n\n  vpc_config {{\n{around}    {names} = [{listed}]\n    security_group_ids = [{group}.id]\n  }}\n}}"
+        )
+        code = code[: now.start] + body + config + code[now.end :]
+        rights = _rights(kind, role[1], place[1]) if role and f"{role[1]}_network" not in code else ""
+        more = [text, rights, *(_way_in(blocks, label, group) if kind == FUNCTION else ())]
+        code = hcl.splice(code, "\n\n".join(filter(None, more)))
+    return code
+
+
+def _third(code: str, second: hcl.Block) -> tuple[str, str] | None:
+    label = second.labels[1].removesuffix("_b") + "_c"
+    places = {found for block in hcl.blocks(code) if (found := _range(block)) and block.labels[:1] == (SUBNET,)}
+    own = _range(second)
+    if own is None or not second.labels[1].endswith("_b") or ".names[1]" not in second.text:
+        return None
+    if f"{SUBNET}.{label}" in {block.address for block in hcl.blocks(code)}:
+        return label, ""
+    at = int(own.network_address) + own.num_addresses
+    after = network(f"{own.network_address + own.num_addresses}/{own.prefixlen}") if at < 2**32 else None
+    if after is None or any(after.overlaps(other) for other in places):
+        return None
+    text = hcl.renamed(second.text, SUBNET, second.labels[1], label).replace(".names[1]", ".names[2]")
+    return label, text.replace(str(own), str(after))
+
+
+def _range(block: hcl.Block) -> IPv4Network | None:
+    found = hcl.settings(block.text).get("cidr_block")
+    return network(block.text[found[0] : found[1]]) if found else None
+
+
+def with_a_zone_for_each(code: str, fresh: Collection[str]) -> str:
+    for block in reversed([it for it in hcl.blocks(code) if it.labels[:1] == (CLUSTER,) and it.address in fresh]):
+        brokers = re.search(r"\bnumber_of_broker_nodes\s*=\s*(\d+)", block.text)
+        listed = re.search(r"\bclient_subnets\s*=\s*\[([^\]]*)\]", block.text)
+        names = re.findall(rf"\b{SUBNET}\.([\w-]+)\.id", listed[1]) if listed else []
+        if not brokers or not listed or len(names) != 2 or int(brokers[1]) % 2 == 0:
+            continue
+        second = next((it for it in hcl.blocks(code) if it.address == f"{SUBNET}.{names[1]}"), None)
+        third = _third(code, second) if second and int(brokers[1]) % 3 == 0 else None
+        if third is None:
+            text = block.text.replace(brokers[0], brokers[0].replace(brokers[1], str(int(brokers[1]) + 1)))
+        else:
+            text = block.text.replace(listed[1], f"{listed[1].rstrip(', ')}, {SUBNET}.{third[0]}.id")
+        code = code[: block.start] + text + code[block.end :]
+        code = hcl.splice(code, third[1]) if third and third[1] else code
+    return code
+
+
+def _near(blocks: list[hcl.Block], home: hcl.Block) -> list[hcl.Block]:
+    near = [home, *(block for block in blocks if hcl.mentions(home, block.address))]
+    return [*near, *(block for block in blocks if any(hcl.mentions(it, block.address) for it in near))]
+
+
+def _tied(blocks: list[hcl.Block], home: hcl.Block, tie: hcl.Block) -> str:
+    text, near = tie.text, _near(blocks, home)
+    for other, name in dict.fromkeys(re.findall(r"(?<![\w.])(aws_\w+)\.([a-z][\w-]*)", tie.text)):
+        same = [block.labels[1] for block in blocks if block.labels[:1] == (other,)]
+        if name not in same:
+            same = [block.labels[1] for block in near if block.labels[:1] == (other,)] or same
+            text = hcl.renamed(text, other, name, same[0]) if len(same) == 1 else ""
+    return text
+
+
+def with_ties(library: Library, code: str, fresh: Collection[str]) -> str:
+    for home in [block for block in hcl.blocks(code) if block.address in fresh and block.kind == "resource"]:
+        kind, label = home.labels
+        blocks = hcl.blocks(code)
+        have = {block.labels[0] for block in blocks if block.kind == "resource"}
+        known = kind in library.examples.texts
+        example = library.examples.of(kind, label, [block.address for block in blocks]) if known else ""
+        for tie in hcl.blocks(example):
+            if tie.kind == "resource" and tie.labels[0].endswith(TIES) and tie.labels[0] not in have:
+                text = _tied(blocks, home, tie)
+                if text and (home.address in text or _leads_to(blocks, home, text)):
+                    code = hcl.splice(code, text)
+    return code
+
+
+def _leads_to(blocks: list[hcl.Block], home: hcl.Block, text: str) -> bool:
+    role = re.search(r"\baws_iam_role\.[\w-]+", text)
+    return role is not None and any(block.address == role[0] for block in _near(blocks, home))

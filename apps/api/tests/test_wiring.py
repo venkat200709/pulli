@@ -168,6 +168,23 @@ def test_settings_that_nobody_asked_for_are_dropped(library: Library) -> None:
     assert "observability" in as_tested(library, "", code, (), "App Runner with observability")
 
 
+def test_a_setting_that_a_value_names_stays(library: Library) -> None:
+    code = """resource "aws_lightsail_instance" "site" {
+  name              = "site"
+  availability_zone = "us-east-1a"
+  blueprint_id      = "amazon_linux_2023"
+  bundle_id         = "nano_3_0"
+  add_on {
+    type          = "AutoSnapshot"
+    snapshot_time = "02:00"
+    status        = "Enabled"
+  }
+}
+"""
+    assert "AutoSnapshot" in as_tested(library, "", code, (), "A Lightsail server with auto snapshots")
+    assert "AutoSnapshot" not in as_tested(library, "", code, (), "A Lightsail server")
+
+
 @pytest.mark.sandbox
 async def test_what_is_wired_plans_and_opens_nothing(docker: DockerSandbox, library: Library) -> None:
     code = built(library, BEHIND, "aws_lb", "aws_route53_zone")

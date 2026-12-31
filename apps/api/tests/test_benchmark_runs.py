@@ -247,7 +247,9 @@ def test_the_first_page_sets_two_versions_beside_each_other(tmp_path: Path) -> N
     before = new.model_copy(update={"name": "before", "pulli": "0.9.0"})
     [case] = new.cases
     other = new.model_copy(update={"name": "other", "pulli": "0.11.0", "cases": (case.model_copy(update={"id": "b"}),)})
-    [_, _, alone, first, second] = summary([more, other, before]).splitlines()
+    newest, fullest = summary([more, other, before]).split("\n\n")
+    assert newest.splitlines()[-1].startswith("| `fake` with Pulli 0.11.0 |") and "0.10.0" not in newest
+    [_, _, alone, first, second] = fullest.splitlines()
     assert alone.startswith("| `fake` alone |") and "not measured" not in alone
     assert first.startswith("| `fake` with Pulli 0.9.0 |") and first.endswith("| not measured |")
     assert second == "| `fake` with Pulli 0.10.0 | **100 %** (100 to 100) | **100 %** (100 to 100) |"

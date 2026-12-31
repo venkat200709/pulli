@@ -76,10 +76,15 @@ def _asked(result: Result, group: str) -> frozenset[str]:
 
 
 def summary(results: Sequence[Result]) -> str:
-    newest = results[0]
-    names = [group.group for group in newest.groups]
+    newest = max(results, key=lambda item: (_order(item), len(item.runs)))
+    return "\n".join(_compared(results, item) for item in dict.fromkeys((newest.name, results[0].name)))
+
+
+def _compared(results: Sequence[Result], name: str) -> str:
+    chosen = next(item for item in results if item.name == name)
+    names = [group.group for group in chosen.groups]
     lines = [
-        "| | " + " | ".join(f"{group.cases} {SHORT[group.group]}" for group in newest.groups) + " |",
+        "| | " + " | ".join(f"{group.cases} {SHORT[group.group]}" for group in chosen.groups) + " |",
         "|---|" + "---|" * len(names),
     ]
     rows: dict[str, dict[str, str]] = {}
@@ -87,7 +92,7 @@ def summary(results: Sequence[Result]) -> str:
         for result in sorted(results, key=_order):
             way = "alone" if arm == "plain" else f"with {_version(result)}"
             for group in result.groups:
-                if group.group in names and _asked(result, group.group) == _asked(newest, group.group):
+                if group.group in names and _asked(result, group.group) == _asked(chosen, group.group):
                     passed = next(item.passed for item in group.arms if item.arm == arm)
                     rows.setdefault(f"`{result.model}` {way}", {}).setdefault(group.group, _cell(passed))
     for way, row in rows.items():

@@ -2,6 +2,26 @@
 
 Weaknesses found by using Pulli as its three users: an engineer, a review panel and a recruiter. Worst first. Each entry says what was seen, not what was expected.
 
+## Version 0.11.1, 31 December 2026
+
+The 50 unread prompts of the fourth measurement were read after both versions were judged. One prompt passed with 0.10.0 and not with 0.11.0, and that was a fault.
+
+### Found and fixed
+
+| # | Fault | What happens now |
+|---|---|---|
+| 1 | "Auto snapshots" for a Lightsail server were taken out as a setting that nobody asked for, and nothing said so | A setting stays also when one of its values says what was asked, such as `AutoSnapshot` |
+| 2 | "A Memcached cluster" was sent back with the question what it is for | An engine says enough. It is built, as with Redis |
+
+### Still open
+
+| # | Weakness | Plan |
+|---|---|---|
+| 1 | A name with a number, such as `order_intent_2`, is refused by services that take letters only | Names without numbers for those |
+| 2 | 30 of the 50 prompts never pass. Most want a part or a detail that the 7B model leaves out | A larger model |
+
+The open points of 0.11.0 below stay open.
+
 ## Version 0.11.0, 31 December 2026
 
 What the 33 of 50 prompts lacked that 0.10.0 never passed. They were read after the third measurement. The decisions are in [0021](decisions/0021-everyday-words.md), the numbers in the [benchmark](../benchmark/README.md).

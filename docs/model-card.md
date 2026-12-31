@@ -24,11 +24,12 @@ Share of runs that pass, with the default model, from [the benchmark](../benchma
 
 | | Plans | Every check holds | Passes |
 |---|---|---|---|
-| 50 public prompts from IaC-Eval that nobody had read | 91 % | 91 % | 34 % |
-| 90 public prompts from IaC-Eval, used to improve Pulli | 98 % | 98 % | 61 % |
-| 50 prompts of our own, used to improve Pulli | 100 % | 100 % | 99 % |
+| 0.11.0 on 50 public prompts from IaC-Eval that nobody had read | 93 % | 93 % | 39 % |
+| 0.10.0 on the same | 93 % | 93 % | 34 % |
+| 0.10.0 on 90 public prompts from IaC-Eval, used to improve Pulli | 98 % | 98 % | 61 % |
+| 0.10.0 on 50 prompts of our own, used to improve Pulli | 100 % | 100 % | 99 % |
 
-Only the first row is a fair test. The model alone passes 5 % of those prompts, 7 % of the second group and 5 % of the third. Pulli 0.9.0 passes 23 % of the first group.
+Only the first two rows are a fair test. The model alone passes 2 % of those prompts, 7 % of the other public ones and 5 % of our own.
 
 ## What it does badly
 

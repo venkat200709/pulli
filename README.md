@@ -9,7 +9,7 @@ In Tamil, a *pulli* is a dot. A kolam is a line drawn around dots, and it is onl
 ## In one minute
 
 - **The model writes, and never judges.** The checks are fixed before any code is written. Checkov and our own OPA policies decide, in a container without a network. The page shows the line of code behind every result.
-- **Measured against the same model without Pulli.** On 50 public requests that nobody had read before, the share that is secure and complete goes from 5 % to 35 %. On our own 50 it goes from 5 % to 99 %. [The numbers](#does-it-help) come with their intervals, and with every run that failed.
+- **Measured against the same model without Pulli.** On 50 public requests that nobody had read before, the share that is secure and complete goes from 2 % to 39 %. On our own 50 it goes from 5 % to 99 %. [The numbers](#does-it-help) come with their intervals, and with every run that failed.
 - **It never makes things worse.** A repair that opens a closed check, or drops something you asked for, is rejected.
 - **It works on pull requests.** [Here GitHub refused to merge](https://github.com/venkat200709/pulli-gate/pull/1) while four checks were open, and `pulli fix` repaired the code.
 - **It runs on a laptop,** with a small open model, without an account, a key or AWS access.
@@ -77,6 +77,12 @@ Without further settings Pulli is for one person, on one computer. With [sign-in
 The same requests go to the same model, with and without Pulli. A run passes when its Terraform plans, every check that applies holds, and everything the request names is there. The share of runs that pass, with its 95 % interval:
 
 <!-- numbers:start -->
+| | 50 public prompts nobody had read |
+|---|---|
+| `qwen2.5-coder:7b` alone | **2 %** (0 to 6) |
+| `qwen2.5-coder:7b` with Pulli 0.10.0 | **34 %** (22 to 47) |
+| `qwen2.5-coder:7b` with Pulli 0.11.0 | **39 %** (25 to 52) |
+
 | | 50 public prompts nobody had read | 90 public prompts used to improve Pulli | 50 prompts of our own used to improve Pulli |
 |---|---|---|---|
 | `qwen2.5-coder:7b` alone | **5 %** (1 to 11) | **7 %** (3 to 13) | **5 %** (1 to 9) |
@@ -85,9 +91,9 @@ The same requests go to the same model, with and without Pulli. A run passes whe
 <!-- numbers:end -->
 
 - The 50 public prompts that nobody had read are the fair test. Our own prompts and the known public ones were used to improve Pulli, so they flatter it.
-- Both versions got the same 50 unread prompts. 0.10.0 passes 11 points more than 0.9.0 (3 to 21). An earlier set of 50 was easier: 0.9.0 passed 35 % of that one.
-- Two of three runs on unread prompts still fail. 91 % of the files plan and pass every check that applies, so what is missing is parts and details that the request names. In some prompts the public check also wants names or values that the request never gives.
-- What Pulli does after its first draft adds 18 points on the unread prompts. Before version 0.9.0 it added next to nothing.
+- After each round we drew 50 new prompts, and two versions answered the same ones. 0.10.0 passes 11 points more than 0.9.0 (3 to 21). 0.11.0 passes 5 points more than 0.10.0 (3 less to 12 more), which can still be chance.
+- Three of five runs on unread prompts still fail. 93 % of the files plan and pass every check that applies, so what is missing is parts and details that the request names. In some prompts the public check also wants names or values that the request never gives.
+- What Pulli does after its first draft adds 13 points on the unread prompts. Before version 0.9.0 it added next to nothing.
 - In the first measurement, the small model with Pulli passed as many of the prompts kept aside as a hosted one with 120 billion parameters. Without Pulli, the large one is better.
 - `qwen2.5-coder:7b` is the default model. The newer `mimo-v2.6:9b` fits the same laptop, passes fewer prompts and takes longer.
 - The judge knows the controls that Pulli checks, and no others.

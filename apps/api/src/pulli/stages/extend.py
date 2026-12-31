@@ -450,6 +450,11 @@ def _with_tested_sizes(block: hcl.Block, tested: hcl.Block, asked: Collection[tu
     return text
 
 
+def _says_what_was_asked(body: str, said: Collection[str]) -> bool:
+    values = [re.findall(r"[A-Z]?[a-z]+|[A-Z]+", value) for value in re.findall(r'"([A-Za-z_-]+)"', body)]
+    return any(len(words) > 1 and {word.lower()[:STEM] for word in words} <= set(said) for words in values)
+
+
 def as_tested(library: Library, before: str, code: str, pending: Sequence[wishes.Wish], request: str) -> str:
     asked = {(wish.address, wish.setting) for wish in pending if isinstance(wish, AskedSetting)}
     said = {word[:STEM] for word in re.findall(r"[a-z0-9]+", request.lower())}
@@ -470,6 +475,7 @@ def as_tested(library: Library, before: str, code: str, pending: Sequence[wishes
                 not item.nested
                 or item.name in known | needed
                 or words & said
+                or _says_what_was_asked(body, said)
                 or used
                 or (block.address, item.name) in asked
             ):

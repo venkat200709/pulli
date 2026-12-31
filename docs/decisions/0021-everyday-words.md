@@ -11,6 +11,8 @@ After the third measurement we read the 33 prompts that Pulli never passed. Abou
 | Everyday words for one setting are known to code: "storage autoscaling", "applied immediately", "memory optimized" | The model took them for services, or not at all | A phrase that people use often |
 | A count before a thing sets its number: "4 shards", "3 brokers" | The tested number stayed | Nothing planned |
 | The operating system that a request names is the one that is looked up, with the publisher's own account number | It was silently Amazon Linux | A system that people ask for often |
+| A Redis or Valkey cache is a replication group with that engine. A single node comes only for the words "cache cluster" | It was built as Memcached, which is another product | Nothing planned |
+| A service with a name of its own, such as Security Hub, is added also when the model missed it. A sentence about rights does not count | The words leave no doubt | A name that people use for something else |
 | A name given after the full name of a kind adds that part, also when the model missed it | "The cloudwatch log group" with a name of its own was left out | Nothing planned |
 
 ## What belongs together

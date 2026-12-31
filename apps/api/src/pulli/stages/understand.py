@@ -1,12 +1,12 @@
 import re
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from functools import partial
 from itertools import chain, count
 from typing import Any, Literal
 
 from pydantic import BaseModel, ValidationError
 
-from pulli import trust
+from pulli import hcl, trust
 from pulli.events import IntentAsked, IntentOutside, IntentRead
 from pulli.intent import (
     Assumption,
@@ -38,6 +38,7 @@ from pulli.stages.extend import REACHED_BY, RECORD
 from pulli.stages.inside import goes_inside
 from pulli.stages.notice import MOST_KINDS, Beyond, notice, planned
 from pulli.stages.phrases import ONLY_USED, kinds_said
+from pulli.stages.wiring import SCHEDULE, needs_a_schedule
 from pulli.wishes import FILLERS
 
 PLACES = {
@@ -231,7 +232,7 @@ NOTHING = Outside(
 )
 PLACED = (Server, Database, Folder)
 STORES = (Bucket, Database, Folder)
-ZONE = "aws_route53_zone"
+ZONE, COMPANIONS = "aws_route53_zone", {"aws_iam_role", "aws_security_group"}
 NETWORK_ADDED = "Something in this stack needs a network, so Pulli adds its own tested one."
 STORES_FILES = "The request names a server and a bucket, so the server may read and write the files in it."
 EVERY_SERVER = "You did not say which servers use it."
@@ -661,6 +662,30 @@ def sure(request: str, reading: Reading, beyond: Beyond) -> Beyond:
     return beyond._replace(extras=(*beyond.extras, *found)[:MOST_KINDS])
 
 
+def with_more(request: str, beyond: Beyond) -> Beyond:
+    beyond = with_a_record(beyond)
+    if said := needs_a_schedule(request, {item.type for item in beyond.extras}):
+        return beyond._replace(extras=(*beyond.extras, Extra(type=SCHEDULE, name="schedule", asked=said)))
+    return beyond
+
+
+def with_free_names(library: Library, homes: Sequence[str], plan: Iterable[str], beyond: Beyond) -> Beyond:
+    taken = {address for address in plan if address.split(".")[0] in COMPANIONS and address not in homes}
+    names: dict[str, str] = {}
+    extras: list[Extra] = []
+    for extra in beyond.extras:
+        blocks = hcl.blocks(library.examples.of(extra.type, extra.name))
+        mine = {block.labels[0] for block in blocks if block.labels[1:] == (extra.name,)} & COMPANIONS
+        name = extra.name
+        if extra.type not in COMPANIONS and any(f"{kind}.{name}" in taken for kind in mine):
+            name = f"{name[:28]}_{extra.type.split('_')[-1][:11]}"
+            names[extra.address] = f"{extra.type}.{name}"
+        taken |= {f"{kind}.{name}" for kind in mine}
+        extras.append(extra.model_copy(update={"name": name}))
+    settings = [item.model_copy(update={"address": names.get(item.address, item.address)}) for item in beyond.settings]
+    return beyond._replace(extras=tuple(extras), settings=tuple(settings))
+
+
 def with_a_record(beyond: Beyond) -> Beyond:
     kinds = {item.type for item in beyond.extras}
     if ZONE not in kinds or RECORD in kinds or not kinds & REACHED_BY.keys():
@@ -767,7 +792,7 @@ async def understand(
     parts, plan = draft.resources if draft else (), planned(library, draft)
     beyond = with_exact_names(library.provider, request, parts, sure(request, reading, beyond), plan)
     if beyond.extras or beyond.settings:
-        beyond = with_a_record(beyond)
+        beyond = with_free_names(library, [part.address for part in parts], plan, with_more(request, beyond))
         kinds = [*(part.address.split(".")[0] for part in parts), *(item.type for item in beyond.extras)]
         needed = library.examples.need_a_network(item.type for item in beyond.extras)
         beyond = beyond._replace(placed=needed or bool(goes_inside(request, kinds)))

@@ -2,6 +2,7 @@ import re
 from collections.abc import Collection, Iterable
 
 from pulli import hcl
+from pulli.stages.keeping import items
 from pulli.stages.naming import SENTENCE
 
 FUNCTION, BUILD, BUCKET, KEY = "aws_lambda_function", "aws_codebuild_project", "aws_s3_bucket", "aws_kms_key"
@@ -33,6 +34,7 @@ CALLED = {
 }
 A_FUNCTION, GOES_ON = r"\b(?:lambdas?|functions?)\b", r"\s*(?:and |then )?(?:it|this|they)\b"
 KEPT_IN_IT = r"\b(?:artifacts?|results?|outputs?|logs?|stor(?:e|es|ed|ing)|sav(?:e|es|ed|ing))\b"
+SOURCE = "source.zip"
 NOTHING_KEPT = r'\btype\s*=\s*"NO_ARTIFACTS"'
 SETS_IT_OFF = r"\b(?:trigger|invok|notif|event|when|start|call|between)\w*"
 
@@ -103,6 +105,18 @@ def with_rights(code: str, request: str, added: Iterable[str]) -> str:
     return hcl.splice(code, "\n\n".join(found)) if found else code
 
 
+def _with_a_source(text: str, bucket: str) -> str:
+    for item in reversed(items(text)):
+        body = text[item.start : item.end]
+        if item.name == "source" and re.search(r'\btype\s*=\s*"S3"', body):
+            whole = rf"\blocation(\s*)=\s*{re.escape(bucket)}\.(?:bucket|id)\b"
+            found = re.sub(whole, rf'location\1= "${{{bucket}.bucket}}/{SOURCE}"', body)
+            text = text[: item.start] + found + text[item.end :]
+        if item.name == "artifacts" and re.search(r'\btype\s*=\s*"S3"', body) and not re.search(r"\bname\s*=", body):
+            text = text[: item.start] + body.replace("{", '{\n    name = "results"', 1) + text[item.end :]
+    return text
+
+
 def with_artifacts(code: str, request: str, fresh: Collection[str]) -> str:
     blocks = hcl.blocks(code)
     buckets = [block.address for block in blocks if block.labels[:1] == (BUCKET,)]
@@ -111,13 +125,17 @@ def with_artifacts(code: str, request: str, fresh: Collection[str]) -> str:
         return code
     for block in reversed([it for it in blocks if it.labels[:1] == (BUILD,) and it.address in fresh]):
         role = re.search(r"\baws_iam_role\.([\w-]+)\.arn", block.text)
-        if role is None or not re.search(NOTHING_KEPT, block.text):
+        there = hcl.mentions(block, places[0])
+        if role is None or not (there or re.search(NOTHING_KEPT, block.text)):
+            continue
+        if there and _granted(blocks, f"aws_iam_role.{role[1]}", places[0]):
             continue
         kept = f'type     = "S3"\n    location = {places[0]}.bucket\n    name     = "{block.labels[1]}"'
+        text = _with_a_source(re.sub(NOTHING_KEPT, kept, block.text), places[0])
+        reads = ("s3:GetObject", "s3:GetObjectVersion") if SOURCE in text else ()
         keys = [f"{key}.arn" for key in _keys_of(blocks, places[0])]
-        allowed = [_statement(("s3:PutObject",), f'"${{{places[0]}.arn}}/*"')]
+        allowed = [_statement((*reads, "s3:PutObject"), f'"${{{places[0]}.arn}}/*"')]
         allowed += [_statement(("kms:Decrypt", "kms:GenerateDataKey"), key) for key in keys]
-        text = re.sub(NOTHING_KEPT, kept, block.text)
         code = hcl.splice(code[: block.start] + text + code[block.end :], _policy(role[1], "keeps", allowed))
     return code
 

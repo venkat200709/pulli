@@ -10,6 +10,7 @@ SETTINGS: tuple[tuple[str, str, str, str], ...] = (
     (DATABASE, "instance_class", '"db.r6g.large"', r"memory[- ]optimi[sz]ed"),
 )
 CACHE, CACHE_GROUP = "aws_elasticache_cluster", "aws_elasticache_replication_group"
+RUNS_CONTAINERS = r"\bapp ?runner\b|\b(?:aws|amazon) batch\b|\bkubernetes\b|\beks\b"
 REDIS, NOT_REDIS = r"\b(redis|valkey)\b", r"\bmemcached\b|\belasticache_cluster\b|\b(?:elasti)?cache cluster\b"
 GROWS = (
     r"\bstorage auto[- ]?scal\w*|\bauto[- ]?scal\w* (?:of |the |its )*storage|\bstorage (?:that )?(?:grows|scales)\b"
@@ -34,6 +35,7 @@ BY_NAME = {
     "aws_apprunner_service": r"app ?runner",
     "aws_appsync_graphql_api": r"app ?sync|graphql api",
     "aws_batch_job_definition": r"(?:aws|amazon) batch",
+    "aws_batch_job_queue": r"(?:aws|amazon) batch(?! job def)",
     "aws_budgets_budget": r"(?:monthly|yearly|cost|spending|aws) budgets?|budgets? (?:that|which|alerts?|alarms?)",
     "aws_codeartifact_repository": r"code ?artifact",
     "aws_dms_replication_instance": r"dms|database migration service",
@@ -53,6 +55,11 @@ BY_NAME = {
     "aws_transfer_server": r"s?ftps? server|transfer family",
 }
 ONLY_USED = r"\b(?:may|can|could|able to|allowed to|reads?|writes?|access(?! analy)|policy|permissions?)\b"
+COPIES = (
+    r"\breplicat(?:e[sd]?|ing|ion)\b(?! (?:group|instance|slot|task))|\bcop(?:y|ies) [^.;]{0,60}\bbucket (?:in)?to\b"
+)
+ALONE = r"\b(?:elastic|static(?: public)?|fixed(?: public)?) ipv?4?s?(?: address)?\b"
+NOT_ALONE = r"\b(?:nat|lightsail|accelerator|load[ -]?balancer|allocation|without|no)\b"
 OF_TYPE = r"\b(TXT|CNAME|MX|AAAA|CAA|SRV)\b(?: ?records?)?"
 TEXT_OF_IT = r"\b(?:value|string|text|content|verification)\b[^\"“.;]{0,40}[\"“]([^\"”]{1,200})[\"”]"
 
@@ -63,6 +70,10 @@ def kinds_said(request: str) -> list[tuple[str, str]]:
         said = re.search(words, request, re.IGNORECASE)
         if said and re.search(service, request, re.IGNORECASE):
             found.append((kind, said[0][:200]))
+    if (said := re.search(ALONE, request, re.IGNORECASE)) and not re.search(NOT_ALONE, request, re.IGNORECASE):
+        found.append(("aws_eip", said[0]))
+    if (said := re.search(COPIES, request, re.IGNORECASE)) and re.search(r"\bbuckets?\b", request, re.IGNORECASE):
+        found.append(("aws_s3_bucket_replication_configuration", said[0][:200]))
     for kind, words in BY_NAME.items():
         said = re.search(rf"\b(?:{words})\b", request, re.IGNORECASE)
         before = re.split(r"[.;!?\n]", request[: said.start()])[-1] if said else ""
@@ -104,6 +115,8 @@ def settings_said(request: str, homes: Iterable[str]) -> list[AskedSetting]:
 
 
 def misheard(request: str, extra: Extra) -> bool:
+    if extra.type.startswith("aws_ecs_") and re.search(RUNS_CONTAINERS, request, re.IGNORECASE):
+        return re.search(r"\becs\b|\belastic container service\b", request, re.IGNORECASE) is None
     return (
         extra.type.startswith("aws_autoscaling")
         and re.search(GROWS, request, re.IGNORECASE) is not None

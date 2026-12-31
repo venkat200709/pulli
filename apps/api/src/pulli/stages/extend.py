@@ -13,6 +13,7 @@ from pulli.stages.inside import with_a_zone_for_each, with_network, with_ties
 from pulli.stages.keeping import items, merged
 from pulli.stages.rights import with_artifacts, with_rights
 from pulli.stages.roles import with_roles, with_trust
+from pulli.stages.wiring import with_a_schedule, with_a_way_out, with_doors, with_its_targets
 from pulli.state import Round, RunState
 
 MOST_LINKS = 5
@@ -36,8 +37,9 @@ WITH_ITS_NEIGHBOUR = {
 WRITTEN_BY_THE_MODEL = "aws_iam_"
 WRITTEN_BY_PULLI = {"aws_vpc"}
 NEVER_OPENS = {"bucket", "description", "identifier", "name", "tags"}
-VERSIONS = "aws_s3_bucket_versioning"
+ROLE, VERSIONS = "aws_iam_role", "aws_s3_bucket_versioning"
 FUNCTION, EXAMPLE_PACKAGE = "aws_lambda_function", '"resize.zip"'
+LEADS_TO = r'records\s*=\s*\[\s*(?:"\$\{{)?{}\.'
 RECORD, NO_ADDRESS = "aws_route53_record", '"192.0.2.10"'
 REACHED_BY = {
     "aws_cloudfront_distribution": ("domain_name", "hosted_zone_id"),
@@ -234,8 +236,14 @@ def _pointed_elsewhere(code: str, before: str, kind: str, label: str, instead: s
     return code
 
 
+def _is_taken(blocks: Sequence[hcl.Block], role: hcl.Block) -> bool:
+    users = [block for block in blocks if block.address != role.address and hcl.mentions(block, role.address)]
+    return role.labels[0] == ROLE and any("_policy" not in block.labels[0] for block in users)
+
+
 def _in_its_place(code: str, before: str, kind: str, labels: Sequence[str]) -> list[str]:
-    same = [block.labels[1] for block in hcl.blocks(before) if block.labels[:1] == (kind,)]
+    known = hcl.blocks(before)
+    same = [block.labels[1] for block in known if block.labels[:1] == (kind,) and not _is_taken(known, block)]
     if kind == "aws_subnet":
         return [name for name in same if "private" in name] or same
     used = any(hcl.mentions(block, f"{kind}.{name}") for block in additions(before, code) for name in same)
@@ -261,9 +269,10 @@ def finished(code: str, pending: Sequence[wishes.Wish], request: str = "", befor
     settings = [wish for wish in pending if isinstance(wish, AskedSetting) and wish.address in extras and wish.value]
     code = with_roles(with_settings(code, settings), request, {block.address for block in hcl.blocks(before)})
     fresh = {block.address for block in additions(before, code)}
-    code = with_references(_with_its_package(code, fresh), fresh)
+    code = with_references(_with_its_package(with_a_schedule(code, request, fresh), fresh), fresh)
     code = with_targets(with_rights(with_trust(code), request, extras), fresh)
     code = with_artifacts(with_network(code, request, fresh), request, fresh)
+    code = with_doors(with_its_targets(with_a_way_out(code, request, fresh), request, fresh), fresh)
     return with_one_for_each_bucket(with_a_zone_for_each(code, fresh), fresh)
 
 
@@ -317,7 +326,7 @@ def with_targets(code: str, fresh: Collection[str]) -> str:
     for block in reversed(blocks):
         if block.address not in fresh or block.labels[0] != RECORD or '"A"' not in block.text:
             continue
-        named = [item for item in places if re.search(rf"records\s*=\s*\[\s*{re.escape(item.address)}\.", block.text)]
+        named = [item for item in places if re.search(LEADS_TO.format(re.escape(item.address)), block.text)]
         near = named or (places if NO_ADDRESS in block.text else [])
         if not near:
             continue

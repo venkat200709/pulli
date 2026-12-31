@@ -59,7 +59,7 @@ def _network_of(blocks: list[hcl.Block]) -> tuple[str, list[str]] | None:
     return (home, private or [block.address for block in subnets]) if home and subnets else None
 
 
-def _way_out(label: str, home: str, request: str) -> str:
+def way_out(label: str, home: str, request: str) -> str:
     shut = re.search(NOT_OUTSIDE, request, re.IGNORECASE)
     where = f"aws_vpc.{home}.cidr_block" if shut else '"0.0.0.0/0"'
     return (
@@ -74,11 +74,11 @@ def _group_for(blocks: list[hcl.Block], fresh: Collection[str], label: str, home
         users = [it for it in blocks if hcl.mentions(it, block.address)]
         if block.labels[:1] == (GROUP,) and block.address in fresh and all("_rule" in it.labels[0] for it in users):
             out = "egress" in block.text or any("egress" in f"{it.labels[0]} {it.text}" for it in users)
-            return block.address, "" if out else _way_out(block.labels[1], home, request)
+            return block.address, "" if out else way_out(block.labels[1], home, request)
     return f"{GROUP}.{label}", (
         f'resource "{GROUP}" "{label}" {{\n  name_prefix = "{label.replace("_", "-")[:30]}-"\n'
         f'  description = "Traffic of {label.replace("_", " ")}"\n  vpc_id      = aws_vpc.{home}.id\n}}\n\n'
-        f"{_way_out(label, home, request)}"
+        f"{way_out(label, home, request)}"
     )
 
 

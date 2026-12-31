@@ -7,6 +7,7 @@
 - A server runs the system that the request names: Ubuntu, Debian, Red Hat, Windows Server or Amazon Linux 2.
 - Functions and builds go inside the network when the request says so or when the database or cache they use is there, with a security group, the rights and a way in.
 - A build project writes its logs, and keeps its results in the bucket when the request says so.
+- A service that is named, such as Security Hub, App Runner or an SFTP server, is built also when the model missed it.
 - Everyday words for one setting, counts such as "4 shards", and the values of a TXT record are taken as said.
 - 84 more tested examples, from an SFTP server, a GraphQL API and App Runner to budgets, Security Hub, Batch jobs and Glue workflows. That makes 197.
 - A server that is asked for with a public or an Elastic IP is open for HTTPS from the internet, and gets the address. Before, the address was attached to nothing.
@@ -20,6 +21,9 @@
 ### Fixed
 
 - "Storage autoscaling" became a group of servers.
+- A Redis cache was built as Memcached. It is a Redis group with encryption and a second node now, and a single Redis node when the request says "cache cluster".
+- A function inside the network was named as left out although it was there.
+- A function that was added kept the example's package name, `resize.zip`.
 - "us-east2" was not seen as a region.
 - A second, empty network stood beside the tested one.
 

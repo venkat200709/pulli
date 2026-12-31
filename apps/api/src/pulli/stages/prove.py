@@ -22,7 +22,9 @@ TEXTS = r'"[^"$]*"'
 SETTING = r"(?m)^ {2}(\w+)\s*[={]"
 ADDRESS_RANGE = "the address range "
 NOT_TAKEN = "Terraform does not take it there, or not with the value that was asked for"
-RUN_CODE, WAYS_OUT = {"aws_codebuild_project", "aws_lambda_function"}, {"aws_nat_gateway", "aws_vpc_endpoint"}
+RUN_CODE, PLACED = {"aws_codebuild_project", "aws_ecs_service", "aws_lambda_function"}, r"\b(?:vpc|network)_config"
+ALWAYS_INSIDE = {"aws_batch_compute_environment", "aws_mwaa_environment"}
+WAYS_OUT = {"aws_nat_gateway", "aws_vpc_endpoint"}
 ONLY_INSIDE = (
     "It reaches only what is inside. For the internet and other services it needs a NAT gateway or endpoints, "
     "and AWS charges for those by the hour"
@@ -106,11 +108,16 @@ def _dropped(state: RunState) -> list[NotAdded]:
     return list(found.values())
 
 
+def _runs_inside(block: hcl.Block) -> bool:
+    kind = block.labels[0]
+    return kind in ALWAYS_INSIDE or (kind in RUN_CODE and re.search(PLACED, block.text) is not None)
+
+
 def _shut_in(state: RunState) -> list[NotAdded]:
     blocks = [block for block in hcl.blocks(state.standing.code or "") if block.kind == "resource"]
     if any(block.labels[0] in WAYS_OUT for block in blocks):
         return []
-    inside = [block for block in blocks if block.labels[0] in RUN_CODE and "vpc_config" in block.text]
+    inside = [block for block in blocks if _runs_inside(block)]
     return [NotAdded(what=f"a way out of the network for {block.address}", why=ONLY_INSIDE) for block in inside]
 
 

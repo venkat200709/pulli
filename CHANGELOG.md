@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.10.0, 2026-12-31
+
+### Added
+
+- Names, tags, address ranges and settings that a request writes down go into the code as written.
+- Two of a kind: a second network with its own range, a second bucket, two users. Networks can be connected, and a NAT gateway can stand on its own.
+- AWS's own policies are attached by name, except those that give full rights.
+- An added function gets the right to the bucket, table, queue, topic or secret beside it, as far as the request says so.
+- Tested examples for 38 more kinds, such as Aurora's relatives Neptune and DocumentDB, Elastic Beanstalk, Kafka, SageMaker, Glue and Route 53 records. That makes 78.
+
+### Changed
+
+- What Terraform refuses is corrected by code first, from Terraform's own answer and the provider's description. A setting that was asked for and had to go is listed under "Left out".
+- A role trusts the service that uses it, and a role number that nobody gave becomes a real role.
+
+### Fixed
+
+- An Aurora cluster became a plain database, and a Lightsail or Elastic Beanstalk environment a server.
+- A long list of allowed values was cut out of Terraform's answer, so the model never saw it.
+
 ## 0.9.0, 2026-12-30
 
 ### Added

@@ -26,6 +26,7 @@ from pulli.intent import (
     ReachesStorage,
     Required,
     Role,
+    Sensitivity,
     ServesWeb,
     SharedWith,
     StoresFiles,
@@ -187,6 +188,8 @@ class Patterns:
             named = [f'"arn:aws:iam::{account}:root"' for account in part.used_by]
             trusted = named[0] if len(named) == 1 else f"[{', '.join(named)}]"
             text = text.replace('Service = "ec2.amazonaws.com"', f"AWS = {trusted}")
+        elif isinstance(part, Role) and part.service:
+            text = text.replace('Service = "ec2.amazonaws.com"', f'Service = "{part.service}"')
         if part.reads_everything:
             first = next(block for block in hcl.blocks(text) if block.address == part.address)
             return f"{first.text}\n\n{self._rendered(intent, part.address, 'reads_everything')}"
@@ -229,6 +232,11 @@ class Patterns:
         for item in self.of(intent, part):
             code = hcl.splice(code, item.text)
         return code
+
+    def network(self) -> str:
+        part = Network(name=NETWORK, purpose="connects the rest of this stack")
+        intent = IntentSpec(title="network", resources=(part,), sensitivity=Sensitivity.INTERNAL, region=REGION)
+        return self.example(intent, part)
 
     def stack(self, intent: IntentSpec) -> str:
         code = ""

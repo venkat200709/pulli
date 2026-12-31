@@ -1561,6 +1561,11 @@ export interface components {
             plan: string | null;
             /** Problems */
             problems: components["schemas"]["Problem"][];
+            /**
+             * Corrected
+             * @default []
+             */
+            corrected: components["schemas"]["Corrected"][];
         };
         /** CodeWritten */
         CodeWritten: {
@@ -1606,6 +1611,15 @@ export interface components {
             dots: components["schemas"]["Dot"][];
             baseline?: components["schemas"]["Baseline"] | null;
             recipe?: components["schemas"]["Recipe"] | null;
+        };
+        /** Corrected */
+        Corrected: {
+            /** Address */
+            address: string;
+            /** Setting */
+            setting: string;
+            /** Kept */
+            kept: boolean;
         };
         /** Created */
         Created: {
@@ -2762,6 +2776,8 @@ export interface components {
              * @default []
              */
             used_by: string[];
+            /** Service */
+            service?: string | null;
             /**
              * Reads Everything
              * @default false

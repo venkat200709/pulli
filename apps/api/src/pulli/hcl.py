@@ -1,3 +1,4 @@
+import json
 import re
 from dataclasses import dataclass
 
@@ -167,6 +168,10 @@ def with_setting(text: str, name: str, value: str) -> str:
         return text[:start] + value + text[end:]
     body = text.rstrip().removesuffix("}").rstrip()
     return f"{body}\n  {name} = {value}\n}}"
+
+
+def quoted(value: str) -> str:
+    return json.dumps(value, ensure_ascii=False).replace("${", "$${").replace("%{", "%%{")
 
 
 def mentions(block: Block, address: str) -> bool:

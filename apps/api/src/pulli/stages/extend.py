@@ -2,7 +2,7 @@ import re
 from collections.abc import Collection, Iterable, Sequence
 from ipaddress import IPv4Network
 
-from pulli import hcl, ranges, wishes
+from pulli import hcl, managed, ranges, wishes
 from pulli.intent import AskedSetting, Extra
 from pulli.library import Library
 from pulli.models.base import Prompt
@@ -10,6 +10,8 @@ from pulli.places import squeezed
 from pulli.prompting import prompt, quoted
 from pulli.repair_rule import Reason
 from pulli.stages.keeping import items, merged
+from pulli.stages.rights import with_rights
+from pulli.stages.roles import with_roles, with_trust
 from pulli.state import Round, RunState
 
 MOST_LINKS = 3
@@ -17,6 +19,8 @@ FAST_DISK = {'"io1"', '"io2"'}
 FAST_DISK_NEEDS = {"allocated_storage": 100, "iops": 1000}
 REFERENCE = r"(?<![\w.\"])(aws_\w+)\.([a-z]\w*)"
 WRITTEN_BY_THE_MODEL = "aws_iam_"
+WRITTEN_BY_PULLI = {"aws_vpc"}
+PLACES = {"aws_subnet", "aws_vpc"}
 PREFIXED = {"name": "name_prefix", "bucket": "bucket_prefix", "identifier": "identifier_prefix"}
 
 
@@ -209,10 +213,59 @@ def _in_its_place(code: str, before: str, kind: str, labels: Sequence[str]) -> l
     return same if kind == "aws_vpc" or (len(same) == len(labels) == 1 and not used) else []
 
 
+def ready(library: Library, code: str, pending: Sequence[wishes.Wish]) -> str:
+    for wish in pending:
+        if isinstance(wish, Extra) and not wishes.met(wish, code):
+            have = [block.address for block in hcl.blocks(code)]
+            text = library.examples.of(wish.type, wish.name, have) if wish.type in WRITTEN_BY_PULLI else None
+            role = next((name.split(".")[1] for name in have if name.startswith("aws_iam_role.")), None)
+            if role and wish.type == managed.ATTACHMENT:
+                text = managed.attachment(
+                    wish.name, wish.asked, wish.name if f"aws_iam_role.{wish.name}" in have else role
+                )
+            code = hcl.splice(code, text) if text else code
+    return finished(code, pending)
+
+
+def finished(code: str, pending: Sequence[wishes.Wish], request: str = "", before: str = "") -> str:
+    extras = {wish.address for wish in pending if isinstance(wish, Extra)}
+    settings = [wish for wish in pending if isinstance(wish, AskedSetting) and wish.address in extras and wish.value]
+    code = with_roles(with_settings(code, settings), request, {block.address for block in hcl.blocks(before)})
+    return with_rights(with_trust(code), request, extras)
+
+
+def with_room(code: str) -> str:
+    for block in reversed(hcl.blocks(code)):
+        place = hcl.settings(block.text).get("storage_type") if block.labels[:1] == ("aws_db_instance",) else None
+        if place:
+            text = _with_room(block.text, block.text[place[0] : place[1]].strip())
+            code = code[: block.start] + text + code[block.end :]
+    return code
+
+
+def _of_its_neighbour(library: Library, fresh: Sequence[hcl.Block], kind: str, label: str, have: Sequence[str]) -> str:
+    for block in fresh:
+        if (
+            block.kind == "resource"
+            and hcl.mentions(block, f"{kind}.{label}")
+            and block.labels[0] in library.examples.texts
+        ):
+            example = hcl.blocks(library.examples.of(block.labels[0], block.labels[1], have))
+            same = next((item for item in example if item.labels[:1] == (kind,)), None)
+            if same is not None:
+                return hcl.renamed(same.text, kind, same.labels[1], label)
+    return ""
+
+
 def completed(library: Library, before: str, code: str) -> str:
     for _ in range(MOST_LINKS):
         missing = [pair for pair in _missing(code, before) if pair[0] in library.provider.kinds]
         old = code
+        if {kind for kind, _ in missing} & PLACES and not any(
+            block.labels[:1] == ("aws_vpc",) for block in hcl.blocks(code)
+        ):
+            code = hcl.splice(code, library.patterns.network())
+            missing = [pair for pair in _missing(code, before) if pair[0] in library.provider.kinds]
         for kind in dict.fromkeys(kind for kind, _ in missing):
             labels = [label for other, label in missing if other == kind]
             if instead := _in_its_place(code, before, kind, labels):
@@ -221,7 +274,8 @@ def completed(library: Library, before: str, code: str) -> str:
             elif not kind.startswith(WRITTEN_BY_THE_MODEL):
                 for label in labels:
                     have = [block.address for block in hcl.blocks(code)]
-                    example = library.examples.of(kind, label, have)
+                    example = _of_its_neighbour(library, additions(before, code), kind, label, have)
+                    example = example or library.examples.of(kind, label, have)
                     known = [block for block in hcl.blocks(example) if block.address in have]
                     code = hcl.splice(code, hcl.without(example, known))
         if code == old:

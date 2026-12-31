@@ -10,7 +10,7 @@ from pulli.sandbox import DockerSandbox
 from pulli.screen import screen
 from pulli.settings import ROOT
 from pulli.stages.check import check
-from pulli.stages.extend import extended
+from pulli.stages.extend import completed, extended
 from pulli.stages.validate import validate
 
 
@@ -36,7 +36,9 @@ def stack(library: Library) -> str:
     code = library.patterns.stack(BASE)
     have = [block.address for block in hcl.blocks(code)]
     texts = [library.examples.of(kind, f"my_x{at}", have) for at, kind in enumerate(library.examples.texts)]
-    code = "\n\n".join([code, *(text for text in texts if "aws_cloudtrail" not in text)])
+    for text in texts:
+        code = hcl.splice(code, text) if "aws_cloudtrail" not in text else code
+    code = completed(library, "", code)
     for path in library.examples.home.glob("beside/*/*.tf"):
         wanted = Extra(type=path.stem, name=f"beside_{path.stem[-4:]}", asked="the words")
         code = extended(code, library.examples.of(wanted.type, wanted.name, have), [wanted])

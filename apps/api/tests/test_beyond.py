@@ -208,7 +208,7 @@ async def test_the_tested_base_comes_first_and_the_rest_is_added(bench: Bench) -
 
 
 async def test_an_addition_that_never_works_is_left_out_with_its_reason(bench: Bench) -> None:
-    broken = fenced(ACCELERATE.replace("bucket =", "BROKEN ="))
+    broken = fenced(ACCELERATE.replace("}", "  BROKEN\n}"))
     state, _, _ = await bench.run(FOUND, fenced(CLOSED), *[broken] * 4, request=ASKED, reading=READ)
     assert (state.outcome, state.current) == ("closed", 0)
     assert "accelerate" not in state.standing.code
@@ -224,7 +224,17 @@ async def test_an_addition_that_opens_a_line_is_not_taken(bench: Bench) -> None:
     assert all(dot.state == "holds" for dot in state.standing.judged.dots)
 
 
-QUEUE = 'resource "aws_sqs_queue" "jobs" {\n  BROKEN = "jobs"\n}\n'
+async def test_a_setting_that_the_provider_does_not_know_goes_without_another_round(bench: Bench) -> None:
+    extra = fenced(ACCELERATE.replace("}", '  transfer_speed = "BROKEN"\n}'))
+    asked = f"{ASKED} and a high transfer speed"
+    state, _, _ = await bench.run(FOUND, fenced(CLOSED), extra, request=asked, reading=READ)
+    assert (state.outcome, state.current, len(state.rounds)) == ("closed", 1, 2)
+    assert "BROKEN" not in state.standing.code
+    [left] = state.proof.left_out
+    assert left.what.startswith("transfer_speed on ") and "does not take it" in left.why
+
+
+QUEUE = 'resource "aws_sqs_queue" "jobs" {\n  BROKEN\n}\n'
 
 
 async def test_an_addition_that_fails_gets_its_tested_example_before_the_model_is_asked(bench: Bench) -> None:

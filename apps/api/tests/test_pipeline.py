@@ -41,7 +41,7 @@ async def test_an_open_line_gets_the_tested_blocks_back_without_the_model(bench:
 
 
 async def test_a_broken_block_gets_its_tested_version_back_and_an_invented_one_goes(bench: Bench) -> None:
-    broken = block("_versioning", body="BROKEN = true")
+    broken = block("_versioning", body="BROKEN")
     state, _, model = await bench.run(fenced(CLOSED + broken))
     assert (state.outcome, state.current, len(model.prompts)) == ("closed", 1, 2)
     assert "BROKEN" not in state.standing.code and TLS.strip() in state.standing.code

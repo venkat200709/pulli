@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Pulli",
-    "version": "0.9.0"
+    "version": "0.10.0"
   },
   "paths": {
     "/api/live": {
@@ -4269,6 +4269,14 @@
             },
             "type": "array",
             "title": "Problems"
+          },
+          "corrected": {
+            "items": {
+              "$ref": "#/components/schemas/Corrected"
+            },
+            "type": "array",
+            "title": "Corrected",
+            "default": []
           }
         },
         "additionalProperties": false,
@@ -4421,6 +4429,30 @@
           "dots"
         ],
         "title": "ControlsFound"
+      },
+      "Corrected": {
+        "properties": {
+          "address": {
+            "type": "string",
+            "title": "Address"
+          },
+          "setting": {
+            "type": "string",
+            "title": "Setting"
+          },
+          "kept": {
+            "type": "boolean",
+            "title": "Kept"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "address",
+          "setting",
+          "kept"
+        ],
+        "title": "Corrected"
       },
       "Created": {
         "properties": {
@@ -7628,6 +7660,18 @@
             "type": "array",
             "title": "Used By",
             "default": []
+          },
+          "service": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9.-]{1,60}\\.amazonaws\\.com$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Service"
           },
           "reads_everything": {
             "type": "boolean",

@@ -1,0 +1,32 @@
+# 0020: What the request says is taken as said
+
+Date: 31 December 2026. Status: accepted.
+
+The second measurement showed that most public prompts fail because a part or a setting is missing, has another name than asked, or carries a value that AWS does not know. A 7B model does not get better at that by being asked again. So more of it is now done by code, from the request, the provider's own description, and what Terraform answers.
+
+## Reading the request
+
+| Decision | Reason | What would change it |
+|---|---|---|
+| Names, tags, address ranges and settings that the request writes down go into the code as written. A name becomes the whole name, no longer only its beginning | The model changed or dropped them, and nothing noticed, because every check held | Nothing planned |
+| A bucket gets its exact name only when the request puts that name in quotes. Otherwise the name stays a beginning, and Terraform adds the rest | Names of buckets are taken worldwide. Two people who ask for a bucket called logs cannot both have it | Nothing planned |
+| Two things of a kind are built when the request names two or counts two. That includes a second network with a range of its own, and a second bucket | The model saw one of them | Nothing planned |
+| AWS's own policies are attached by their name, from a list. Those that give full or administrator rights are not on it | The model invented numbers for them | A policy that people ask for often |
+| Services that are often taken for a relative are named by code: Aurora, Lightsail, Elastic Beanstalk, Route 53, NAT gateways | An Aurora cluster became a plain database, an Elastic Beanstalk environment a server | Nothing planned |
+| 78 kinds have a tested example, 38 more than before | The second measurement showed which ones people ask for | A kind that people ask for often |
+
+## Correcting without a model
+
+| Decision | Reason | What would change it |
+|---|---|---|
+| What Terraform refuses is corrected by code where its answer or the provider's description says how: a value outside a list, a setting that does not exist, a block written as a setting, a missing role or name, a reference to nothing | Of 28 files that the model had written wrongly, 23 plan after it. The model repaired few of them | Nothing planned |
+| At most six corrections for each file. Each result goes through the screen again | A correction must not bring in what the screen keeps out | Nothing planned |
+| Tested blocks and code that somebody submitted are never corrected this way | The first are known to be right. In the second, only what a check names may change | Nothing planned |
+| A setting that was asked for and had to be dropped is listed under "Left out" | Somebody who reads "ready" must see what is missing | Nothing planned |
+
+## Rights
+
+| Decision | Reason | What would change it |
+|---|---|---|
+| An added function gets the right to read or write the bucket, table, queue, topic or secret beside it, as far as the request says so, and to use its key | Before, it got none, and the page only said so | Nothing planned |
+| A role trusts the service that uses it. A role number that nobody gave becomes a real role | The model copied the trust of a server, or invented an account | Nothing planned |

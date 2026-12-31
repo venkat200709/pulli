@@ -8,7 +8,7 @@
 
 **What it does not do.** It never touches an AWS account. It never lets a model decide whether a check holds. It does not build everything: around its ten tested kinds of resources it adds what else was asked for, and it names what does not work out.
 
-**How we know that it works.** The same requests go to the same model in four ways, and one judge counts. On 50 public prompts that nobody had read before, 34 % pass with Pulli and 5 % without. 91 % of what Pulli hands over plans and holds every check. Most of the rest lacks something the request asked for. On our own 50 prompts, which were used to improve Pulli, it is 99 % against 5 %.
+**How we know that it works.** The same requests go to the same model in four ways, and one judge counts. On 50 public prompts that nobody had read before, 39 % pass with Pulli and 2 % without. 93 % of what Pulli hands over plans and holds every check. Most of the rest lacks something the request asked for. On our own 50 prompts, which were used to improve Pulli, it is 99 % against 5 %.
 
 **What it costs.** Nothing, on one's own computer with a local model.
 

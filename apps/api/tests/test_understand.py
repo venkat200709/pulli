@@ -488,3 +488,18 @@ def test_a_service_that_the_request_names_is_never_overlooked(words: str, kinds:
 )
 def test_what_is_left_out_is_named_in_words_of_the_request(request_text: str, name: str, said: str) -> None:
     assert _as_said(request_text, name) == said
+
+
+@pytest.mark.parametrize(
+    ("words", "kinds"),
+    [
+        ("Provide a Memcached cluster", ["aws_elasticache_cluster"]),
+        ("An ElastiCache cluster with Memcached", ["aws_elasticache_cluster"]),
+        ("A Valkey cache", ["aws_elasticache_replication_group"]),
+        ("Something fast for our cache", []),
+    ],
+)
+def test_a_cache_with_an_engine_says_enough(words: str, kinds: list[str]) -> None:
+    others = [thing("something_else", "cache")]
+    reading = Reading.model_validate({**READING, "buckets": [], "others": others})
+    assert [item.type for item in sure(words, reading, Beyond()).extras] == kinds

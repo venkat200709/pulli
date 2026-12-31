@@ -37,7 +37,7 @@ from pulli.stages.exact import with_exact_names
 from pulli.stages.extend import REACHED_BY, RECORD
 from pulli.stages.inside import goes_inside
 from pulli.stages.notice import MOST_KINDS, Beyond, notice, planned
-from pulli.stages.phrases import ONLY_USED, kinds_said
+from pulli.stages.phrases import CACHE, ONLY_USED, kinds_said
 from pulli.stages.purposes import gaps, keeps_a_secret
 from pulli.stages.wiring import SCHEDULE, needs_a_schedule
 from pulli.wishes import FILLERS
@@ -140,7 +140,8 @@ SURE = {
     "aws_ecs_cluster": "ecs|fargate",
     "aws_eks_cluster": "eks|kubernetes|k8s",
     "aws_elastic_beanstalk_environment": "elastic beanstalk environments?",
-    "aws_elasticache_replication_group": "redis|elasticache",
+    "aws_elasticache_cluster": "memcached",
+    "aws_elasticache_replication_group": "redis|valkey|elasticache",
     "aws_kinesis_firehose_delivery_stream": "firehose",
     "aws_kinesis_stream": "kinesis(?! (?:data )?firehose)",
     "aws_lambda_function": "lambda",
@@ -682,7 +683,8 @@ def sure(request: str, reading: Reading, beyond: Beyond) -> Beyond:
     for kind, words in SURE.items():
         name = next((name for name in needs if re.match(rf"aws_(?:{EXTRAS.get(name, '-')})(?:_|$)", kind)), None)
         said = re.search(rf"\b(?:{words})\b", request, re.IGNORECASE)
-        if name and said and kind not in known:
+        again = said and said[0].lower() == "elasticache" and any(item.type == CACHE for item in found)
+        if name and said and not again and kind not in known:
             found.append(Extra(type=kind, name="main", asked=said[0]))
     known |= {item.type for item in found}
     for kind, words in NAMED_SERVICES.items():

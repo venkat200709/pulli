@@ -43,3 +43,17 @@ After the third measurement we read the 33 prompts that Pulli never passed. Abou
 | New code reaches the servers in steps, and goes back when it fails, when the request asks for a rollout. The page says what the servers need for it | The model wrote the pipeline without the stage | Nothing planned |
 | A backup plan names what stands beside it | It copied only what carries a certain tag, and nothing did | Nothing planned |
 | A name that repeats the name of another part becomes a link to it | Terraform then builds them in the right order | Nothing planned |
+
+## What it brought
+
+50 public prompts were drawn before the work began. Nobody read them until the answers of both versions were judged. Each prompt ran three times, with the same model.
+
+| | 0.10.0 | 0.11.0 | Difference |
+|---|---|---|---|
+| Passes, on the 50 unread prompts | 34 % (22 to 47) | 39 % (25 to 52) | 5 points (3 less to 12 more) |
+| Plans and holds every check, on the same | 93 % | 93 % | none |
+| Passes, on the 140 public prompts that we had read, each once | 54 % | 61 % | 8 points |
+
+The difference on unread prompts can be chance. 5 of the 50 pass more often than before, and 1 less often. 30 never pass. The model alone passes 2 % (0 to 6).
+
+So this round brought little that the benchmark can see. Most of it was made for what people say and for what AWS would refuse, and the public checks look at neither. Another round of the same kind would bring still less. A larger model is the next thing to try, and it needs a better computer or money.

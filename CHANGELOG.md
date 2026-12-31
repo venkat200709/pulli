@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.11.1, 2026-12-31
+
+### Added
+
+- The benchmark has its fourth measurement: 0.10.0 and 0.11.0 on 50 public prompts that nobody had read. 0.11.0 passes 39 % of them, 0.10.0 34 %, and the model alone 2 %.
+
+### Fixed
+
+- "Auto snapshots" for a Lightsail server were left out.
+- "A Memcached cluster" was sent back with a question.
+
 ## 0.11.0, 2026-12-31
 
 ### Added

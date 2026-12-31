@@ -21,6 +21,11 @@ RIGHTS = {"access", "permission", "permissions", "read", "reads", "rights", "wri
 SETTING = r"(?m)^ {2}(\w+)\s*[={]"
 ADDRESS_RANGE = "the address range "
 NOT_TAKEN = "Terraform does not take it there, or not with the value that was asked for"
+RUN_CODE, WAYS_OUT = {"aws_codebuild_project", "aws_lambda_function"}, {"aws_nat_gateway", "aws_vpc_endpoint"}
+ONLY_INSIDE = (
+    "It reaches only what is inside. For the internet and other services it needs a NAT gateway or endpoints, "
+    "and AWS charges for those by the hour"
+)
 NO_TRIES_LEFT = "Pulli ran out of tries"
 NOT_CLOSED = "The rest of the stack has to be closed first"
 
@@ -97,6 +102,14 @@ def _dropped(state: RunState) -> list[NotAdded]:
     return list(found.values())
 
 
+def _shut_in(state: RunState) -> list[NotAdded]:
+    blocks = [block for block in hcl.blocks(state.standing.code or "") if block.kind == "resource"]
+    if any(block.labels[0] in WAYS_OUT for block in blocks):
+        return []
+    inside = [block for block in blocks if block.labels[0] in RUN_CODE and "vpc_config" in block.text]
+    return [NotAdded(what=f"a way out of the network for {block.address}", why=ONLY_INSIDE) for block in inside]
+
+
 def left_out(state: RunState) -> tuple[NotAdded, ...]:
     if state.intent is None:
         return ()
@@ -104,7 +117,7 @@ def left_out(state: RunState) -> tuple[NotAdded, ...]:
     named = [NotAdded(what=name, why=NO_WAY) for name in state.intent.left_out if not _there(name, state)]
     missing = [NotAdded(what=wishes.said(wish), why=_why(state, wish)) for wish in unmet]
     settings = {item.what: item for item in (*_corrected(state), *_dropped(state))}
-    return (*named, *missing, *settings.values())
+    return (*named, *missing, *settings.values(), *_shut_in(state))
 
 
 def made_up(state: RunState) -> tuple[str, ...]:

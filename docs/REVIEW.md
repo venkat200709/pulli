@@ -24,7 +24,7 @@ What the 33 of 50 prompts lacked that 0.10.0 never passed. They were read after 
 
 | # | Weakness | Plan |
 |---|---|---|
-| 1 | A function inside the network reaches the internet and other AWS services only through a NAT gateway or endpoints. Pulli adds neither by itself | Say it on the page, or add the endpoints that the request needs |
+| 1 | A function inside the network reaches the internet and other AWS services only through a NAT gateway or endpoints. Pulli adds neither by itself, because AWS charges for them by the hour, and says so under "Left out" | The endpoints that the request needs, when somebody asks for them |
 | 2 | The images are those for Intel and AMD processors, also when somebody asks for another one | A size that fits the processor |
 
 The open points of 0.10.0 below stay open, except number 3.

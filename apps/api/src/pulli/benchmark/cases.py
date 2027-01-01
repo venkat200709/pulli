@@ -6,7 +6,7 @@ import yaml
 from pulli.benchmark.needs import Need
 from pulli.shapes import Frozen
 
-FILES = ("prompts.yaml", "iac-eval.yaml", "iac-eval-2.yaml", "iac-eval-3.yaml", "iac-eval-4.yaml")
+FILES = ("prompts.yaml", "iac-eval.yaml", "iac-eval-2.yaml", "iac-eval-3.yaml", "iac-eval-4.yaml", "iac-eval-5.yaml")
 
 
 class Case(Frozen):
@@ -24,9 +24,9 @@ def _read(path: Path) -> Any:
 
 
 def cases(home: Path) -> tuple[Case, ...]:
-    own, first, second, third, new = (_read(home / name)["prompts"] for name in FILES)
+    own, first, second, third, fourth, new = (_read(home / name)["prompts"] for name in FILES)
     return (
         *(Case(**item, group="new_public") for item in new),
-        *(Case(**item, group="open_public") for item in (*third, *second, *first)),
+        *(Case(**item, group="open_public") for item in (*fourth, *third, *second, *first)),
         *(Case(**item, group="open_own") for item in own),
     )
